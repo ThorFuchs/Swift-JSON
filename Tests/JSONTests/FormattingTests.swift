@@ -102,3 +102,16 @@ import Testing
     options.writesPlainConstructedIntegers = false
     #expect(try JSONWriter(options: options).writeString(value) == "6e4")
 }
+
+
+@Test func plainConstructedIntegerWritingWorksWithTypedEncoderValues() throws {
+    struct Payload: Encodable { let count: Int }
+    let encoded = try JSONValueEncoder().encode(Payload(count: 60_000))
+    #expect(encoded.objectValue?["count"]?.numberValue?.originalLexeme == nil)
+    var options = JSONWritingOptions(numberStyle: .preserved)
+    #expect(try JSONWriter(options: options).writeString(encoded) == #"{"count":6e4}"#)
+    options.writesPlainConstructedIntegers = true
+    let bytes = try JSONWriter(options: options).write(encoded)
+    #expect(String(decoding: bytes, as: UTF8.self) == #"{"count":60000}"#)
+    #expect(try JSONParser().parseWithReport(Array(bytes)).result == encoded)
+}
