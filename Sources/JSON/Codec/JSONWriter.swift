@@ -74,7 +74,7 @@ package struct JSONWritingCursor {
     private enum Step {
         case value(JSON, Int), byte(UInt8, JSONWritingTokenKind = .punctuation)
         case text(String.UTF8View.Iterator, JSONWritingTokenKind), escaped(String.UTF8View.Iterator, JSONWritingTokenKind)
-        case digits([UInt8], Int), indent(Int)
+        case digits([UInt8], Int), zeros(Int), indent(Int)
     }
     private var stack: [Step]
     private let options: JSONWritingOptions
@@ -171,6 +171,8 @@ package struct JSONWritingCursor {
                 if let byte = iterator.next() { try push(.text(iterator, kind), meter: &meter); return token(byte, kind) }
             case .digits(let digits, let index):
                 if index < digits.count { try push(.digits(digits, index + 1), meter: &meter); return token(digits[index] + 48, .number) }
+            case .zeros(let count):
+                if count > 0 { try push(.zeros(count - 1), meter: &meter); return token(48, .number) }
             case .escaped(var iterator, let kind):
                 if let byte = iterator.next() {
                     try push(.escaped(iterator, kind), meter: &meter)
@@ -200,7 +202,18 @@ package struct JSONWritingCursor {
                     } else if options.numberStyle == .preserved, let lexeme = number.originalLexeme { try push(.text(lexeme.utf8.makeIterator(), .number), meter: &meter) }
                     else {
                         let c = number.components
-                        if c.exponent != 0 { try push(.text(String(c.exponent).utf8.makeIterator(), .number), meter: &meter); try push(.byte(101, .number), meter: &meter) }
+                        // Preserve the established normalized and original-lexeme
+                        // behavior unless explicitly requested for constructed integers.
+                        // Bound the expansion before conversion/allocation: at most
+                        // 21 decimal digits, and meter each emitted zero via the cursor.
+                        if options.numberStyle == .preserved, options.writesPlainConstructedIntegers,
+                           number.originalLexeme == nil, c.exponent > 0,
+                           c.digits.count <= 21, c.exponent <= Int64(21 - c.digits.count) {
+                            try push(.zeros(Int(c.exponent)), meter: &meter)
+                        } else if c.exponent != 0 {
+                            try push(.text(String(c.exponent).utf8.makeIterator(), .number), meter: &meter)
+                            try push(.byte(101, .number), meter: &meter)
+                        }
                         try push(.digits(c.digits, 0), meter: &meter)
                         if c.negative { try push(.byte(45, .number), meter: &meter) }
                     }
