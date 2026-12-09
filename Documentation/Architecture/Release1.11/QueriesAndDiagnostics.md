@@ -152,3 +152,99 @@ and add JSONPath to the coverage module denominator. No previous test counts,
 parameter cases or coverage mappings are removed. Hosted runs must verify the
 actual new inventory. No public products, JSON core or existing tests changed.
 The candidate is a syntax compiler, not a conforming evaluator.
+
+## Q01.2 — bounded non-filter evaluation candidate (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / FOCUSED_DEBUG_PASS / SUPPORTED_HOST_QUALIFICATION_OPEN.**
+Stacked on Q01.1, commit `cd3092943cacdac5b3d7f8d9faa8acd1538a83a4`, tree `f853e57d61201042a7248093f7ae358a362fe20d`.
+No existing Swift source, public product, manifest, external dependency, or
+compiler test changed. The new internal JSONPathEvaluator consumes the immutable
+compiler plan and returns a complete ordered list of JSONPathMatch values with
+typed JSONLocationComponent locations and RFC 9535 normalized path spellings.
+
+### Semantics and owner
+
+Apply selectors in declaration order to each input occurrence, concatenating
+the next segment's result without deduplication. Name lookup uses the existing
+metered JSONObject.lookup and decoded exact scalar identity. Name/index kinds
+stay distinct; an absent selection returns no occurrence, a present null does.
+Object wildcard and descendant iteration choose deterministic insertion order
+(an implementation choice, not a normative object order). Descendant visits
+use explicit depth-first frames and apply the entire segment to each visited
+node, including its input node, before visiting children. Arrays are visited
+in ascending order. Slice arithmetic uses signed Int64, I-JSON-range admitted
+selector integers, clipped bounds, an omitted negative-end sentinel distinct
+from explicit -1, zero-step empty selection and an early stop before an
+out-of-range step addition. Runtime indices convert to Int only after admission
+into the actual array range. No filter evaluation or regex behavior is added.
+
+Every occurrence carries its source-relative typed path and bounded normalized
+UTF-8 spelling. Canonical brackets, single quotes for object keys, nonnegative
+decimal indices, required short control escapes, lower-case hex for other C0
+controls, and escaped apostrophe/backslash are emitted directly. Other UTF-8
+bytes are unchanged; there is no Unicode normalization. A normalized path can
+be recompiled and resolve the same source location. These are source-relative
+locations, not globally unique or mutable node handles.
+
+### Proposed resource mapping
+
+Use one noncopyable JSONWorkMeter in core domain per evaluation invocation.
+Readmit the compiled plan (root/segment frame weights, selector node weights,
+decoded names and their aggregate/key capacities) under the execution limits,
+including compiledPlanBytes. Source lexeme inputBytes/numberTokenBytes bounds
+remain compilation-time obligations, not reconstructed query text in evaluation.
+JSONAdmission.value admits the entire original caller-owned root once, even
+when selection is empty. The immutable input payload is aliased, not copied
+into a new JSON graph. The aggregate workUnits meter includes all root admission,
+core lookup and query work; evaluationWorkUnits is the additional quota for
+query-owned plan traversal, selector execution, path construction and output
+loops, not a second ledger or a duplicate charge for core lookup. Logical
+retention includes simultaneously live input/output occurrence lists,
+descendant frame/node ownership, every location slot, conservative decoded-key
+alias bytes, path byte buffers, and final match slots and path strings.
+A fixed 24-byte scratch reservation bounds machine-index decimal conversion.
+Path component count, normalized spelling bytes and string bytes use
+pointerTokens, pointerBytes and stringBytes respectively, including paths of
+visited descendants. evaluationFrames bounds live descendant frames.
+outputBytes charges the total normalized path UTF-8 bytes for emitted
+occurrences, not serialized JSON value bytes. No allocator/RSS bound or JSON
+serialization charge is inferred. Retirement refunds only logical live bytes.
+No partial successful report on resource refusal or cancellation; independent
+evaluations share only the immutable plan. Additional inner cancellation
+rendezvous, focused sanitizer filters and independent complexity/CTS review
+remain Q03 obligations.
+
+### Executed focused evidence
+
+In the existing temporary minimal Swift 6.2.1 Linux x86_64 package (language
+mode 6, local tools-version 6.2 manifest), the actual JSON core Git subtree
+`80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7` and Q01.1 compiler/test blob
+identities were reverified. The new locally tested blobs are:
+- Sources/JSONPath/JSONPathEvaluator.swift:
+  `17035500a4ec308c9429f6d2df3d1090baa83dd1`
+- Tests/JSONPathTests/JSONPathEvaluatorTests.swift:
+  `dda33fedadbe621291a271c3a999ddf4cd34f24b`
+
+Actual `swift test --jobs 2` returned exit 0: **17/17 Swift Testing functions
+passed (8 existing compiler + 9 evaluator), 2 suites**. Debug log SHA-256:
+`d48a13e65379eb0a6957180329252c1299b77df0f51a041540d0db801c86e0c3`.
+The nine new functions cover root/null/absence, selector and occurrence order,
+descendant application order, 16 slice/index vectors plus empty array controls,
+canonical escape byte identity/round trips, single root admission and inclusive
+quotas, tighter plan/path/frame limits, duplicate amplification refusal and
+pre-cancelled/concurrent independent evaluations (four successes, four refusals).
+Two optimized build attempts reached the local time bound; first compiled
+JSON, JSONPath and tests but did not complete executable test execution,
+second terminated with timeout exit 124. Optimized test execution NOT_RUN.
+Neither this older compiler nor the isolated manifest is a supported full-root
+release qualification. Actual Swift 6.4+ Native/Linux/WASI and sanitizer
+results remain open; no RFC CTS conformance claim.
+
+Increase only the three root JSONPathTests inventories from 8 to 17.
+Native total expectation 1111, portable 1095, WASI 1007, parameterized
+invocations unchanged. Regenerate CLI identity with the original generator;
+local check passes, new digest
+`sha256:c3d254ede3c1a861b1f4afd70e6656a7c5ba4ffd48bb1e00b3b4e62fcee5be28`.
+Preserve every existing test and coverage module. No merge, release or SDK pin
+change. Q02 filters/function typing/I-Regexp, Q03 independent conformance
+and API admission, D01/D02 and the release gates remain open.
