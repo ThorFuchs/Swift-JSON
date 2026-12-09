@@ -635,3 +635,24 @@ The 88-function inventory is an authored discovery expectation, not an
 executed receipt. Dynamic-reference, deep nesting, active cancellation,
 exact resource-boundary and ownership tests remain required. D01.2B,
 D01.3, D02, integration and release admission remain open.
+
+### D01.2A-R1 — source identity recovered from CI source custody
+
+Native CI run 48404463369 source preflight passed public_check, then failed
+the stale CLI identity check (job 148662776976, artifact 16336315011).
+All downstream execution was skipped. Linux CI run 48404463361 likewise
+failed source preflight; no Swift test execution is claimed.
+
+The downloaded native receipt records the synthetic merge commit
+9ad2a4b788d64e7d9c7288953b7092f24aec3240. Git object inspection confirms
+that its tree is exactly the candidate tree d8a4cc8b403e167a0fd42c9fc823ea3d46b5c476.
+The receipt's 1616-path manifest SHA-256 was independently recomputed:
+3fe8cc4c834d4d89f6c9cfffd4d32eacdaf7a4b34b3e24af3b5f3fca2e825fbc.
+Filtering the receipt to Package.swift plus Sources (excluding DocC
+catalogs and the generated identity), sorting by path components as the
+existing generator does, and hashing the 248 formatted source records
+produced 15f6dae5f99d51bdd609141751a42b4143c6169170f165f94a9d0ae25f28b3c2. The generated identity has been updated accordingly.
+No generator, CI or protection changes; no manual waiver. This recovery
+changes only the generated identity and this architecture receipt.
+The existing independent generator check and all downstream native/Linux
+qualification must still execute successfully on the recovered head.
