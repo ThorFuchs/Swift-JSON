@@ -715,3 +715,72 @@ creation and corrected to exact locally tested blob
 changes match the locally checked tree. No supported Swift 6.4+ whole-root,
 independent schema corpus, active mid-capture cancellation, instrumented
 sanitizer, public API or release admission is inferred from these local tests.
+
+## 14. Separate Q03.3 supported-host symbol-graph gate correction (2026-12-09)
+
+**REPRODUCED HOSTED GATE FAILURE / EXACT ARTIFACT REPLAY PASS / LOCAL CONSUMER PASS /
+NEW SUPPORTED-HOST EXECUTION OPEN.** Scope: qualification scripts only;
+no JSONPath, JSONSchema, JSON core or regex-runtime source change in this
+second commit.
+
+At the D01.2 checkpoint, PR #121 Native 48395081562 remained queued.
+Linux 48395081470 completed failure: both core lanes reached
+Scripts/qualify_jsonpath_public.py after the preceding root Debug/Release
+commands; both safety lanes, composition lanes and source preflight passed.
+The core lanes failed at the JSONPath public qualification, not at a
+D01.2 execution. Downloaded exact artifacts:
+- x86_64 16331880966, ZIP SHA-256
+  `b2b0b5604f3b8c6c517f37ce1d7662ced2509b57111bae2dbcabfeff00762653`.
+- ARM64 16332221129, ZIP SHA-256
+  `062c1f49340355a4056a19f00c3baecd8360e20e929e021e0f5eb97648b1a4a7`.
+Both match published artifact digests. Both receipts report the same
+public-inventory refusal after successful optimized symbol extraction.
+The actual graphs each contain 28 public entries, including 22 authored
+and six known synthesized/inherited entries. The optimized compiler
+omits all source locations, but not declarations or comments. Original
+verify_graph falsely classified no authored symbols when location was
+absent. Reproduced: old gate accepts both Debug graphs and rejects both
+Release graphs. Actual graph SHA-256 identities:
+| Host | Debug | Release |
+|---|---|---|
+| x86_64 | `22cfbd9a817a487c0143d7c79bf685d330b699d5bd81ff69dca8bf55d5929e75` | `47d1be266d16ff37ab09cf608de019ce0ad9b7e675617a3b3910fc86685d4609` |
+| ARM64 | `58f635a8c2b5ace010567a2bfe528b229d3d3b90bc85aa5c98b890a7cd06c7d2` | `377dd082b6d4ee0888f926ef94e55754c47a366a5ac5ac9e2d72390dc993a612` |
+
+Correct only the qualification assumption. Exact expected public path
+inventory (22 authored + explicitly enumerated six synthesized/inherited),
+unique precise identifiers, public visibility, synthesized marker except
+the implicit raw-value initializer, Debug authored source locations,
+authored documentation and parameter comments remain enforced. The
+optimized graph requires a previously verified Debug reference and
+exactly matching compiler identifiers, kinds, declaration fragments,
+function signatures and generics. No generic removal of unknown symbols
+or weakening of the consumer/negative-probe marker. Both original
+hosted graph pairs pass replay under the corrected gate; no new
+supported-host full runner pass inferred. The prior hosted Release
+negative probes did not run after the old inventory refusal.
+
+Extend the existing Python gate regression with locationless graph
+positive, missing Debug locations and absent reference refusals, and
+six mutations: missing/extra symbol, changed identity/signature,
+missing documentation, and unexpected authored synthesized member.
+Same 39-function Python inventory. New actual isolated Swift 6.2.1
+Linux x86_64 complete local JSONPath public runner exit 0, 27 commands,
+16/16 positive consumer cases, 20/20 intended compiler-negative probes,
+22 authored symbols in each actual graph. Receipt SHA-256
+`651b4e26f876a6f54c1492d72dc1100715385dc36c0028ddb634f99c59bc45da`.
+Temporary isolated manifests use tools-version 6.2; committed manifest
+unchanged. This is separate from the historical artifact replay and
+not a Swift 6.4 hosted pass.
+
+Final Git-free source preflight exit 0, 4/4 commands, 39 harness tests,
+19 event checks, 49 finite metrics. Local public check enumerated 1616
+files (one architecture record absent/other older); reachable history
+NOT_RUN. Log SHA-256
+`43fa75c9369203e0f7ecb41137e06bec5c021c1930cb1f144187276a895060ae`.
+Substitute verified remote original document identities to reconstruct
+the complete 1617-entry code/test/metadata tree
+`36a01cd6c2512d906a36275bffdc499db7d8b3bd`. All ten changed/new local file blobs are exact; this
+appended record is separate. All prior stable release tags, main and
+existing PR heads remain unchanged. D01.3 and D02, supported-host CI,
+ASan/TSan, WASI, native stack/floor, complete Schema conformance and
+final release admission remain open.

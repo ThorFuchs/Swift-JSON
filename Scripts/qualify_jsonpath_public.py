@@ -49,16 +49,49 @@ PROBES = {
 MARKER = 'JSONPATH_PUBLIC_API passed configurations=2 cases=16 authored_symbols=22 negative_probes=20'
 
 
-def verify_graph(data):
+# Compiler-synthesized / inherited members observed on the admitted surface.
+# RawRepresentable's implicit initializer has no SYNTHESIZED marker in its USR.
+SYNTHESIZED = frozenset((
+    'JSONPathCompilationFailure.localizedDescription',
+    'JSONPathCompilationFailure.!=(_:_:)',
+    'JSONPathCompilationFailure.Reason.hashValue',
+    'JSONPathCompilationFailure.Reason.hash(into:)',
+    'JSONPathCompilationFailure.Reason.!=(_:_:)',
+    'JSONPathCompilationFailure.Reason.init(rawValue:)',
+))
+
+
+def graph_identity(data):
+    # Swift 6.4 optimized modules omit all source locations. Compare the
+    # actual compiler declaration identities and signatures, not locations.
+    fields = ('identifier', 'kind', 'accessLevel', 'declarationFragments', 'functionSignature', 'swiftGenerics')
+    return {'.'.join(symbol['pathComponents']): {key: symbol.get(key) for key in fields}
+            for symbol in data['symbols']}
+
+
+def verify_graph(data, require_locations=True, reference=None):
     if data['module']['name'] != 'JSONPath':
         raise ValueError('Wrong JSONPath symbol graph module')
     all_symbols = data['symbols']
-    if any(s['accessLevel'] != 'public' or s['pathComponents'][0] not in {p.split('.')[0] for p in PUBLIC} for s in all_symbols):
-        raise ValueError('Unexpected public graph owner or visibility')
-    authored = [s for s in all_symbols if s.get('location') and s['kind']['identifier'] != 'swift.extension']
-    paths = ['.'.join(s['pathComponents']) for s in authored]
-    if len(paths) != len(PUBLIC) or set(paths) != PUBLIC:
-        raise ValueError('JSONPath authored public inventory differs: ' + str(sorted(set(paths) ^ PUBLIC)))
+    paths = ['.'.join(symbol['pathComponents']) for symbol in all_symbols]
+    identifiers = [symbol['identifier']['precise'] for symbol in all_symbols]
+    if (len(paths) != len(PUBLIC | SYNTHESIZED) or set(paths) != PUBLIC | SYNTHESIZED
+            or len(set(identifiers)) != len(identifiers)
+            or any(symbol['accessLevel'] != 'public' for symbol in all_symbols)):
+        raise ValueError('JSONPath exact public inventory differs: ' + str(sorted(set(paths) ^ (PUBLIC | SYNTHESIZED))))
+    authored = [symbol for symbol, path in zip(all_symbols, paths) if path in PUBLIC]
+    if require_locations and any(not symbol.get('location') for symbol in authored):
+        raise ValueError('JSONPath debug authored source location missing')
+    for symbol, path in zip(all_symbols, paths):
+        if path in SYNTHESIZED:
+            if symbol.get('location') or (path != 'JSONPathCompilationFailure.Reason.init(rawValue:)'
+                    and '::SYNTHESIZED::' not in symbol['identifier']['precise']):
+                raise ValueError('Unexpected authored or nonsynthesized declaration: ' + path)
+    if not require_locations and reference is None:
+        raise ValueError('Location-independent graph requires verified debug reference')
+    if reference is not None and graph_identity(data) != reference:
+        raise ValueError('JSONPath Debug/Release declaration identity or signature differs')
+    paths = ['.'.join(symbol['pathComponents']) for symbol in authored]
     for symbol in authored:
         comment = '\n'.join(line['text'] for line in symbol.get('docComment', {}).get('lines', []))
         if not comment.strip():
@@ -112,6 +145,7 @@ def main():
         sdk = []
         if sys.platform == 'darwin':
             sdk = ['-sdk', run('macos-sdk', ['xcrun', '--sdk', 'macosx', '--show-sdk-path']).strip()]
+        debug_identity = None
         for config in ('debug', 'release'):
             result = run(config + '-consumer', ['swift', 'run', '--package-path', PACKAGE, '-c', config, '--jobs', '2', 'JSONPathConsumer'])
             cases = verify_consumer(result)
@@ -124,7 +158,10 @@ def main():
             run(config + '-graph', ['swift', 'symbolgraph-extract', '-module-name', 'JSONPath', '-I', str(modules),
                 '-target', target, *sdk, '-minimum-access-level', 'public', '-output-dir', str(graphs)])
             graph = graphs / 'JSONPath.symbols.json'
-            symbols = verify_graph(json.loads(graph.read_text()))
+            graph_data = json.loads(graph.read_text())
+            symbols = verify_graph(graph_data, require_locations=config == 'debug', reference=debug_identity)
+            if config == 'debug':
+                debug_identity = graph_identity(graph_data)
             for name, (source, diagnostic) in PROBES.items():
                 file = out / (name + '.swift')
                 file.write_text(source)

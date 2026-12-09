@@ -52,6 +52,43 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(verify_negative(0, 'probe.swift:1:1: error: '+expected, expected))
         self.assertFalse(verify_negative(1, 'probe.swift:1:1: error: no such module JSONPath', expected))
         self.assertFalse(verify_negative(1, 'Stack dump:\nprobe.swift:1:1: error: '+expected, expected))
+        # Exact public inventory remains fail closed when optimized graphs
+        # omit locations. A verified Debug graph anchors declaration identity.
+        from qualify_jsonpath_public import PUBLIC, SYNTHESIZED, graph_identity, verify_graph
+        import copy
+        symbols = []
+        for path in sorted(PUBLIC | SYNTHESIZED):
+            authored = path in PUBLIC
+            precise = path if authored or path.endswith('init(rawValue:)') else path + '::SYNTHESIZED::fixture'
+            symbol = dict(pathComponents=path.split('.'), identifier={'precise': precise},
+                          kind={'identifier': 'swift.struct'}, accessLevel='public',
+                          docComment={'lines': [{'text': 'Documented.'}]})
+            if authored:
+                symbol['location'] = {'uri': 'file:///fixture.swift'}
+            symbols.append(symbol)
+        debug = {'module': {'name': 'JSONPath'}, 'symbols': symbols}
+        self.assertEqual(len(verify_graph(debug)), 22)
+        release = copy.deepcopy(debug)
+        for symbol in release['symbols']:
+            symbol.pop('location', None)
+        reference = graph_identity(debug)
+        self.assertEqual(len(verify_graph(release, require_locations=False, reference=reference)), 22)
+        with self.assertRaises(ValueError):
+            verify_graph(release)
+        with self.assertRaises(ValueError):
+            verify_graph(release, require_locations=False)
+        for mutation in ('missing', 'extra', 'identity', 'signature', 'undocumented', 'synthesized'):
+            changed = copy.deepcopy(release)
+            target = next(x for x in changed['symbols'] if '.'.join(x['pathComponents']) == 'JSONPathCompiler')
+            if mutation == 'missing': changed['symbols'].remove(target)
+            elif mutation == 'extra': changed['symbols'].append(dict(target, pathComponents=['Unexpected']))
+            elif mutation == 'identity': target['identifier']['precise'] += '-changed'
+            elif mutation == 'signature': target['declarationFragments'] = [{'spelling': 'changed'}]
+            elif mutation == 'undocumented': target.pop('docComment')
+            else:
+                next(x for x in changed['symbols'] if '::SYNTHESIZED::' in x['identifier']['precise'])['location'] = {'uri': 'file:///unexpected.swift'}
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                verify_graph(changed, require_locations=False, reference=reference)
 
     def test_iregexp_unicode_reference_and_runtime_fail_closed(self):
         import shutil
