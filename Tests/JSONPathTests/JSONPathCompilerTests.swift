@@ -58,13 +58,13 @@ private func selectors(_ source: String) throws -> [JSONPathSelector] {
         }
     }
 
-    @Test func filterIsAnExplicitDevelopmentRefusal() throws {
+    @Test func nestedFilterIsAnExplicitDevelopmentRefusal() throws {
         do {
-            _ = try JSONPathCompiler.compile("$.items[?@.name]")
-            Issue.record("unimplemented filter admitted")
+            _ = try JSONPathCompiler.compile("$.items[?@.children[?@.name]]")
+            Issue.record("unimplemented nested filter admitted")
         } catch let error as JSONPathSyntaxFailure {
             #expect(error.reason == .unsupportedFilter)
-            #expect(error.byteOffset == 8)
+            #expect(error.byteOffset == 20)
         }
     }
 

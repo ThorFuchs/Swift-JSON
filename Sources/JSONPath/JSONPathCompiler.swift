@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 
-// Q01.1: internal grammar and immutable plan only. No public query API yet.
+// Internal query grammar and immutable plan. No public query API yet.
 package enum JSONPathSelector: Sendable, Equatable {
     case name(JSONKey)
     case index(Int64)
     case wildcard
     case slice(start: Int64?, end: Int64?, step: Int64?)
+    case filter(JSONPathPredicate)
 }
 
 package struct JSONPathSegment: Sendable, Equatable {
@@ -21,7 +22,7 @@ package struct JSONPathPlan: Sendable, Equatable {
 
 package struct JSONPathSyntaxFailure: Error, Sendable, Equatable {
     package enum Reason: Sendable, Equatable {
-        case invalidSyntax, integerOutOfRange, unsupportedFilter
+        case invalidSyntax, integerOutOfRange, unsupportedFilter, unsupportedFunction, nestingLimit
     }
     package let reason: Reason
     package let byteOffset: UInt64
@@ -48,6 +49,8 @@ package enum JSONPathCompiler {
         let source: [UInt8]
         var meter: JSONWorkMeter
         var offset = 0
+        var filterActive = false
+        var nesting = 0
         var peek: UInt8? { offset < source.count ? source[offset] : nil }
 
         func failure(_ reason: JSONPathSyntaxFailure.Reason = .invalidSyntax) -> JSONPathSyntaxFailure {
@@ -89,29 +92,32 @@ package enum JSONPathCompiler {
             try retainPlan(JSONLogicalWeights.frame)
             while peek != nil {
                 try spaces()
-                let descendant: Bool
-                var selectors: [JSONPathSelector] = []
-                if try take(46) { // . or ..
-                    descendant = try take(46)
-                    if descendant, peek == 91 {
-                        selectors = try bracket()
-                    } else {
-                        let selector: JSONPathSelector
-                        if try take(42) { selector = .wildcard }
-                        else { selector = .name(try shorthand()) }
-                        try retainPlan(JSONLogicalWeights.node)
-                        selectors.append(selector)
-                    }
-                } else if peek == 91 {
-                    descendant = false
-                    selectors = try bracket()
-                } else { throw failure() }
-                try retainPlan(JSONLogicalWeights.frame)
-                segments.append(.init(descendant: descendant, selectors: selectors))
+                segments.append(try segment())
             }
             try meter.checkpoint()
             try meter.release(UInt64(source.count))
             return .init(result: .init(segments: segments), statistics: meter.statistics())
+        }
+
+        mutating func segment() throws -> JSONPathSegment {
+            let descendant: Bool
+            var selectors: [JSONPathSelector] = []
+            if try take(46) {
+                descendant = try take(46)
+                if descendant, peek == 91 { selectors = try bracket() }
+                else {
+                    let selector: JSONPathSelector
+                    if try take(42) { selector = .wildcard }
+                    else { selector = .name(try shorthand()) }
+                    try retainPlan(JSONLogicalWeights.node)
+                    selectors.append(selector)
+                }
+            } else if peek == 91 {
+                descendant = false
+                selectors = try bracket()
+            } else { throw failure() }
+            try retainPlan(JSONLogicalWeights.frame)
+            return .init(descendant: descendant, selectors: selectors)
         }
 
         mutating func bracket() throws -> [JSONPathSelector] {
@@ -131,7 +137,12 @@ package enum JSONPathCompiler {
             switch peek {
             case 34, 39: return .name(try quoted())
             case 42: _ = try next(); return .wildcard
-            case 63: throw failure(.unsupportedFilter)
+            case 63:
+                // Q02.1 intentionally leaves nested filters to the next slice.
+                guard !filterActive else { throw failure(.unsupportedFilter) }
+                _ = try next(); try spaces(); filterActive = true
+                defer { filterActive = false }
+                return .filter(try logicalOr())
             default:
                 let start = try optionalInteger()
                 try spaces()
@@ -179,9 +190,9 @@ package enum JSONPathCompiler {
             return negative ? -value : value
         }
 
-        mutating func append(_ byte: UInt8, to bytes: inout [UInt8]) throws {
+        mutating func append(_ byte: UInt8, to bytes: inout [UInt8], key: Bool = true) throws {
             try meter.work(subsystem: .compileWorkUnits)
-            try meter.require(.keyBytes, UInt64(bytes.count) + 1)
+            try meter.require(key ? .keyBytes : .stringBytes, UInt64(bytes.count) + 1)
             try meter.charge(.aggregateTextBytes)
             try meter.retain(1)
             bytes.append(byte)
@@ -225,7 +236,7 @@ package enum JSONPathCompiler {
             return result
         }
 
-        mutating func unicodeEscape(into bytes: inout [UInt8]) throws {
+        mutating func unicodeEscape(into bytes: inout [UInt8], key: Bool) throws {
             var value = try hex4()
             if (0xD800...0xDBFF).contains(value) {
                 try expect(92); try expect(117)
@@ -234,29 +245,195 @@ package enum JSONPathCompiler {
                 value = 0x10000 + (value - 0xD800) * 1024 + (low - 0xDC00)
             }
             guard let scalar = Unicode.Scalar(value) else { throw failure() }
-            for byte in String(scalar).utf8 { try append(byte, to: &bytes) }
+            for byte in String(scalar).utf8 { try append(byte, to: &bytes, key: key) }
         }
 
         mutating func quoted() throws -> JSONKey {
+            let bytes = try quotedBytes(key: true)
+            return try key(bytes)
+        }
+
+        mutating func quotedBytes(key: Bool) throws -> [UInt8] {
             let quote = try next()
             var bytes: [UInt8] = []
             while let byte = peek {
                 _ = try next()
-                if byte == quote { return try key(bytes) }
+                if byte == quote { return bytes }
                 guard byte >= 32 else { throw failure() }
-                if byte != 92 { try append(byte, to: &bytes); continue }
+                if byte != 92 { try append(byte, to: &bytes, key: key); continue }
                 let escape = try next()
                 switch escape {
-                case quote, 92, 47: try append(escape, to: &bytes)
-                case 98: try append(8, to: &bytes)
-                case 102: try append(12, to: &bytes)
-                case 110: try append(10, to: &bytes)
-                case 114: try append(13, to: &bytes)
-                case 116: try append(9, to: &bytes)
-                case 117: try unicodeEscape(into: &bytes)
+                case quote, 92, 47: try append(escape, to: &bytes, key: key)
+                case 98: try append(8, to: &bytes, key: key)
+                case 102: try append(12, to: &bytes, key: key)
+                case 110: try append(10, to: &bytes, key: key)
+                case 114: try append(13, to: &bytes, key: key)
+                case 116: try append(9, to: &bytes, key: key)
+                case 117: try unicodeEscape(into: &bytes, key: key)
                 default: throw failure()
                 }
             }
+            throw failure()
+        }
+
+        mutating func enter() throws {
+            guard nesting < 32 else { throw failure(.nestingLimit) }
+            try meter.require(.evaluationFrames, UInt64(nesting + 1))
+            nesting += 1
+            try meter.retain(JSONLogicalWeights.frame)
+        }
+
+        mutating func leave() throws {
+            nesting -= 1
+            try meter.release(JSONLogicalWeights.frame)
+        }
+
+        mutating func token(_ spelling: String) throws -> Bool {
+            // Lookahead is bounded by these fixed grammar tokens.
+            let bytes = spelling.utf8
+            for (i, byte) in bytes.enumerated() {
+                try meter.work(subsystem: .compileWorkUnits)
+                guard i < source.count - offset, source[offset + i] == byte else { return false }
+            }
+            for _ in bytes { _ = try next() }
+            return true
+        }
+
+        mutating func logicalOr() throws -> JSONPathPredicate {
+            try meter.retain(JSONLogicalWeights.frame)
+            var terms = [try logicalAnd()]
+            while try token("||") {
+                try spaces(); try retainPlan(JSONLogicalWeights.frame)
+                terms.append(try logicalAnd())
+            }
+            if terms.count == 1 { try meter.release(JSONLogicalWeights.frame); return terms[0] }
+            try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
+            try retainPlan(JSONLogicalWeights.node)
+            return .any(terms)
+        }
+
+        mutating func logicalAnd() throws -> JSONPathPredicate {
+            try meter.retain(JSONLogicalWeights.frame)
+            var terms = [try basic()]
+            while try token("&&") {
+                try spaces(); try retainPlan(JSONLogicalWeights.frame)
+                terms.append(try basic())
+            }
+            if terms.count == 1 { try meter.release(JSONLogicalWeights.frame); return terms[0] }
+            try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
+            try retainPlan(JSONLogicalWeights.node)
+            return .all(terms)
+        }
+
+        mutating func basic() throws -> JSONPathPredicate {
+            let negated = try take(33)
+            if negated { try spaces() }
+            let result: JSONPathPredicate
+            if try take(40) {
+                try enter(); try spaces()
+                result = try logicalOr()
+                try expect(41); try leave(); try spaces()
+            } else {
+                let left = try atom()
+                try spaces()
+                if let op = try comparison() {
+                    guard !negated else { throw failure() }
+                    try spaces()
+                    let right = try atom()
+                    try spaces(); try retainPlan(JSONLogicalWeights.node)
+                    result = .compare(try asValue(left), op, try asValue(right))
+                } else {
+                    guard case .query(let query) = left else { throw failure() }
+                    try retainPlan(JSONLogicalWeights.node)
+                    result = .exists(query)
+                }
+            }
+            if negated { try retainPlan(JSONLogicalWeights.node); return .not(result) }
+            return result
+        }
+
+        mutating func comparison() throws -> JSONPathComparison? {
+            for (text, op) in [("==", JSONPathComparison.equal), ("!=", .notEqual),
+                               ("<=", .lessEqual), (">=", .greaterEqual), ("<", .less), (">", .greater)] {
+                if try token(text) { return op }
+            }
+            return nil
+        }
+
+        func asValue(_ atom: JSONPathAtom) throws -> JSONPathOperand {
+            switch atom {
+            case .value(let value): return value
+            case .query(let query):
+                guard query.singular else { throw failure() }
+                return .query(query)
+            }
+        }
+
+        mutating func query() throws -> JSONPathQuery {
+            let root = try next() == 36
+            try retainPlan(JSONLogicalWeights.node)
+            var segments: [JSONPathSegment] = []
+            var singular = true
+            while true {
+                try spaces()
+                guard peek == 46 || peek == 91 else { break }
+                let part = try segment()
+                if part.descendant || part.selectors.count != 1 { singular = false }
+                else {
+                    switch part.selectors[0] {
+                    case .name, .index: break
+                    default: singular = false
+                    }
+                }
+                segments.append(part)
+            }
+            return .init(root: root, segments: segments, singular: singular)
+        }
+
+        mutating func atom() throws -> JSONPathAtom {
+            if peek == 36 || peek == 64 { return .query(try query()) }
+            try retainPlan(JSONLogicalWeights.node)
+            if peek == 34 || peek == 39 {
+                let bytes = try quotedBytes(key: false)
+                try retainPlan(UInt64(bytes.count))
+                for _ in bytes { try meter.work(subsystem: .compileWorkUnits) }
+                let value = String(decoding: bytes, as: UTF8.self)
+                try meter.release(UInt64(bytes.count))
+                return .value(.literal(.string(value)))
+            }
+            if let byte = peek, byte == 45 || Self.digit(byte) {
+                let start = offset
+                while let b = peek, Self.digit(b) || [45, 43, 46, 101, 69].contains(b) {
+                    _ = try next()
+                    try meter.require(.numberTokenBytes, UInt64(offset - start))
+                }
+                // Reserve an upper bound for the coefficient and original
+                // lexeme before handing the token to the shared number parser.
+                let size = UInt64(offset - start)
+                try meter.charge(.compiledPlanBytes, size)
+                try meter.charge(.compiledPlanBytes, size)
+                let number = try JSONNumber.parse(source[start..<offset], meter: &meter)
+                return .value(.literal(.number(number)))
+            }
+            if try token("true") { return .value(.literal(.boolean(true))) }
+            if try token("false") { return .value(.literal(.boolean(false))) }
+            if try token("null") { return .value(.literal(.null)) }
+            if try token("length(") {
+                try enter(); try spaces()
+                let arg = try asValue(atom())
+                try spaces(); try expect(41); try leave()
+                return .value(.length(arg))
+            }
+            let count = try token("count(")
+            if try count || token("value(") {
+                try enter(); try spaces()
+                guard peek == 36 || peek == 64 else { throw failure() }
+                let arg = try query()
+                try expect(41); try leave()
+                return .value(count ? .count(arg) : .singleValue(arg))
+            }
+            if try token("match(") { throw failure(.unsupportedFunction) }
+            if try token("search(") { throw failure(.unsupportedFunction) }
             throw failure()
         }
     }

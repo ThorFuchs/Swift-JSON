@@ -248,3 +248,118 @@ local check passes, new digest
 Preserve every existing test and coverage module. No merge, release or SDK pin
 change. Q02 filters/function typing/I-Regexp, Q03 independent conformance
 and API admission, D01/D02 and the release gates remain open.
+
+## Q02.1 — typed filter development candidate (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / FOCUSED_DEBUG_AND_RELEASE_PASS / FULL_QUALIFICATION_OPEN.**
+Base Q01.2 PR #112, commit `87a893cf088d2ce6044f9d2efdd6ff6cad49eab1`, tree
+`70e86fcaa8a0a9494a092859b34a5694f8af9c95`. No public product or API promotion.
+
+### Filter contract
+
+RFC 9535 sections 2.3.5 and 2.4: compile logical expressions with precedence
+NOT, AND, OR; preserve grouping and short-circuit evaluation. Query atoms
+are distinct from ValueType operands. Existence tests select any nonempty
+nodelist, not JSON truthiness. A comparison or length argument admits a
+query as a value only when syntactically singular. Internal Optional.none
+denotes Nothing and JSON.null remains a JSON value. Compare exact numbers
+and deep values with the existing metered core comparison. Strings compare
+by Unicode scalar order (valid UTF-8 byte order), with no normalization.
+Equal Nothing values compare equal; other ordering is defined from equality
+and less-than, without cross-kind coercion. Filter candidates are children
+of arrays or objects; primitives have none. Root always binds to the outer
+source document; current binds to the candidate child. Existing selector
+order, duplicate occurrence and normalized result path semantics remain.
+
+Three standard functions in this slice: length for scalar-counted text,
+arrays and objects (other values yield Nothing); count for a nodelist,
+including duplicate occurrences; value yields a single selected value or
+Nothing on empty/multiple occurrences. Reject ill-typed operands before
+evaluation. General non-filter embedded queries reuse the existing segment
+engine, including descendants, selectors and slices. The old explicit
+unimplemented-filter test now witnesses refusal of a nested filter; new
+positive tests replace that former development limitation. Nested filters
+and match/search explicitly refuse; the latter need the independent RFC
+9485 dialect contract. Logical chains use flat operand arrays. A temporary
+hard bound of 32 syntactic grouping/function levels protects recursive
+development code; a lower caller evaluationFrames ceiling also applies.
+This bound and recursive stack behavior need Q03 review; do not claim all
+valid RFC queries are admitted. Unknown function names and type-invalid
+expressions are refused. No arbitrary extension functions or regex fallback.
+
+### Resource ownership
+
+Use one existing noncopyable JSONWorkMeter per operation. The compiler shares
+the segment grammar and quoted-byte decoder (keyBytes versus stringBytes).
+Use the exact JSONNumber parser on the same meter; reserve twice the token
+length in compiledPlanBytes before numeric admission, covering lexeme and
+coefficient. Re-admit immutable predicate/operand/query nodes, literal
+payloads and their capacities in evaluation. All literal value nodes are
+charged separately from the once-admitted source document. Derived counts
+and lengths use bounded integer scratch and enforce numeric capacities.
+Predicate/operand/descendant frames share one active frame counter and one
+retention ledger; no separate nested-query meter. Embedded queries use
+bounded relative scratch paths and retire all occurrence slots/path storage
+before returning a count or borrowed value. Only final external paths count
+toward outputBytes; total work and retention cover internal paths too.
+Resource failures/cancellation propagate rather than being false, Nothing,
+or a truncated match list. Q03 must independently review complexity,
+accounting, cancellation inside active evaluation, and focused sanitizer
+coverage.
+
+### Actual executed evidence
+
+Downloaded #112's successful native-archive-pr artifact 16309381677, ZIP
+SHA-256 `25543ef0bfb616ad1a36bc95f62dc25e854a19c3c09994b7fdc9d50bac75514f`.
+All 1586 manifest entries verified; reconstructed Git tree exactly equals
+the Q01.2 base and JSON core tree `80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7`.
+In the temporary minimal Swift 6.2.1 Linux x86_64 package (language mode 6,
+local tools-version 6.2 manifest), compile and execute the actual JSON
+and JSONPath sources. Both configurations completed:
+- Debug `swift test --jobs 4`, followed by `swift test --skip-build --jobs 4`:
+  27/27 Swift Testing functions, three suites; final execution exit 0.
+  Replay log SHA-256 `463c66253f024ffff0e513ab9094f3444a010fb2b267eef58e21facd2eabbce0`.
+- Release `timeout 38s swift test -c release --jobs 4`: 27/27 functions,
+  three suites, exit 0. Log SHA-256
+  `52de1fe26963fd5e5598f6117e3f92a24a09be0e23e2d8df5e00c6faff3e856f`.
+
+Seventeen existing test functions (one renamed with the explicit nested-filter
+refusal) and ten new functions cover presence, root binding/precedence,
+Nothing/null and exact structural/numeric/scalar comparison, length/count/value,
+ill-typed grammar, explicit remaining feature refusals, cumulative limits,
+literal and derived numeric re-admission, shared frame budget, short circuit,
+flat-chain and nesting boundaries, cancellation and concurrent independent
+evaluations. No supported-host, full-root, sanitizer or external CTS pass
+inferred from this focused older-toolchain run. No existing JSON core,
+manifest, existing evaluator test, product, or dependency changed.
+
+### Q01 graph gate correction
+
+Historical #112 Native 48349139627 and Linux 48349139308 failed in the
+core execution lanes at swift package dump-package (process exit 0, qualification
+contract refusal); safety, source preflight, composition and scoped archive
+execution passed. Native artifact 16307578780 ZIP digest
+`61248d041deca51aabcd9faeaadabb583251019d308413d4a02725621c3dc18c`;
+verified command-03 log digest
+`61361cb201529731860db193a672a09057289ad91969f12e7ec663eb4b28857a`.
+The actual CI synthetic merge `dbd08d75d34577b87f0b8c8a45516ee33a3ec106`
+has the exact base tree. The old exact target-set check omitted the two
+internal Q01 targets. Correct only that enumeration and require JSONPath
+regular target with JSON-only dependency, JSONPathTests test target with
+JSONPath and JSON dependencies. The thirteen public product gate, no root
+dependencies, toolchain/platforms and existing edge checks remain intact.
+Historical verified dump replay: original check false, corrected check true.
+Six negative controls all refused: missing target, unexpected target, public
+product promotion, extra dependency, wrong test edge, wrong target type.
+This is offline replay, not a new successful hosted native run.
+
+Reconcile only JSONPathTests root function counts 17 to 27 on native,
+portable and WASI (1121, 1105, 1017 total expectations). Parameterized and
+shared-state inventories unchanged; focused TSan inclusion remains Q03 work.
+Unchanged original CLI identity generator verified digest
+`sha256:b815f1f2f8616692fb7dde52b7833bd41f02e9c8b80e99106f2033b2ccdd47c5`.
+Python qualification harness 36/36 passed; Git-free public inventory check
+1588 files, 49 finite metrics, PASS (reachable history NOT_RUN). All eight
+modified/new code and metadata blobs match local checked bytes. Hosted
+Swift 6.4+ qualification and all remaining Q02/Q03/D/R gates stay open.
+No merge, tag, release, branch-protection change or MCP pin change.

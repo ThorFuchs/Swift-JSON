@@ -37,6 +37,19 @@ package enum JSONPathEvaluator {
 
     private struct Invocation: ~Copyable {
         var meter: JSONWorkMeter
+        var activeFrames: UInt64 = 0
+
+        mutating func enterFrame() throws {
+            let next = try meter.adding(.evaluationFrames, activeFrames, 1)
+            try meter.require(.evaluationFrames, next)
+            try meter.retain(JSONLogicalWeights.frame)
+            activeFrames = next
+        }
+
+        mutating func leaveFrame() throws {
+            activeFrames -= 1
+            try meter.release(JSONLogicalWeights.frame)
+        }
 
         mutating func work() throws { try meter.work(subsystem: .evaluationWorkUnits) }
 
@@ -47,7 +60,11 @@ package enum JSONPathEvaluator {
 
         mutating func admit(_ plan: JSONPathPlan) throws {
             try retainPlan(JSONLogicalWeights.frame)
-            for segment in plan.segments {
+            try admitSegments(plan.segments)
+        }
+
+        mutating func admitSegments(_ segments: [JSONPathSegment]) throws {
+            for segment in segments {
                 try work(); try retainPlan(JSONLogicalWeights.frame)
                 for selector in segment.selectors {
                     try work(); try retainPlan(JSONLogicalWeights.node)
@@ -60,8 +77,166 @@ package enum JSONPathEvaluator {
                             try meter.charge(.aggregateTextBytes)
                             try retainPlan(1)
                         }
+                    } else if case .filter(let predicate) = selector {
+                        try admitPredicate(predicate)
                     }
                 }
+            }
+        }
+
+        mutating func admitQuery(_ query: JSONPathQuery) throws {
+            try work(); try retainPlan(JSONLogicalWeights.node)
+            try admitSegments(query.segments)
+        }
+
+        mutating func admitOperand(_ operand: JSONPathOperand) throws {
+            try work(); try enterFrame()
+            switch operand {
+            case .query(let query): try admitQuery(query)
+            case .literal(let value):
+                try retainPlan(JSONLogicalWeights.node)
+                try JSONAdmission.value(value, meter: &meter)
+                switch value {
+                case .string(let text):
+                    for _ in text.utf8 { try work(); try retainPlan(1) }
+                case .number(let number):
+                    if let lexeme = number.originalLexeme {
+                        // Match compiler's conservative plan reservation, while
+                        // re-admitting the actual immutable payload and its limits.
+                        for _ in lexeme.utf8 { try work(); try retainPlan(2) }
+                    } else {
+                        for _ in number.components.digits { try work(); try retainPlan(1) }
+                    }
+                default: break
+                }
+            case .length(let argument):
+                try retainPlan(JSONLogicalWeights.node); try admitOperand(argument)
+            case .count(let query), .singleValue(let query):
+                try retainPlan(JSONLogicalWeights.node); try admitQuery(query)
+            }
+            try leaveFrame()
+        }
+
+        mutating func admitPredicate(_ expression: JSONPathPredicate) throws {
+            try work(); try enterFrame(); try retainPlan(JSONLogicalWeights.node)
+            switch expression {
+            case .exists(let query): try admitQuery(query)
+            case .compare(let left, _, let right):
+                try admitOperand(left); try admitOperand(right)
+            case .not(let expression): try admitPredicate(expression)
+            case .all(let terms), .any(let terms):
+                for term in terms {
+                    try retainPlan(JSONLogicalWeights.frame); try admitPredicate(term)
+                }
+            }
+            try leaveFrame()
+        }
+
+        // Query results are occurrence lists, not sets. Only the count and
+        // first borrowed value survive this internal selection's lifetime.
+        mutating func queryResult(_ query: JSONPathQuery, current: JSON, root: JSON) throws -> (Int, JSON?) {
+            var nodes = try select(query.root ? root : current, segments: query.segments, root: root)
+            let result = (nodes.count, nodes.first?.value)
+            while let node = nodes.popLast() { try work(); try meter.release(node.weight) }
+            return result
+        }
+
+        // Optional.none is Nothing, never JSON.null. A result of a scalar
+        // function uses bounded fixed scratch reserved by its comparison.
+        mutating func countValue(_ count: Int) throws -> JSON {
+            let number = JSONNumber(integer: count)
+            let parts = number.components
+            try meter.require(.numberDigits, UInt64(parts.digits.count))
+            try meter.require(.absoluteExponent, parts.exponent.magnitude)
+            for _ in parts.digits { try meter.work(subsystem: .numericWorkUnits) }
+            return .number(number)
+        }
+
+        mutating func value(_ operand: JSONPathOperand, current: JSON, root: JSON) throws -> JSON? {
+            try work(); try enterFrame()
+            let result: JSON?
+            switch operand {
+            case .literal(let value): result = value
+            case .query(let query), .singleValue(let query):
+                let selected = try queryResult(query, current: current, root: root)
+                result = selected.0 == 1 ? selected.1 : nil
+            case .count(let query):
+                let selected = try queryResult(query, current: current, root: root)
+                result = try countValue(selected.0)
+            case .length(let argument):
+                switch try value(argument, current: current, root: root) {
+                case .some(.string(let text)):
+                    var count = 0
+                    for _ in text.unicodeScalars { try work(); count += 1 }
+                    result = try countValue(count)
+                case .some(.array(let array)): result = try countValue(array.count)
+                case .some(.object(let object)): result = try countValue(object.count)
+                default: result = nil
+                }
+            }
+            try leaveFrame()
+            return result
+        }
+
+        mutating func equal(_ left: JSON?, _ right: JSON?) throws -> Bool {
+            switch (left, right) {
+            case (nil, nil): return true
+            case (.some(let l), .some(let r)): return try JSONComparison.equals(l, r, meter: &meter)
+            default: return false
+            }
+        }
+
+        mutating func less(_ left: JSON?, _ right: JSON?) throws -> Bool {
+            switch (left, right) {
+            case (.some(.number(let l)), .some(.number(let r))):
+                return try l.compare(to: r, meter: &meter) == .orderedAscending
+            case (.some(.string(let l)), .some(.string(let r))):
+                // Valid UTF-8 byte order is Unicode scalar lexicographic order.
+                var a = l.utf8.makeIterator(), b = r.utf8.makeIterator()
+                while true {
+                    try work()
+                    let x = a.next(), y = b.next()
+                    if let x, let y { if x != y { return x < y } }
+                    else { return x == nil && y != nil }
+                }
+            default: return false
+            }
+        }
+
+        mutating func predicate(_ expression: JSONPathPredicate, current: JSON, root: JSON) throws -> Bool {
+            try work(); try enterFrame()
+            let result = try predicateBody(expression, current: current, root: root)
+            try leaveFrame()
+            return result
+        }
+
+        mutating func predicateBody(_ expression: JSONPathPredicate, current: JSON, root: JSON) throws -> Bool {
+            switch expression {
+            case .exists(let query): return try queryResult(query, current: current, root: root).0 != 0
+            case .not(let inner): return try !predicate(inner, current: current, root: root)
+            case .all(let terms):
+                for term in terms { if try !predicate(term, current: current, root: root) { return false } }
+                return true
+            case .any(let terms):
+                for term in terms { if try predicate(term, current: current, root: root) { return true } }
+                return false
+            case .compare(let lhs, let op, let rhs):
+                // Two constructed machine-integer results, if needed, fit this
+                // conservative fixed logical scratch reservation.
+                try meter.retain(128)
+                let l = try value(lhs, current: current, root: root)
+                let r = try value(rhs, current: current, root: root)
+                let result: Bool
+                switch op {
+                case .equal: result = try equal(l, r)
+                case .notEqual: result = try !equal(l, r)
+                case .less: result = try less(l, r)
+                case .greater: result = try less(r, l)
+                case .lessEqual: result = try equal(l, r) || less(l, r)
+                case .greaterEqual: result = try equal(l, r) || less(r, l)
+                }
+                try meter.release(128)
+                return result
             }
         }
 
@@ -133,7 +308,7 @@ package enum JSONPathEvaluator {
             }
         }
 
-        mutating func apply(_ segment: JSONPathSegment, to node: Node, output: inout [Node]) throws {
+        mutating func apply(_ segment: JSONPathSegment, to node: Node, root: JSON, output: inout [Node]) throws {
             for selector in segment.selectors {
                 try work()
                 switch (selector, node.value) {
@@ -147,6 +322,15 @@ package enum JSONPathEvaluator {
                     if index >= 0 && index < count {
                         let i = Int(index)
                         output.append(try child(array[i], part: .index(i), of: node))
+                    }
+                case (.filter(let expression), _):
+                    var index = 0
+                    while let (part, value) = childAt(node.value, index) {
+                        try work()
+                        if try predicate(expression, current: value, root: root) {
+                            output.append(try child(value, part: part, of: node))
+                        }
+                        index += 1
                     }
                 case (.wildcard, _):
                     var index = 0
@@ -195,51 +379,54 @@ package enum JSONPathEvaluator {
             }
         }
 
-        mutating func descendants(_ segment: JSONPathSegment, from input: Node, output: inout [Node]) throws {
-            try meter.require(.evaluationFrames, 1)
-            try meter.retain(JSONLogicalWeights.frame)
+        mutating func descendants(_ segment: JSONPathSegment, from input: Node, root: JSON, output: inout [Node]) throws {
+            try enterFrame()
             var stack = [Frame(node: input, ownsNode: false)]
-            try apply(segment, to: input, output: &output)
+            try apply(segment, to: input, root: root, output: &output)
             while let top = stack.indices.last {
                 try work()
                 let frame = stack[top]
                 guard let (part, value) = childAt(frame.node.value, frame.nextChild) else {
                     let finished = stack.removeLast()
-                    try meter.release(JSONLogicalWeights.frame)
+                    try leaveFrame()
                     if finished.ownsNode { try meter.release(finished.node.weight) }
                     continue
                 }
-                try meter.require(.evaluationFrames, UInt64(stack.count) + 1)
-                try meter.retain(JSONLogicalWeights.frame)
+                try enterFrame()
                 stack[top].nextChild += 1
                 let node = try child(value, part: part, of: frame.node)
                 stack.append(Frame(node: node, ownsNode: true))
-                try apply(segment, to: node, output: &output)
+                try apply(segment, to: node, root: root, output: &output)
             }
         }
 
-        mutating func evaluate(_ root: JSON, plan: JSONPathPlan) throws -> JSONOperationReport<[JSONPathMatch]> {
-            // One root admission and one immutable plan admission. Borrowed value
-            // payloads do not become a second graph; every occurrence/path is charged.
-            try admit(plan)
-            try JSONAdmission.value(root, meter: &meter)
+        // The same segment engine serves the outer query and embedded filter
+        // queries. Embedded queries never create another meter or admit a root.
+        mutating func select(_ start: JSON, segments: [JSONPathSegment], root: JSON) throws -> [Node] {
             try meter.retain(JSONLogicalWeights.node)
             var rootPath: [UInt8] = []
             try append(36, to: &rootPath)
-            var current = [Node(value: root, location: [], path: rootPath, componentBytes: 0)]
+            var current = [Node(value: start, location: [], path: rootPath, componentBytes: 0)]
             rootPath = [] // transfer root path ownership
-            for segment in plan.segments {
+            for segment in segments {
                 try work()
                 var next: [Node] = []
                 for node in current {
                     try work()
-                    if segment.descendant { try descendants(segment, from: node, output: &next) }
-                    else { try apply(segment, to: node, output: &next) }
+                    if segment.descendant { try descendants(segment, from: node, root: root, output: &next) }
+                    else { try apply(segment, to: node, root: root, output: &next) }
                 }
                 // The old and new lists were simultaneously charged during staging.
                 while let retired = current.popLast() { try meter.release(retired.weight); try work() }
                 current = next
             }
+            return current
+        }
+
+        mutating func evaluate(_ root: JSON, plan: JSONPathPlan) throws -> JSONOperationReport<[JSONPathMatch]> {
+            try admit(plan)
+            try JSONAdmission.value(root, meter: &meter)
+            var current = try select(root, segments: plan.segments, root: root)
             var matches: [JSONPathMatch] = []
             for node in current {
                 try work()
