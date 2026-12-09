@@ -449,3 +449,127 @@ No whole-root supported-host build claim follows.
 Next Q02.3 checked I-Regexp integration with match/search, then Q03.
 No changes to package manifest, product graph, existing core, regex engine,
 or other tests. No merge, branch-rule change, tag, release or SDK pin change.
+
+## Q02.3 — checked I-Regexp integration and logical functions (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / FOCUSED_DEBUG_AND_RELEASE_PASS / FULL_QUALIFICATION_OPEN.**
+Base Q02.2 PR #114, commit `2a03e6130f7d0067058091a35cbaf0d13051eca2`, tree
+`77217704fb7dc2224154b76db7443cec8b316979`. Supersedes only the match/search development refusal.
+The complete code/metadata tree with the previous exact architecture record
+is `3076d4b9d40d65fbfcb26e3502e963fd60d90aeb`. No public product or API promotion.
+
+### Dialect and function contract
+
+[RFC 9485](https://www.rfc-editor.org/rfc/rfc9485.html) sections 3–4
+and [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html) sections 2.4.3,
+2.4.6 and 2.4.7 govern this candidate. Extend the existing explicit-stack
+RegexParser with a checking I-Regexp mode, use the same emitter, immutable
+RegexProgram, and bounded RegexVM. The existing ECMAScript compile/search
+entry points keep their original dialect and search default. No Foundation
+or second interpreter, no public API or generated Unicode table change.
+
+I-Regexp checks the limited escapes and case-sensitive category names,
+plain noncapturing grouping, alternatives, quantifiers (including counted
+repetition), class boundary hyphens, range endpoints and nonempty classes.
+Reject foreign captures/backreferences/assertions, group extensions, lazy
+quantifiers, multicharacter escapes, blocks and property aliases. Raw caret
+and dollar are literals outside classes. The dot uses a negated CR/LF class
+rather than the ECMAScript four-line-terminator instruction. All 36 category
+spellings and complements use the existing pinned Unicode 13.0.0 scalar
+tables. This is not a claim that every newer Unicode-version assignment is
+covered. Independent grammar/Unicode-version and semantic audit remain Q03.
+
+Full match begins only at subject offset zero; a partial top-level goal
+retries remaining alternatives and succeeds only at the end of the subject.
+Substring search retains the original candidate traversal including empty
+matches. No change to prior ECMAScript assertions or capture semantics.
+
+JSONPath match/search take two ValueType arguments, including singular
+queries and value-function results. Their result is LogicalType, not a JSON
+boolean; reject use in comparisons, ValueType/NodesType argument positions
+and non-singular coercions. Non-string or Nothing arguments and invalid
+I-Regexp syntax yield logical false. Valid literal and dynamic patterns use
+the same runtime path; no eager invalid-literal query rejection. The new
+logical functions compose with existing nested lexical bindings, negation,
+AND/OR and short circuit. Remove the obsolete unsupportedFunction reason.
+Unknown functions and malformed/ill-typed expressions remain syntax failures.
+All five RFC 9535 standard functions now have internal implementation
+candidates, not an independent full-conformance claim.
+
+### Resource ownership and dependency graph
+
+Add exactly one internal edge JSONPath -> JSONRegexRuntime; preserve JSON
+and all existing JSON Schema edges, thirteen public products and zero
+external dependencies. No changes to JSON core or Unicode tables.
+For each evaluated string pair compile the pattern on the invocation's
+existing JSONWorkMeter, use it for the search, then retire only the additional
+logical retained bytes. Invalid syntax also retires its parser scratch;
+do not refund work, aggregate pattern bytes or instruction admissions.
+No cross-candidate program cache or second ledger. Use the existing per-search
+regexSearchWorkUnits policy and cumulative aggregateRegexWorkUnits,
+regexCompileWorkUnits, aggregateRegexPatternBytes, regexProgramInstructions,
+workUnits and live retention. Budget or cancellation errors propagate,
+including through negation; never convert them to logical false. The existing
+VM is a metered backtracking engine, not a claim of linear-time matching.
+Repeated literal compilation is an intentional first-candidate cost;
+any future sharing/cache requires independent resource and identity review.
+
+### Executed focused evidence
+
+Reused the retained Q02.2 Git-free extraction. With the verified remote
+architecture-record blob 853703093ca10cfe1826dda9db40a2f47403d403 substituted
+for the older local copy, all 1589 base entries reconstruct exactly
+`77217704fb7dc2224154b76db7443cec8b316979`. The actual JSON core subtree
+`80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7` is unchanged.
+
+Local minimal Swift 6.2.1 Linux x86_64 package, language mode 6 and
+tools-version 6.2, actual JSON/JSONPath/JSONRegexRuntime and their two test
+targets. Both final configurations executed 63/63 test functions:
+43 JSONPath (35 prior, 8 new), 20 regex runtime (16 prior, 4 new),
+five Swift Testing suites. Includes the existing independent differential
+fixture: 442 patterns, 31,824 subject expectations per configuration, and
+all prior regex budget, cancellation, capture and assertion witnesses.
+No full JSONSchema target or supported Swift 6.4+ root build is inferred.
+
+- Initial Debug/Release runs 61/61, then add direct checking-parser and
+  active I-Regexp cancellation tests. Final Debug build log 63/63; initial
+  wrapper nonzero despite passing tests. Independent `swift test --skip-build
+  --jobs 4` exit 0, 63/63, log SHA-256
+  `2797bbb2c79908c5e8b17a232232ace770eb32d8d4c174f187b58b6a027fba55`.
+- `timeout 38s swift test -c release --jobs 4` exit 0, 63/63,
+  log SHA-256 `b4c14ec6c4703def21b3097e0452733fc8f5f7e76e0a139f3a385619c6e2c3fd`.
+- New tests cover full-match vs search, alternate retry, empty matches,
+  quantified groups, scalar identity, CR/LF versus U+2028/U+2029,
+  class boundaries/ranges, 36 categories with 144 positive/negative
+  membership/complement assertions, 43 foreign/malformed patterns checked
+  both at parser and JSONPath result boundaries, typed/nested/dynamic
+  arguments, cumulative and per-search budget refusal, live retention
+  retirement after valid and invalid patterns, zero capture budget,
+  concurrent independent evaluations and pre-cancelled invocation.
+  Direct I-Regexp checkpoint cancellation observes over 1024 charged
+  search units before propagating CancellationError; a full JSONPath
+  mid-operation rendezvous remains Q03. Existing two explicit regex
+  refusal witnesses replaced by positive and type-invalid cases, existing
+  function counts otherwise preserved; old regex tests unchanged.
+- Source preflight `python3 -B Scripts/ci.py --lane source-preflight` exit 0:
+  4/4 commands, 1591 files/49 finite metrics, 36 harness functions,
+  19 event checks, unchanged inputs. Git-free local copy still has older
+  architecture record, reachable history NOT_RUN; all 14 modified/new
+  code/test/metadata blobs match the checked tree exactly.
+- Exact historical Q01.2 dump-package log SHA-256
+  `61361cb201529731860db193a672a09057289ad91969f12e7ec663eb4b28857a`.
+  Synthetic replay adds only the new manifest edge on that verified dump.
+  Updated exact target gate accepts this replay and refuses six negative
+  mutations (removed/new unauthorized edge, premature public product,
+  core contamination, removed schema edge, missing test target).
+  This is a gate-policy replay, not an actual Swift 6.4 dump or CI pass.
+
+Reconcile only JSONPathTests 35 to 43 and JSONRegexRuntimeTests 16 to 20
+in the three root inventories (Native 1141, Linux 1125, WASI 1037).
+Parameter cases and shared-state/QA inventory remain unchanged. The existing
+CLI identity generator yields and verifies
+`sha256:44087be2106eeafbaac949e4aff0945ccc0be2f5c34deb322678258b559a27cf`.
+Q03 independent CTS, resource/stack/dialect audit, dedicated sanitizers,
+supported-host Native/Linux/WASI and API admission remain open.
+D01/D02 and release gates remain separate. No merge, ruleset change,
+tag, release or SDK pin change.

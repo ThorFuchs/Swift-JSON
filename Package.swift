@@ -35,7 +35,7 @@ let package = Package(
         .testTarget(name: "JSONIntegrationTests", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL"]),
         .testTarget(name: "JSONBridgesTests", dependencies: ["JSONBridges", "JSON"]),
         // Internal 1.11 query compiler candidate; no library product until API admission.
-        .target(name: "JSONPath", dependencies: ["JSON"]),
+        .target(name: "JSONPath", dependencies: ["JSON", "JSONRegexRuntime"]),
         .testTarget(name: "JSONPathTests", dependencies: ["JSONPath", "JSON"]),
         .target(name: "JSONRegexRuntime", dependencies: ["JSON"]),
         .target(name: "JSONSchema", dependencies: ["JSON", "JSONRegexRuntime"], resources: [.copy("Resources/Draft2020-12")]),

@@ -20,14 +20,17 @@ package indirect enum JSONPathOperand: Sendable, Equatable {
 }
 
 // Queries may be tested for presence or coerced to values only if singular.
+// LogicalType results are never JSON booleans or ValueType operands.
 enum JSONPathAtom {
     case query(JSONPathQuery)
     case value(JSONPathOperand)
+    case logical(JSONPathPredicate)
 }
 
 package indirect enum JSONPathPredicate: Sendable, Equatable {
     case exists(JSONPathQuery)
     case compare(JSONPathOperand, JSONPathComparison, JSONPathOperand)
+    case regex(JSONPathOperand, JSONPathOperand, entire: Bool)
     case not(JSONPathPredicate)
     case all([JSONPathPredicate])
     case any([JSONPathPredicate])

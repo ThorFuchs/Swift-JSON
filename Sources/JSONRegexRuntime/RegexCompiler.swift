@@ -11,8 +11,31 @@ package enum RegexCompiler {
         case loopFinish(Int), assertionFinish(Int)
     }
     package static func compile(_ pattern: String, meter: inout JSONWorkMeter) throws -> RegexProgram {
+        try compile(pattern, iRegexp: false, meter: &meter)
+    }
+
+    // Dynamic JSONPath patterns are invocation-local, never retained in a plan
+    // or cache. Invalid syntax is a logical false, not a budget failure.
+    package static func testIRegexp(_ pattern: String, subject: String, entire: Bool,
+                                   meter: inout JSONWorkMeter) throws -> Bool {
+        let baseline = meter.used(.retainedBytes)
+        let program: RegexProgram
+        do { program = try compile(pattern, iRegexp: true, meter: &meter) }
+        catch RegexFailure.invalidPattern {
+            try meter.release(meter.used(.retainedBytes) - baseline)
+            try meter.checkpoint()
+            return false
+        }
+        let result = try RegexVM.search(program, subject: subject, entire: entire, meter: &meter)
+        try meter.release(meter.used(.retainedBytes) - baseline)
+        try meter.checkpoint()
+        return result
+    }
+
+    private static func compile(_ pattern: String, iRegexp: Bool, meter: inout JSONWorkMeter) throws -> RegexProgram {
         try meter.checkpoint()
         var parser = RegexParser()
+        parser.iRegexp = iRegexp
         let root = try parser.parse(pattern, meter: &meter)
         var instructions: [RegexProgram.Instruction] = [], tasks: [Task] = [], loops = 0
         func emit(_ instruction: RegexProgram.Instruction, meter: inout JSONWorkMeter) throws -> Int {

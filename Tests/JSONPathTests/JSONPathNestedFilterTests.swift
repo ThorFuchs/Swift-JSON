@@ -48,10 +48,10 @@ private func nestedPaths(_ source: String, _ query: String, limits: JSONLimits =
                       "$[?@.children[?@.x == 1]", "$[?@.children[?@.x == 1],]", "$[?@.children[?@@]]"] {
             #expect(throws: JSONPathSyntaxFailure.self) { _ = try JSONPathCompiler.compile(query) }
         }
-        for query in ["$[?@.children[?match(@,'x')]]", "$[?@.children[?search(@,'x')]]"] {
-            do { _ = try JSONPathCompiler.compile(query); Issue.record("regex admitted before dialect qualification") }
-            catch let failure as JSONPathSyntaxFailure { #expect(failure.reason == .unsupportedFunction) }
+        for query in ["$[?@.children[?match(@,'x') == true]]", "$[?@.children[?search(@,match(@,'x'))]]"] {
+            #expect(throws: JSONPathSyntaxFailure.self) { _ = try JSONPathCompiler.compile(query) }
         }
+        #expect(try nestedPaths(#"[{"children":["x"]},{"children":["xx"]}]"#, "$[?@.children[?match(@,'x')]]") == ["$[0]"])
     }
 
     @Test func nestedFilterCombinedGrammarDepthIsInclusive() throws {

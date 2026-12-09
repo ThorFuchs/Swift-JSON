@@ -22,7 +22,7 @@ package struct JSONPathPlan: Sendable, Equatable {
 
 package struct JSONPathSyntaxFailure: Error, Sendable, Equatable {
     package enum Reason: Sendable, Equatable {
-        case invalidSyntax, integerOutOfRange, unsupportedFunction, nestingLimit
+        case invalidSyntax, integerOutOfRange, nestingLimit
     }
     package let reason: Reason
     package let byteOffset: UInt64
@@ -346,9 +346,13 @@ package enum JSONPathCompiler {
                     try spaces(); try retainPlan(JSONLogicalWeights.node)
                     result = .compare(try asValue(left), op, try asValue(right))
                 } else {
-                    guard case .query(let query) = left else { throw failure() }
-                    try retainPlan(JSONLogicalWeights.node)
-                    result = .exists(query)
+                    switch left {
+                    case .query(let query):
+                        try retainPlan(JSONLogicalWeights.node)
+                        result = .exists(query)
+                    case .logical(let expression): result = expression
+                    case .value: throw failure()
+                    }
                 }
             }
             if negated { try retainPlan(JSONLogicalWeights.node); return .not(result) }
@@ -366,6 +370,7 @@ package enum JSONPathCompiler {
         func asValue(_ atom: JSONPathAtom) throws -> JSONPathOperand {
             switch atom {
             case .value(let value): return value
+            case .logical: throw failure()
             case .query(let query):
                 guard query.singular else { throw failure() }
                 return .query(query)
@@ -435,8 +440,15 @@ package enum JSONPathCompiler {
                 try expect(41); try leave()
                 return .value(count ? .count(arg) : .singleValue(arg))
             }
-            if try token("match(") { throw failure(.unsupportedFunction) }
-            if try token("search(") { throw failure(.unsupportedFunction) }
+            let entire = try token("match(")
+            if try entire || token("search(") {
+                try enter(); try spaces()
+                let subject = try asValue(atom())
+                try spaces(); try expect(44); try spaces()
+                let pattern = try asValue(atom())
+                try spaces(); try expect(41); try leave()
+                return .logical(.regex(subject, pattern, entire: entire))
+            }
             throw failure()
         }
     }

@@ -82,10 +82,11 @@ private func filterPaths(_ input: String, _ query: String) throws -> [String] {
                       "$[?@ == []]", "$[?@ && ]", "$[?(@]", "$[?@ == truex]"] {
             #expect(throws: (any Error).self) { _ = try JSONPathCompiler.compile(query) }
         }
-        for query in ["$[?match(@,'x')]", "$[?search(@,'x')]"] {
-            do { _ = try JSONPathCompiler.compile(query); Issue.record("regex admitted before dialect work") }
-            catch let failure as JSONPathSyntaxFailure { #expect(failure.reason == .unsupportedFunction) }
+        for query in ["$[?match(@,'x') == true]", "$[?length(search(@,'x')) == 1]",
+                      "$[?match(@[*],'x')]", "$[?search(@,match(@,'x'))]", "$[?match(@)]"] {
+            #expect(throws: JSONPathSyntaxFailure.self) { _ = try JSONPathCompiler.compile(query) }
         }
+        #expect(try filterPaths("[\"x\",\"xx\"]", "$[?match(@,'x')]") == ["$[0]"])
     }
 
     @Test func filterSingleLedgerAndLiteralReadmission() throws {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
+import JSONRegexRuntime
 
 // Internal Q01.2 result; locations identify occurrences in the supplied root.
 // Value payloads alias the caller's immutable JSON; no source is mutated.
@@ -122,7 +123,7 @@ package enum JSONPathEvaluator {
             try work(); try enterFrame(); try retainPlan(JSONLogicalWeights.node)
             switch expression {
             case .exists(let query): try admitQuery(query)
-            case .compare(let left, _, let right):
+            case .compare(let left, _, let right), .regex(let left, let right, _):
                 try admitOperand(left); try admitOperand(right)
             case .not(let expression): try admitPredicate(expression)
             case .all(let terms), .any(let terms):
@@ -227,6 +228,16 @@ package enum JSONPathEvaluator {
             case .any(let terms):
                 for term in terms { if try predicate(term, current: current, root: root) { return true } }
                 return false
+            case .regex(let subject, let pattern, let entire):
+                try meter.retain(128) // same bounded scalar operand scratch as comparisons
+                let left = try value(subject, current: current, root: root)
+                let right = try value(pattern, current: current, root: root)
+                let result: Bool
+                if case .some(.string(let text)) = left, case .some(.string(let expression)) = right {
+                    result = try RegexCompiler.testIRegexp(expression, subject: text, entire: entire, meter: &meter)
+                } else { result = false }
+                try meter.release(128)
+                return result
             case .compare(let lhs, let op, let rhs):
                 // Two constructed machine-integer results, if needed, fit this
                 // conservative fixed logical scratch reservation.
