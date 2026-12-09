@@ -121,3 +121,34 @@ At promotion reconcile AGENTS, product/dependency graph, coverage, WASI,
 developer kit, DocC, changelog, generated CLI identity and exact discovery
 inventory. Verify the exact versioned source and full independent archive replay.
 The release remains human-gated; the full planned scope is not yet qualified.
+
+## Q01.1 development evidence — 2026-12-09
+
+Source and tests introduce only an internal JSONPath target and JSONPathTests.
+The local test fixture was obtained from the successful #106 native-archive
+artifact 16298031976 (ZIP SHA-256
+4087c3671ab69951dd0ffa3c886a5c16d356a4c5a0cc7ddd916d96d3df7b7c3a).
+All 1581 source manifest entries were verified. The exact JSON core subtree
+80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7 equals #109; the writer and #109 Sources
+trees and original Package.swift/discovery preimages match. Use the unchanged
+CLI identity generator after adding the source/manifest.
+
+In a temporary minimal Swift 6.2.1 Linux x86_64 package (Swift language mode 6,
+only the exact JSON module, candidate JSONPath source and tests; separate
+tools-version 6.2 manifest), the first compile rejected storing the noncopyable
+meter in a Copyable parser. The parser now is explicitly noncopyable. The first
+executable run on this older, unsupported compiler crashed during a pre-cancelled
+JSONWorkMeter initializer; this is not a supported-host defect determination.
+An explicit cancellation and configuration precheck before meter initialization
+was added without editing JSON core or weakening the cancellation assertion.
+The final Debug command swift test --jobs 2 executed all eight new Swift Testing
+functions, exit 0. The independent optimized build reached the local execution
+time limit after compiling the JSON and JSONPath modules; release tests NOT_RUN.
+Full supported Swift 6.4+ Native/Linux/WASI and whole-root integration remain
+unqualified. Do not equate this local focused Debug run to release admission.
+
+Update only the three root function inventories by eight JSONPathTests functions
+and add JSONPath to the coverage module denominator. No previous test counts,
+parameter cases or coverage mappings are removed. Hosted runs must verify the
+actual new inventory. No public products, JSON core or existing tests changed.
+The candidate is a syntax compiler, not a conforming evaluator.
