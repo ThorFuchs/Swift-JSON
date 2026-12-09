@@ -821,3 +821,17 @@ exact semantic/coordinate oracles (including dynamic targets),
 resource-lifetime, deep traversal, active cancellation and public
 concurrency qualification remain open, as do Native, full Linux,
 archive and release admission. No merge, tag or publication.
+
+### D02-R0.1 — harness inventory synchronization
+
+D02.1 Native run 48416048235 and Linux run 48416048120 both stopped
+at source preflight; public inventory and CLI identity checks passed.
+Native job 148704292200 artifact 16340381728 command-02.log records
+40 harness tests, 39 successful, one failing. The new optimized
+location-elision graph regression passed. The sole failure was
+test_exact_discovery_rejects_missing_duplicate_and_changed_parameters:
+its positive example still asserted 39, whereas ci.py correctly
+requires 40. Update the positive fixture to 40 and explicitly reject
+both stale 39 and 38. No acceptance criterion is relaxed. Full Swift
+D02.1 execution remains NOT_RUN on the original head; the repaired
+source preflight and full qualification require a new CI receipt.
