@@ -787,3 +787,37 @@ the harness inventory moves from 39 to 40. The full Python harness and
 new CI execution are not claimed as run. The public gate marker, 16
 runtime cases, 22 authored symbols and 20 negative compiler probes remain
 unchanged. No Swift production source, CLI identity or workflow change.
+
+## 17. D02.1 — independent pinned-corpus qualification candidate
+
+D02.1 independently enumerates the external Draft 2020-12 manifest
+(commit 5b0ee1613e45fcc2bddac00e07c19cd49b00d8a8), the existing
+ResourceSelection registry inventory and the exact 37 case IDs in the
+policy ledger. All three new test functions fail closed on missing,
+duplicate or unaccounted group/case IDs. Required 1,301 / optional
+semantic 125 / optional formats 874: 2,300 admitted cases; no new
+exclusions. Expected compiled groups 384 / 42 / 28. Existing Flag
+corpus tests and fixture bytes remain unchanged.
+
+Each admitted case checks the external expected verdict against Flag,
+Basic with annotations, Detailed without annotations and Detailed with
+annotations. Both Detailed results are materialized through the public
+API; an independent JSON walker checks polarity, root completeness,
+locations, nonempty complete error evidence and exact annotation
+occurrence multiset against successful Basic output (scalar-exact
+coordinates, JSON payload, multiplicity, no ordering assumption).
+Default compact writer byte counts must equal the reported outputBytes.
+A D02_CORPUS_RECEIPT per category separates completed cases, mismatches,
+operational refusals and policy exclusions. Expected total workload per
+build: 9,200 evaluations, 4,600 Detailed materializations; these are
+targets, not executed results. Resource refusals never count as passes.
+
+Three new root test functions; exact JSONSchemaTests inventory 98 across
+native, portable and WASI maps. No changes to production sources,
+generated CLI identity, external fixtures, policy exclusions, legacy
+test bodies, workflows or rulesets. Execution of D02.1 is NOT_RUN on
+this candidate; CI must establish actual outcomes. D02.2 independent
+exact semantic/coordinate oracles (including dynamic targets),
+resource-lifetime, deep traversal, active cancellation and public
+concurrency qualification remain open, as do Native, full Linux,
+archive and release admission. No merge, tag or publication.
