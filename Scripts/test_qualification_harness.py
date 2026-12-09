@@ -16,7 +16,7 @@ import documentation_catalog
 from coverage import executable_objects, shared_objects, validate_export, without_schema_objects
 from test_discovery import DISCOVERY, ROOT_COUNTS, PARAMETER_INVOCATIONS, check_root, check_restored, RESTORED_FUNCTIONS
 from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, check_result, commands, SHARED_TESTS, SHARED_COUNTS
-from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS
+from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS, CONSUMER_COMMANDS
 from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS
 from p2_acceptance import PUBLIC_FUNCTIONS, PUBLIC_SHARED, check_exact_cases, check_exact_receipt
 from p2_acceptance import EXPECTED as P2_FUNCTIONS, SHARED as P2_SHARED, BORROW_CHECKS, check_p2_cases, check_borrow_receipt, check_private_receipt
@@ -30,6 +30,9 @@ def store_markers():
         (x['id'],x['execution_kind'],x['expected']['phase'],x['expected']['kind'])
         for x in VECTORS if x['execution_kind'] in ('native-build','strict-parser')]+[
         'STORE_RUNTIME R%02d passed' % n for n in range(1,11)])
+
+ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}"
+
 
 class HarnessTests(unittest.TestCase):
     def test_platform_floor_receipt_rejects_missing_duplicate_and_failed_commands(self):
@@ -59,7 +62,7 @@ class HarnessTests(unittest.TestCase):
             ['python3', '-B', 'Scripts/verify_testing_events.py'],
         ])
         for filename, execution, name in [
-            ('native.yml', '[native, safety, docs, archive, composition, platform-floor]', 'Native / ${{ matrix.lane }}'),
+            ('native.yml', None, 'Native / ${{ matrix.lane }}'),
             ('linux.yml', '[linux, linux-safety, composition]', 'Linux / qualification'),
         ]:
             with self.subTest(workflow=filename):
@@ -72,7 +75,19 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('if-no-files-found: error', preflight)
                 self.assertIn('path: .build/ci/source-preflight/', preflight)
                 self.assertIn('needs: preflight\n', jobs['qualification'])
-                self.assertIn('lane: '+execution, jobs['qualification'])
+                if filename == 'native.yml':
+                    self.assertEqual(re.findall(r'^          - lane: (.+)$', jobs['qualification'], re.M),
+                                     ['native', ARCHIVE_MATRIX_LANE, 'safety', 'docs', 'composition', 'platform-floor'])
+                    self.assertNotIn('lane: [', jobs['qualification'])
+                    self.assertEqual(commands('archive-consumer', output), CONSUMER_COMMANDS)
+                    full = commands('archive', output)
+                    scoped = commands('archive-pr', output)
+                    self.assertEqual(full[:2], scoped[:2])
+                    self.assertEqual(full[-1][:3], ['python3', '-B', 'Scripts/qualify_native_reproduction.py'])
+                    self.assertNotIn('--scope', full[-1])
+                    self.assertEqual(scoped[-1], full[-1] + ['--scope', 'consumer'])
+                else:
+                    self.assertIn('lane: '+execution, jobs['qualification'])
                 self.assertIn("run: python3 -B Scripts/ci.py --lane '${{ matrix.lane }}'", jobs['qualification'])
                 self.assertNotIn("if: matrix.lane == 'composition'", jobs['qualification'])
                 self.assertNotIn('--lane composition', jobs['qualification'])
@@ -115,7 +130,7 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('timeout-minutes: 60', jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
-                for lane, limit in [('native', 90), ('archive', 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
+                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
                     self.assertIn(f'- lane: {lane}\n            timeout_minutes: {limit}', jobs['qualification'])
             self.assertIn('fail-fast: false', jobs['qualification'])
             self.assertIn('persist-credentials: false', jobs['qualification'])

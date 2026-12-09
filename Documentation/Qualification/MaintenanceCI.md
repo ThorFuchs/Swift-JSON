@@ -10,7 +10,7 @@ matching assets identify a published stable version.
 Native and Linux workflows run on pushes to `main` and `release/1.6`, on pull
 requests, and through their existing manual dispatch. Each source line retains
 its own product inventory and complete source identity. Require Native native,
-safety, docs and Git-free archive checks plus normal/safety Linux checks on both
+safety, docs and the event-appropriate Git-free archive scope below, plus normal/safety Linux checks on both
 ARM64 and x86_64. Match receipts and event populations to the actual PR or branch
 execution, keeping synthetic merge and admitted commit identities distinct.
 
@@ -21,17 +21,17 @@ expected. Required product qualification must still execute and pass.
 
 Composition has a separate execution matrix lane on macOS and on each Linux
 architecture. Native and archive jobs have 90-minute limits; safety, docs,
-composition and Linux jobs retain their 60-minute limits. No command or fixture
-is omitted.
+composition and Linux jobs retain their 60-minute limits. The five non-archive
+Native execution lanes and all six Linux execution jobs retain every command and fixture.
 ### Consolidated qualification gates — migration stage A
 
 Each workflow first executes the same source-only `source-preflight` lane on a
 cheap Ubuntu runner: full-history public inventory, generated CLI source
 identity, qualification-harness tests and event-receipt tests. The checked-out
 SHA must equal the workflow SHA. Source receipts are uploaded even on failure.
-Only a successful preflight admits the six existing execution jobs in each
-workflow. Native/Linux environment preflight, exact counts, consumers, safety,
-archive reproduction and all existing lane commands still run independently.
+Only a successful preflight admits six execution jobs in each workflow.
+Native/Linux environment preflight, exact counts, consumers, safety and the
+selected archive scope still run independently.
 The two preflights are intentionally independent jobs using one script contract;
 there is no cross-workflow artifact reuse or stale-success fallback.
 
@@ -55,14 +55,39 @@ confirmed may the remaining aliases be removed in a reviewed change. Do not
 merge through a missing or failed Linux qualification just because the old
 ruleset requires only Native aliases.
 
-Stage A retains full Git-free native archive reproduction on every existing
-trigger, and keeps Linux reproduction. A separate stage B may replace the
-ordinary PR archive replay with a deterministic manifest/byte-rebuild and
-extracted-consumer gate, while reserving the full independent Git-free native
-replay for exact release candidates. That changes the current merge contract
-and requires its own reviewed scope, negative controls and maintainer admission.
-Release qualification in RELEASING.md stays mandatory. Never reuse a receipt
-across different source, toolchain, execution scope or independent extraction.
+### Archive qualification — migration stage B
+
+For automatic development PRs (including stacked development PRs) and pushes
+to main, the sixth Native matrix slot is `archive-pr`. Maintenance PRs targeting
+release/1.6, maintenance pushes and explicit workflow_dispatch runs retain
+`archive` (full native). Any other event defaults to the full scope. The older
+maintenance branch keeps its own workflow until separately updated. Both scopes
+use the same archive builder, safe extraction, process-group timeout and source
+receipt machinery. Both must produce verified manifest coverage, deterministic
+byte-equal archive construction, a fresh extraction outside Git and byte-equal
+archive reconstruction after the child execution. No cache or receipt is reused.
+
+The scoped child lane `archive-consumer` runs public inventory and generated CLI
+identity checks and builds/runs the existing Release Examples/Consumer against
+the extracted package. It checks the complete source manifest, null Git identity,
+run identity, exact three command exits, raw log hashes and all six existing
+consumer completion markers. The receipt and artifact names explicitly identify
+the consumer scope. A scoped archive is **not** a full native reproduction or
+release approval. The normal native lane, safety, docs, composition, platform-floor
+and both Linux architecture matrices (including Linux reproduction) are unchanged.
+
+For an exact release candidate, manually dispatch Native CI on its selected
+candidate branch/ref. Verify the actual checkout/receipt commit is the candidate,
+the `Native execution / archive` job succeeded, and its artifact contains
+`scope_id: full-native`, the full native child receipt, source identity and all
+existing ownership/reader probes. A direct `Scripts/ci.py --lane archive` on the
+exact supported host is also the full replay. Neither a green automatic gate nor
+`native-archive-pr` substitutes for this independent release witness.
+[Release qualification](../../RELEASING.md) remains mandatory; no workflow
+creates a tag or publishes a package release. Never reuse a receipt across
+different source, toolchain, execution scope or independent extraction.
+The two stages remain review candidates until their respective actual hosted
+checks and the maintainer's admission are recorded.
 
 This separation follows the 1.8 PR74 execution at `48dca4d`: the normal native and
 both Linux lanes passed, but the native and x86 Linux jobs reached their one-hour

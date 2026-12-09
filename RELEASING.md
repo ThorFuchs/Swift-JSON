@@ -23,6 +23,13 @@ or releases. Published version tags are protected against updates and deletion.
 1. Require passed native, safety, documentation and Git-free archive lanes for
    the exact candidate commit on macOS/SDK 27+ and Swift 6.4+ with language mode 6.
    Retain both ARM64 and x86_64 Linux behavior/safety receipts for portable changes.
+   Automatic development CI uses the scoped archive-consumer witness; it does not
+   fulfill the full release archive requirement. Explicitly dispatch Native CI on
+   the exact candidate branch/ref (or execute `Scripts/ci.py --lane archive` on
+   its supported host). Require the actual candidate commit and
+   `scope_id: full-native` in the archive reproduction receipt, with the full
+   native child receipt and ownership/reader probes. A green automatic gate or
+   `native-archive-pr` artifact is insufficient for release admission.
 2. Derive the exact branch-specific product, catalog and API inventory from the
    candidate manifest and compiler graphs. The 1.6 maintenance line has eight
    libraries plus CLI, eight catalogs and 1,077 authored declarations; 1.7-dev

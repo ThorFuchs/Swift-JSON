@@ -3,6 +3,8 @@
 """Execute public native CI lanes with command, source and environment receipts."""
 import argparse, datetime, hashlib, json, os, pathlib, re, subprocess, sys
 from archive_candidate import files
+from qualify_native_reproduction import CONSUMER_COMMANDS, validate_consumer_reproduction
+from tarfile import TarError
 from preflight import collect, collect_linux
 from testing_events import read_events, ROOT_PARAMETER_CASES
 from p2_acceptance import check_p2_cases, check_borrow_receipt, check_private_receipt, check_exact_cases, check_exact_receipt
@@ -195,10 +197,14 @@ def commands(lane, output):
                 ['swift', 'build', '--target', 'JSONNavigation', '--scratch-path', '.build/navigation-strict',
                  '-Xswiftc', '-strict-memory-safety', '-Xswiftc', '-warnings-as-errors'],
                 ['python3', '-B', 'Scripts/qualify_navigation.py', '--output', str(output / 'consumer')]]
-    if lane == 'archive':
+    if lane == 'archive-consumer':
+        return [list(command) for command in CONSUMER_COMMANDS]
+    if lane in ('archive', 'archive-pr'):
+        command = ['python3', '-B', 'Scripts/qualify_native_reproduction.py', '--output', str(output / 'reproduction')]
+        if lane == 'archive-pr':
+            command += ['--scope', 'consumer']
         return [['python3', '-B', 'Scripts/public_check.py'],
-                ['python3', '-B', 'Scripts/test_native_reproduction_timeout.py'],
-                ['python3', '-B', 'Scripts/qualify_native_reproduction.py', '--output', str(output / 'reproduction')]]
+                ['python3', '-B', 'Scripts/test_native_reproduction_timeout.py'], command]
     if lane in ('coverage', 'linux-coverage'):
         return [['python3', '-B', 'Scripts/test_qualification_harness.py'],
                 ['python3', '-B', 'Scripts/coverage.py', '--output', str(output / 'export')]]
@@ -561,7 +567,7 @@ def check_result(command, code, log, events=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lane', choices=['source-preflight', 'transform-bindings', 'transform-bindings-safety', 'structural-acceptance', 'structural-acceptance-safety', 'structural-workflows', 'structural-workflows-safety', 'store', 'store-preparation', 'composition', 'navigation', 'inspection', 'native', 'safety', 'docs', 'r0', 'qa', 'linux', 'linux-safety', 'wasm', 'browser', 'export', 'cli', 'schema-examples', 'schema-examples-safety', 'schema-examples-determinism', 'schema-examples-construction', 'schema-examples-advanced', 'schema-examples-qualification', 'coverage', 'linux-coverage', 'linux-qa', 'wasm-qa', 'archive', 'platform-floor'], required=True)
+    parser.add_argument('--lane', choices=['source-preflight', 'transform-bindings', 'transform-bindings-safety', 'structural-acceptance', 'structural-acceptance-safety', 'structural-workflows', 'structural-workflows-safety', 'store', 'store-preparation', 'composition', 'navigation', 'inspection', 'native', 'safety', 'docs', 'r0', 'qa', 'linux', 'linux-safety', 'wasm', 'browser', 'export', 'cli', 'schema-examples', 'schema-examples-safety', 'schema-examples-determinism', 'schema-examples-construction', 'schema-examples-advanced', 'schema-examples-qualification', 'coverage', 'linux-coverage', 'linux-qa', 'wasm-qa', 'archive', 'archive-pr', 'archive-consumer', 'platform-floor'], required=True)
     parser.add_argument('--output')
     parser.add_argument('--skip-host-measurements', action='store_true', help='For WASI runtime qualification only: record optional host timings as NOT RUN.')
     args = parser.parse_args()
@@ -601,7 +607,7 @@ def main():
         log_path = output / ('command-%02d.log' % index)
         with log_path.open('w') as stream:
             try:
-                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=21600 if args.lane in ('wasm', 'wasm-qa') else ARCHIVE_COMMAND_TIMEOUT_SECONDS if args.lane == 'archive' else 1800)
+                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=21600 if args.lane in ('wasm', 'wasm-qa') else ARCHIVE_COMMAND_TIMEOUT_SECONDS if args.lane in ('archive', 'archive-pr') else 1800)
                 code = result.returncode
             except (OSError, subprocess.TimeoutExpired) as error:
                 stream.write('\n' + str(error) + '\n')
@@ -667,13 +673,23 @@ def main():
             receipt['materialized_coverage'] = {'path': 'export/coverage.json', 'sha256': hashlib.sha256((output / 'export/coverage.json').read_bytes()).hexdigest()}
         except (OSError, KeyError, ValueError, TypeError) as error:
             receipt['status'] = 'failed'; receipt['evidence_error'] = str(error)
+    if receipt['status'] == 'passed' and args.lane == 'archive-pr':
+        try:
+            validate_consumer_reproduction(output / 'reproduction', inputs, receipt['github_run_id'])
+            receipt['materialized_consumer_reproduction'] = {
+                'scope_id': 'consumer', 'path': 'reproduction/reproduction.json',
+                'sha256': hashlib.sha256((output / 'reproduction/reproduction.json').read_bytes()).hexdigest()}
+        except (OSError, KeyError, ValueError, TypeError, TarError) as error:
+            receipt['status'] = 'failed'; receipt['evidence_error'] = str(error)
     if receipt['status'] == 'passed' and args.lane == 'archive':
         try:
             reproduction = json.loads((output / 'reproduction/reproduction.json').read_text())
             native_path = output / 'reproduction/native/receipt.json'
             native = json.loads(native_path.read_text())
             candidate = output / 'reproduction/candidate.tar.gz'
-            if (reproduction['status'] != 'passed' or not reproduction['outside_git_verified']
+            if (reproduction['status'] != 'passed' or reproduction['scope_id'] != 'full-native'
+                or reproduction['child_lane'] != 'native' or native['lane'] != 'native'
+                or not reproduction['outside_git_verified']
                 or not reproduction['byte_equal_rebuild'] or not reproduction['byte_equal_extracted_rebuild']
                 or reproduction['archive_sha256'] != hashlib.sha256(candidate.read_bytes()).hexdigest()
                 or reproduction['native_receipt_sha256'] != hashlib.sha256(native_path.read_bytes()).hexdigest()

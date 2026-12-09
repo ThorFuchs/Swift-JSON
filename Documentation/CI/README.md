@@ -198,8 +198,9 @@ are recorded; macOS/SDK 27 and Swift 6.4 remain minimums.
 Pushes to main and release/1.6, pull requests and manual dispatch run the source
 preflight and six Native execution lanes (including composition and platform-floor).
 See the [current gate migration](../Qualification/MaintenanceCI.md) for the
-canonical final status contexts and the unchanged full archive obligation.
-The historical lane descriptions below retain their original scope:
+canonical final status contexts and the event-specific archive obligation.
+The historical lane descriptions below retain their original scope except where
+explicitly replaced by the archive scope split:
 
 - Native: public inventory, manifest/dependency graph, release build, debug and
   release Swift Testing, six-library example, rooted JSON/JSONSchema consumer,
@@ -208,10 +209,15 @@ The historical lane descriptions below retain their original scope:
   public cap tests and pinned independent suites under an external timeout.
 - Safety: full Address Sanitizer tests, targeted shared-state Thread Sanitizer
   tests, and strict memory safety compilation with warnings as errors.
-- Archive: deterministic source archive, Git-free extraction, the complete 32-command
-  native lane including real ownership/reader probes, and a byte-equal rebuild
-  after execution. The extracted receipt must have null Git identity and the same
-  complete source manifest.
+- Archive PR: deterministic source archive, manifest verification, Git-free
+  extraction, the Release public multi-product Consumer and a byte-equal rebuild
+  after execution. Exact source and log identities and consumer completion markers
+  are required. This is a scoped witness, not full native qualification.
+- Archive release/maintenance: the same archive reproduction with the complete
+  current native command list, including real ownership/reader probes. Explicit
+  Native CI dispatch runs the full scope; the full receipt must bind to the exact
+  candidate commit before release. Both extracted scopes require null Git identity
+  and the same complete source manifest.
 - Documentation: public symbol graphs, complete authored API/parameter comments,
   executed README examples, seven native DocC catalogs with warnings as errors,
 
