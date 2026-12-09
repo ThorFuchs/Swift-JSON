@@ -37,6 +37,32 @@ public struct JSONSchemaValidator: Sendable {
         let result = try validate(instance, against: schema, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
     }
+    /// Evaluates an instance once, capturing condensed Detailed diagnostics.
+    ///
+    /// This explicitly selects Detailed capture regardless of the legacy
+    /// options.output choice. All other validation options retain their meaning.
+    /// - Returns: A completed verdict and immutable captured diagnostics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - schema: The immutable compiled offline plan.
+    public func validateDetailed(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONDetailedValidationResult {
+        try validateDetailedWithReport(instance,against: schema).result
+    }
+
+    /// Captures Detailed diagnostics and reports the one evaluation's cumulative work.
+    ///
+    /// A complete policy refuses exhausted optional diagnostic capacity.
+    /// Best effort may omit relevant evidence without changing the verdict;
+    /// annotation and all other operational quotas remain binding.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - schema: The immutable compiled offline plan.
+    public func validateDetailedWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedValidationResult> {
+        let report = try validateDetailedCaptureWithReport(instance,against: schema)
+        return .init(result: .init(fragment: report.result),statistics: report.statistics)
+    }
+
     // D01.1 internal qualification entry; deliberately not the public facade.
     package func validateDetailedLeafWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedFragment> {
         try Task.checkCancellation()

@@ -698,3 +698,56 @@ The existing source-preflight generator independently checks this value
 on the new tree. No workflow or protection changes.
 A-R1 Native and Linux source preflights both passed (runs 48405576998,
 48405577026); downstream execution was queued or running at handoff.
+
+## 15. D01.3 — condensed output and additive public facade candidate
+
+Stacked on D01.2B a38bf8bf8d9313959b8be68e359fb921c7e1c17b. Source preflights for A-R1 and B
+passed, and A-R1 Linux ARM64 composition passed at the initial read.
+Downstream native and full Linux execution remains open.
+
+Additive public JSONSchemaValidator.validateDetailed and report overload
+delegate to the existing single-meter capture route. Immutable Sendable
+JSONDetailedValidationResult owns the opaque captured fragment and offers
+bounded output and report methods. Legacy enum, options, signatures and
+output implementation remain unchanged. No CompiledJSONSchema convenience
+is added in this phase; the ratified validator facade is sufficient.
+
+Rendering is an independent core-meter operation using the existing
+bounded member/string/object constructors and exact writing cursor.
+A lazy iterative postorder stack visits reachable occurrences only,
+collapses complete payload-free unary wrappers without a second tree,
+keeps the root, local payloads and incomplete groups, and admits child
+array slots, actual nested container depths and annotation values. A
+frame may contain both a local payload and child output units.
+Default compact output bytes are charged exactly, without allocating a
+second serialization buffer. The root diagnosticsComplete extension
+is preserved. Rendering exhaustion is terminal even after best-effort
+collection.
+
+Four authored test functions cover exact root/condensation and partial
+trees, intrinsic payload plus children and actual reference locations,
+minimum output-schema shape and exact annotations, and bounded output
+including N/N-1 bytes, depth, width and quotas. Expected schema discovery
+is 95 across all root maps. The schema-only specialized lane's obsolete
+79 literal is replaced with the existing exact root-count contract;
+parameterized expectations and all checks remain enforced. The independent
+archive consumer gains a public Detailed API probe while retaining its
+legacy initializer and exhaustive enum checks. DocC documents opt-in
+usage, resource domains and output-byte semantics.
+
+Execution and public/release admission are NOT_RUN for this candidate.
+D02 independent semantic/corpus qualification, dynamic references,
+deep/cancellation/concurrency, resource lifetime and platform/archive
+qualification remain open. No merge, publication, version change or
+dependency-pin change.
+
+Source identity custody: B native source-preflight artifact 16335517295
+(run 48406533563, job 148670224411) records 1616 source inputs, status
+passed and unchanged inputs. Receipt commit 7b8558521f34c0b047037e51df44481c6cb908d7
+has exactly the D01.2B head tree 7f71d5ee5f92f2774908996cf578b62c81bfd94e.
+Independently recomputed the receipt manifest digest and the 248-record
+generator input identity, then checked both changed source preimages and
+substituted the two new byte digests. Candidate identity:
+fae8c5243386b07e9b55676ced8b28fe13e69c591adf91a9a9d44b40ead45d07.
+The existing CI generator must independently verify it on the new head.
+No source-check waiver or workflow/protection changes.

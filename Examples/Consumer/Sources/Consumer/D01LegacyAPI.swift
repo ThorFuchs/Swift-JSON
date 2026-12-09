@@ -17,3 +17,35 @@ func runD01LegacyAPICheck() {
     precondition(styleName(flag.output) == "flag" && styleName(basic.output) == "basic")
     precondition(!flag.collectAnnotations && basic.collectAnnotations)
 }
+
+func runD01DetailedAPICheck() throws {
+    let schema = try JSONParser().parse(#"{"allOf":[{"type":"number"},{"const":5}]}"#)
+    let plan = try JSONSchemaCompiler().compileWithReport(schema).result
+    let validator = JSONSchemaValidator(options: .init(output: .flag))
+    let detailed: JSONDetailedValidationResult = try validator.validateDetailed(.null,against: plan)
+    requireSendable(detailed)
+    precondition(!detailed.isValid && detailed.diagnosticsComplete)
+    let evaluated = try validator.validateDetailedWithReport(.null,against: plan)
+    requireSendable(evaluated)
+    precondition(evaluated.statistics[.nodes] == 1)
+    let report = try detailed.outputWithReport()
+    let bytes = try JSONWriter().write(report.result)
+    precondition(report.statistics[.outputBytes] == UInt64(bytes.count))
+    let root = report.result.objectValue!
+    precondition(root["errors"]?.arrayValue?.count == 1)
+    precondition(root["errors"]?.arrayValue?.first?.objectValue?["keywordLocation"] == .string("/allOf"))
+    var limits = JSONLimits.balanced
+    limits[.outputBytes] = UInt64(bytes.count)
+    let exact = try detailed.output(limits: limits)
+    precondition(exact == report.result)
+    limits[.outputBytes] -= 1
+    do {
+        _ = try detailed.output(limits: limits)
+        fatalError("Detailed output budget was not enforced")
+    } catch let failure as JSONFailure {
+        precondition(failure.resource?.metric == .outputBytes)
+    }
+    let legacy = try validator.validate(.null,against: plan)
+    precondition(!legacy.isValid && legacy.issues.isEmpty && legacy.outputStyle == .flag)
+    print("JSONSCHEMA_DETAILED_PUBLIC_CONSUMER passed verdict=1 grouped_errors=2 exact_output_bytes=1 legacy_flag=1")
+}

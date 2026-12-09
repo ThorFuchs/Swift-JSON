@@ -42,7 +42,34 @@ annotations and a diagnostic completeness indicator. `output()` adapts the
 recorded result to flag/basic Draft 2020-12 output JSON. A flag-only result
 cannot be upgraded to invent basic errors. Complete output capacity failure
 throws; best-effort diagnostics explicitly report incompleteness while semantic
-work still completes. Detailed/verbose output are outside this API's formats.
+work still completes. The legacy output enum remains flag/basic only.
+
+For opt-in Detailed diagnostics, use
+`JSONSchemaValidator.validateDetailed(_:against:)` or its report variant.
+The immutable ``JSONDetailedValidationResult`` retains actual application
+occurrences, reference targets, instance locations and relevant error or
+annotation evidence. It does not expose a recursive public node model.
+Call `output()` or `outputWithReport()` on that result to materialize exact
+JSON with a separate bounded core operation. Complete payload-free unary
+structural wrappers collapse; the root, local payloads, branching and
+incomplete evidence remain. Successful output contains annotations only
+if requested with `collectAnnotations`. A successful verdict may otherwise
+have an empty annotation collection. Invalid output retains errors only.
+
+```swift
+let plan = try JSONSchemaCompiler().compileWithReport(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
+).result
+let report = try JSONSchemaValidator().validateDetailedWithReport(
+    JSONParser().parse(#"{"count":"bad"}"#), against: plan)
+let output = try report.result.outputWithReport()
+```
+
+The root `diagnosticsComplete` is a Swift-JSON extension to the minimum
+Draft 2020-12 output shape. Best effort may omit diagnostic evidence, but
+rendering always either returns a complete JSON value or throws. The
+reported `outputBytes` measures default compact writing, not later
+formatting. Verbose output remains outside the API.
 
 ``JSONSchemaNodeView`` exposes raw declarations and exact constraints, resource
 identity and optional static/initial dynamic reference targets. Declarations
@@ -80,6 +107,7 @@ Internal mutable meters remain private.
 - ``JSONSchemaValidator``
 - ``JSONSchemaOptions``
 - ``JSONValidationResult``
+- ``JSONDetailedValidationResult``
 - ``JSONValidationIssue``
 - ``JSONValidationOutput``
 - ``JSONSchemaEvaluationFailure``

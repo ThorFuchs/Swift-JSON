@@ -55,6 +55,7 @@ do {
 } catch let error as JSONFailure { precondition(error.resource?.metric == .workUnits) }
 print("JSONHTML_PUBLIC_CONSUMER passed roots=1 exact_number=1 cumulative_refusal=1")
 runD01LegacyAPICheck()
+try runD01DetailedAPICheck()
 try runREADMEExamples()
 try await runProductExamples()
 print("Consumer passed: exact values/Codable/Pointer, Patch/Merge Patch, schema documents/registry, streams/sink, reports and Sendable; immutable schema compilation/evaluation/output/inspection")
