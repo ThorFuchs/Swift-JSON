@@ -126,6 +126,7 @@ package struct JSONSchemaEvaluation {
     }
     private func issue(_ keyword: Keyword?, frame: inout Frame, meter: inout JSONWorkMeter) throws {
         frame.outcome.valid = false
+        if frame.detail != nil { try detailedIssue(keyword, frame: &frame, meter: &meter); return }
         if options.output == .flag { return }
         let size: UInt64
         do { size = try outputSize(keyword,frame: frame,meter: &meter) }
@@ -141,6 +142,30 @@ package struct JSONSchemaEvaluation {
         try meter.retain(64)
         frame.outcome.ownedIssueBytes += meter.used(.retainedBytes)-before
         frame.outcome.issues.append(.init(instanceLocation: instance,keywordLocation: relative,absoluteKeywordLocation: absolute,keyword: key))
+    }
+    private func detailedIssue(_ keyword: Keyword?, frame: inout Frame, meter: inout JSONWorkMeter) throws {
+        // Preflight optional diagnostics before charging a terminal capacity.
+        // The existing conservative coordinate estimate includes a 64-byte
+        // record; add a positive child-edge charge for an assertion leaf.
+        let size: UInt64
+        do {
+            let estimated = try outputSize(keyword,frame: frame,meter: &meter)
+            size = try outputAdding(.diagnosticBytes, estimated,
+                                    keyword == nil ? 0 : JSONDetailedFragment.edgeBytes, meter: &meter)
+        } catch is DiagnosticOmission {
+            try frame.detail?.omit(meter: &meter); return
+        }
+        let fits = meter.used(.issues) < meter.limits[.issues] && size <= meter.limits[.diagnosticBytes] - min(meter.used(.diagnosticBytes),meter.limits[.diagnosticBytes])
+        if !fits && options.diagnosticPolicy == .bestEffort { try frame.detail?.omit(meter: &meter); return }
+        try meter.charge(.issues); try meter.charge(.diagnosticBytes,size)
+        let key = try JSONKey(keyword?.rawValue ?? "",meter: &meter)
+        if keyword == nil {
+            // A false Boolean schema is a payload on its actual root unit.
+            try frame.detail?.recordRootError(key, meter: &meter)
+        } else {
+            let location = try locations(key,frame: frame,meter: &meter)
+            try frame.detail?.appendError(key, at: location, meter: &meter)
+        }
     }
     private func annotations(_ frame: inout Frame, meter: inout JSONWorkMeter) throws {
         guard frame.outcome.valid, options.collectAnnotations, let object = plan.nodes[frame.node].raw.objectValue else { return }
@@ -340,12 +365,33 @@ package struct JSONSchemaEvaluation {
         }
         try release(&child,meter: &meter)
     }
+    private enum Collected {
+        case legacy(JSONValidationResult)
+        case detailed(JSONDetailedFragment)
+    }
     package mutating func evaluate(_ instance: JSON, at root: Int, meter: inout JSONWorkMeter) throws -> JSONValidationResult {
+        guard case .legacy(let result) = try run(instance, at: root, detailed: false, meter: &meter) else { throw JSONSchemaEvaluationFailure(.backend) }
+        return result
+    }
+    // D01.1 is intentionally an internal leaf-only witness, not a complete
+    // Detailed validator. Never return incomplete evidence for unbuilt features.
+    package mutating func evaluateDetailedLeaf(_ instance: JSON, at root: Int, meter: inout JSONWorkMeter) throws -> JSONDetailedFragment {
+        try meter.work()
+        guard !options.collectAnnotations, plan.nodes[root].children.isEmpty,
+              plan.nodes[root].references.isEmpty else { throw JSONSchemaEvaluationFailure(.outputUnavailable) }
+        guard case .detailed(let result) = try run(instance, at: root, detailed: true, meter: &meter) else { throw JSONSchemaEvaluationFailure(.backend) }
+        return result
+    }
+    private mutating func run(_ instance: JSON, at root: Int, detailed: Bool, meter: inout JSONWorkMeter) throws -> Collected {
         meter.schemaEvaluationPhase(true)
         defer { meter.schemaEvaluationPhase(false) }
         var frames: [Frame] = []
         do {
             var first = try makeFrame(node: root,instance: instance,path: [],trace: [],scope: [],returning: nil,ancestors: [],meter: &meter)
+            if detailed {
+                let rootLocation = try locations(nil,frame: first,meter: &meter)
+                first.detail = try JSONDetailedFragment(root: rootLocation, meter: &meter)
+            }
             try initialize(&first,meter: &meter); frames.append(first)
         }
         while !frames.isEmpty {
@@ -366,13 +412,21 @@ package struct JSONSchemaEvaluation {
                     try accept(&frame.outcome,returning: returning,frame: &frames[frames.count-1],meter: &meter)
                 } else {
                     try frame.outcome.evaluated.release(meter: &meter)
-                    return .init(isValid: frame.outcome.valid,outputStyle: options.output,issues: frame.outcome.issues,annotations: frame.outcome.annotations,diagnosticsComplete: frame.outcome.diagnosticsComplete)
+                    if detailed {
+                        // Finish in place before transferring the immutable value;
+                        // do not mutate a second COW copy of the live arena.
+                        try frame.detail?.finish(valid: frame.outcome.valid, meter: &meter)
+                        guard let fragment = frame.detail else { throw JSONSchemaEvaluationFailure(.backend) }
+                        return .detailed(fragment)
+                    }
+                    return .legacy(.init(isValid: frame.outcome.valid,outputStyle: options.output,issues: frame.outcome.issues,annotations: frame.outcome.annotations,diagnosticsComplete: frame.outcome.diagnosticsComplete))
                 }
                 continue
             }
             let request = try dispatch(step,frame: &frame,meter: &meter)
             frames.append(frame)
             if let request {
+                guard !detailed else { throw JSONSchemaEvaluationFailure(.outputUnavailable) }
                 var path: [JSONLocationComponent] = []
                 for component in frame.path { try meter.work(); try meter.retain(16); path.append(component) }
                 if let component = request.component { try meter.retain(16); path.append(component) }

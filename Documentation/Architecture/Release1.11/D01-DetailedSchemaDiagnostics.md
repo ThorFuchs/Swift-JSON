@@ -472,3 +472,116 @@ The architecture ratification and this record are the only additional
 documentation delta. No full root/Swift 6.4/platform or sanitizer
 qualification inferred. No public Detailed implementation in this L01
 checkpoint; continue D01.1 capture on a separate stacked PR.
+
+## 12. D01.1 — legacy conservation and internal leaf capture (2026-12-09)
+
+**INTERNAL_CAPTURE_CANDIDATE / FOCUSED_DEBUG_PASS / FULL_QUALIFICATION_OPEN.**
+Exact base L01 PR #120, commit `939fb5717d4982642820c1e6f97b5d19d53af4cf`, tree `b67816df8d628f769d10c2a371d186ab3637c05d`.
+Ten locally checked source/test/metadata deltas compose candidate tree
+`a70d85aa13a18077dd519f0cb17769afffddaa85` with the verified remote architecture documents substituted.
+
+One shared existing evaluator loop now has a private collected-result
+discriminator. All legacy entry points retain their previous signatures,
+including the compiler meta-schema and existing caller-meter route. Legacy
+frames have nil detail; no extra metered capture, collector allocation,
+instance admission or duplicate issue list in legacy mode. The detailed
+test entry point admits the instance once under one schemaEvaluation
+meter, uses the same run loop and routes actual failures at issue() before
+the legacy flag/basic choice. It does not collect duplicate flat issues.
+The evaluator still determines semantic validity; capture only records
+its evidence. Root and leaf coordinates come from the existing location
+authority. No public API change.
+
+D01.1 deliberately admits only the internal leaf scope: no requested
+annotation output, no compiled child or reference edges. A defensive
+dispatch guard refuses unexpected child applications. Unsupported scopes
+throw outputUnavailable, not a purported complete detailed result.
+The actual root unit is mandatory and has index zero. False Boolean
+schema error is a payload on that root; local assertion failures are
+ordered child units. A true schema or successful local assertions require
+no artificial success leaves. Each unit contains exact instance, traversal
+and absolute keyword locations, validity, optional error keyword and
+ordered integer child links. No recursive owning tree, whole-instance
+payload, second validator, rendering or public result exposure yet.
+
+Concrete leaf accounting: 64 logical retained bytes per unit (including
+its child-list header), 16 per child edge (existing arraySlot weight),
+and the existing metered location/key builder's charges. Root scaffold
+is mandatory retained/work, not optional diagnosticBytes. Every retained
+substantive failure charges one issues unit. Reuse the legacy conservative
+outputSize coordinate estimate (starts at 64; adds escaped coordinates and
+keyword allowance) and add a 16-byte diagnostic allowance for each
+assertion child edge; the false root has no child edge. Charge before
+insertion; no duplicate root coordinate construction for false Boolean.
+Work includes capture insertion, omission and finalization. Best effort
+only preflights optional issue/diagnostic capacity before meter failure,
+marks the fragment incomplete and retains the actual verdict. Other
+quota failures propagate. Finish mutates the owned fragment in place
+before transfer, rather than mutating a second COW copy. No slot retirement
+or speculative branch ownership is implemented in this slice; those
+contracts are D01.2. No native allocation/RSS or unrestricted stack claim.
+
+### Executed evidence
+
+Local Swift 6.2.1 Linux x86_64 isolated manifest retains actual JSON,
+JSONPath, JSONRegexRuntime and adds actual JSONSchema, official
+Draft2020-12 resources and its tests. Committed manifest stays 6.4.
+Initial combined debug run compiled and passed several tests, but crashed
+with signal 11 inside JSONWorkMeter initialization of a pre-cancelled task
+(log SHA-256 `880f01ab812073759aee76095cf60afc0aac3c078be2f56a7a28cc41fc974f6b`).
+The new detailed entry point explicitly checks Task cancellation and
+limits before the noncopyable meter initializer, as in JSONPath;
+no legacy entry, core or test assertion changed to avoid that path.
+This is an observed unsupported-toolchain failure, not a determination
+of supported compiler behavior. Final focused Debug exit 0, 6/6 test
+functions, log `b90e97b6034f5c3459f1422f0b41e37b6e20081ec2774a5a515319834b3c5b87`.
+Four new capture functions cover ordered type/const/pattern/format
+causes, false and true root, exact locations, once-admitted source nodes,
+five exact/one-less quotas, zero/partial best-effort issues/diagnostic
+capacity, terminal retention refusal, unsupported-scope refusal,
+pre-cancellation and eight independent concurrent outcomes.
+
+Separate actual Debug regression filter exit 0, 17/17 functions including
+all six D01/L01 tests and eleven existing schema output, evaluated-location,
+branch, concurrency and policy-ledger functions. Log SHA-256
+`26cb5589b6eb6e28db1505eddae0d023c515c51c50c979b103b5a0a078853045`.
+The original 14 validation snapshot rows remain byte-identical including
+all 49 counters and peak retention. No legacy issue/annotation/validity
+drift in those witnesses. First broad run (explicitly excluded the two
+large independent validity-suite functions) timed out exit 124 and
+encountered a missing local Documentation symlink for the policy-ledger
+test. The symlink was corrected; the policy test passed in the targeted
+17-function run. No full schema-suite result claimed.
+Independent unchanged query/regex Debug filter exit 0, 76/76 functions,
+753/753 CTS, zero exceptions; log
+`836e7f0c4e4e208a1917827c65427a961f48472102800def8bfa1e83f21e0ca2`.
+The optimized original baseline attempts timed out in compilation;
+no D01.1 optimized execution or full-root qualification claimed.
+
+A new independent consumer source D01LegacyAPI.swift is invoked from
+the existing Examples/Consumer main and preserves the exact five-parameter
+JSONSchemaOptions initializer function type and exhaustive two-case
+JSONValidationOutput switch. Direct Swift 6.2.1 typecheck with distinct
+package name d01_external_probe and actual built module, exit 0, no
+diagnostics. Whole-root archive/platform consumer execution remains open.
+
+Git-free source-preflight exit 0, 4/4 commands, 1615 locally enumerated
+files (one missing architecture document, other record older), 49 finite
+metrics, 39 harness tests, 19 event checks; log
+`eb79beb153f706f25fc8b10de6a8b18561c310044dc88e725ed0faad05f15d66`.
+Substitute verified remote document identities to reconstruct exact
+1616-entry candidate. No reachable history proof. New discovery counts:
+85 JSONSchemaTests in each root map (79 at original design baseline,
+81 after L01); add one shared schema concurrency function to both
+shared-state maps, counts 72/71 native/portable. Root expectations
+1160/1144/1056 Native/Linux/WASI; unchanged parameter inventories.
+Original CLI identity generator verified
+`sha256:40b30f517be37a258421774af25ca563f7ff5e4a28d4670274d5557b37d38a62`.
+No new dependencies, product/manifest or public declaration.
+No ASan/TSan or Swift 6.4+ qualification inferred.
+
+Next D01.2 actual child-application identity and per-keyword/branch
+disposition including annotations and speculative ownership/retirement;
+D01.3 iterative reduction, renderer and additive facade; D02 independent
+semantic/validity and full supported-host gates. No merge, branch rules,
+tag, release or SDK pin change.

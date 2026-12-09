@@ -37,6 +37,16 @@ public struct JSONSchemaValidator: Sendable {
         let result = try validate(instance, against: schema, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
     }
+    // D01.1 internal qualification entry; deliberately not the public facade.
+    package func validateDetailedLeafWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedFragment> {
+        try Task.checkCancellation()
+        try options.limits.validate()
+        var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaEvaluation)
+        try JSONAdmission.value(instance, meter: &meter)
+        var evaluator = JSONSchemaEvaluation(plan: schema.plan, options: options)
+        let result = try evaluator.evaluateDetailedLeaf(instance, at: schema.plan.root, meter: &meter)
+        return .init(result: result, statistics: meter.statistics())
+    }
     package func validate(_ instance: JSON, against schema: CompiledJSONSchema, meter: inout JSONWorkMeter) throws -> JSONValidationResult {
         try JSONAdmission.value(instance, meter: &meter)
         var evaluator = JSONSchemaEvaluation(plan: schema.plan, options: options)
