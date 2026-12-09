@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "JSONHTML", targets: ["JSONHTML"]),
         .library(name: "JSONBridges", targets: ["JSONBridges"]),
         .library(name: "JSONNavigation", targets: ["JSONNavigation"]),
+        .library(name: "JSONPath", targets: ["JSONPath"]),
         .library(name: "JSONInspection", targets: ["JSONInspection"]),
         .library(name: "JSONTransform", targets: ["JSONTransform"]),
         .library(name: "JSONValueDSL", targets: ["JSONValueDSL"]),
@@ -34,7 +35,7 @@ let package = Package(
         .target(name: "JSONBridges", dependencies: ["JSON"]),
         .testTarget(name: "JSONIntegrationTests", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL"]),
         .testTarget(name: "JSONBridgesTests", dependencies: ["JSONBridges", "JSON"]),
-        // Internal 1.11 query compiler candidate; no library product until API admission.
+        // Opt-in 1.11 development product; release admission remains separate.
         .target(name: "JSONPath", dependencies: ["JSON", "JSONRegexRuntime"]),
         .testTarget(name: "JSONPathTests", dependencies: ["JSONPath", "JSON"]),
         .target(name: "JSONRegexRuntime", dependencies: ["JSON"]),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 
-// Internal query grammar and immutable plan. No public query API yet.
+// Internal query grammar and immutable plan; the public facade never exposes these nodes.
 package enum JSONPathSelector: Sendable, Equatable {
     case name(JSONKey)
     case index(Int64)
@@ -20,15 +20,9 @@ package struct JSONPathPlan: Sendable, Equatable {
     fileprivate init(segments: [JSONPathSegment]) { self.segments = segments }
 }
 
-package struct JSONPathSyntaxFailure: Error, Sendable, Equatable {
-    package enum Reason: Sendable, Equatable {
-        case invalidSyntax, integerOutOfRange, nestingLimit
-    }
-    package let reason: Reason
-    package let byteOffset: UInt64
-}
+package typealias JSONPathSyntaxFailure = JSONPathCompilationFailure
 
-package enum JSONPathCompiler {
+extension JSONPathCompiler {
     package static func compile(_ query: String, limits: JSONLimits = .balanced)
         throws -> JSONOperationReport<JSONPathPlan> {
         try Task.checkCancellation()
@@ -439,8 +433,13 @@ package enum JSONPathCompiler {
                 let size = UInt64(offset - start)
                 try meter.charge(.compiledPlanBytes, size)
                 try meter.charge(.compiledPlanBytes, size)
-                let number = try JSONNumber.parse(source[start..<offset], meter: &meter)
-                return .value(.literal(.number(number)))
+                do {
+                    let number = try JSONNumber.parse(source[start..<offset], meter: &meter)
+                    return .value(.literal(.number(number)))
+                } catch let error as JSONFailure where error.category == .syntax {
+                    // Report the query-relative start of the rejected literal.
+                    throw JSONPathSyntaxFailure(reason: .invalidSyntax, byteOffset: UInt64(start))
+                }
             }
             if try token("true") { return .value(.literal(.boolean(true))) }
             if try token("false") { return .value(.literal(.boolean(false))) }

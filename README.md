@@ -14,8 +14,9 @@
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. Twelve opt-in libraries and a CLI,
-with no external root-package dependencies.
+cancellation part of the operation contract. Release 1.10.0 has twelve libraries
+and a CLI, with no external root-package dependencies. This 1.11 development
+source adds the opt-in JSONPath library candidate; it is not in the 1.10.0 tag.
 
 [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
@@ -105,6 +106,7 @@ Choose the products your application needs:
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
 | **JSONNavigation** | Opt-in exact many-node DFS, physical/virtual scopes, finite metadata and explicit coverage, introduced in 1.6.0 |
+| **JSONPath** | 1.11 development candidate: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
 | **JSONTransform** | Exact compiled query plans, guarded pull execution and finite cumulative limits; see the [public guide](Sources/JSONTransform/Documentation.docc/ScopedTransforms.md) |
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
@@ -115,7 +117,8 @@ Choose the products your application needs:
 `JSONRegexRuntime` is an implementation detail and has no public product. The root
 SwiftPM dependency graph is empty. Qualification and benchmark tools are separate
 packages. The opt-in JSONInspection product depends only on JSON and
-JSONNavigation; core never re-exports it.
+JSONNavigation; core never re-exports it. JSONPath depends on JSON and the same
+private JSONRegexRuntime used by JSONSchema; core does not re-export JSONPath.
 
 The optional `JSONSchemaExamples` product depends only on JSON and
 JSONSchema. It prepares immutable offline resources and offers exact declared hints
@@ -161,6 +164,10 @@ Add `JSONStreaming`, `JSONPatch`, `JSONHTML`, `JSONBridges`, `JSONNavigation`,
 `JSONSchemaDSL` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 1.x
 releases from 1.10.0; use `exact: "1.10.0"` when reproducing this release.
+For the unreleased 1.11 candidate only, a local development checkout can also
+select `.product(name: "JSONPath", package: "swift-json")`; see the
+[independent JSONPath consumer](Tools/JSONPathQualification). Do not use this
+product with the stable 1.10.0 tag.
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
 The website tracks `main`; release assets include compiled DocC catalogs for the
 exact released source.

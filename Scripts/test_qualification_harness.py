@@ -37,6 +37,22 @@ ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_
 
 
 class HarnessTests(unittest.TestCase):
+    def test_jsonpath_public_gate_rejects_partial_or_incidental_results(self):
+        from qualify_jsonpath_public import CASES, MARKER, PROBES, verify_consumer, verify_negative
+        command = ['python3', '-B', 'Scripts/qualify_jsonpath_public.py', '--output', 'unused']
+        self.assertTrue(check_result(command, 0, MARKER)[0])
+        for code, text in [(1, MARKER), (0, ''), (0, MARKER+'\n'+MARKER), (0, MARKER.replace('negative_probes=20', 'negative_probes=19'))]:
+            self.assertFalse(check_result(command, code, text)[0])
+        good = '\n'.join('JSONPATH_PUBLIC_CHECK '+case+' passed' for case in CASES) + '\nJSONPATH_PUBLIC_CONSUMER passed cases=8'
+        self.assertEqual(verify_consumer(good), list(CASES))
+        with self.assertRaises(ValueError):
+            verify_consumer(good.replace('JSONPATH_PUBLIC_CHECK exact passed', ''))
+        expected = PROBES['ast'][1]
+        self.assertTrue(verify_negative(1, 'probe.swift:1:1: error: '+expected, expected))
+        self.assertFalse(verify_negative(0, 'probe.swift:1:1: error: '+expected, expected))
+        self.assertFalse(verify_negative(1, 'probe.swift:1:1: error: no such module JSONPath', expected))
+        self.assertFalse(verify_negative(1, 'Stack dump:\nprobe.swift:1:1: error: '+expected, expected))
+
     def test_iregexp_unicode_reference_and_runtime_fail_closed(self):
         import shutil
         source = pathlib.Path(__file__).resolve().parents[1]
@@ -340,7 +356,7 @@ class HarnessTests(unittest.TestCase):
                     graph.write_text(json.dumps(dict(module=dict(name='JSONNavigation'), symbols=[symbol])))
                     with self.assertRaisesRegex(ValueError, 'Non-public symbol'):
                         documentation_catalog.public_symbols(graphs)
-            self.assertEqual(len(documentation_catalog.CATALOGS), 13)
+            self.assertEqual(len(documentation_catalog.CATALOGS), 14)
 
     def test_store_requires_exact_engine_vectors_runtime_and_compiler_primary_diagnostics(self):
         events = dict(function_names=sorted(STORE_FUNCTIONS), module_function_counts={'JSONInspectionTests':12},
@@ -654,8 +670,8 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=37')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=39')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
             self.assertFalse(check_result(harness, 0, stale)[0])
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']

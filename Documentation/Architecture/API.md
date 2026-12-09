@@ -19,9 +19,12 @@ remain historical; compiler graphs must establish the final additive surface.
 
 # Current API inventory
 
-Unreleased 1.7.0-dev consolidation has twelve library products plus swift-json and
-thirteen DocC catalogs including the non-product JSONDSLCore reference. The native
-compiler graphs define the complete authored inventory. JSONTransform and the
+The 1.11 development candidate adds JSONPath to the twelve libraries and CLI
+published in 1.10.0, for thirteen libraries plus swift-json and fourteen DocC
+catalogs including the non-product JSONDSLCore reference. The native compiler
+graphs define the complete authored inventory. JSONPath is not a released
+1.10.0 API; the [1.11 contract](Release1.11/QueriesAndDiagnostics.md) retains
+its explicit public-admission hold. JSONTransform and the
 trusted-authored DSLs are opt-in; the core products retain their semantic authority.
 The stable 1.6 inventory and chronological component records below retain their
 original scope, not the current combined product count. See
@@ -42,6 +45,7 @@ and executed by public consumers.
 | --- | --- | --- |
 | JSON | JSON, JSONNumber, JSONObject, JSONParser, JSONWriter, JSONValueEncoder, JSONValueDecoder, JSONPointer, JSONDocument | Shared strict codec, exact decimal model, bounded traversal and native coding |
 | JSONNavigation | JSONTraversal, JSONTraversalScope, JSONTraversalOptions | Exact many-node DFS, strict physical/virtual scopes, bounded metadata and explicit coverage; one core read-scope meter |
+| JSONPath (1.11 candidate) | JSONPathCompiler, CompiledJSONPath, JSONPathEvaluator, JSONPathMatch, JSONPathCompilationFailure | RFC 9535 immutable plans, ordered occurrences and typed/normalized paths; one finite ledger per operation and the shared private regex runtime |
 | JSONInspection | JSONShapeInspector, JSONStructuralSnapshot, JSONGraphProjection | Source-attached observed evidence, immutable exact projections, set/matrix and directed graph views; finite invocation-owned reads |
 | JSONTransform | JSONTransformProgram, JSONTransformOutput, JSONTransformExecution | Shared query compiler/pull VM, exact native values, finite guarded execution and typed terminal errors |
 | JSONValueDSL | JSONValueDSL.object/array, Field, Element, Elements | Trusted authored staging; finite iterative exact finalization |
@@ -58,9 +62,11 @@ JSON imports no siblings. JSONSchema depends on JSON and package-private
 JSONRegexRuntime. Streaming, Patch, HTML, Bridges and Navigation depend on JSON.
 JSONSchemaExamples depends only on JSON and JSONSchema. JSONInspection depends on
 JSON and JSONNavigation. JSONTransform depends on JSON and the package-private
-JSONFilterRuntime; JSONCLIEngine uses the same engine. Optional DSL products depend
-on JSON/JSONSchema and JSONDSLCore as declared in Package.swift. There are twelve
-library products plus swift-json and no external root-package dependencies. The
+JSONFilterRuntime; JSONCLIEngine uses the same engine. JSONPath depends on JSON
+and the private JSONRegexRuntime, without a new core re-export or CLI route.
+Optional DSL products depend on JSON/JSONSchema and JSONDSLCore as declared in
+Package.swift. The 1.11 candidate has thirteen library products plus swift-json
+and no external root-package dependencies. The
 shared helper has no standalone library product. JSONHTML conditionally uses Apple
 SDK frameworks for explicit native transfer/PDF preparation; core value, schema,
 Patch and streaming semantics remain portable. Package-only store preparation is

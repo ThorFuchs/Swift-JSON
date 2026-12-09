@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: Apache-2.0
+import JSON
+
+/// A structured query compilation refusal with a zero-based UTF-8 byte position.
+/// Resource and configuration failures are `JSONFailure`; cancellation is
+/// `CancellationError`. A nesting refusal is a policy boundary, not invalid RFC syntax.
+public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
+    /// The stable reason for rejecting a query before evaluation.
+    public enum Reason: String, Sendable {
+        /// The query violates the grammar or static function/operand typing.
+        case invalidSyntax
+        /// A selector integer exceeds the interoperable RFC 9535 range.
+        case integerOutOfRange
+        /// The implementation's finite combined grammar nesting ceiling was reached.
+        case nestingLimit
+    }
+    /// The reason for the compilation refusal.
+    public let reason: Reason
+    /// Zero-based UTF-8 position of the parser at refusal, or start of a rejected numeric literal.
+    public let byteOffset: UInt64
+}
+
+/// An opaque immutable compiled RFC 9535 query, shareable across tasks.
+/// Obtain a plan through `JSONPathCompiler`; each evaluation re-admits it under
+/// its own finite limits. No AST, mutable state, or executable closure is exposed.
+public struct CompiledJSONPath: Sendable {
+    fileprivate let plan: JSONPathPlan
+}
+
+/// A synchronous, bounded JSONPath compiler with immutable configuration.
+public struct JSONPathCompiler: Sendable {
+    /// Finite capacities and cumulative work quotas for each compilation.
+    public let limits: JSONLimits
+
+    /// Creates a compiler; limits are validated at operation entry.
+    /// - Parameters:
+    ///   - limits: Finite policy for each independent compilation.
+    public init(limits: JSONLimits = .balanced) { self.limits = limits }
+
+    /// Compiles one complete RFC 9535 query into an opaque plan.
+    /// - Returns: The immutable, reusable plan.
+    /// - Throws: `JSONPathCompilationFailure`, `JSONFailure`, or cancellation.
+    /// - Parameters:
+    ///   - query: The complete query text, interpreted as exact UTF-8.
+    public func compile(_ query: String) throws -> CompiledJSONPath {
+        try compileWithReport(query).result
+    }
+
+    /// Compiles one query and reports its charged resource usage.
+    /// - Returns: A plan and the successful compilation's statistics.
+    /// - Throws: `JSONPathCompilationFailure`, `JSONFailure`, or cancellation; no report on failure.
+    /// - Parameters:
+    ///   - query: The complete query text, interpreted as exact UTF-8.
+    public func compileWithReport(_ query: String) throws -> JSONOperationReport<CompiledJSONPath> {
+        let report = try Self.compile(query, limits: limits)
+        return .init(result: CompiledJSONPath(plan: report.result), statistics: report.statistics)
+    }
+}
+
+/// A synchronous, bounded JSONPath evaluator with immutable configuration.
+/// Each call owns one ledger and admits the root and plan anew. Arrays are
+/// traversed in order; object visitation chooses insertion order. Results retain
+/// all occurrences, including duplicates. An empty list is a valid result.
+public struct JSONPathEvaluator: Sendable {
+    /// Finite capacities and cumulative work quotas for each evaluation.
+    public let limits: JSONLimits
+
+    /// Creates an evaluator; limits are validated at operation entry.
+    /// - Parameters:
+    ///   - limits: Finite policy for each independent evaluation.
+    public init(limits: JSONLimits = .balanced) { self.limits = limits }
+
+    /// Evaluates a plan against one exact JSON root.
+    /// - Returns: Complete ordered occurrences, not a set of unique nodes.
+    /// - Throws: `JSONFailure` or cancellation; no partial successful result.
+    /// - Parameters:
+    ///   - root: The immutable JSON value to admit and query.
+    ///   - plan: A compiled query re-admitted to the evaluation policy.
+    public func evaluate(_ root: JSON, using plan: CompiledJSONPath) throws -> [JSONPathMatch] {
+        try evaluateWithReport(root, using: plan).result
+    }
+
+    /// Evaluates a plan and reports its charged resource usage.
+    /// Output bytes count emitted normalized-path UTF-8, not serialized values.
+    /// Logical retention does not measure native stack bytes, allocator use or RSS.
+    /// - Returns: Complete ordered occurrences and successful evaluation statistics.
+    /// - Throws: `JSONFailure` or cancellation; no report on failure.
+    /// - Parameters:
+    ///   - root: The immutable JSON value to admit and query.
+    ///   - plan: A compiled query re-admitted to the evaluation policy.
+    public func evaluateWithReport(_ root: JSON, using plan: CompiledJSONPath) throws -> JSONOperationReport<[JSONPathMatch]> {
+        try Self.evaluate(root, using: plan.plan, limits: limits)
+    }
+}

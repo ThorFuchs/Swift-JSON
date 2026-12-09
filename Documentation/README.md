@@ -12,7 +12,7 @@ and executable examples. This index links the behavioral contracts and qualifica
 
 ## API references and guided reading
 
-The thirteen native DocC catalogs include twelve product references and the shared non-product JSONDSLCore reference:
+The 1.11 development source prepares fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference. The released 1.10.0 inventory above remains unchanged:
 
 | Product | Catalog source | Guide |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ The thirteen native DocC catalogs include twelve product references and the shar
 | JSONStreaming | [JSONStreaming](../Sources/JSONStreaming/Documentation.docc/JSONStreaming.md) | [Completion and backpressure](../Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md) |
 | JSONHTML | [JSONHTML](../Sources/JSONHTML/Documentation.docc/JSONHTML.md) | [Formatted rendering](../Sources/JSONHTML/Documentation.docc/FormattedRendering.md) |
 | JSONNavigation | [JSONNavigation](../Sources/JSONNavigation/Documentation.docc/JSONNavigation.md) | [Exact traversal](../Sources/JSONNavigation/Documentation.docc/Traversal.md) |
+| JSONPath (1.11 candidate) | [JSONPath](../Sources/JSONPath/Documentation.docc/JSONPath.md) | [Bounded queries](../Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | JSONPatch | [JSONPatch](../Sources/JSONPatch/Documentation.docc/JSONPatch.md) | [Choosing and applying patches](../Sources/JSONPatch/Documentation.docc/ApplyingPatches.md) |
 | JSONInspection | [JSONInspection](../Sources/JSONInspection/Documentation.docc/JSONInspection.md) | [Bounded workflows](../Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md) |
 | JSONTransform | [JSONTransform](../Sources/JSONTransform/Documentation.docc/JSONTransform.md) | [Indexed selection](../Sources/JSONTransform/Documentation.docc/IndexedSelection.md) |

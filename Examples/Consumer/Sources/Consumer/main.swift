@@ -5,6 +5,7 @@ import JSONSchema
 import JSONStreaming
 import JSONPatch
 import JSONHTML
+import JSONPath
 
 func requireSendable<T: Sendable>(_ value: T) {}
 let exact = try JSONNumber(parsing: "9007199254740993")
@@ -19,6 +20,12 @@ requireSendable(JSONFailure(.syntax, code: .invalidSyntax))
 let count = try exact.integer(as: Int64.self)
 precondition(count == 9_007_199_254_740_993)
 precondition(object.presence(of: "note") == .null)
+let pathPlan = try JSONPathCompiler().compile("$['count','count','note']")
+let pathReport = try JSONPathEvaluator().evaluateWithReport(value, using: pathPlan)
+precondition(pathReport.result.map(\.value) == [.number(exact), .number(exact), .null])
+precondition(pathReport.result.map(\.normalizedPath) == ["$['count']", "$['count']", "$['note']"])
+requireSendable(pathPlan); requireSendable(pathReport)
+print("JSONPATH_ARCHIVE_CONSUMER passed occurrences=3 exact_number=1 null=1")
 var schemaLimits = JSONLimits.balanced
 schemaLimits[.workUnits] = 150
 var builderFailure: JSONFailure?

@@ -23,6 +23,7 @@ CONSUMER_COMMANDS = [
     ['swift', 'run', '-c', 'release', '--package-path', 'Examples/Consumer', 'Consumer'],
 ]
 CONSUMER_MARKERS = (
+    'JSONPATH_ARCHIVE_CONSUMER passed occurrences=3 exact_number=1 null=1',
     'SCHEMA_BUILDER_CUMULATIVE_BUDGET passed limit=150 minimum_payload_scans=200',
     'JSONHTML_PUBLIC_CONSUMER passed roots=1 exact_number=1 cumulative_refusal=1',
     'Consumer passed: exact values/Codable/Pointer, Patch/Merge Patch, schema documents/registry, streams/sink, reports and Sendable; immutable schema compilation/evaluation/output/inspection',

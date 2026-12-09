@@ -2,15 +2,18 @@
 import JSON
 import JSONRegexRuntime
 
-// Internal Q01.2 result; locations identify occurrences in the supplied root.
-// Value payloads alias the caller's immutable JSON; no source is mutated.
-package struct JSONPathMatch: Sendable {
-    package let value: JSON
-    package let location: [JSONLocationComponent]
-    package let normalizedPath: String
+/// One selected occurrence in the supplied immutable JSON root.
+/// Repeated selectors can return the same location more than once.
+public struct JSONPathMatch: Sendable {
+    /// The unchanged exact JSON value at this occurrence.
+    public let value: JSON
+    /// The root-relative typed location; numeric object keys remain keys.
+    public let location: [JSONLocationComponent]
+    /// The RFC 9535 normalized path for this occurrence in the supplied root.
+    public let normalizedPath: String
 }
 
-package enum JSONPathEvaluator {
+extension JSONPathEvaluator {
     package static func evaluate(_ root: JSON, using plan: JSONPathPlan,
                                  limits: JSONLimits = .balanced,
                                  evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)? = nil)

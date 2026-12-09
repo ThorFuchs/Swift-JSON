@@ -9,8 +9,8 @@ Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
 macOS/SDK 27+ development host; deployment minimums are macOS 15 and iOS 18. Read README.md, CONTRIBUTING.md and the relevant contracts in
 Documentation/Architecture before changing behavior.
 
-- Keep thirteen public products in this source: JSON, JSONSchema, JSONSchemaExamples,
-  JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONInspection,
+- Keep fourteen public development products in this source: JSON, JSONSchema, JSONSchemaExamples,
+  JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONPath, JSONInspection,
   JSONTransform, JSONValueDSL, JSONSchemaDSL and the swift-json executable.
   JSONDSLCore has public shared generic structure but no standalone product.
   DSL staging/callbacks are trusted authored caller work; only finalization claims
@@ -24,6 +24,8 @@ Documentation/Architecture before changing behavior.
   JSONInspection plus the optional Transform and DSL products. Its API is separate from released Navigation.
   Future merge and release decisions remain human-gated.
   JSONInspection depends on JSON and JSONNavigation only; core re-exports neither.
+  JSONPath is the opt-in 1.11 public API candidate depending on JSON and the private
+  JSONRegexRuntime. No AST or runtime state escapes; release admission is held.
   JSONRegexRuntime is package-private. Root package dependencies remain empty.
 - Preserve exact bounded decimals, decoded Unicode scalar identity, ordered
   objects with order-independent equality, one strict UTF-8 grammar, native

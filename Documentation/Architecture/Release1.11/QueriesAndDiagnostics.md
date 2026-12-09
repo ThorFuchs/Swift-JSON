@@ -889,3 +889,122 @@ offline Unicode data gate. Q03.3 may prepare the proposed public facade
 and independent consumer as a development candidate, but public/release
 admission remains held until supported-host/sanitizer and stack review
 requirements are fulfilled. D01/D02 and release gates remain separate.
+
+## Q03.3 — opaque public API and independent consumer (2026-12-09)
+
+**DEVELOPMENT_PUBLIC_API_CANDIDATE / FOCUSED_QUALIFICATION_PASS / RELEASE_ADMISSION_HOLD.**
+Base Q03.2 PR #117, commit `c2da0eaffca0ec3049517c6d3e55561c3a77f276`, tree
+`ccb662ccc1448be533fcdf97b48c4b1f74294157`. Exact locally checked candidate with the prior remote
+architecture-record blob: `df6c80215a676c7937ec94ac2f1633bb86deda7d`. The 1.10.0 release and its
+published product inventory remain unchanged.
+
+### API and ownership
+
+Add the opt-in JSONPath library product to development Package.swift:
+thirteen libraries plus swift-json, fourteen DocC catalogs including the
+shared non-product JSONDSLCore. JSONPath depends on JSON and the existing
+private JSONRegexRuntime. No additional runtime dependency, core re-export,
+CLI route, or second engine. The reviewed public API comprises five principal
+types (plus nested Reason) and 22 authored public declarations:
+
+- CompiledJSONPath is opaque, immutable, Sendable, with no public initializer
+  or AST storage access.
+- JSONPathCompiler and JSONPathEvaluator have immutable JSONLimits and
+  independent finite per-invocation ledgers. compile/evaluate return the plan
+  or complete ordered occurrences; compileWithReport/evaluateWithReport
+  return the existing JSONOperationReport and reproducible charged statistics.
+- JSONPathMatch exposes read-only exact value, typed root-relative location
+  and normalized path. Preserve duplicates, scalar identity, null versus
+  absence and normalized-path round trips.
+- JSONPathCompilationFailure has stable invalidSyntax, integerOutOfRange,
+  nestingLimit reasons and a zero-based UTF-8 byteOffset. The previous internal
+  syntax failure name aliases this type. Malformed numeric literal syntax
+  from JSONNumber.parse is mapped to the literal's query-relative start;
+  operational resource/configuration errors and CancellationError remain
+  unchanged. A nesting-policy refusal is not invalid RFC syntax.
+  No public observer, AST, Work Meter or regex program.
+
+The existing package-internal compiler/evaluator remain the implementation.
+No evaluator algorithm, JSON core or regex-runtime rewrite. Preserve all Q03.2
+resource/stack caveats, including the 32 combined grammar-scope policy,
+quadratic copied paths in deep chains, potentially exponential occurrence
+growth and finite metered regex execution.
+
+### Independent consumer, documentation and permanent gates
+
+Tools/JSONPathQualification is a distinct SwiftPM package importing only
+the two selected products, JSON and JSONPath, without testable imports.
+Eight named cases per configuration: exact integers beyond Double precision,
+occurrences, typed locations and null/absence, reports, typed compilation
+errors, independent policy re-admission/refusal, cancellation and concurrent
+immutable plan reuse. The Python qualification runner executes both build
+configurations, requires all eight case markers in order, extracts actual
+compiler symbol graphs and verifies the exact authored inventory and all
+documentation/parameter comments. Ten external compiler-negative probes
+per configuration check hidden AST/selector/predicate, inaccessible forged
+plan and plan storage, immutable match, private observer, no core re-export,
+hidden regex and Work Meter. Diagnostic evidence must match the intended
+refusal, not merely an unsuccessful command, missing module or compiler crash.
+The CI marker gate and Python negative controls reject partial/duplicate
+markers and incidental compiler failure.
+
+Reconcile exact product and WASI graph checks, fourteen development DocC
+catalogs and website metadata, platform-floor library and ninth consumer
+witness, archive consumer with exact-number/duplicate/null witness, developer
+documentation and package instructions. Independent qualification is added
+to both native and inherited Linux lanes. The existing stable Developer Kit
+pin is intentionally unchanged; its 1.11 alignment is R01 work. The original
+pinned CTS and all production core/regex bytes remain unchanged.
+
+### Executed focused qualification
+
+All 1602 original source entries verified against the exact base Git tree
+by substituting the verified previous architecture document for the older
+local copy. Local candidate: 1609 entries, 28 changed/new files excluding
+this record; all corresponding Git blob hashes and tree match remote.
+Actual Swift 6.2.1 Linux x86_64, language mode 6, isolated package with the
+exact JSON, JSONPath and JSONRegexRuntime sources. Temporary local root and
+consumer manifests use tools-version 6.2 only; committed manifests retain 6.4.
+Initial optimized consumer/qualification invocations reached the local
+command timeout; subsequently actual completion and exit status verified.
+Three new public tests import JSONPath without testable import. A test-only
+portability correction makes the two large-integer expectations explicitly
+Int64 rather than platform-sized Int, then reruns both complete focused suites:
+- Debug swift test -j 4, exit 0, 76/76 functions in five suites, CTS 753/753;
+  final log SHA-256 `2ca779f3ab4b172087d8eb1ea6556566fbe2d33d991030ad58c47b2f549b45ee`.
+- Release swift test -c release -j 4, exit 0, 76/76 functions in five suites,
+  CTS 753/753; final log SHA-256
+  `ecfe194f0724d50587bf0f41863caee2a39168270dbe515a02f0ae5f21227d14`.
+  Both CTS runs: invalidAccepted=0 validRejected=0 mismatch=0 operational=0
+  policy=0, 270 invalid / 483 evaluations, 9 alternative-order cases.
+- Actual independent public runner exit 0, 27 commands on Linux (7 positive,
+  20 intended compiler-negative), 8/8 consumer cases in each configuration.
+  Marker JSONPATH_PUBLIC_API passed configurations=2 cases=16
+  authored_symbols=22 negative_probes=20. Both symbol graphs expose 22
+  authored symbols (28 including six synthesized entries), all documented.
+  Receipt SHA-256 `b25de6ac5d71b648c02aac41556ddfdb469c625c9f5fe1489aaa34558e36e12f`;
+  runner log SHA-256 `c620b3b085d48501122a204ab80cabf1d9cd52109f5267f6f83484ebbfe621d9`.
+  Final test-only Int64 correction does not change library/consumer sources.
+- Linux docc convert for JSONPath only with warnings-as-errors: exit 0,
+  empty diagnostics, generated module and guide pages. This is not the
+  complete native DocC catalog qualification.
+- Git-free source preflight 4/4 commands, 1609 files, 49 finite metrics,
+  39 Python harness tests, 19 event checks, unchanged local inputs. Log
+  SHA-256 `5dbccd9452c57b6aa70199fa05b845868df5129fc9d740b5dde2cc1131fa22db`.
+  It preceded the test-only Int64 correction, with older architecture-record
+  content, and did not verify Git history.
+- 22 documentation-site tests, four archive synthetic-harness tests and
+  23 existing Developer Kit tests passed; kit validation passed. These
+  do not prove actual new archive consumer or platform-floor execution.
+- Expected full root inventory Native/Linux/WASI = 1154/1138/1050.
+  JSONPath 53 functions, regex 23, parameter counts unchanged; shared
+  JSONPath functions increase 5 to 6. Generated CLI identity regenerated:
+  `sha256:e30a3ea06bf2fe9ef3175ec10ceddaa2bb516413ff9c2f78aa2139c43a025592`.
+
+Supported Swift 6.4+ whole-root Native/Linux/WASI, platform-floor builds,
+full native DocC and archive consumer, ASan/TSan, native stack safety and
+legacy schema regression gates remain open. No instrumented execution claimed.
+The public facade is a development candidate, not final API or release
+admission. Continue with D01 detailed schema diagnostics, preserving the
+separate JSONPath gate; D02 and R01/R02 remain separate. No main merge,
+branch-rule change, tag, publication or MCP dependency pin change.
