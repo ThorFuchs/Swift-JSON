@@ -139,11 +139,19 @@ public struct JSONDetailedValidationResult: Sendable {
         try Task.checkCancellation()
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits,domain: .core)
+        let value = try materializeDetailed(meter: &meter)
+        return .init(result: value,statistics: meter.statistics())
+    }
+
+    // The single production materialization path. A package qualification
+    // caller may borrow its own core meter with the existing invocation-local
+    // checkpoint observer. No public hook, separate renderer or budget reset.
+    package func materializeDetailed(meter: inout JSONWorkMeter) throws -> JSON {
         let value = try JSONValidationOutputAdapter.detailed(fragment,meter: &meter)
         var cursor = JSONWritingCursor(value: value,options: .init())
         while try cursor.next(meter: &meter) != nil { try meter.work(); try meter.charge(.outputBytes) }
         try meter.checkpoint()
-        return .init(result: value,statistics: meter.statistics())
+        return value
     }
 }
 

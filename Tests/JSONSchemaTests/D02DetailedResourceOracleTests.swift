@@ -263,3 +263,86 @@ private struct D02QualificationFailure: Error {
     }
     #expect(count == 32)
 }
+
+
+@Test func d02DetailedActiveMaterializationCancellationIsTerminalAndResultReusable() async throws {
+    // A wide, non-condensable group gives observable progress in both
+    // construction and subsequent exact default-writer byte measurement.
+    let branches = Array(repeating: "false",count: 32).joined(separator: ",")
+    let plan = try resourcePlan("{\"allOf\":[" + branches + "]}")
+    let result = try JSONSchemaValidator().validateDetailed(.null,against: plan)
+    #expect(!result.isValid && result.diagnosticsComplete)
+
+    let limits: JSONLimits = {
+        var settings = JSONLimits.balanced
+        settings[.cancellationQuantum] = 1
+        return settings
+    }()
+    let baseline = try result.outputWithReport(limits: limits)
+    let totalWork = baseline.statistics[.workUnits]
+    let totalBytes = baseline.statistics[.outputBytes]
+    let totalNodes = baseline.statistics[.nodes]
+    guard totalBytes > 512, totalWork > totalBytes + 256, totalNodes > 1 else {
+        throw D02QualificationFailure(reason: "Insufficient phase-separation witness")
+    }
+    // Prove the borrowed-meter route is exactly the public production route.
+    // The test does not have a second renderer or a synthetic progress hook.
+    var directMeter = try JSONWorkMeter(limits: limits,domain: .core)
+    let direct = try result.materializeDetailed(meter: &directMeter)
+    #expect(direct == baseline.result && directMeter.statistics() == baseline.statistics)
+    #expect(UInt64(try JSONWriter().write(baseline.result).count) == totalBytes)
+
+    // Each measured output byte requires at least one work unit. Therefore
+    // a threshold within the final half-byte-count of work is necessarily
+    // inside byte measurement (or fails the explicit progress assertion).
+    // The early threshold must witness admitted nodes and no output bytes.
+    // Quantum one makes the thresholds deterministic, not wall-clock races.
+    let phases: [(String,UInt64,Bool)] = [
+        ("construction",256,false),
+        ("byte-measurement",totalWork-totalBytes/2,true)
+    ]
+    for (phase,threshold,measuring) in phases {
+        let task = Task.detached { () throws -> UInt64 in
+            var meter = try JSONWorkMeter(limits: limits,domain: .core)
+            meter.checkpointObserver = { progress in
+                if progress >= threshold { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            do {
+                _ = try result.materializeDetailed(meter: &meter)
+                throw D02QualificationFailure(reason: "Cancelled \(phase) published JSON")
+            } catch is CancellationError {
+                let progress = meter.used(.workUnits)
+                let nodes = meter.used(.nodes)
+                let bytes = meter.used(.outputBytes)
+                guard progress >= threshold, progress < totalWork, nodes > 0 else {
+                    throw D02QualificationFailure(reason: "No active \(phase) witness")
+                }
+                if measuring {
+                    guard nodes == totalNodes, bytes > 0, bytes < totalBytes else {
+                        throw D02QualificationFailure(reason: "Cancellation not inside byte measurement")
+                    }
+                } else {
+                    guard nodes < totalNodes, bytes == 0 else {
+                        throw D02QualificationFailure(reason: "Cancellation not inside construction")
+                    }
+                }
+                // A failed operation cannot be resumed or charged further.
+                // Its terminal meter must keep returning cancellation.
+                do {
+                    try meter.work()
+                    throw D02QualificationFailure(reason: "Cancelled meter accepted further work")
+                } catch is CancellationError {}
+                do {
+                    try meter.checkpoint()
+                    throw D02QualificationFailure(reason: "Cancellation did not remain terminal")
+                } catch is CancellationError {}
+                return progress
+            }
+        }
+        let observed = try await task.value
+        #expect(observed >= threshold && observed < totalWork)
+        let replay = try result.outputWithReport(limits: limits)
+        #expect(replay.result == baseline.result && replay.statistics == baseline.statistics)
+        print("D02_OUTPUT_CANCELLATION phase=\(phase) progress=\(observed) total=\(totalWork) terminal=1 replay=1")
+    }
+}

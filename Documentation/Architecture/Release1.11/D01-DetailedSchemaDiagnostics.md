@@ -887,3 +887,96 @@ candidate. The new tests are NOT_RUN until CI executes them. Do not treat
 an assertion of a desired invariant as evidence that the implementation
 already satisfies it. A failure is an implementation or oracle finding
 to investigate, not grounds for deleting tests or relaxing admission.
+
+## 19. D02.3 — active output cancellation and qualification closure protocol
+
+Stacked on D02.2 b127a9eefcb2eb39d80c4a653cf2948e4afdca02; exact base tree 910a5d6b507816d7c9dff84b7e218dfc46d7472e.
+Observed D02.2 Native/Linux source preflight success, with 40/40 Python
+harness tests and unchanged CLI identity. D02.1-R0.1 Linux composition
+and safety passed on ARM64 and x86_64 at the latest read. Full D02.1
+and D02.2 Linux execution still running; Native execution queued.
+No corpus, full Native or new-head qualification is claimed yet.
+
+The remaining deterministic active materialization cancellation gap is
+addressed with one package-only borrowed-meter entry on the existing
+JSONDetailedValidationResult. The public outputWithReport delegates to
+this exact path with its existing independent core meter. Construction,
+condensation, default-writer byte measurement, final checkpoint and
+cumulative accounting remain in one implementation. No public hook,
+second renderer, artificial delay, callback API or budget reset.
+
+The new qualification function compares complete public and borrowed-meter
+results/statistics, then self-cancels deterministically using the existing
+invocation-local meter observer in two distinct phases. Construction
+must have admitted a nonzero strict subset of nodes and zero output bytes;
+byte measurement must have admitted all nodes and a nonzero strict subset
+of final output bytes. Both must fail before result publication and preserve
+terminal meter health; independent materialization of the same captured
+result must replay the original bytes and statistics. The test uses a
+quantum of one and independently checks the default writer's byte count.
+Two phase-specific D02_OUTPUT_CANCELLATION markers carry observed and total
+work, terminal=1 and replay=1. Marker presence alone is not admission:
+the test must finish without issues, skips, or duplicate executions.
+
+Exact discovery 108 -> 109 root schema functions and 5 -> 6 shared schema
+functions (native/portable); unchanged parameterized counts. Add the exact
+new function to the existing shared-state/TSan filter. These are authored
+oracles; local complete Swift qualification and new-head CI are NOT_RUN.
+
+### D02 admission checklist — no inferred or partial PASS
+
+The following obligations must be evidenced against one immutable candidate
+source tree, not a combination of incompatible successful heads. Earlier
+runs remain regression evidence only. A merge-test commit is acceptable
+only if its tree equals the candidate tree; record both commits and the
+source manifest. Do not waive a failed/skipped gate or reclassify an
+operational error as a valid or invalid schema outcome.
+
+1. Source custody: exact commit/tree, full hashed source-input inventory,
+   generated identity, public check, Python harness and testing-event
+   harness pass; unchanged inputs and no outstanding source differences.
+2. Corpus: all 2,337 discovered external case IDs reconciled with exactly
+   37 existing policy exclusions; three D02_CORPUS_RECEIPT categories,
+   exactly once per full schema execution: required 1,301 / 384 groups,
+   optional 125 / 42 groups / 37 excluded, formats 874 / 28 groups.
+   Each category completed=observed, mismatches=operational=0; four
+   evaluations and two output materializations per completed case.
+   Preserve existing independent Flag tests and legacy conservation.
+3. Authored qualification: exact D01/D02 test identities and successful
+   completion, including all ten D02.2 functions and the D02.3 active
+   output test. Check both active phases, ownership, N/N-1, actual dynamic
+   coordinates, deep recursion, concurrent reuse and terminal failures.
+   Verify the full root discovery maps, parameter counts and shared filter;
+   a green aggregate count cannot substitute for a missing named test.
+4. Supported execution matrix: Linux ARM64/x86_64 Debug/Release, safety
+   and composition; Native Debug/Release, ASan/TSan, composition, docs,
+   platform-floor and archive-pr as applicable; preserve WASI and strict
+   memory safety obligations. Record actual completed run/job IDs, attempt,
+   source tree, artifact identities and hashed receipts. No queued,
+   in-progress, skipped or cancelled job can satisfy a mandatory gate.
+5. JSONPath independent gate: both configurations, 16 consumer checks,
+   22 authored public symbols, 20 negative compiler probes, one exact
+   success marker. Recovered graph replay alone is insufficient.
+6. Final D02 disposition: review every remaining mismatch, failure,
+   unexpected skip or missing receipt. Only explicit admission after
+   all obligations pass allows R01 integration/Developer Kit work to
+   proceed as a qualified baseline. R02 exact versioned source/archive
+   replay and human-gated release publication are separate; no main
+   merge, downstream pin, tag, or publication is authorized by D02.3.
+
+Evidence at handoff: D02.3 candidate is NOT_RUN. Do not fill the checklist
+from expected test counts, local source review, or earlier successful
+source preflight alone.
+
+Source identity custody: native D02.2 source-preflight artifact
+16341097226 (run 48417401360, job 148709165061) records 1,620 unique
+source inputs, passed status and unchanged inputs. Receipt commit
+ff8bc9097fb430e12cf70bb05551655cd3089cdf has exactly the parent tree
+910a5d6b507816d7c9dff84b7e218dfc46d7472e. Independently recomputed
+manifest SHA-256 8dc77062c6166b18aa5f80720a8ccc39862fa17203981c60bcc6ba859f8527a4
+and the 248-record generator input identity fae8c5243386b07e9b55676ced8b28fe13e69c591adf91a9a9d44b40ead45d07.
+Checked the sole changed source preimage
+4ba4459991f2fb526cd268ebd416c6b11bb4becb59179378d5443708144b045a;
+new source digest d4687b315f31d8a446596ce88d7a8e4d2b4ce0c4bc24b902fed143cf09ff7c09.
+Candidate identity: f3c408e7ad0778020cfba8aa25662e5b8a7eb44262cd12b753268fac3d7e99a7.
+The existing CI generator must independently verify it on the new head.
