@@ -66,3 +66,52 @@ import Testing
     #expect(String(decoding: strings, as: UTF8.self) == #""value""#)
     #expect(String(decoding: numbers, as: UTF8.self) == "125e-1")
 }
+
+
+@Test func plainConstructedIntegersAreOptInAndKeepOriginalLexemes() throws {
+    let values = JSON.array([.number(JSONNumber(integer: 10)),
+                             .number(JSONNumber(integer: 6080)),
+                             .number(JSONNumber(integer: 60_000)),
+                             .number(JSONNumber(integer: -60_000)),
+                             .number(try JSONNumber(parsing: "6e4")),
+                             .number(try JSONNumber(parsing: "1.25e2"))])
+    var options = JSONWritingOptions(numberStyle: .preserved)
+    #expect(try JSONWriter(options: options).writeString(values) == "[1e1,608e1,6e4,-6e4,6e4,1.25e2]")
+    options.writesPlainConstructedIntegers = true
+    let bytes = try JSONWriter(options: options).write(values)
+    #expect(String(decoding: bytes, as: UTF8.self) == "[10,6080,60000,-60000,6e4,1.25e2]")
+    #expect(try JSONParser().parseWithReport(Array(bytes)).result == values)
+    options.numberStyle = .normalized
+    #expect(try JSONWriter(options: options).writeString(values) == "[1e1,608e1,6e4,-6e4,6e4,125]")
+}
+
+@Test func plainConstructedIntegerExpansionIsFiniteAndMetered() throws {
+    // Constructed exact numbers, with no original lexeme.
+    let boundary = JSONNumber(integer: UInt128(100_000_000_000_000_000_000))
+    let beyond = JSONNumber(integer: UInt128(1_000_000_000_000_000_000_000))
+    var options = JSONWritingOptions(numberStyle: .preserved)
+    options.writesPlainConstructedIntegers = true
+    #expect(try JSONWriter(options: options).writeString(.number(boundary)) == "100000000000000000000")
+    #expect(try JSONWriter(options: options).writeString(.number(beyond)) == "1e21")
+    #expect(try JSONWriter(options: options).writeString(.number(JSONNumber(integer: Int64.min))) == String(Int64.min))
+    #expect(try JSONWriter(options: options).writeString(.number(JSONNumber(integer: UInt64.max))) == String(UInt64.max))
+
+    options.limits[.outputBytes] = 4
+    let value = JSON.number(JSONNumber(integer: 60_000))
+    #expect(throws: JSONFailure.self) { try JSONWriter(options: options).write(value) }
+    options.writesPlainConstructedIntegers = false
+    #expect(try JSONWriter(options: options).writeString(value) == "6e4")
+}
+
+
+@Test func plainConstructedIntegerWritingWorksWithTypedEncoderValues() throws {
+    struct Payload: Encodable { let count: Int }
+    let encoded = try JSONValueEncoder().encode(Payload(count: 60_000))
+    #expect(encoded.objectValue?["count"]?.numberValue?.originalLexeme == nil)
+    var options = JSONWritingOptions(numberStyle: .preserved)
+    #expect(try JSONWriter(options: options).writeString(encoded) == #"{"count":6e4}"#)
+    options.writesPlainConstructedIntegers = true
+    let bytes = try JSONWriter(options: options).write(encoded)
+    #expect(String(decoding: bytes, as: UTF8.self) == #"{"count":60000}"#)
+    #expect(try JSONParser().parseWithReport(Array(bytes)).result == encoded)
+}
