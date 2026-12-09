@@ -10,7 +10,34 @@ concurrency:
   group: native-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  preflight:
+    name: Native / source preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12.16'
+      - name: Verify source checkout
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check source inventory, identity and harness
+        run: python3 -B Scripts/ci.py --lane source-preflight
+      - name: Preserve source preflight receipts
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: native-source-preflight
+          if-no-files-found: error
+          retention-days: 30
+          path: .build/ci/source-preflight/
   qualification:
+    needs: preflight
     name: Native execution / ${{ matrix.lane }}
     runs-on: xcode-27
     timeout-minutes: ${{ matrix.timeout_minutes }}
@@ -74,22 +101,23 @@ jobs:
           path: .build/handoff/pages/site
           include-hidden-files: true # Preserve the verified .nojekyll file; only the generated site is uploaded.
   required:
-    # Preserve protected context names. Every execution lane, including
-    # composition, must succeed; a failed/cancelled/skipped dependency fails here.
+    # The canonical gate and three protected legacy aliases are identical.
+    # Remove the aliases only after the new contexts protect main.
     name: Native / ${{ matrix.lane }}
-    needs: qualification
+    needs: [preflight, qualification]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        lane: [native, safety, docs, archive]
+        lane: [qualification, native, safety, docs]
     steps:
       - name: Require complete qualification
         env:
+          PREFLIGHT_RESULT: ${{ needs.preflight.result }}
           QUALIFICATION_RESULT: ${{ needs.qualification.result }}
-        run: test "$QUALIFICATION_RESULT" = success
+        run: test "$PREFLIGHT_RESULT" = success && test "$QUALIFICATION_RESULT" = success
   publish:
     name: Documentation / publish
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

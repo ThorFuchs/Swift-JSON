@@ -195,7 +195,11 @@ by GitHub as macOS 27. It selects the installed Xcode 27.2 toolchain and runs
 preflight before any qualification. The actual OS, compiler, SDK and Xcode build
 are recorded; macOS/SDK 27 and Swift 6.4 remain minimums.
 
-Pushes to main, pull requests and manual dispatch run four lanes:
+Pushes to main and release/1.6, pull requests and manual dispatch run the source
+preflight and six Native execution lanes (including composition and platform-floor).
+See the [current gate migration](../Qualification/MaintenanceCI.md) for the
+canonical final status contexts and the unchanged full archive obligation.
+The historical lane descriptions below retain their original scope:
 
 - Native: public inventory, manifest/dependency graph, release build, debug and
   release Swift Testing, six-library example, rooted JSON/JSONSchema consumer,
@@ -220,7 +224,7 @@ on failure, with 30-day retention. No secrets, private records, local archives,
 tagging, package-release publication or self-hosted workstation access is configured.
 
 On `main`, a separate Pages job publishes the exact documentation artifact only
-after all four matrix lanes pass. Its narrowly scoped `pages: write` and
+after the source preflight and all six Native execution lanes pass. Its narrowly scoped `pages: write` and
 `id-token: write` permissions apply only to deployment. The `github-pages`
 environment admits only `main`. PRs verify the site without publishing it.
 The deployment runner does not establish any native gate; all compilation and
@@ -371,7 +375,8 @@ set `SWIFT_JSON_TESTING_PLUGIN_PATH` to the installed testing plugin directory;
 CI records the explicit `-plugin-path` arguments and preserves the original failure.
 No language, SDK, platform, discovery or sanitizer baseline changes.
 
-The focused composition lane also runs on the Linux architecture jobs and Native / native.
+The focused composition lane runs as a separate execution job on Native and on
+each Linux architecture; the final qualification contexts wait for it.
 Its separate-package discovery is additive; all root and 49-cap expectations remain intact.
 The qualification harness now has 15 regression functions, retaining its original 14.
 See [composition qualification](../Architecture/CompositionQualification.md) for finite capacity outcomes.

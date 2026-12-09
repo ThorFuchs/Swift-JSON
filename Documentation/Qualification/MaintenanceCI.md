@@ -23,14 +23,46 @@ Composition has a separate execution matrix lane on macOS and on each Linux
 architecture. Native and archive jobs have 90-minute limits; safety, docs,
 composition and Linux jobs retain their 60-minute limits. No command or fixture
 is omitted.
-The existing `Native / ...` and `Linux / ...` check names are final gates over
-their complete workflow execution matrix. They run even after a dependency fails
-and accept only its `success` result. Failure, cancellation, a skipped execution
-or a missing result cannot produce a successful required context. Consequently,
-one failed execution makes all of that workflow's final gates fail. Inspect the
-`Native execution / ...` or `Linux execution / ...` job and its receipts for the
-specific cause. Pages also waits for the final native gates, with its main-only
-condition unchanged. No repository protection setting is changed by scheduling.
+### Consolidated qualification gates — migration stage A
+
+Each workflow first executes the same source-only `source-preflight` lane on a
+cheap Ubuntu runner: full-history public inventory, generated CLI source
+identity, qualification-harness tests and event-receipt tests. The checked-out
+SHA must equal the workflow SHA. Source receipts are uploaded even on failure.
+Only a successful preflight admits the six existing execution jobs in each
+workflow. Native/Linux environment preflight, exact counts, consumers, safety,
+archive reproduction and all existing lane commands still run independently.
+The two preflights are intentionally independent jobs using one script contract;
+there is no cross-workflow artifact reuse or stale-success fallback.
+
+`Native / qualification` and `Linux / qualification` are the canonical final
+gates. Both require preflight and the entire respective execution matrix to
+succeed. Failure, cancellation, skip or missing result on either dependency
+must not yield a successful gate. During migration, the three protected Native
+contexts (`Native / native`, `Native / safety`, `Native / docs`) remain identical
+fail-closed aliases. The redundant Native archive status alias and four Linux
+status aliases are replaced by the canonical gates; their execution lanes are
+not removed. The main ruleset observed before migration requires only the three
+Native legacy names; external status consumers should migrate to the canonical
+names. Pages still depends on the complete native gate matrix and only publishes
+on main. No repository protection is changed by workflow edits.
+
+Migration order: qualify this workflow change with all legacy required names
+present, observe both canonical checks on actual main/PR runs, then require both
+canonical checks in the main ruleset before removing the three old names.
+Retain strict up-to-date and no-bypass protection. Only after the new ruleset is
+confirmed may the remaining aliases be removed in a reviewed change. Do not
+merge through a missing or failed Linux qualification just because the old
+ruleset requires only Native aliases.
+
+Stage A retains full Git-free native archive reproduction on every existing
+trigger, and keeps Linux reproduction. A separate stage B may replace the
+ordinary PR archive replay with a deterministic manifest/byte-rebuild and
+extracted-consumer gate, while reserving the full independent Git-free native
+replay for exact release candidates. That changes the current merge contract
+and requires its own reviewed scope, negative controls and maintainer admission.
+Release qualification in RELEASING.md stays mandatory. Never reuse a receipt
+across different source, toolchain, execution scope or independent extraction.
 
 This separation follows the 1.8 PR74 execution at `48dca4d`: the normal native and
 both Linux lanes passed, but the native and x86 Linux jobs reached their one-hour

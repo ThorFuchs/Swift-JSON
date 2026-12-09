@@ -51,38 +51,62 @@ class HarnessTests(unittest.TestCase):
         return text, jobs
 
     def test_required_workflow_contexts_wait_for_complete_execution_matrices(self):
-        for filename, execution, required, name in [
-            ('native.yml','[native, safety, docs, archive, composition, platform-floor]','[native, safety, docs, archive]','Native / ${{ matrix.lane }}'),
-            ('linux.yml','[linux, linux-safety, composition]','[linux, linux-safety]','Linux / ${{ matrix.architecture }} / ${{ matrix.lane }}'),
+        output = pathlib.Path(__file__).resolve().parents[1] / '.build/ci/source-preflight'
+        self.assertEqual(commands('source-preflight', output), [
+            ['python3', '-B', 'Scripts/public_check.py'],
+            ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/test_qualification_harness.py'],
+            ['python3', '-B', 'Scripts/verify_testing_events.py'],
+        ])
+        for filename, execution, name in [
+            ('native.yml', '[native, safety, docs, archive, composition, platform-floor]', 'Native / ${{ matrix.lane }}'),
+            ('linux.yml', '[linux, linux-safety, composition]', 'Linux / qualification'),
         ]:
             with self.subTest(workflow=filename):
                 _, jobs = self.workflow_jobs(filename)
+                preflight = jobs['preflight']
+                self.assertIn('run: python3 -B Scripts/ci.py --lane source-preflight', preflight)
+                self.assertIn('fetch-depth: 0', preflight)
+                self.assertIn('persist-credentials: false', preflight)
+                self.assertIn('run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"', preflight)
+                self.assertIn('if-no-files-found: error', preflight)
+                self.assertIn('path: .build/ci/source-preflight/', preflight)
+                self.assertIn('needs: preflight\n', jobs['qualification'])
                 self.assertIn('lane: '+execution, jobs['qualification'])
                 self.assertIn("run: python3 -B Scripts/ci.py --lane '${{ matrix.lane }}'", jobs['qualification'])
                 self.assertNotIn("if: matrix.lane == 'composition'", jobs['qualification'])
                 self.assertNotIn('--lane composition', jobs['qualification'])
                 gate = jobs['required']
                 self.assertIn('name: '+name+'\n', gate)
-                self.assertIn('needs: qualification\n', gate)
+                self.assertIn('needs: [preflight, qualification]\n', gate)
                 self.assertIn('if: ${{ always() }}\n', gate)
-                self.assertIn('lane: '+required, gate)
-                if filename=='linux.yml':
-                    for block in [jobs['qualification'], gate]:
-                        self.assertIn('architecture: [x86_64, arm64]', block)
+                if filename == 'native.yml':
+                    self.assertIn('lane: [qualification, native, safety, docs]', gate)
+                else:
+                    self.assertIn('architecture: [x86_64, arm64]', jobs['qualification'])
+                    self.assertNotIn('matrix:', gate)
 
     def test_workflow_gates_reject_failed_cancelled_skipped_and_missing_results(self):
-        for filename in ['native.yml','linux.yml']:
+        for filename in ['native.yml', 'linux.yml']:
             text, jobs = self.workflow_jobs(filename)
             self.assertNotIn('continue-on-error', text)
             gate = jobs['required']
+            self.assertIn('PREFLIGHT_RESULT: ${{ needs.preflight.result }}', gate)
             self.assertIn('QUALIFICATION_RESULT: ${{ needs.qualification.result }}', gate)
             script = re.findall(r'^        run: (.+)$', gate, re.M)
-            self.assertEqual(script, ['test "$QUALIFICATION_RESULT" = success'])
-            for result in ['success','failure','cancelled','skipped','', 'Success','success failure']:
-                run = subprocess.run(['bash','-c',script[0]],env=dict(os.environ,QUALIFICATION_RESULT=result),capture_output=True)
-                self.assertEqual(run.returncode==0, result=='success', (filename,result))
-            env = dict(os.environ); env.pop('QUALIFICATION_RESULT',None)
-            self.assertNotEqual(subprocess.run(['bash','-c',script[0]],env=env,capture_output=True).returncode,0)
+            self.assertEqual(script, ['test "$PREFLIGHT_RESULT" = success && test "$QUALIFICATION_RESULT" = success'])
+            states = ['success', 'failure', 'cancelled', 'skipped', '', 'Success', 'success failure', None]
+            for preflight in states:
+                for qualification in states:
+                    env = dict(os.environ)
+                    for key, value in [('PREFLIGHT_RESULT', preflight), ('QUALIFICATION_RESULT', qualification)]:
+                        if value is None:
+                            env.pop(key, None)
+                        else:
+                            env[key] = value
+                    run = subprocess.run(['bash', '-c', script[0]], env=env, capture_output=True)
+                    self.assertEqual(run.returncode == 0, preflight == qualification == 'success',
+                                     (filename, preflight, qualification))
 
     def test_composition_scheduling_preserves_timeouts_pins_artifacts_and_pages_guard(self):
         for filename in ['native.yml','linux.yml']:
@@ -100,6 +124,9 @@ class HarnessTests(unittest.TestCase):
             self.assertIn('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803', text)
             self.assertIn('actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f', text)
             self.assertIn("branches: [main, 'release/1.6']", text)
+            self.assertIn('actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548', jobs['preflight'])
+            self.assertIn("python-version: '3.12.16'", jobs['preflight'])
+            self.assertIn('retention-days: 30', jobs['preflight'])
         _, native = self.workflow_jobs('native.yml')
         self.assertLess(NATIVE_TIMEOUT_SECONDS, ARCHIVE_COMMAND_TIMEOUT_SECONDS)
         self.assertLess(ARCHIVE_COMMAND_TIMEOUT_SECONDS, 90 * 60)
