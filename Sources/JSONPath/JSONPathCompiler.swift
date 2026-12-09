@@ -22,7 +22,7 @@ package struct JSONPathPlan: Sendable, Equatable {
 
 package struct JSONPathSyntaxFailure: Error, Sendable, Equatable {
     package enum Reason: Sendable, Equatable {
-        case invalidSyntax, integerOutOfRange, unsupportedFilter, unsupportedFunction, nestingLimit
+        case invalidSyntax, integerOutOfRange, unsupportedFunction, nestingLimit
     }
     package let reason: Reason
     package let byteOffset: UInt64
@@ -49,7 +49,6 @@ package enum JSONPathCompiler {
         let source: [UInt8]
         var meter: JSONWorkMeter
         var offset = 0
-        var filterActive = false
         var nesting = 0
         var peek: UInt8? { offset < source.count ? source[offset] : nil }
 
@@ -138,11 +137,13 @@ package enum JSONPathCompiler {
             case 34, 39: return .name(try quoted())
             case 42: _ = try next(); return .wildcard
             case 63:
-                // Q02.1 intentionally leaves nested filters to the next slice.
-                guard !filterActive else { throw failure(.unsupportedFilter) }
-                _ = try next(); try spaces(); filterActive = true
-                defer { filterActive = false }
-                return .filter(try logicalOr())
+                // Each filter introduces a lexical current-node scope. Count
+                // it in the same recursion budget as grouping and functions.
+                try enter()
+                _ = try next(); try spaces()
+                let expression = try logicalOr()
+                try leave()
+                return .filter(expression)
             default:
                 let start = try optionalInteger()
                 try spaces()
@@ -277,6 +278,8 @@ package enum JSONPathCompiler {
         }
 
         mutating func enter() throws {
+            // Temporary development ceiling on combined recursive grammar
+            // scopes, including the outermost filter. Caller limits may be lower.
             guard nesting < 32 else { throw failure(.nestingLimit) }
             try meter.require(.evaluationFrames, UInt64(nesting + 1))
             nesting += 1

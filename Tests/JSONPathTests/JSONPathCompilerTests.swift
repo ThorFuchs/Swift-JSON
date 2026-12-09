@@ -58,13 +58,19 @@ private func selectors(_ source: String) throws -> [JSONPathSelector] {
         }
     }
 
-    @Test func nestedFilterIsAnExplicitDevelopmentRefusal() throws {
-        do {
-            _ = try JSONPathCompiler.compile("$.items[?@.children[?@.name]]")
-            Issue.record("unimplemented nested filter admitted")
-        } catch let error as JSONPathSyntaxFailure {
-            #expect(error.reason == .unsupportedFilter)
-            #expect(error.byteOffset == 20)
+    @Test func nestedFilterPreservesLexicalQueryPlan() throws {
+        let plan = try JSONPathCompiler.compile("$.items[?@.children[?@.name]]").result
+        let inner = JSONPathQuery(root: false, segments: [.init(descendant: false, selectors: [.name("name")])], singular: true)
+        let outer = JSONPathQuery(root: false, segments: [
+            .init(descendant: false, selectors: [.name("children")]),
+            .init(descendant: false, selectors: [.filter(.exists(inner))])
+        ], singular: false)
+        #expect(plan.segments == [
+            .init(descendant: false, selectors: [.name("items")]),
+            .init(descendant: false, selectors: [.filter(.exists(outer))])
+        ])
+        #expect(throws: JSONPathSyntaxFailure.self) {
+            _ = try JSONPathCompiler.compile("$.items[?@.children[?@.name]")
         }
     }
 

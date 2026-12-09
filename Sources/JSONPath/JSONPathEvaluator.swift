@@ -85,8 +85,9 @@ package enum JSONPathEvaluator {
         }
 
         mutating func admitQuery(_ query: JSONPathQuery) throws {
-            try work(); try retainPlan(JSONLogicalWeights.node)
+            try work(); try enterFrame(); try retainPlan(JSONLogicalWeights.node)
             try admitSegments(query.segments)
+            try leaveFrame()
         }
 
         mutating func admitOperand(_ operand: JSONPathOperand) throws {
@@ -132,12 +133,18 @@ package enum JSONPathEvaluator {
             try leaveFrame()
         }
 
+        // Each embedded query owns a frame for the whole selection and cleanup.
+        // Its start is local; root is always the original document. Nested
+        // predicates receive their candidate by value, so returning from a
+        // nested query cannot change the enclosing predicate's current node.
         // Query results are occurrence lists, not sets. Only the count and
         // first borrowed value survive this internal selection's lifetime.
         mutating func queryResult(_ query: JSONPathQuery, current: JSON, root: JSON) throws -> (Int, JSON?) {
+            try work(); try enterFrame()
             var nodes = try select(query.root ? root : current, segments: query.segments, root: root)
             let result = (nodes.count, nodes.first?.value)
             while let node = nodes.popLast() { try work(); try meter.release(node.weight) }
+            try leaveFrame()
             return result
         }
 
@@ -327,6 +334,8 @@ package enum JSONPathEvaluator {
                     var index = 0
                     while let (part, value) = childAt(node.value, index) {
                         try work()
+                        // This candidate shadows any enclosing current node;
+                        // no mutable global binding or parent-current escape.
                         if try predicate(expression, current: value, root: root) {
                             output.append(try child(value, part: part, of: node))
                         }

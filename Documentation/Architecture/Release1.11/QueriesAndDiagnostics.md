@@ -363,3 +363,89 @@ Python qualification harness 36/36 passed; Git-free public inventory check
 modified/new code and metadata blobs match local checked bytes. Hosted
 Swift 6.4+ qualification and all remaining Q02/Q03/D/R gates stay open.
 No merge, tag, release, branch-protection change or MCP pin change.
+
+## Q02.2 — nested filters and lexical current-node binding (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / FOCUSED_DEBUG_AND_RELEASE_PASS / FULL_QUALIFICATION_OPEN.**
+Base Q02.1 PR #113, commit `5c15b9696e5af283a1fb05ccd90f49ae2cbee629`, tree
+`33d57b76efa7147b02f416b1b9d63eb0800c1490`. Supersedes only the nested-filter refusal in Q02.1;
+no public product or API promotion.
+
+### Semantic and resource contract
+
+RFC 9535 section 2.3.5.1: @ refers to the current node of the directly
+enclosing filter; no syntax accesses an outer filter's current node. Root $
+always refers to the original source document. The compiler now admits nested
+filter selectors through its existing grammar, retaining the non-singular
+classification of a query containing a filter. The evaluator's existing
+explicit current/root arguments implement lexical binding: each candidate
+shadows the outer current node during its predicate; subsequent siblings and
+outer predicate clauses use their own original binding. Absolute embedded
+queries retain the document root at every depth. Preserve occurrence order,
+duplicates, Nothing/null, exact comparison, and length/count/value behavior.
+No new AST or evaluator, second meter, core change, or dependency.
+
+Every filter scope now enters the existing compiler nesting budget together
+with grouping/function scopes. The temporary combined maximum is 32,
+including the outermost filter (previously the cap counted only grouping and
+function recursion); lower caller evaluationFrames limits also apply.
+This is a deliberate internal development admission limit, not a normative
+RFC restriction; stack/complexity policy remains subject to Q03 review.
+Remove the obsolete unsupportedFilter reason. match/search remain explicit
+unsupportedFunction refusals, including inside nested filters.
+
+Every embedded query now also owns a logical active frame during recursive
+plan readmission and during evaluation through result-list retirement.
+The same active frame counter bounds predicates, operands, embedded queries,
+and descendant frames together. All share the single existing cumulative work
+and retention meter. Root admission remains once per outer evaluation, with
+literal nodes separately admitted, no independent nested admission. Internal
+paths are scratch; only final emitted normalized paths charge outputBytes.
+Terminal resource and cancellation errors propagate. No partial success.
+Active cancellation rendezvous and focused sanitizers remain Q03 obligations.
+
+### Executed focused evidence
+
+Reused the retained Q02.1 Git-free source extraction and minimal exact-core
+Swift package from the previous checkpoint. Verified all local base entries
+against the exact Git tree, substituting only the independently verified
+remote architecture-document blob cc958ce45c7e9f37b716c2d84d262b900928945c
+(the local copy still contained the earlier record). With that substitution,
+1588 entries reconstruct `33d57b76efa7147b02f416b1b9d63eb0800c1490`; the JSON core subtree matches
+`80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7` exactly.
+No whole-root supported-host build claim follows.
+
+- Linux x86_64 Swift 6.2.1, language mode 6, minimal tools-version 6.2
+  package with actual JSON/JSONPath sources. Debug build log reports 35/35;
+  initial wrapper returned nonzero despite passing tests; independent
+  `swift test --skip-build --jobs 4` exit 0, 35/35 in four suites.
+  Replay log SHA-256 `b080d963c38e9f196e4618e9ab3bcbaddde6fb51746f0a3d8e843210a91f5270`.
+- `timeout 35s swift test -c release --jobs 4` exit 0, 35/35 in four suites.
+  Log SHA-256 `093b54fe3143e31c3b76f798632d91278cd0bfa17cbe54e33124b999553dd07f`.
+- Eight new test functions plus replacement of the prior explicit nested
+  refusal by an exact lexical-plan positive and malformed-query negative
+  test. Existing 26 other functions unchanged. Tests cover two and three
+  lexical scopes with contrasting outer/inner/root values; absolute sibling
+  queries; count/value and repeated selectors; nested descendant and object
+  insertion order; invalid/ill-typed grammar; remaining regex refusals;
+  inclusive combined 32/33-level boundary and caller cap; exact cumulative
+  six-metric boundaries, 11 root plus 3 literal nodes, shared live frames
+  (4 succeeds, 3 fails; empty-root admission succeeds at 4 but active
+  descendant/filter traversal fails); pre-cancelled invocation and eight
+  concurrent independent outcomes. No active mid-evaluation cancellation
+  or sanitizer claim.
+- Git-free `python3 -B Scripts/ci.py --lane source-preflight` exit 0,
+  4/4 commands, unchanged inputs: 1589 files, 49 finite metrics,
+  36/36 harness tests, 19/19 event receipts. This local preflight used the
+  earlier architecture-document copy, not the final appended remote record.
+  Reachable history not checked in Git-free checkout. CLI source identity
+  generated by unchanged generator:
+  `sha256:91a8b11048118049c00cf908fe6d44da77392fba6223e71b038d35e162e7be08`.
+  Source-derived JSONPathTests 27 to 35 (Native 1129, Linux 1113, WASI 1025).
+  All six code and metadata blobs match local checked bytes. Hosted #113
+  remains queued/running at checkpoint; full Swift 6.4+ qualification,
+  independent CTS, sanitizer, and public admission stay open.
+
+Next Q02.3 checked I-Regexp integration with match/search, then Q03.
+No changes to package manifest, product graph, existing core, regex engine,
+or other tests. No merge, branch-rule change, tag, release or SDK pin change.
