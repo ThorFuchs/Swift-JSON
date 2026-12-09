@@ -27,8 +27,8 @@ extension JSONValidationResult {
         let selected = style ?? outputStyle
         guard selected == .flag || outputStyle == .basic else { throw JSONSchemaEvaluationFailure(.outputUnavailable) }
         let value = try JSONValidationOutputAdapter.make(self,style: selected,meter: &meter)
-        var cursor = JSONWritingCursor(value: value,options: .init()), size: UInt64 = 0
-        while try cursor.next(meter: &meter) != nil { try meter.work(); size = try meter.adding(.outputBytes,size,1) }
+        var cursor = JSONWritingCursor(value: value,options: .init())
+        while try cursor.next(meter: &meter) != nil { try meter.work(); try meter.charge(.outputBytes) }
         return .init(result: value,statistics: meter.statistics())
     }
 }

@@ -1,12 +1,12 @@
 # D01 — Detailed Schema Diagnostics: architecture admission proposal
 
-**Status: PROPOSED / MAINTAINER REVIEW REQUIRED / IMPLEMENTATION NOT AUTHORIZED BY THIS RECORD.**
-2026-12-09. Design-only sprint on the exact Q03.3 development checkpoint
+**Status: D01-A1–A7 RATIFIED BY MAINTAINER / STAGED IMPLEMENTATION AUTHORIZED / RELEASE ADMISSION HOLD.**
+2026-12-09. Original design-only sprint on the exact Q03.3 development checkpoint
 PR #118, commit `30f9760b063842ab7b330372aec50ff99bcfa3bb`, tree
 `9585b938aa391bf11c8546fc58b62a958b8d6255`. Published stable remains 1.10.0.
 No source, product, dependency, generated CLI identity, test inventory,
 release or branch-protection change is proposed by this documentation PR.
-A subsequent implementation PR requires explicit design admission.
+Design admission has now been supplied by the maintainer; see section 10.
 
 ## 1. Mission, scope and authorities
 
@@ -400,7 +400,7 @@ remain required. Exact discovery and parameter inventories, explicit
 coverage and no new skips. Reconcile R01 Developer Kit and R02 full
 versioned archive only after D02 and JSONPath admission.
 
-## 10. Maintainer review ballot — all proposals pending
+## 10. Maintainer review ballot — D01-A1–A7 ratified
 
 | ID | Recommendation to ratify |
 |---|---|
@@ -412,7 +412,63 @@ versioned archive only after D02 and JSONPath admission.
 | D01-A6 | Preserve strict versus best-effort contract, relevant-fragment completeness, separate bounded materialization, no new metrics or hidden quota reset. |
 | D01-A7 | Authorize D01.1 then D01.2 then D01.3 only after review; D02 and release remain independent gates. Treat D01-L01 as a separate reproducible legacy question. |
 
-**Review outcome: PENDING.** Architecture only. No test execution,
-source-code implementation, API promotion, merge, tag or release is
-represented by this record. The current proposed decisions must be
-explicitly reviewed and admitted by the maintainer first.
+**Review outcome: RATIFIED, 2026-12-09.** The maintainer explicitly approved the
+seven decisions and the staged implementation, including reproduction and
+correction of D01-L01 where confirmed. The original proposal remains preserved
+at #119. This ratifies the architecture, not unimplemented code, final API,
+platform qualification, a merge, tag or publication. D01.1–D01.3 remain staged;
+D02 and release admission are independently gated.
+
+## 11. D01-L01 — reproduced and narrowly corrected (2026-12-09)
+
+**REPRODUCED / FOCUSED DEBUG RED-GREEN PASS / FULL QUALIFICATION OPEN.**
+Exact locally reconstructed original #119 tree `87ab3d00bb9018e5b078890422edf65cac3a7aef`: 1610 entries
+after substituting the verified remote architecture-document blobs for the
+older/missing local copies. Local isolated Swift 6.2.1 Linux x86_64 package
+extends the existing minimal JSON/Regex/JSONPath build with the actual
+JSONSchema source, Draft2020-12 resources and its tests. Committed manifest
+and product graph unchanged.
+
+Before correction, the new output accounting test ran against original
+production bytes: Flag invalid 15, Basic invalid 227, Flag valid 14,
+Basic valid with Unicode/escaped/nested annotations 398 compact UTF-8 bytes.
+All four reports incorrectly claimed zero. The exact byte limit admitted
+the output and one less refused it in each case. Baseline Debug exit 1
+with exactly four count mismatches (log SHA-256
+`23fe9ae7c9319e3bac7d2716330a83b621c7bd778569bae5c6f59cd2637c6056`).
+Replace only the uncommitted local size progression in outputWithReport
+with meter.charge(.outputBytes) after the same charged cursor step.
+No rendering algorithm, value, validation counter or public signature change.
+Corrected focused Debug exit 0, two test functions passed, all four reports
+now equal the default compact writer's actual byte counts, exact and one-less
+boundaries pass. Log SHA-256
+`f61068d1964fd37d9aaa6737be37d3ef8b6b0b501f672f2dc2e935c9cbdc3e43`.
+This is an intentional correction of the legacy output-construction
+outputBytes statistic, not a change to evaluation statistics or byte policy.
+
+D01.1 conservation reference captured **before production edit** in a
+separate Debug execution, exit 0. Seven cases, two modes each: false schema,
+repeated references, anyOf success and failure, contains failure,
+conditional, and best-effort omission. Fourteen byte-exact TSV rows pin
+verdict, completeness, ordered issues and annotations, default-writer JSON,
+accounting version/domain, all 49 validation counters and peak retention.
+Original snapshot SHA-256
+`1b15dee944e83a9f0bf93ea1d8e92dffb7d3de76c35ddefe1520a353e8f7d5f4`;
+test compares actual UTF-8 bytes to the retained fixture with no writeback.
+Baseline capture log SHA-256
+`40b1239234b2036bcdfeabbea7f57d45d1805b0b082b846c8f7406a52f0bc0bb`.
+All fourteen remain exact after correction. The initial optimized baseline
+build and retry exceeded the local execution window during build (retry
+exit 124); no optimized baseline test result claimed.
+
+Git-free source-preflight exit 0, all four commands passed; local
+architecture documents were older/absent. 39 harness tests, 19 event checks
+retained. TestDiscovery adds exactly two non-parameterized schema functions
+to the three root inventories (79 to 81). CLI identity regenerated with the
+original generator: `sha256:573de628b8684df82e28bb0631d31179c9e96011ca7754deafe86ec5d1b5a358`.
+The six local code/test/metadata changes form exact candidate tree
+`bf256dbaec99331280ff3c55c997757007b3ce7c` with the original remote docs substituted.
+The architecture ratification and this record are the only additional
+documentation delta. No full root/Swift 6.4/platform or sanitizer
+qualification inferred. No public Detailed implementation in this L01
+checkpoint; continue D01.1 capture on a separate stacked PR.
