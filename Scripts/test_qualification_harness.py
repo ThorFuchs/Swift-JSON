@@ -10,6 +10,7 @@ import subprocess
 from qualify_release_1_1 import checkout_head
 from generate_cli_identity import rendered
 from public_check import verify_jsonpath_cts
+from verify_iregexp_unicode import verify as verify_iregexp_unicode
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -36,6 +37,41 @@ ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_
 
 
 class HarnessTests(unittest.TestCase):
+    def test_iregexp_unicode_reference_and_runtime_fail_closed(self):
+        import shutil
+        source = pathlib.Path(__file__).resolve().parents[1]
+        table = pathlib.Path('Sources/JSONRegexRuntime/RegexUnicodeTables.swift')
+        provenance = pathlib.Path('Documentation/Qualification/UnicodeProvenance.json')
+        self.assertEqual(verify_iregexp_unicode(source)['categories'], 36)
+        for control in ('alias', 'interval', 'version', 'provenance', 'ucd_bytes'):
+            with self.subTest(control=control), tempfile.TemporaryDirectory() as work:
+                root = pathlib.Path(work)
+                for path in (table, provenance):
+                    (root / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source / path, root / path)
+                if control == 'provenance':
+                    record = json.loads((root / provenance).read_text())
+                    next(row for row in record['inputs'] if row['path'] == 'extracted/DerivedGeneralCategory.txt')['sha256'] = 'wrong'
+                    (root / provenance).write_text(json.dumps(record))
+                elif control == 'ucd_bytes':
+                    ucd = root / 'DerivedGeneralCategory.txt'
+                    ucd.write_bytes(b'wrong')
+                    with self.assertRaises(ValueError):
+                        verify_iregexp_unicode(root, ucd=ucd)
+                    continue
+                else:
+                    text = (root / table).read_text()
+                    if control == 'alias':
+                        old, new = '    ("L", 6),', '    ("L", 0),'
+                    elif control == 'interval':
+                        old, new = '        [0x0,0x1f,0x7f,0x9f],', '        [0x0,0x1e,0x7f,0x9f],'
+                    else:
+                        old, new = 'version = "13.0.0"', 'version = "14.0.0"'
+                    self.assertIn(old, text)
+                    (root / table).write_text(text.replace(old, new, 1))
+                with self.assertRaises(ValueError):
+                    verify_iregexp_unicode(root)
+
     def test_jsonpath_cts_original_bytes_and_inventory_fail_closed(self):
         import shutil
         source = pathlib.Path(__file__).resolve().parents[1] / 'Tests/Fixtures/External/jsonpath'
@@ -618,8 +654,8 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=37')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=36')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=37')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
             self.assertFalse(check_result(harness, 0, stale)[0])
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']

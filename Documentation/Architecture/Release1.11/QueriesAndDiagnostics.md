@@ -711,3 +711,181 @@ error taxonomy, availability, direct external consumer, DocC, graph/coverage
 and ABI/source compatibility review remain admission decisions, not this PR.
 Detailed Diagnostics D01/D02 and release gates remain separate. No merge,
 tag, release, branch-rule change or SDK pin change.
+
+## Q03.2 — independent I-Regexp and bounded-resource review (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / FOCUSED_AUDIT_PASS / SUPPORTED_HOST_ADMISSION_OPEN.**
+Base Q03.1 PR #116, commit `76d665d768228af9f5069dfa313192a130e8d035`, tree
+`bd3d33eaa1670a5ee33ed2358c675e4229efbfb3`. Locally checked candidate with prior exact architecture
+record `a886a45c39c627209868d5ca351d80dc29c7eab0`. All Sources bytes, Package.swift, public product
+graph, CLI identity and original CTS unchanged. This wave changes qualification
+only; no production defect requiring a patch was observed in the tested scope.
+
+### Complexity and ownership review
+
+JSONPath compiler recursion follows bounded grammar scopes, not document
+size. The compiler-only immutable plan constructor and combined 32-scope
+policy bound nested filter/group/function compilation. Logical chains and
+segments are arrays, not recursive left-deep expression chains. The evaluator
+recursively admits and executes predicate/operand/query structure; active
+frames include embedded queries, and descendant traversal itself uses an
+explicit stack. JSON root admission, regex grammar/emission/VM, and core deep
+equality use explicit stacks. Retain the temporary 32-scope policy until
+supported-host and WASI stack evidence exists. Logical frames are not a
+measurement or proof of native stack bytes. The mixed NOT/AND group witness
+uses 32 grammar scopes and 64 active logical admission/evaluation frames:
+31/32 compiler boundary and 63/64 evaluator boundary independently tested,
+with a 33-scope syntax-policy refusal. The prior 32-level nested-filter
+witness remains. No unrestricted host-recursion claim.
+
+Each selector occurrence owns its logical node, path components and UTF-8
+normalized path. Descendant frames keep ancestor paths live. Old/new
+frontiers coexist during a segment. Output matches charge final string and
+node storage before transfer; caller-owned immutable JSON values remain
+aliases, not duplicated payload graphs. Component count, pointer/string
+capacities, total work, evaluation work, plan bytes, logical retention and
+output bytes are checked. Node-weight arithmetic sums admitted live charges
+bounded by the finite retainedBytes ceiling; signed selector values remain
+inside the compiler's I-JSON range, runtime Int conversion follows actual
+array admission. Runtime path limits also cover internal scratch paths even
+when no result is emitted. Embedded existence/count/value currently
+materialize complete bounded intermediate lists. Do not equate root nodes
+with result cardinality; repeated selectors amplify occurrences. Failure
+cannot yield a truncated successful nodelist.
+
+Four new resource witnesses execute the following exact source-bound
+observations in both local configurations (logical accounting, not RSS,
+wall time, throughput, or universal complexity bound):
+
+| Array chain depth | Evaluation work | Peak logical bytes | Output path bytes | No-match evaluation work |
+|---:|---:|---:|---:|---:|
+| 32 | 6072 | 22824 | 1616 | 2255 |
+| 64 | 23400 | 84424 | 6304 | 8591 |
+| 128 | 91848 | 324360 | 24896 | 33551 |
+| 256 | 363912 | 1271176 | 98944 | 132623 |
+
+The chain example is quadratic in depth because each occurrence copies
+its source-relative path; simultaneous ancestor paths and output storage
+are charged. Even an empty descendant result uses work and scratch paths.
+At depth 256 the full 257-node traversal requires 257 live descendant
+frames; 256 refuses. 255 pointer tokens and 255 container depth also refuse.
+
+| Duplicate segment count | Occurrences | Evaluation work | Peak logical bytes | Output path bytes |
+|---:|---:|---:|---:|---:|
+| 4 | 16 | 739 | 2823 | 208 |
+| 8 | 256 | 22819 | 69287 | 6400 |
+| 12 | 4096 | 544819 | 1565671 | 151552 |
+
+Repeated two-way selectors exhibit exponential occurrence growth, with
+exactly depth+1 admitted root nodes. Five measured ceilings are checked
+at the exact successful value and one less for each of the three scales.
+No deduplication to conceal amplification. A negated adversarial regex
+first selects one inexpensive candidate and then exceeds the per-search
+work ceiling on the next; the whole evaluation throws. Separate repeated
+search test checks inclusive aggregate regex work and independent reuse.
+Runtime backtracking is not linear-time; valid but costly patterns may
+refuse within finite policy. The direct nullable huge-count witness also
+refuses by search-work limit rather than attempting an unbounded repetition
+or publishing false. Regex program/scratch retirement does not refund
+cumulative work; the independent finite-language witness verifies zero
+remaining retained and regex-state bytes after each normal result.
+Possible future optimization of path storage and existence short-circuiting
+is separate from this qualification and may change measured statistics;
+do not change semantic or accounting contracts silently.
+
+### Independent RFC 9485 checks
+
+Review RFC 9485 sections 3–4 against the existing explicit grammar, emitter
+and VM, including raw Unicode scalars, limited escapes, class boundary
+hyphens, category/negation, ordered ranges and counted repetition. Three
+new functions provide independent bounded oracles:
+- Class grammar reachability over all length 0..3 sequences of eleven
+  explicit token kinds: 1464 cases, 764 accepted and 700 refused. Includes
+  category atoms, raw/escaped hyphen, caret, range endpoints and foreign
+  syntax. Oracle recognizes production boundaries, not runtime parser steps.
+- Finite languages via set concatenation/union/repetition, independent of
+  parsing and backtracking. 165 pattern constructions x all 31 binary
+  strings of length 0..4 x whole/search = 10230 comparisons. Includes
+  nullable groups, empty alternatives, quantified groups, and contexts with
+  prefix/suffix. Normal return releases regex-local logical live bytes.
+- All 128 ASCII scalars in raw and escape positions, eight non-ASCII
+  scalar boundary probes including noncharacters, seventeen valid/invalid
+  counted-repeat patterns including numbers beyond UInt64, and the huge
+  mandatory nullable repetition resource refusal. Initial test-only
+  dynamic Swift Testing comment arguments failed compilation; corrected
+  them to interpolated comments. No production change.
+
+Unicode 13.0.0 category reference independently obtained from
+`unicode-org/unicodetools` commit
+`dab2709cbea876ec702b6cb150921e8e611e4891`,
+`unicodetools/data/ucd/13.0.0-Update/extracted/DerivedGeneralCategory.txt`,
+Git blob `3e82c7fc532b6139aca6edb950bb319abf4042e0`.
+259503 original bytes, SHA-256
+`4502f0969e4e6558c4b4c6ca4c23dad70b863d61dd3d5eed1a62a6c3c99fd570`,
+exactly the existing official UCD file pin in UnicodeProvenance.json.
+The direct official archive download was unavailable; the byte-identical
+mirror was verified before use. Independent connector-side byte hashing,
+reference category extraction, scalar clipping (exclude D800..DFFF) and
+merged interval comparison against the exact runtime table blob
+`b766042e9ac13937aa838816c1d3f685bfd3d867` matched all 36 RFC categories
+over the complete scalar domain of 1112064 values. The 29 leaf categories
+cover that domain; 6022 merged intervals across all 36 categories.
+Canonical reference is 100227 ASCII bytes, ordered category then merged
+interval with six lowercase hex digits per endpoint:
+`0de568b5fe0b15cf4e8b01cd2ae62498b7bc1da26c5e76b30abdfcfee7b4716f`
+(SHA-256).
+
+New independent Python verifier checks this exact reference digest,
+interval counts, sorted runtime ranges, version, original provenance pin
+and full scalar membership in offline public-check. Optional --ucd with
+the exact original file replays extraction; original UCD not newly
+vendored. Local Python pass used the verified reference digest rather
+than the optional original-file replay; the full reference comparison
+was executed independently via the connector above. Five negative
+controls reject changed category alias, interval, version, provenance
+and incorrect original UCD bytes. No change to existing Unicode data,
+license or generator. Unicode 13 remains a deliberately fixed version,
+not a claim of latest Unicode assignments. Finite oracles are not an
+exhaustive proof of all I-Regexp strings or subjects.
+
+### Executed qualification
+
+Local Git-free base with 1599 entries reconstructed the exact base Git
+tree by substituting the verified remote architecture-record blob
+`20eebda7530780d8e33ab7f107892bf5f2d160f3` for the older local copy.
+All seven changed/new qualification blobs match the local checked bytes;
+production Sources subtree and manifest are unchanged. Actual local
+Swift 6.2.1 Linux x86_64 minimal package (language mode 6) with JSON,
+JSONPath and JSONRegexRuntime:
+- Debug `swift test --skip-build --jobs 4`, exit 0, 73/73 in five suites.
+  Log SHA-256 `55779a9b7ee5d287f99e05c64c6714e36357c1cb0a9c3130b6f6fea6c2b307c7`.
+- Optimized `swift test -c release --jobs 4`, exit 0, 73/73 in five suites.
+  Log SHA-256 `934f0ab6f43e2e3fdca34d61284af0cc94610faa5c0d52c7b7a6426e97b81ba8`.
+- 50 JSONPath + 23 regex functions (seven additions), all prior 66
+  functions retained, CTS 753/753 in each config, zero refusals/mismatches/
+  operational or policy exceptions, prior 31824 legacy regex subject
+  expectations per configuration, 1464 class and 10230 language comparisons
+  in each configuration. Focused earlier Debug build wrappers reported
+  nonzero despite passing logs; separate actual final skip-build run
+  returned exit 0. Depth/amplification statistics identical in both builds.
+- Source preflight 4/4 commands, 1602 files, 49 finite metrics, 38 Python
+  harness tests, 19 event checks, unchanged local inputs. Git-free
+  local record still the older architecture document; history NOT_RUN.
+  CLI identity check passes unchanged. New root inventory expectations
+  1151/1135/1047 Native/Linux/WASI; parameter and shared-state inventories
+  unchanged. No supported-host CI pass inferred.
+- Focused ASan attempt using existing isolated scratch build and
+  `timeout 34s swift test -c release --sanitize address --scratch-path /tmp/q03-asan-build --jobs 4 --filter ...`
+  reached timeout exit 124 after JSON and during regex compilation.
+  No instrumented test result; log SHA-256
+  `ad37437f91c46d128e993decb079c7f1b5875afdb9f9017badb87597af58e9d2`.
+  TSan, full Swift 6.4+ Native/Linux/WASI, legacy schema and supported-host
+  stack/platform qualification remain open. At checkpoint #115 and #116
+  Native queued and Linux running. No merge, branch rules, tag, release,
+  SDK pin or public API promotion.
+
+Q03.2 local reviewed scope now has executable retained witnesses and an
+offline Unicode data gate. Q03.3 may prepare the proposed public facade
+and independent consumer as a development candidate, but public/release
+admission remains held until supported-host/sanitizer and stack review
+requirements are fulfilled. D01/D02 and release gates remain separate.

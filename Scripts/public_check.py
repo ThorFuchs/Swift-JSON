@@ -3,6 +3,7 @@
 """Check the distributed public source inventory, contracts and links."""
 import hashlib, json, pathlib, re, subprocess, sys
 from archive_candidate import files
+from verify_iregexp_unicode import verify as verify_iregexp_unicode
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PRIVATE = ('Documentation/Design/', 'Documentation/Execution/', 'Documentation/ReleasePreparation/', 'Documentation/Qualification/RC/', 'Reference/', 'Tools/SchemaComparison/', 'Tools/ScaffoldTests/')
@@ -45,6 +46,10 @@ def verify_jsonpath_cts(directory):
 
 def main():
     errors = []
+    try:
+        verify_iregexp_unicode(ROOT)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        errors.append(str(error))
     try:
         verify_jsonpath_cts(ROOT / 'Tests/Fixtures/External/jsonpath')
     except (OSError, ValueError, KeyError, TypeError) as error:
