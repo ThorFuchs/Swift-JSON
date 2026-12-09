@@ -9,6 +9,7 @@ import re
 import subprocess
 from qualify_release_1_1 import checkout_head
 from generate_cli_identity import rendered
+from public_check import verify_jsonpath_cts
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -35,6 +36,32 @@ ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_
 
 
 class HarnessTests(unittest.TestCase):
+    def test_jsonpath_cts_original_bytes_and_inventory_fail_closed(self):
+        import shutil
+        source = pathlib.Path(__file__).resolve().parents[1] / 'Tests/Fixtures/External/jsonpath'
+        verify_jsonpath_cts(source)
+        for control in ('missing', 'changed_bytes', 'wrong_revision', 'changed_pin', 'extra_file'):
+            with self.subTest(control=control), tempfile.TemporaryDirectory() as work:
+                fixture = pathlib.Path(work) / 'fixture'
+                shutil.copytree(source, fixture)
+                manifest = fixture / 'manifest.json'
+                if control == 'missing':
+                    (fixture / 'NOTICE').unlink()
+                elif control == 'changed_bytes':
+                    with (fixture / 'cts.json').open('ab') as stream:
+                        stream.write(b' ')
+                elif control == 'extra_file':
+                    (fixture / 'unexpected.json').write_text('{}')
+                else:
+                    record = json.loads(manifest.read_text())
+                    if control == 'wrong_revision':
+                        record['commit'] = 'wrong'
+                    else:
+                        record['files'][0]['blob_sha'] = 'wrong'
+                    manifest.write_text(json.dumps(record))
+                with self.assertRaises((OSError, ValueError)):
+                    verify_jsonpath_cts(fixture)
+
     def test_platform_floor_receipt_rejects_missing_duplicate_and_failed_commands(self):
         names = ['manifest', 'ios-consumer', 'ios-simulator-consumer',
                  'macos-consumer-debug', 'macos-consumer-release']
@@ -591,8 +618,8 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=36')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=35')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=37')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=36')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
             self.assertFalse(check_result(harness, 0, stale)[0])
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']

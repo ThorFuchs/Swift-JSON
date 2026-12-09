@@ -12,13 +12,14 @@ package struct JSONPathMatch: Sendable {
 
 package enum JSONPathEvaluator {
     package static func evaluate(_ root: JSON, using plan: JSONPathPlan,
-                                 limits: JSONLimits = .balanced)
+                                 limits: JSONLimits = .balanced,
+                                 evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)? = nil)
         throws -> JSONOperationReport<[JSONPathMatch]> {
         try Task.checkCancellation()
         try limits.validate()
         let meter = try JSONWorkMeter(limits: limits, domain: .core)
         var invocation = Invocation(meter: meter)
-        return try invocation.evaluate(root, plan: plan)
+        return try invocation.evaluate(root, plan: plan, evaluationCheckpointObserver: evaluationCheckpointObserver)
     }
 
     private struct Node {
@@ -443,9 +444,13 @@ package enum JSONPathEvaluator {
             return current
         }
 
-        mutating func evaluate(_ root: JSON, plan: JSONPathPlan) throws -> JSONOperationReport<[JSONPathMatch]> {
+        mutating func evaluate(_ root: JSON, plan: JSONPathPlan,
+                               evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)?) throws -> JSONOperationReport<[JSONPathMatch]> {
             try admit(plan)
             try JSONAdmission.value(root, meter: &meter)
+            // Qualification-only observer: it sees checkpoints after both
+            // admissions, on the same invocation ledger. Nil for ordinary use.
+            meter.checkpointObserver = evaluationCheckpointObserver
             var current = try select(root, segments: plan.segments, root: root)
             var matches: [JSONPathMatch] = []
             for node in current {

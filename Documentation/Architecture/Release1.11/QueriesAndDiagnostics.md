@@ -573,3 +573,141 @@ Q03 independent CTS, resource/stack/dialect audit, dedicated sanitizers,
 supported-host Native/Linux/WASI and API admission remain open.
 D01/D02 and release gates remain separate. No merge, ruleset change,
 tag, release or SDK pin change.
+
+## Q03.1 — independent RFC CTS, grammar correction and cancellation witness (2026-12-09)
+
+**DEVELOPMENT_CANDIDATE / PINNED_CTS_753_OF_753_FOCUSED_PASS / PUBLIC_ADMISSION_OPEN.**
+Base Q02.3 PR #115, commit `bb24d791fdde09a0ad75bdad26c8ba31e67bbedb`, tree
+`88ce9f4f753280c97b0133903fd5e938f7f9088c`. The complete local code/metadata candidate with the prior exact
+architecture-record blob is `315b2d6146ee393c4fb649556aacc03e9ec3f182`. No public product or API promotion.
+
+### Independent fixture and oracle
+
+Pin [JSONPath Compliance Test Suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite/tree/9c3681e0822c4ac3c806c5c9b07c3737bc7d82be)
+revision `9c3681e0822c4ac3c806c5c9b07c3737bc7d82be`. Retain original
+cts.json, cts.schema.json, LICENSE and NOTICE byte-for-byte, with BSD-2-Clause
+license and Copyright 2020 VMware, Inc. attribution. The original corpus
+blob is `ed4f05757b7dba771c6af37ccf2af7b34674ad2e`, 246479 bytes,
+SHA-256 `9041d15d892e65c6ded600581abed3c2fa988c3987e4dff91db90e5a2eede858`.
+The manifest records all four exact blob and SHA-256 identities, byte counts
+and scope. Disable text conversion on the four original files, preserving
+including the original CRLF license and notice. No runtime source imported.
+The public-check gate verifies original file inventory, hardcoded blob and
+revision pins, SHA-256, license and case inventory. Five negative controls
+refuse missing notice, modified bytes, wrong revision, changed blob pin and
+extra file. The legacy two-suite Qualification executable is unchanged.
+
+All 753 independent cases are executed by JSONPathTests; 270 invalid,
+483 evaluation, including nine cases with multiple permitted result orders.
+Compare exact JSON values and byte-exact normalized paths in the same paired
+variant, preserving order and duplicates. Use the existing exact JSON parser
+and immutable engine, offline finite limits. No exclusions, normalization,
+sort, skip, expected failure or per-case limits. Distinguish invalid syntax,
+valid rejection, mismatch, operational failure and policy refusal; neither
+resource failure nor nesting policy counts as an invalid-selector success.
+
+### Baseline and correction
+
+Original Q02.3 production code: 751/753 pass, all 483 evaluations correct,
+268/270 invalid rejected. CTS ordinals 599 and 600 (zero based):
+`$[?@[ 0 ] == 1]` and `$[?@['a' ] == 1]` incorrectly accepted.
+Initial local fixture transport was a checked compact form retaining all
+semantic fields and original number lexemes, omitting only name/tags and
+insignificant formatting; it was not used for final results. Its Git blob
+`fca2fdd1fd974b7207fc12dcb5ed2e416cb1fba7` is not part of this tree.
+Baseline log SHA-256
+`5f4054892c2aa51806da73538ef225b56a0bde3b15f632c94eb1816df98eb56d`.
+The original fixture was reconstructed and its complete blob and SHA-256
+verified before the final executions; the remote corpus is the untouched
+upstream blob. An initial local NOTICE reconstruction differed and was
+corrected with the original base64 bytes before qualification.
+
+RFC 9535 section 2.3.5.2.1: singular-query brackets for name/index selectors
+do not permit internal whitespace. A general bracketed selection does.
+Preserve the lexical singularity fact during the existing parser's type
+classification, with two charged boundary-byte checks for single name/index
+brackets. No evaluator or selection semantics change. Preserve intersegment
+whitespace, whitespace within quoted names, ordinary selectors, existence,
+count and value queries. New focused test covers nine type-invalid forms
+and positive general/tight forms. No change to public types, JSON core,
+regex engine or package graph.
+
+### Active cancellation and shared ownership
+
+Use an optional package-internal evaluation checkpoint observer, installed
+only after successful root and plan admission, on the same invocation meter.
+Ordinary evaluation uses nil. The witness cancels a real detached task
+during nested predicate/count/search execution, after at least 2048 further
+charged work units from the first observed post-admission checkpoint.
+Cancellation propagates instead of publishing a match list; a subsequent
+invocation with the same plan has identical successful statistics. The
+first test compile used an incorrect JSONObject constructor; corrected the
+test fixture to the checked member initializer before actual execution.
+Add the four existing JSONPath concurrent-plan functions and the new active
+cancellation witness to the shared-state sanitizer filter and both exact
+shared-state inventories. Uninstrumented focused filter: 5/5, exit 0,
+log SHA-256 `a039f9b7bb1f5e848d8faa4656310224a4533cd6c077ecf7a0ad73705662821c`.
+
+### Executed evidence
+
+Local minimal package with actual JSON, JSONPath and JSONRegexRuntime sources
+and test targets, Swift 6.2.1 Linux x86_64, language mode 6. Reconstruct the
+1591-entry base from the local tree by substituting the verified 11 changed
+preimage blobs and the exact prior architecture-record blob
+`fd954fe06d8339e0a5deed03dd198885611fb446`, omitting eight new files:
+the result equals `88ce9f4f753280c97b0133903fd5e938f7f9088c`. Actual unchanged JSON core subtree
+`80f447ee89c0d323fe15ffcb10c5a4b62bccc8f7`. All 19 changed/new files
+match locally tested blob identities, including the four exact upstream files.
+
+Against the byte-identical original CTS:
+- Debug `swift test --jobs 4`, exit 0, 66/66 functions in five suites:
+  46 JSONPath and 20 regex runtime. Log SHA-256
+  `f643869daf0782f4fb73a3a6e5bee9ccb25c895ab1154c423cd844214121ad7c`.
+- Optimized `swift test -c release --jobs 4`, exit 0, 66/66 in five suites.
+  Log SHA-256 `94f290a7232956fa90a68b8119c69a29582f2e63166bd6bc60d67f670aed10f8`.
+- Both logs: JSONPATH_CTS total=753 pass=753 invalidAccepted=0
+  validRejected=0 mismatch=0 operational=0 policy=0 invalid=270
+  evaluated=483 alternatives=9. All previous 63 test functions retained,
+  including the existing 31824 legacy regex subject expectations per build.
+- Focused ASan attempt: `timeout 32s swift test -c release --sanitize address
+  --scratch-path /tmp/q03-asan-build --jobs 4 --filter
+  'independentJSONPathComplianceCTS|singularBracketGrammarIsNarrowerThanGeneralQueryGrammar|pathActiveNestedEvaluationCancellationCannotPublish'`.
+  Reached local timeout during JSON core compilation, exit 124; no
+  instrumented test result. TSan and supported-host native/portable/WASI
+  remain open; the shared-state filter pass is uninstrumented.
+
+Git-free source preflight `python3 -B Scripts/ci.py --lane source-preflight`
+final exit 0, 4/4 commands; 1599 files, 49 finite metrics, 37 harness tests,
+19 event checks, unchanged inputs. Initial preflight correctly refused the
+stale exact expectation of 36 Python harness tests even though process exit
+was zero; reconciled the positive expectation to 37 and the stale negative
+control to 36. Local preflight retained the older architecture document
+copy; reachable Git history not checked. Generated CLI identity
+`sha256:daa42293ae5a3f11d248217efb28119995eef0b71c9f4629d051dc9d5548d55b`
+regenerated and checked. Root inventory expectations 1144/1128/1040
+(Native/Linux/WASI), JSONPathTests 46, and +5 shared-state tests in both
+native and portable inventories. No parameter count change.
+
+### Remaining Q03 gates and proposed public surface (not admitted)
+
+A full pass of the pinned suite is strong independent evidence for the
+covered grammar, evaluation and normalized-path semantics, not proof of
+every possible query or full I-Regexp conformance. Q03.2 must independently
+audit recursion/stack bounds, logical retention and complexity (including
+amplification, regex costs and cancellation), Unicode 13.0.0 category coverage,
+and the complete RFC 9485 grammar. Run supported Swift 6.4+ whole-root native,
+Linux, WASI and sanitizer lanes, including legacy JSON Schema, on the exact
+candidate. Do not waive missing evidence.
+
+Proposed opt-in product JSONPath, subject to API review: a public immutable
+Sendable compiled-plan facade (no internal AST or meter exposure), a compiler
+accepting query text and finite JSONLimits, and an evaluator consuming the
+immutable JSON root and plan with per-invocation limits. Return ordered
+immutable matches with JSON value, typed location and normalized path,
+plus JSONOperationReport statistics. Preserve typed syntax vs operational
+failures, Nothing semantics and stable resource-policy documentation.
+No public checkpoint observer or arbitrary extension hooks. Public API name,
+error taxonomy, availability, direct external consumer, DocC, graph/coverage
+and ABI/source compatibility review remain admission decisions, not this PR.
+Detailed Diagnostics D01/D02 and release gates remain separate. No merge,
+tag, release, branch-rule change or SDK pin change.

@@ -91,43 +91,68 @@ package enum JSONPathCompiler {
             try retainPlan(JSONLogicalWeights.frame)
             while peek != nil {
                 try spaces()
-                segments.append(try segment())
+                segments.append(try segment().segment)
             }
             try meter.checkpoint()
             try meter.release(UInt64(source.count))
             return .init(result: .init(segments: segments), statistics: meter.statistics())
         }
 
-        mutating func segment() throws -> JSONPathSegment {
+        // The general segment grammar permits internal bracket whitespace.
+        // RFC 9535's singular-query grammar is narrower: name/index brackets
+        // must be tight. Preserve this lexical fact only while compiling types.
+        mutating func segment() throws -> (segment: JSONPathSegment, singular: Bool) {
             let descendant: Bool
             var selectors: [JSONPathSelector] = []
+            var singular = false
             if try take(46) {
                 descendant = try take(46)
-                if descendant, peek == 91 { selectors = try bracket() }
+                if descendant, peek == 91 { selectors = try bracket().selectors }
                 else {
                     let selector: JSONPathSelector
                     if try take(42) { selector = .wildcard }
-                    else { selector = .name(try shorthand()) }
+                    else { selector = .name(try shorthand()); singular = !descendant }
                     try retainPlan(JSONLogicalWeights.node)
                     selectors.append(selector)
                 }
             } else if peek == 91 {
                 descendant = false
-                selectors = try bracket()
+                let parsed = try bracket()
+                selectors = parsed.selectors; singular = parsed.singular
             } else { throw failure() }
             try retainPlan(JSONLogicalWeights.frame)
-            return .init(descendant: descendant, selectors: selectors)
+            return (.init(descendant: descendant, selectors: selectors), singular)
         }
 
-        mutating func bracket() throws -> [JSONPathSelector] {
-            try expect(91); try spaces()
+        static func isSpace(_ byte: UInt8) -> Bool {
+            byte == 32 || byte == 9 || byte == 10 || byte == 13
+        }
+
+        mutating func bracket() throws -> (selectors: [JSONPathSelector], singular: Bool) {
+            try expect(91)
+            let first = offset
+            try spaces()
             var selectors: [JSONPathSelector] = []
             while true {
                 let selection = try selector()
                 try retainPlan(JSONLogicalWeights.node)
                 selectors.append(selection)
                 try spaces()
-                if try take(93) { return selectors }
+                let close = offset
+                if try take(93) {
+                    var singular = false
+                    if selectors.count == 1 {
+                        switch selection {
+                        case .name, .index:
+                            // Also observes whitespace consumed inside the index
+                            // parser while looking for an optional slice colon.
+                            try meter.work(2, subsystem: .compileWorkUnits)
+                            singular = !Self.isSpace(source[first]) && !Self.isSpace(source[close - 1])
+                        default: break
+                        }
+                    }
+                    return (selectors, singular)
+                }
                 try expect(44); try spaces()
             }
         }
@@ -386,14 +411,8 @@ package enum JSONPathCompiler {
                 try spaces()
                 guard peek == 46 || peek == 91 else { break }
                 let part = try segment()
-                if part.descendant || part.selectors.count != 1 { singular = false }
-                else {
-                    switch part.selectors[0] {
-                    case .name, .index: break
-                    default: singular = false
-                    }
-                }
-                segments.append(part)
+                singular = singular && part.singular
+                segments.append(part.segment)
             }
             return .init(root: root, segments: segments, singular: singular)
         }

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "repository": "jsonpath-standard/jsonpath-compliance-test-suite",
+  "commit": "9c3681e0822c4ac3c806c5c9b07c3737bc7d82be",
+  "license": "BSD-2-Clause",
+  "expected_cases": 753,
+  "invalid_selector_cases": 270,
+  "evaluation_cases": 483,
+  "alternative_result_cases": 9,
+  "files": [
+    {
+      "path": "cts.json",
+      "blob_sha": "ed4f05757b7dba771c6af37ccf2af7b34674ad2e",
+      "sha256": "9041d15d892e65c6ded600581abed3c2fa988c3987e4dff91db90e5a2eede858",
+      "bytes": 246479
+    },
+    {
+      "path": "cts.schema.json",
+      "blob_sha": "c6915223b442c58f6f7331b7fccb87a9f527beec",
+      "sha256": "4c6d539f94952a293c8be3cdc14dba31bb8d64ae43e08f0d19db86d54eb1c552",
+      "bytes": 3901
+    },
+    {
+      "path": "LICENSE",
+      "blob_sha": "212459f68f565a759bee3bd3e90132533fdbeb64",
+      "sha256": "0a76d5e15eeff92346a8783de64d5164c4d527a163f8599733e4e0ab941b59c0",
+      "bytes": 1478
+    },
+    {
+      "path": "NOTICE",
+      "blob_sha": "2c06ac0311666ce52fb3221abcd6433f6673e6d2",
+      "sha256": "e34cdb81d4ace9bfc808641845e63aa63fbc17ec4433256e6b887cb1eeb5fb70",
+      "bytes": 451
+    }
+  ]
+}
