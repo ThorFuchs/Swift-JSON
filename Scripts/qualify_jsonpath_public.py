@@ -49,13 +49,59 @@ PROBES = {
 MARKER = 'JSONPATH_PUBLIC_API passed configurations=2 cases=16 authored_symbols=22 negative_probes=20'
 
 
+# Only known compiler-provided members may be excluded, and only with
+# matching origin evidence. Source locations are optional in optimized graphs.
+DERIVED = {
+    'JSONPathCompilationFailure.!=(_:_:)': ('swift.func.op', 'Equatable.!=(_:_:)'),
+    'JSONPathCompilationFailure.localizedDescription': ('swift.property', 'Error.localizedDescription'),
+    'JSONPathCompilationFailure.Reason.!=(_:_:)': ('swift.func.op', 'Equatable.!=(_:_:)'),
+    'JSONPathCompilationFailure.Reason.hash(into:)': ('swift.method', 'RawRepresentable.hash(into:)'),
+    'JSONPathCompilationFailure.Reason.hashValue': ('swift.property', 'RawRepresentable.hashValue'),
+    'JSONPathCompilationFailure.Reason.init(rawValue:)': ('swift.init', 'RawRepresentable.init(rawValue:)'),
+}
+
+
 def verify_graph(data):
     if data['module']['name'] != 'JSONPath':
         raise ValueError('Wrong JSONPath symbol graph module')
     all_symbols = data['symbols']
     if any(s['accessLevel'] != 'public' or s['pathComponents'][0] not in {p.split('.')[0] for p in PUBLIC} for s in all_symbols):
         raise ValueError('Unexpected public graph owner or visibility')
-    authored = [s for s in all_symbols if s.get('location') and s['kind']['identifier'] != 'swift.extension']
+    by_id = {s['identifier']['precise']: s for s in all_symbols}
+    paths = ['.'.join(s['pathComponents']) for s in all_symbols]
+    if len(by_id) != len(all_symbols) or len(set(paths)) != len(paths):
+        raise ValueError('Duplicate public graph symbol identity or path')
+    members = {}
+    for relation in data['relationships']:
+        if relation['kind'] == 'memberOf':
+            members.setdefault(relation['source'], []).append(relation)
+    authored = []
+    for symbol in all_symbols:
+        path = '.'.join(symbol['pathComponents'])
+        identity = symbol['identifier']['precise']
+        if path in PUBLIC:
+            if '::SYNTHESIZED::' in identity or symbol['kind']['identifier'] == 'swift.extension':
+                raise ValueError('Expected authored declaration: ' + path)
+            authored.append(symbol)
+            continue
+        expected = DERIVED.get(path)
+        if expected is None or symbol.get('location') or symbol['kind']['identifier'] != expected[0]:
+            raise ValueError('Unexpected public graph declaration: ' + path)
+        relations = members.get(identity, [])
+        if len(relations) != 1:
+            raise ValueError('Missing or ambiguous synthesized member origin: ' + path)
+        relation = relations[0]
+        owner = by_id.get(relation['target'])
+        origin = relation.get('sourceOrigin', {})
+        if owner is None or owner['pathComponents'] != symbol['pathComponents'][:-1] or origin.get('displayName') != expected[1] or not origin.get('identifier'):
+            raise ValueError('Unexpected synthesized member origin: ' + path)
+        if path.endswith('.init(rawValue:)'):
+            # This compiler-synthesized RawRepresentable initializer has no
+            # SYNTHESIZED delimiter. Require its exact compiler identity.
+            if identity != 's:8JSONPath0A18CompilationFailureV6ReasonO8rawValueAESgSS_tcfc' or origin['identifier'] != 's:SY8rawValuexSg03RawB0Qz_tcfc':
+                raise ValueError('Unexpected raw-value initializer identity')
+        elif identity != origin['identifier'] + '::SYNTHESIZED::' + relation['target']:
+            raise ValueError('Unexpected synthesized member identity: ' + path)
     paths = ['.'.join(s['pathComponents']) for s in authored]
     if len(paths) != len(PUBLIC) or set(paths) != PUBLIC:
         raise ValueError('JSONPath authored public inventory differs: ' + str(sorted(set(paths) ^ PUBLIC)))

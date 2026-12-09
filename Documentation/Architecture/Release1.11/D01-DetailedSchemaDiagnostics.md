@@ -751,3 +751,39 @@ substituted the two new byte digests. Candidate identity:
 fae8c5243386b07e9b55676ced8b28fe13e69c591adf91a9a9d44b40ead45d07.
 The existing CI generator must independently verify it on the new head.
 No source-check waiver or workflow/protection changes.
+
+## 16. D02-R0 — recover the JSONPath public graph qualification boundary
+
+On D01.3, both full Linux Debug and Release test commands passed on
+ARM64 and x86_64: 1,154 functions (95 schema), 408 parameterized case
+invocations per configuration. Composition and Linux safety passed on
+both architectures. The full Linux qualification remained red at the
+JSONPath public API gate, consistently on D01.2A-R1, D01.2B and D01.3.
+
+Exact evidence: Linux run 48408073571, x86_64 job 148675887189,
+artifact 16337863622. Receipt commit 300f1b83bee3cce16bd5c4a5557db18c933a15ac
+has exactly D01.3 tree cbfdc4711278184ab889b7294164de794e7edb7f.
+The receipt's 1,617-path source manifest was independently hashed and
+matched f22b2b4610af5bb0ab453dad10ae09d729070609901bf7d88ef35cf3ae22697f.
+The consumer passed all eight cases in each configuration. Debug graph
+and all ten Debug negative probes passed. Release graph extraction
+succeeded; its 28 symbol identities match Debug exactly, including all
+22 authored symbols. Swift 6.4 omitted all Release source locations.
+The prior authored filter therefore incorrectly selected zero symbols,
+before running Release negative probes.
+
+Recovery is confined to the independent Python graph verifier: authored
+inventory remains exactly 22 unique paths; location-independent selection
+rejects unknown owners, visibility, duplicate identities/paths, unknown
+declarations, missing documentation and parameter documentation. Only six
+explicitly known compiler-provided members can be excluded, with verified
+memberOf/sourceOrigin and synthesized identity or the exact raw-value
+initializer identity. No generic exclusion of unlocated symbols.
+The recovered verifier was replayed against both archived actual graphs:
+2 positive checks and 7 adversarial graph mutations passed/rejected as
+expected. Full Debug/Release symbol identity parity was observed for
+all 28 symbols. One authored harness regression adds seven mutations;
+the harness inventory moves from 39 to 40. The full Python harness and
+new CI execution are not claimed as run. The public gate marker, 16
+runtime cases, 22 authored symbols and 20 negative compiler probes remain
+unchanged. No Swift production source, CLI identity or workflow change.

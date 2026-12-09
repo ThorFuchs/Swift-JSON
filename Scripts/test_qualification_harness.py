@@ -37,6 +37,48 @@ ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_
 
 
 class HarnessTests(unittest.TestCase):
+    def test_jsonpath_graph_inventory_survives_optimized_location_elision(self):
+        from qualify_jsonpath_public import PUBLIC, verify_graph
+        symbols = []
+        for path in sorted(PUBLIC):
+            symbols.append(dict(pathComponents=path.split('.'), accessLevel='public',
+                identifier=dict(precise='fixture:' + path), kind=dict(identifier='swift.struct'),
+                location=dict(uri='file:///source.swift'), docComment=dict(lines=[dict(text='Documented')])))
+        owner = 'JSONPathCompilationFailure.Reason'
+        origin = 'fixture:RawRepresentable.hashValue'
+        synthesized = origin + '::SYNTHESIZED::fixture:' + owner
+        symbols.append(dict(pathComponents=(owner + '.hashValue').split('.'), accessLevel='public',
+            identifier=dict(precise=synthesized), kind=dict(identifier='swift.property')))
+        graph = dict(module=dict(name='JSONPath'), symbols=symbols, relationships=[
+            dict(kind='memberOf', source=synthesized, target='fixture:' + owner,
+                sourceOrigin=dict(identifier=origin, displayName='RawRepresentable.hashValue'))])
+        self.assertEqual(verify_graph(graph), sorted(PUBLIC))
+        stripped = copy.deepcopy(graph)
+        for symbol in stripped['symbols']:
+            symbol.pop('location', None)
+        self.assertEqual(verify_graph(stripped), sorted(PUBLIC))
+        for mutation in ('extra', 'duplicate', 'missing', 'undocumented', 'origin', 'private', 'authored-derived'):
+            candidate = copy.deepcopy(stripped)
+            if mutation == 'extra':
+                extra = copy.deepcopy(candidate['symbols'][0])
+                extra['pathComponents'] = ['JSONPathCompiler', 'unexpected']
+                extra['identifier']['precise'] = 'fixture:unexpected'
+                candidate['symbols'].append(extra)
+            elif mutation == 'duplicate':
+                candidate['symbols'].append(copy.deepcopy(candidate['symbols'][0]))
+            elif mutation == 'missing':
+                candidate['symbols'].pop(0)
+            elif mutation == 'undocumented':
+                candidate['symbols'][0].pop('docComment')
+            elif mutation == 'origin':
+                candidate['relationships'][0].pop('sourceOrigin')
+            elif mutation == 'private':
+                candidate['symbols'][0]['accessLevel'] = 'internal'
+            else:
+                candidate['symbols'][-1]['location'] = dict(uri='file:///source.swift')
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                verify_graph(candidate)
+
     def test_jsonpath_public_gate_rejects_partial_or_incidental_results(self):
         from qualify_jsonpath_public import CASES, MARKER, PROBES, verify_consumer, verify_negative
         command = ['python3', '-B', 'Scripts/qualify_jsonpath_public.py', '--output', 'unused']
