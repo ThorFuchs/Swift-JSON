@@ -106,3 +106,79 @@ private func d01Resource(_ metric: JSONResourceMetric, _ body: () throws -> Void
         for try await valid in group { #expect(valid) }
     }
 }
+
+private func d01Reachable(_ fragment: JSONDetailedFragment) -> [JSONDetailedFragment.Unit] {
+    var pending = [0], result: [JSONDetailedFragment.Unit] = []
+    while let index = pending.popLast() {
+        let unit = fragment.units[index]
+        #expect(!unit.retired)
+        result.append(unit)
+        pending.append(contentsOf: unit.children.reversed())
+    }
+    return result
+}
+
+@Test func d01DetailedApplicationBranchDispositions() throws {
+    let cases: [(String,String,Bool,[String])] = [
+        (#"{"allOf":[{"type":"number"},{"const":5}]}"#, "null", false, ["/allOf/0/type","/allOf/1/const"]),
+        (#"{"anyOf":[{"type":"number"},{"const":5}]}"#, "null", false, ["/anyOf/0/type","/anyOf/1/const"]),
+        (#"{"anyOf":[false,true]}"#, "null", true, []),
+        (#"{"oneOf":[false,true,true]}"#, "null", false, ["/oneOf"]),
+        (#"{"oneOf":[false,false]}"#, "null", false, ["/oneOf/0","/oneOf/1"]),
+        (#"{"oneOf":[false,true]}"#, "null", true, []),
+        (#"{"not":false}"#, "null", true, []),
+        (#"{"not":true}"#, "null", false, ["/not"]),
+        (#"{"if":false,"then":false,"else":{"type":"number"}}"#, "null", false, ["/else/type"]),
+        (#"{"if":true,"then":false,"else":false}"#, "null", false, ["/then"]),
+        (#"{"contains":{"type":"number"},"minContains":2}"#, "[1,null]", false, ["/contains","/contains/type"]),
+        (#"{"contains":{"type":"number"},"maxContains":1}"#, "[1,2,null]", false, ["/contains"]),
+        (#"{"contains":{"type":"number"}}"#, "[1,null]", true, []),
+        (#"{"contains":true}"#, "[]", false, ["/contains"])
+    ]
+    for (schema, input, valid, paths) in cases {
+        let plan = try d01Plan(schema), instance = try JSONParser().parse(input)
+        let validator = JSONSchemaValidator()
+        let result = try validator.validateDetailedApplicationsWithReport(instance,against: plan).result
+        #expect(result.isValid == valid && result.diagnosticsComplete)
+        #expect(try validator.validate(instance,against: plan).isValid == result.isValid)
+        let units = d01Reachable(result)
+        #expect(units.filter { $0.errorKeyword != nil }.map { $0.keywordLocation.string } == paths)
+    }
+}
+
+@Test func d01DetailedApplicationActualReferenceAndObjectCoordinates() throws {
+    let plan = try d01Plan(##"{"$id":"https://e.test/root","$defs":{"target":{"type":"number"}},"properties":{"a":{"$ref":"#/$defs/target"},"b":{"$ref":"#/$defs/target"}},"patternProperties":{"^a":{"const":5}},"additionalProperties":false}"##)
+    let input = try JSONParser().parse(#"{"a":null,"b":null,"c":0}"#)
+    let result = try JSONSchemaValidator().validateDetailedApplicationsWithReport(input,against: plan).result
+    let errors = d01Reachable(result).filter { $0.errorKeyword != nil }
+    #expect(!result.isValid && result.diagnosticsComplete)
+    #expect(errors.map { $0.instanceLocation.string } == ["/a","/b","/a","/c"])
+    #expect(errors.map { $0.keywordLocation.string } == ["/properties/a/$ref/type","/properties/b/$ref/type","/patternProperties/^a/const","/additionalProperties"])
+    #expect(errors[0].absoluteKeywordLocation.string == "https://e.test/root#/$defs/target/type")
+    #expect(errors[0].absoluteKeywordLocation.string == errors[1].absoluteKeywordLocation.string)
+    let nested = try d01Plan(#"{"prefixItems":[false],"items":{"type":"number"},"unevaluatedItems":false}"#)
+    let nestedResult = try JSONSchemaValidator().validateDetailedApplicationsWithReport(JSONParser().parse("[0,null]"),against: nested).result
+    #expect(!nestedResult.isValid && nestedResult.diagnosticsComplete)
+    #expect(d01Reachable(nestedResult).filter { $0.errorKeyword != nil }.map { $0.instanceLocation.string }.contains("/1"))
+}
+
+@Test func d01DetailedApplicationDiscardedOmissionsAndStrictRefusal() throws {
+    var limits = JSONLimits.balanced
+    limits[.issues] = 0
+    let best = JSONSchemaValidator(options: .init(limits: limits,diagnosticPolicy: .bestEffort))
+    let discarded = try best.validateDetailedApplicationsWithReport(.null,against: d01Plan(#"{"anyOf":[false,true]}"#)).result
+    #expect(discarded.isValid && discarded.diagnosticsComplete && d01Reachable(discarded).count == 1)
+    let relevant = try best.validateDetailedApplicationsWithReport(.null,against: d01Plan(#"{"anyOf":[false,false]}"#)).result
+    #expect(!relevant.isValid && !relevant.diagnosticsComplete && d01Reachable(relevant).count == 1)
+    let strict = JSONSchemaValidator(options: .init(limits: limits))
+    try d01Resource(.issues) { _ = try strict.validateDetailedApplicationsWithReport(.null,against: d01Plan(#"{"anyOf":[false,true]}"#)) }
+    limits = .balanced
+    limits[.diagnosticBytes] = 0
+    let zero = JSONSchemaValidator(options: .init(limits: limits,diagnosticPolicy: .bestEffort))
+    let omitted = try zero.validateDetailedApplicationsWithReport(.null,against: d01Plan(#"{"allOf":[false]}"#)).result
+    #expect(!omitted.isValid && !omitted.diagnosticsComplete && d01Reachable(omitted).count == 1)
+    do {
+        _ = try JSONSchemaValidator(options: .init(collectAnnotations: true)).validateDetailedApplicationsWithReport(.null,against: d01Plan("true"))
+        Issue.record("D01.2A unexpectedly admitted annotation scope")
+    } catch let failure as JSONSchemaEvaluationFailure { #expect(failure.category == .outputUnavailable) }
+}

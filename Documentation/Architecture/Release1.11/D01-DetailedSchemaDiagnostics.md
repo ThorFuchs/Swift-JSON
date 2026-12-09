@@ -585,3 +585,53 @@ disposition including annotations and speculative ownership/retirement;
 D01.3 iterative reduction, renderer and additive facade; D02 independent
 semantic/validity and full supported-host gates. No merge, branch rules,
 tag, release or SDK pin change.
+
+## 13. D01.2A — actual application and error-polarity capture candidate
+
+Staged implementation split inside ratified D01.2: A implements error-only
+occurrences/dispositions; B must transfer annotation payload ownership and
+annotation-polarity lifetimes. D01.2A internal entry explicitly refuses
+collectAnnotations. D01.1's leaf-only entry retains its original scope refusal.
+No new public API or rendering is admitted.
+
+One invocation arena, integer handles, actual Request.child identity and
+resolved frame coordinates. Lazy per-parent keyword groups stage losing
+branch causes and select at existing anyOf/oneOf/contains decisions. Losing
+not/if probes are retired, reference applications coalesce with their resolved
+frame. Direct applied child failures are grouped without coalescing distinct
+occurrences. Too few contains matches retain failed probes plus the intrinsic
+local error; too many discard probes. If contradictory bounds both fail,
+retain the failed minimum probes. Existing semantic accept remains authoritative.
+
+Version-two slot reservation 96 bytes, existing positive edge weight. Slots
+remain reserved after retirement; payload/edge ownership is abandoned before
+release. Internal omitted-group bookkeeping carries completeness only if
+the group survives. Structural wrapper diagnostic admission is lazy and
+cumulative; no speculative issue/work/diagnostic refund. No annotation or
+reduction claims. Sparse retired slots are not output nodes: only root-reachable
+indices are candidates for D01.3. Qualification of exact live ownership and
+all policies, dynamic references, deep nesting, active cancellation,
+N/N-1 thresholds, and annotation transfer remains open.
+
+Authored three internal regression functions; discovery +3 across all root
+maps. Execution and native qualification not claimed in this record.
+
+### D01.2A candidate admission status — HOLD
+
+Candidate authored against the exact D01.1 parent
+`e16bc8f26636a4236c0cb4f31901c3fac43d09de`. Source identity regeneration is **not complete**:
+the isolated execution environment has Swift 6.2.1, but no repository
+checkout or outbound Git access. The GitHub connector can inspect blobs;
+both whole-manifest and smaller-batch attempts exceeded its tool-call
+limit. The previous generated CLI identity is deliberately not represented
+as a new identity. This draft must not be merged or admitted with a stale
+identity. Regenerate with `python3 Scripts/generate_cli_identity.py`,
+check with `python3 Scripts/generate_cli_identity.py --check`, then run
+source preflight and the D01 targeted Swift tests, legacy conservation,
+discovery and the existing schema qualification. Do not waive identity
+or CI checks. No native test results are attributed to D01.2A.
+
+The 88-function inventory is an authored discovery expectation, not an
+executed receipt. Dynamic-reference, deep nesting, active cancellation,
+exact resource-boundary and ownership tests remain required. D01.2B,
+D01.3, D02, integration and release admission remain open.

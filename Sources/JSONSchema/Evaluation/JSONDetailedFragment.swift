@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 
-/// Internal D01.1 arena fragment. No recursive owning node or public API.
-/// Root slot zero is mandatory; actual assertion leaves are ordered children.
-/// D01.2 will extend ownership to actual child applications and dispositions.
+/// Sparse immutable arena. Only indices reachable from slot zero are output.
+/// Retired slots keep their reservation but no longer own their payload/edges.
 package struct JSONDetailedFragment: Sendable {
     package struct Unit: Sendable {
         let instanceLocation: JSONPointer
@@ -12,43 +11,191 @@ package struct JSONDetailedFragment: Sendable {
         var valid: Bool
         var errorKeyword: JSONKey?
         var children: [Int] = []
+        var complete = true
+        var group: JSONSchemaPlan.Keyword? = nil
+        var omitted = false
+        var retired = false
+        var payloadBytes: UInt64 = 0
+        var edgeReservation: UInt64 = 0
     }
 
-    // Fixed version-one logical reservation per unit, including its list header;
-    // each additional child slot is charged separately. Coordinates are admitted
-    // by the existing metered location builder. No allocation/RSS equivalence.
-    static let unitBytes: UInt64 = 64
+    // Version-two logical slot reservation, including ownership/disposition metadata.
+    static let unitBytes: UInt64 = 96
     static let edgeBytes: UInt64 = JSONLogicalWeights.arraySlot
-    private(set) var units: [Unit]
-    private(set) var diagnosticsComplete = true
+    fileprivate(set) var units: [Unit]
+    var diagnosticsComplete: Bool { units[0].complete }
     var isValid: Bool { units[0].valid }
+}
 
-    init(root: (JSONPointer, JSONPointer, JSONSchemaURI), meter: inout JSONWorkMeter) throws {
+/// One invocation-owned mutable arena; never shared between validators or tasks.
+/// Frame handles are integer identities, not recursive fragments or COW copies.
+package final class JSONDetailedArena {
+    private var fragment: JSONDetailedFragment
+    private typealias Unit = JSONDetailedFragment.Unit
+    private static let unitBytes = JSONDetailedFragment.unitBytes
+    private static let edgeBytes = JSONDetailedFragment.edgeBytes
+
+    init(root: (JSONPointer, JSONPointer, JSONSchemaURI), owned: UInt64, meter: inout JSONWorkMeter) throws {
         try meter.work(); try meter.retain(Self.unitBytes)
-        units = [.init(instanceLocation: root.0, keywordLocation: root.1,
-                       absoluteKeywordLocation: root.2, valid: true)]
+        fragment = .init(units: [.init(instanceLocation: root.0, keywordLocation: root.1,
+                                      absoluteKeywordLocation: root.2, valid: true, payloadBytes: owned)])
     }
 
-    mutating func omit(meter: inout JSONWorkMeter) throws { try meter.work(); diagnosticsComplete = false }
+    func occurrence(at location: (JSONPointer, JSONPointer, JSONSchemaURI), owned: UInt64,
+                    meter: inout JSONWorkMeter) throws -> Int {
+        try meter.work(); try meter.retain(Self.unitBytes)
+        let index = fragment.units.count
+        fragment.units.append(.init(instanceLocation: location.0, keywordLocation: location.1,
+                                    absoluteKeywordLocation: location.2, valid: true, payloadBytes: owned))
+        return index
+    }
 
-    mutating func recordRootError(_ key: JSONKey, meter: inout JSONWorkMeter) throws {
+    func omit(_ index: Int, meter: inout JSONWorkMeter) throws {
+        try meter.work(); fragment.units[index].complete = false
+    }
+
+    func recordError(_ key: JSONKey, at index: Int, owned: UInt64, meter: inout JSONWorkMeter) throws {
         try meter.work()
-        units[0].errorKeyword = key
+        fragment.units[index].errorKeyword = key
+        fragment.units[index].payloadBytes += owned
+        fragment.units[index].valid = false
     }
 
-    mutating func appendError(_ key: JSONKey, at location: (JSONPointer, JSONPointer, JSONSchemaURI),
-                              meter: inout JSONWorkMeter) throws {
-        try meter.work(2)
-        try meter.retain(Self.unitBytes)
+    func appendError(_ key: JSONKey, to parent: Int, at location: (JSONPointer, JSONPointer, JSONSchemaURI),
+                     owned: UInt64, meter: inout JSONWorkMeter) throws {
+        let child = try occurrence(at: location, owned: owned, meter: &meter)
+        try recordError(key, at: child, owned: 0, meter: &meter)
+        try link(child, to: parent, meter: &meter)
+    }
+
+    private func link(_ child: Int, to parent: Int, meter: inout JSONWorkMeter) throws {
+        try meter.work(); try meter.retain(Self.edgeBytes)
+        fragment.units[parent].edgeReservation += Self.edgeBytes
+        fragment.units[parent].children.append(child)
+    }
+
+    func group(_ keyword: JSONSchemaPlan.Keyword, in parent: Int, meter: inout JSONWorkMeter) throws -> Int? {
+        for child in fragment.units[parent].children {
+            try meter.work()
+            if fragment.units[child].group == keyword { return child }
+        }
+        return nil
+    }
+
+    func makeGroup(_ keyword: JSONSchemaPlan.Keyword, in parent: Int,
+                   location: (JSONPointer, JSONPointer, JSONSchemaURI)?, owned: UInt64,
+                   meter: inout JSONWorkMeter) throws -> Int {
+        // A refused optional group gets only bounded internal bookkeeping.
+        // Its omission is not propagated until the semantic branch is selected.
+        let root = (fragment.units[0].instanceLocation, fragment.units[0].keywordLocation, fragment.units[0].absoluteKeywordLocation)
+        let index = try occurrence(at: location ?? root,
+                                   owned: owned, meter: &meter)
+        fragment.units[index].group = keyword
+        fragment.units[index].valid = false
+        if location == nil {
+            fragment.units[index].omitted = true
+            fragment.units[index].complete = false
+        }
+        try link(index, to: parent, meter: &meter)
+        return index
+    }
+
+    func groupOmitted(_ index: Int) -> Bool { fragment.units[index].omitted }
+    func hasEvidence(_ index: Int) -> Bool {
+        fragment.units[index].errorKeyword != nil || !fragment.units[index].children.isEmpty
+    }
+    func hasLocalError(_ index: Int) -> Bool { fragment.units[index].errorKeyword != nil }
+
+    /// The child is closed before transfer. Group completeness remains speculative.
+    func attach(_ child: Int, to parent: Int, meter: inout JSONWorkMeter) throws {
+        try meter.work()
+        if !fragment.units[child].complete { fragment.units[parent].complete = false }
+        if fragment.units[parent].omitted || !hasEvidence(child) {
+            try retire(child, meter: &meter)
+        } else {
+            try link(child, to: parent, meter: &meter)
+        }
+    }
+
+    private func unlink(at offset: Int, from parent: Int, meter: inout JSONWorkMeter) throws -> Int {
+        // Array storage can retain capacity after removal. Keep its reservation
+        // until the owning array is actually abandoned.
+        try meter.work(UInt64(fragment.units[parent].children.count - offset))
+        return fragment.units[parent].children.remove(at: offset)
+    }
+
+    func discardGroup(_ keyword: JSONSchemaPlan.Keyword, in parent: Int, meter: inout JSONWorkMeter) throws {
+        for i in fragment.units[parent].children.indices {
+            try meter.work()
+            let child = fragment.units[parent].children[i]
+            if fragment.units[child].group == keyword {
+                let detached = try unlink(at: i, from: parent, meter: &meter)
+                try retire(detached, meter: &meter)
+                return
+            }
+        }
+    }
+
+    /// Iterative retirement. Slot capacity remains charged, while actual payloads
+    /// and edge arrays are abandoned before their logical ownership is released.
+    func retire(_ index: Int, meter: inout JSONWorkMeter) throws {
+        guard index != 0 else { throw JSONSchemaEvaluationFailure(.backend) }
         try meter.retain(Self.edgeBytes)
-        let index = units.count
-        units.append(.init(instanceLocation: location.0, keywordLocation: location.1,
-                           absoluteKeywordLocation: location.2, valid: false, errorKeyword: key))
-        units[0].children.append(index)
+        var pending = [index]
+        var scratch = Self.edgeBytes
+        while let current = pending.popLast() {
+            try meter.work()
+            guard !fragment.units[current].retired else { throw JSONSchemaEvaluationFailure(.backend) }
+            for child in fragment.units[current].children {
+                try meter.work(); try meter.retain(Self.edgeBytes)
+                scratch += Self.edgeBytes; pending.append(child)
+            }
+            let bytes = fragment.units[current].payloadBytes + fragment.units[current].edgeReservation
+            let root = (fragment.units[0].instanceLocation, fragment.units[0].keywordLocation, fragment.units[0].absoluteKeywordLocation)
+            fragment.units[current] = .init(instanceLocation: root.0, keywordLocation: root.1,
+                                            absoluteKeywordLocation: root.2,
+                                            valid: false, retired: true)
+            try meter.release(bytes)
+        }
+        pending = []
+        try meter.release(scratch)
     }
 
-    mutating func finish(valid: Bool, meter: inout JSONWorkMeter) throws {
-        try meter.work(); try meter.checkpoint()
-        units[0].valid = valid
+    private func clearChildren(_ index: Int, meter: inout JSONWorkMeter) throws {
+        while let child = fragment.units[index].children.popLast() {
+            try meter.work(); try retire(child, meter: &meter)
+        }
+        fragment.units[index].children = []
+        let bytes = fragment.units[index].edgeReservation
+        fragment.units[index].edgeReservation = 0
+        try meter.release(bytes)
     }
+
+    func omitWrapper(_ index: Int, meter: inout JSONWorkMeter) throws {
+        try clearChildren(index, meter: &meter)
+        try omit(index, meter: &meter)
+    }
+
+    func close(_ index: Int, valid: Bool, meter: inout JSONWorkMeter) throws {
+        try meter.work(); try meter.checkpoint()
+        fragment.units[index].valid = valid
+        // Error-only D01.2A: a valid occurrence retains no error polarity.
+        if valid {
+            try clearChildren(index, meter: &meter)
+            fragment.units[index].complete = true
+            return
+        }
+        var offset = 0
+        while offset < fragment.units[index].children.count {
+            try meter.work()
+            let child = fragment.units[index].children[offset]
+            if !fragment.units[child].complete { fragment.units[index].complete = false }
+            if !hasEvidence(child) {
+                let detached = try unlink(at: offset, from: index, meter: &meter)
+                try retire(detached, meter: &meter)
+            } else { offset += 1 }
+        }
+    }
+
+    func result() -> JSONDetailedFragment { fragment }
 }
