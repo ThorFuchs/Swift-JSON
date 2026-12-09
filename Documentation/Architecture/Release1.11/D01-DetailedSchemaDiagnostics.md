@@ -656,3 +656,45 @@ No generator, CI or protection changes; no manual waiver. This recovery
 changes only the generated identity and this architecture receipt.
 The existing independent generator check and all downstream native/Linux
 qualification must still execute successfully on the recovered head.
+
+## 14. D01.2B — annotation capture and polarity ownership candidate
+
+Stacked on the source-preflight-qualified D01.2A-R1 head
+8e4fe45ccebf73dfeba490a76f70705a6e1253c1. Full execution of A is still pending. No public API,
+reduction, renderer, release or independent D02 admission.
+
+The single arena now holds exact JSON annotation values with polarity.
+Per-parent keyword groups are keyed by both application and polarity;
+reference attachments defer completeness transfer until final frame
+selection. Valid frame retains annotations, invalid frame retains errors.
+Discarded speculative groups never propagate omission to the surviving
+polarity. Existing condition, not, anyOf, oneOf and contains decisions
+control disposition, not diagnostic evidence. Aggregate annotation and
+child applications share the parent-keyword group when present.
+
+Annotation entries/bytes retain their original semantic Outcome accounting
+and branch lifetime, even for best-effort omitted output. Actual retained
+payload/coordinate ownership belongs only to the arena: the temporary
+applicator payload reservation is transferred once or abandoned, never
+duplicated into flat annotations. Slot logical reservation increases from
+96 to 112 for the additional payload field. Optional diagnostic-byte
+admission is separate from semantic annotation quota; structural and
+payload costs remain cumulative. Retirement releases retained output
+storage; semantic annotation-state releases stay with Outcome.
+The internal full-capture entry does not alter the previous leaf-only and
+error-only stage guards.
+
+Three authored test functions cover selected polarity, exact actual
+reference/aggregate coordinates and payloads, and omitted output with
+preserved annotation quotas. Root discovery expectation 91. Execution,
+resource boundary/lifetime audit, native and independent D02 qualification
+remain open; no new tests are claimed as run.
+
+Source identity was computed from the same exact 248-record R1 receipt
+manifest, after checking SHA-256 preimages for all three changed source
+files and substituting their newly authored UTF-8 byte digests.
+Candidate identity: 5582fb76f5e55fe1ddc0dc86fb32ad41978462e0287c9a688a88048d07cc5f40.
+The existing source-preflight generator independently checks this value
+on the new tree. No workflow or protection changes.
+A-R1 Native and Linux source preflights both passed (runs 48405576998,
+48405577026); downstream execution was queued or running at handoff.

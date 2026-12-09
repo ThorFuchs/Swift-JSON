@@ -182,3 +182,98 @@ private func d01Reachable(_ fragment: JSONDetailedFragment) -> [JSONDetailedFrag
         Issue.record("D01.2A unexpectedly admitted annotation scope")
     } catch let failure as JSONSchemaEvaluationFailure { #expect(failure.category == .outputUnavailable) }
 }
+
+@Test func d01DetailedAnnotationsSelectActualBranchPolarity() throws {
+    let cases: [(String,String,Bool,[String])] = [
+        (#"{"anyOf":[{"type":"number","title":"loser"},{"type":"string","title":"winner"},{"description":"second winner"}],"default":null}"#, #""x""#, true, ["/anyOf/1/title","/anyOf/2/description","/default"]),
+        (#"{"oneOf":[{"title":"one"},{"title":"two"},false]}"#, "null", false, []),
+        (#"{"oneOf":[false,{"title":"winner"}]}"#, "null", true, ["/oneOf/1/title"]),
+        (#"{"allOf":[{"title":"ignored"},false]}"#, "null", false, []),
+        (#"{"not":{"title":"ignored"}}"#, "null", false, []),
+        (#"{"if":{"title":"condition"},"then":{"title":"then"},"else":{"title":"else"}}"#, "null", true, ["/if/title","/then/title"]),
+        (#"{"if":false,"then":{"title":"then"},"else":{"title":"else"}}"#, "null", true, ["/else/title"]),
+        (#"{"contains":{"type":"number","title":"match"}}"#, "[1,null]", true, ["/contains","/contains/title"]),
+        (#"{"contains":{"type":"number","title":"match"},"minContains":2}"#, "[1,null]", false, [])
+    ]
+    let validator = JSONSchemaValidator(options: .init(collectAnnotations: true))
+    for (schema,input,valid,paths) in cases {
+        let plan = try d01Plan(schema), instance = try JSONParser().parse(input)
+        let detailed = try validator.validateDetailedCaptureWithReport(instance,against: plan)
+        let legacy = try validator.validateWithReport(instance,against: plan)
+        let units = d01Reachable(detailed.result)
+        #expect(detailed.result.isValid == valid && detailed.result.diagnosticsComplete)
+        #expect(legacy.result.isValid == valid)
+        #expect(units.allSatisfy { $0.valid == valid })
+        #expect(units.filter { $0.annotation != nil }.map { $0.keywordLocation.string }.sorted() == paths.sorted())
+        for unit in units where unit.annotation != nil {
+            #expect(legacy.result.annotations.contains { $0.keywordLocation.string == unit.keywordLocation.string &&
+                $0.instanceLocation.string == unit.instanceLocation.string &&
+                $0.absoluteKeywordLocation?.string == unit.absoluteKeywordLocation.string && $0.value == unit.annotation })
+        }
+        #expect(detailed.statistics[.annotationEntries] == legacy.statistics[.annotationEntries])
+        #expect(detailed.statistics[.annotationBytes] == legacy.statistics[.annotationBytes])
+    }
+}
+
+@Test func d01DetailedAnnotationsRetainAggregatePayloadAndChildrenAtActualLocations() throws {
+    let schema = ##"{"$id":"https://e.test/root","$defs":{"target":{"title":"reference"}},"properties":{"a":{"$ref":"#/$defs/target"}},"patternProperties":{"^a":{"unknown":{"x":1}}},"additionalProperties":true}"##
+    let plan = try d01Plan(schema), input = try JSONParser().parse(#"{"a":1,"b":2}"#)
+    let validator = JSONSchemaValidator(options: .init(collectAnnotations: true))
+    let detailed = try validator.validateDetailedCaptureWithReport(input,against: plan).result
+    let units = d01Reachable(detailed)
+    let propertyGroup = try #require(units.first { $0.keywordLocation.string == "/properties" && $0.annotation != nil })
+    #expect(propertyGroup.annotation == .array([.string("a")]))
+    #expect(!propertyGroup.children.isEmpty)
+    let referenced = try #require(units.first { $0.keywordLocation.string == "/properties/a/$ref/title" })
+    #expect(referenced.annotation == .string("reference"))
+    #expect(referenced.instanceLocation.string == "/a")
+    #expect(referenced.absoluteKeywordLocation.string == "https://e.test/root#/$defs/target/title")
+    let unknown = try #require(units.first { $0.keywordLocation.string == "/patternProperties/^a/unknown" })
+    #expect(unknown.annotation == (try JSONParser().parse(#"{"x":1}"#)))
+    let additional = try #require(units.first { $0.keywordLocation.string == "/additionalProperties" })
+    #expect(additional.annotation == .array([.string("b")]))
+    let legacy = try validator.validate(input,against: plan)
+    #expect(units.filter { $0.annotation != nil }.count == legacy.annotations.count)
+}
+
+@Test func d01DetailedAnnotationsOmissionKeepsSemanticAnnotationQuotas() throws {
+    let plan = try d01Plan(#"{"anyOf":[false,{"title":"retained"}]}"#)
+    var limits = JSONLimits.balanced
+    limits[.issues] = 0
+    let best = JSONSchemaValidator(options: .init(limits: limits,diagnosticPolicy: .bestEffort,collectAnnotations: true))
+    let selected = try best.validateDetailedCaptureWithReport(.null,against: plan).result
+    #expect(selected.isValid && selected.diagnosticsComplete)
+    #expect(d01Reachable(selected).contains { $0.annotation == .string("retained") })
+    let simple = try d01Plan(#"{"title":"metadata","default":null}"#)
+    limits = .balanced
+    limits[.diagnosticBytes] = 0
+    let omitted = JSONSchemaValidator(options: .init(limits: limits,diagnosticPolicy: .bestEffort,collectAnnotations: true))
+    let partial = try omitted.validateDetailedCaptureWithReport(.null,against: simple)
+    let legacy = try omitted.validateWithReport(.null,against: simple)
+    #expect(partial.result.isValid && !partial.result.diagnosticsComplete)
+    #expect(d01Reachable(partial.result).count == 1)
+    #expect(partial.statistics[.annotationEntries] == legacy.statistics[.annotationEntries])
+    #expect(partial.statistics[.annotationBytes] == legacy.statistics[.annotationBytes])
+    for metric in [JSONResourceMetric.annotationEntries,.annotationBytes] {
+        var zero = limits; zero[metric] = 0
+        try d01Resource(metric) {
+            _ = try JSONSchemaValidator(options: .init(limits: zero,diagnosticPolicy: .bestEffort,collectAnnotations: true)).validateDetailedCaptureWithReport(.null,against: simple)
+        }
+    }
+    try d01Resource(.diagnosticBytes) {
+        _ = try JSONSchemaValidator(options: .init(limits: limits,collectAnnotations: true)).validateDetailedCaptureWithReport(.null,against: simple)
+    }
+    let reference = try JSONSchemaValidator(options: .init(collectAnnotations: true)).validateDetailedCaptureWithReport(.null,against: d01Plan(#"{"allOf":[true,false]}"#))
+    let long = String(repeating: "x",count: 2048)
+    let irrelevant = try d01Plan("{\"allOf\":[{\"title\":\"" + long + "\"},false]}")
+    var errorBudget = JSONLimits.balanced
+    // A discarded speculative structural group may still consume its
+    // cumulative diagnostic reservation. Allow that bounded cost while
+    // keeping the large annotation inadmissible.
+    #expect(reference.statistics[.diagnosticBytes] < 1024)
+    errorBudget[.diagnosticBytes] = reference.statistics[.diagnosticBytes] + 1024
+    let selectedError = try JSONSchemaValidator(options: .init(limits: errorBudget,diagnosticPolicy: .bestEffort,collectAnnotations: true)).validateDetailedCaptureWithReport(.null,against: irrelevant)
+    #expect(!selectedError.result.isValid && selectedError.result.diagnosticsComplete)
+    #expect(d01Reachable(selectedError.result).allSatisfy { $0.annotation == nil })
+    #expect(d01Reachable(selectedError.result).contains { $0.errorKeyword != nil })
+}

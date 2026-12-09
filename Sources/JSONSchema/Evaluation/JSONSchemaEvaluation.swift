@@ -184,17 +184,17 @@ package struct JSONSchemaEvaluation {
         return true
     }
 
-    private func detailedGroup(_ keyword: Keyword, frame: Frame, meter: inout JSONWorkMeter) throws -> Int {
+    private func detailedGroup(_ keyword: Keyword, frame: Frame, valid: Bool = false, meter: inout JSONWorkMeter) throws -> Int {
         guard let arena = frame.detail else { throw JSONSchemaEvaluationFailure(.backend) }
-        if let existing = try arena.group(keyword,in: frame.detailIndex,meter: &meter) { return existing }
+        if let existing = try arena.group(keyword,in: frame.detailIndex,valid: valid,meter: &meter) { return existing }
         guard try detailedWrapper(keyword,frame: frame,meter: &meter) else {
-            return try arena.makeGroup(keyword,in: frame.detailIndex,location: nil,owned: 0,meter: &meter)
+            return try arena.makeGroup(keyword,in: frame.detailIndex,location: nil,owned: 0,valid: valid,meter: &meter)
         }
         let before = meter.used(.retainedBytes)
         let key = try JSONKey(keyword.rawValue,meter: &meter)
         let location = try locations(key,frame: frame,meter: &meter)
         return try arena.makeGroup(keyword,in: frame.detailIndex,location: location,
-                                   owned: meter.used(.retainedBytes)-before,meter: &meter)
+                                   owned: meter.used(.retainedBytes)-before,valid: valid,meter: &meter)
     }
 
     private func detailedAggregate(_ keyword: Keyword, frame: inout Frame, meter: inout JSONWorkMeter) throws {
@@ -219,16 +219,18 @@ package struct JSONSchemaEvaluation {
         guard let arena = parent.detail, let application = child.detailApplication else {
             throw JSONSchemaEvaluationFailure(.backend)
         }
-        // Only error polarity is implemented in this stage. The semantic
-        // accept below remains solely responsible for validity/evaluated sets.
-        if child.outcome.valid || application == .not || application == .if {
+        // The semantic accept below remains solely responsible for validity
+        // and evaluated sets. Stage each selected polarity independently.
+        let valid = child.outcome.valid
+        if application == .not || (application == .if && !valid) ||
+            (valid && !arena.hasEvidence(child.detailIndex) && arena.isComplete(child.detailIndex)) {
             try arena.retire(child.detailIndex,meter: &meter); return
         }
         if case .reference = returning {
             // The occurrence already has the actual dereferenced coordinates.
-            try arena.attach(child.detailIndex,to: parent.detailIndex,meter: &meter); return
+            try arena.attachOccurrence(child.detailIndex,to: parent.detailIndex,meter: &meter); return
         }
-        let group = try detailedGroup(application,frame: parent,meter: &meter)
+        let group = try detailedGroup(application,frame: parent,valid: valid,meter: &meter)
         try arena.attach(child.detailIndex,to: group,meter: &meter)
     }
 
@@ -270,13 +272,66 @@ package struct JSONSchemaEvaluation {
             // Unknown keyword spelling is also bounded before output construction.
             if keyword == nil { for _ in key.string.utf8 { try meter.work(); locationBytes = try meter.adding(.annotationBytes,locationBytes,4) } }
             try meter.charge(.annotationBytes,locationBytes); bytes += locationBytes
-            let before = meter.used(.retainedBytes)
-            let (instance,relative,absolute) = try locations(key,frame: frame,meter: &meter)
-            try meter.retain(bytes + 64)
-            frame.outcome.ownedAnnotationBytes += bytes
-            frame.outcome.ownedAnnotationOutputBytes += meter.used(.retainedBytes)-before
-            frame.outcome.annotations.append(.init(instanceLocation: instance,keywordLocation: relative,absoluteKeywordLocation: absolute,keyword: key,value: value))
+            if frame.detail != nil {
+                try detailedAnnotation(value,key: key,keyword: keyword,bytes: bytes,frame: &frame,meter: &meter)
+            } else {
+                let before = meter.used(.retainedBytes)
+                let (instance,relative,absolute) = try locations(key,frame: frame,meter: &meter)
+                try meter.retain(bytes + 64)
+                frame.outcome.ownedAnnotationBytes += bytes
+                frame.outcome.ownedAnnotationOutputBytes += meter.used(.retainedBytes)-before
+                frame.outcome.annotations.append(.init(instanceLocation: instance,keywordLocation: relative,absoluteKeywordLocation: absolute,keyword: key,value: value))
+            }
     }
+    /// Semantic annotation accounting remains on Outcome, with the original
+    /// merge/discard lifetime. Actual output storage belongs only to the arena.
+    /// Applicator payload construction precharges retained bytes on Outcome;
+    /// each invocation transfers those bytes exactly once or abandons them.
+    private func detailedAnnotation(_ value: JSON, key: JSONKey, keyword: Keyword?, bytes: UInt64,
+                                    frame: inout Frame, meter: inout JSONWorkMeter) throws {
+        guard let arena = frame.detail else { throw JSONSchemaEvaluationFailure(.backend) }
+        frame.outcome.ownedAnnotationBytes += bytes
+        let pending = frame.outcome.ownedAnnotationOutputBytes
+        let group: Int?
+        if let keyword { group = try arena.group(keyword,in: frame.detailIndex,valid: true,meter: &meter) }
+        else { group = nil }
+
+        // Even when a group/annotation is omitted, its semantic annotation
+        // quota remains owned by Outcome until the usual branch disposition.
+        var size: UInt64 = 0
+        var admit = true
+        if let group, arena.groupOmitted(group) { admit = false }
+        if admit {
+            do {
+                size = try outputAdding(.diagnosticBytes,bytes,
+                                        JSONDetailedFragment.unitBytes + JSONDetailedFragment.edgeBytes,meter: &meter)
+            } catch is DiagnosticOmission { admit = false }
+        }
+        if admit && options.diagnosticPolicy == .bestEffort &&
+            size > meter.limits[.diagnosticBytes] - min(meter.used(.diagnosticBytes),meter.limits[.diagnosticBytes]) {
+            admit = false
+        }
+        if !admit {
+            try arena.omit(group ?? frame.detailIndex,meter: &meter)
+            frame.outcome.ownedAnnotationOutputBytes = 0
+            try meter.release(pending)
+            return
+        }
+        try meter.charge(.diagnosticBytes,size)
+        let before = meter.used(.retainedBytes)
+        try meter.retain(bytes)
+        if let group {
+            // Aggregate annotation and child occurrences share the actual
+            // parent-keyword location; keep local payload and children.
+            try arena.recordAnnotation(value,at: group,owned: pending + (meter.used(.retainedBytes)-before),meter: &meter)
+        } else {
+            let location = try locations(key,frame: frame,meter: &meter)
+            try arena.appendAnnotation(value,to: frame.detailIndex,at: location,
+                                       owned: pending + (meter.used(.retainedBytes)-before),meter: &meter)
+        }
+        frame.outcome.ownedAnnotationOutputBytes = 0
+    }
+
     private func capture(_ keyword: Keyword,frame: inout Frame,meter: inout JSONWorkMeter) throws -> Int {
         for i in frame.applicatorAnnotations.indices { try meter.work(); if frame.applicatorAnnotations[i].keyword == keyword { return i } }
         try meter.charge(.annotationEntries); try meter.charge(.annotationBytes,32); try meter.retain(32); frame.ownedBytes += 32
@@ -460,6 +515,11 @@ package struct JSONSchemaEvaluation {
     // ownership is not admitted by this entry until D01.2B.
     package mutating func evaluateDetailedApplications(_ instance: JSON, at root: Int, meter: inout JSONWorkMeter) throws -> JSONDetailedFragment {
         guard !options.collectAnnotations else { throw JSONSchemaEvaluationFailure(.outputUnavailable) }
+        return try evaluateDetailedCapture(instance,at: root,meter: &meter)
+    }
+    // D01.2B internal capture with annotations; reduction and public facade
+    // remain deliberately outside this entry.
+    package mutating func evaluateDetailedCapture(_ instance: JSON, at root: Int, meter: inout JSONWorkMeter) throws -> JSONDetailedFragment {
         guard case .detailed(let result) = try run(instance, at: root, detailed: true, meter: &meter) else { throw JSONSchemaEvaluationFailure(.backend) }
         return result
     }
@@ -563,6 +623,7 @@ package struct JSONSchemaEvaluation {
                     if matches > 1 {
                         // oneOf exclusivity is intrinsic, not a losing probe.
                         try arena.discardGroup(keyword,in: frame.detailIndex,meter: &meter)
+                        try arena.discardGroup(keyword,in: frame.detailIndex,valid: true,meter: &meter)
                         try detailedAggregate(keyword,frame: &frame,meter: &meter)
                     } else if try arena.group(keyword,in: frame.detailIndex,meter: &meter) == nil {
                         try detailedAggregate(keyword,frame: &frame,meter: &meter)
@@ -678,6 +739,7 @@ package struct JSONSchemaEvaluation {
                 // In the contradictory-bound case retain the genuinely failed
                 // minimum probes as well as the intrinsic contains error.
                 if !tooFew { try arena.discardGroup(.contains,in: frame.detailIndex,meter: &meter) }
+                try arena.discardGroup(.contains,in: frame.detailIndex,valid: true,meter: &meter)
                 try detailedAggregate(.contains,frame: &frame,meter: &meter)
             } else { try issue(.contains,frame: &frame,meter: &meter) }
             try frame.containsMatches.release(meter: &meter); try release(&frame.branch,meter: &meter)
