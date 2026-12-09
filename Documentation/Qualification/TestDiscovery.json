@@ -2,7 +2,7 @@
   "schema_version": 2,
   "root_functions": {
     "JSONTests": 206,
-    "JSONSchemaTests": 85,
+    "JSONSchemaTests": 92,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 42,
     "JSONPatchTests": 22,
@@ -29,7 +29,7 @@
   },
   "shared_state_functions": {
     "JSONTests": 4,
-    "JSONSchemaTests": 4,
+    "JSONSchemaTests": 5,
     "JSONRegexRuntimeTests": 1,
     "JSONStreamingTests": 16,
     "JSONIntegrationTests": 12,
@@ -77,7 +77,7 @@
   ],
   "portable_root_functions": {
     "JSONTests": 206,
-    "JSONSchemaTests": 85,
+    "JSONSchemaTests": 92,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 42,
     "JSONPatchTests": 22,
@@ -94,7 +94,7 @@
   },
   "wasi_root_functions": {
     "JSONTests": 206,
-    "JSONSchemaTests": 85,
+    "JSONSchemaTests": 92,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 42,
     "JSONPatchTests": 22,
@@ -111,7 +111,7 @@
   "wasi_parameterized_invocations": 371,
   "portable_shared_state_functions": {
     "JSONTests": 4,
-    "JSONSchemaTests": 4,
+    "JSONSchemaTests": 5,
     "JSONRegexRuntimeTests": 1,
     "JSONStreamingTests": 16,
     "JSONIntegrationTests": 12,

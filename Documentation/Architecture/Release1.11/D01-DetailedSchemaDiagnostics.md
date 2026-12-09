@@ -585,3 +585,133 @@ disposition including annotations and speculative ownership/retirement;
 D01.3 iterative reduction, renderer and additive facade; D02 independent
 semantic/validity and full supported-host gates. No merge, branch rules,
 tag, release or SDK pin change.
+
+## 13. D01.2 — application identity, branch disposition and annotation ownership (2026-12-09)
+
+**INTERNAL_CAPTURE_CANDIDATE / FOCUSED_DEBUG_AND_RELEASE_PASS / FULL_QUALIFICATION_OPEN.**
+Exact D01.1 base PR #121, commit `e16bc8f26636a4236c0cb4f31901c3fac43d09de`, tree `db8440caaa94551c547081dd06aebc079aba3179`.
+D01.2 production/test/metadata tree with original architecture record:
+`4b92dc79f3b304a8618f0b100faf788899b6445d`. No public Detailed API, condensed rendering, product graph,
+core, JSONPath or regex-runtime change. D01.3 and D02 remain independently held.
+
+### Implementation
+
+The single existing run loop now admits the full internal capture scope through
+validateDetailedCaptureWithReport. The previous internal leaf-only witness
+remains for D01.1 stage/conservation tests. Root admission occurs once; legacy
+entry points, meta-schema validation and borrowed-meter routes still select the
+unchanged legacy collector. Every detailed invocation owns one private scratch
+arena and uses the existing noncopyable JSONWorkMeter. Each actual child
+application obtains an occurrence ID from the resolved Request.child target,
+keyword/token and existing instance path/trace. A schema-frame root and a
+parent-owned keyword group are different occurrences. Reference targets attach
+directly at their actual traversal coordinates; no guessed reference target or
+second reference wrapper. Group identity is scoped to the owning frame, never
+a global pointer or URI key. No re-evaluation or second semantic authority.
+
+Observe child verdicts at return and composition/contains decisions at the
+actual counters. For ordinary groups preserve failing children or successful
+annotations as appropriate. For anyOf zero matches and oneOf zero matches
+retain failed causes; if retained causes exist no redundant aggregate error is
+invented. For multiple oneOf successes discard speculative children and record
+the real exclusivity issue. Contains too few retains failed probes and its
+aggregate error; too many retains only the aggregate issue. Successful contains
+retains matching annotation evidence. Negation discards its child and uses the
+actual not issue if needed; false if selects the else arm, not an error. Preserve
+the actual chosen then/else, overlapping pattern applications, triggered
+dependencies, prefix/items and unevaluated locations. The existing semantic
+Outcome/evaluated-location operations remain unchanged. Actual annotation
+payloads from the existing producer are routed into the arena rather than
+duplicated as a flat list, including group-local aggregate annotation alongside
+successful children. Invalid completed frames discard successful annotation
+evidence. No default insertion or instance payload copying.
+
+### Ownership and limits
+
+A scratch arena slot reserves 128 logical bytes (64 unit plus scratch
+metadata); transferred result units reserve 64, child edges 16. Coordinates
+use existing admitted location-builder deltas. Existing generated and output
+annotation reservations transfer to the owning unit, with separate live
+annotationBytes; annotationEntries remain cumulative. Group lookup and branch
+selection, explicit drop traversal, and final transfer charge work. Internal
+root/group scaffolds are charged as live retention; optional structural output
+wrappers charge conservative diagnosticBytes (existing coordinate estimate plus
+edge) when selected, not as invented issues. Assertion/aggregate payloads
+charge issues once; annotation output adds its conservative diagnostic admission
+while preserving required annotation budgets. Scratch paths and old/new arrays
+are admitted while live. Tombstone slot capacity stays charged until the whole
+arena is relinquished; detached subtrees iteratively release their owned
+coordinates/payload and edges, and their live annotationBytes. Neither issue/
+diagnostic admission nor work is refunded. Transfer visits only retained units
+in deterministic preorder and remaps links; old and new slot/edge reservations
+coexist until transfer, while immutable payload ownership transfers once.
+No recursive owning diagnostic tree; no native allocation/RSS claim.
+
+Omission state is polarity-local. A losing branch's omissions cannot make a
+successful anyOf incomplete. A selected empty incomplete fragment propagates
+its incompleteness but is not published as fabricated output. A required
+structural wrapper that cannot fit optional diagnostic capacity loses the entire
+fragment, not just its coordinate; partial retained groups mark completeness.
+Complete policy retains terminal diagnostic failure, even for speculative
+admission; best effort catches only the nonterminal optional issue/diagnostic
+capacity preflight. Other quotas, backend/cycle errors and cancellation throw.
+Full reduction (including preserving incomplete unary wrappers), exact rendered
+shape and independent semantic/validity corpus remain D01.3/D02. Group lookup
+cost, physical stack/platform limits, arena safety and further cancellation
+boundaries require D02 review; no complexity or universal conformance claim.
+
+### Executed focused qualification
+
+Local Swift 6.2.1 Linux x86_64 isolated manifest with exact JSON, JSONSchema,
+JSONPath and JSONRegexRuntime source targets and official schema resources.
+Committed manifest remains Swift 6.4. Reconstructed all 1616 base entries
+against `db8440caaa94551c547081dd06aebc079aba3179`, substituting the verified remote architecture
+records for the older/missing local copies. The initial six D01/L01 tests
+passed unchanged; twelve-function run then passed before adding the direct
+arena ownership witness. Its first compile used an incorrect JSONPointer
+initializer label; corrected test-only to parsing:. Final actual runs:
+- Debug targeted 24/24 schema functions, exit 0, log SHA-256
+  `031c80175705fd519ac7c07ceac1aac195fedf3a8b85327dd37baec7bf88aa04`.
+- Optimized Release same 24/24, exit 0, log
+  `970d6de21ded14fffbd6c6094ca4a1064d29a0d2dd614bf79288997f9f61894a`.
+  Seven new D01.2 functions, six retained D01/L01 functions and eleven
+  existing focused schema regression functions, including the three
+  parameterized operational-alternative invocations. All 14 byte-exact
+  legacy validation snapshots, 49 counters and peak per snapshot, preserved.
+  Four corrected L01 output counts remain 15/227/14/398.
+- New witnesses pin exact internal six-unit anyOf error and annotation
+  trees, oneOf zero/one/multiple, allOf, min/max/empty contains, selected
+  conditions and negation, all listed object and array applications and
+  unevaluated semantics, repeated references with distinct traversal/instance
+  coordinates, and dynamic override resource authority. The dynamic case
+  requires /next and /$ref/properties/next/$dynamicRef/required with
+  https://e.test/override#/required (not the initial base resource).
+  Compare ordinary completed verdict to separate flag execution in the
+  authored vectors. Exact and one-less limits for five metrics, zero/partial
+  optional diagnostic quotas, retained incomplete group and omitted wrapper,
+  irrelevant branch omission, terminal annotation and regex/cycle errors,
+  pre-cancellation and eight concurrent independent outcomes.
+- Direct arena witness: reserve 476 logical bytes, discard losing 20-byte
+  payload and 16-byte edge, retain 440 including the tombstone; transfer
+  two 64-byte units, one 16-byte edge and 40 payload bytes = 184. Retained
+  annotation state 30, one annotation entry, one issue and 50 diagnostic
+  bytes unchanged after losing-error retirement. This is a fixed logical
+  ownership witness, not RSS measurement.
+- Actual query/regex Debug 76/76, CTS 753/753, exit 0, log SHA-256
+  `133e498465e466a32b867149317805b7af6c84cc2d73c7008751b38cbd66839a`;
+  optimized Release 76/76, CTS 753/753, exit 0, log
+  `09b51e53c69c8455306cc4a000c00c9d29b64f270d7322d90ff316a993fad2e5`.
+  Both CTS counts include 270 invalid, 483 evaluated, 9 alternative-order
+  cases, zero exceptions. The query production bytes are identical.
+
+New exact JSONSchemaTests root inventory 92 (85 -> 92); root expectations
+1167/1151/1063 Native/Linux/WASI. Add the new shared-plan test to shared-state
+filters and both counts 73/72. Existing parameter inventory unchanged.
+Original CLI identity generator verified digest
+`sha256:6816cfe058a64e544e25cd6f755fb7f03e24c2d73c51a5db556bd92df1f7a582`.
+An initial transport mismatch for the arena blob was rejected before branch
+creation and corrected to exact locally tested blob
+`774d4a938d1a585a21fc96caaf2ecc3fdf62453e`. All eight source/test/metadata
+changes match the locally checked tree. No supported Swift 6.4+ whole-root,
+independent schema corpus, active mid-capture cancellation, instrumented
+sanitizer, public API or release admission is inferred from these local tests.

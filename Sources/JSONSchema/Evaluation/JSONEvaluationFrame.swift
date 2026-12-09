@@ -49,7 +49,8 @@ package struct JSONEvaluationFrame {
     package var steps: [Step] = []
     package var returning: Return?
     // Nil for every legacy invocation, including meta-schema validation.
-    package var detail: JSONDetailedFragment? = nil
+    package var detail: Int? = nil
+    package var detailKeyword: JSONSchemaPlan.Keyword? = nil
     package var outcome = Outcome()
     package var branch = Outcome()
     package var staticProperties = JSONAnnotationState()
