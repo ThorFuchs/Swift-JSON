@@ -1,0 +1,418 @@
+# D01 — Detailed Schema Diagnostics: architecture admission proposal
+
+**Status: PROPOSED / MAINTAINER REVIEW REQUIRED / IMPLEMENTATION NOT AUTHORIZED BY THIS RECORD.**
+2026-12-09. Design-only sprint on the exact Q03.3 development checkpoint
+PR #118, commit `30f9760b063842ab7b330372aec50ff99bcfa3bb`, tree
+`9585b938aa391bf11c8546fc58b62a958b8d6255`. Published stable remains 1.10.0.
+No source, product, dependency, generated CLI identity, test inventory,
+release or branch-protection change is proposed by this documentation PR.
+A subsequent implementation PR requires explicit design admission.
+
+## 1. Mission, scope and authorities
+
+The 1.11 [roadmap](../../ReleaseRoadmap.md) requires Basic and Detailed
+JSON Schema output. Basic/Flag already exist. Add bounded Detailed output
+for Draft 2020-12 using the existing evaluator, compiled offline graph and
+annotation semantics. Do not introduce a second validator, replay the
+instance to reconstruct evidence, change schema validity, add a dependency,
+or implement Verbose, schema repair, localization, rendering/UI, other
+drafts, or network reference resolution.
+
+Normative target: [Draft 2020-12 core](https://json-schema.org/draft/2020-12/json-schema-core.html),
+sections 7.7.1, 10.2–11 and 12.2–12.4.3 (2020-12 family, not a future output
+vocabulary). Section 12 distinguishes flat Basic, condensed hierarchical
+Detailed and uncondensed Verbose. Relative locations follow reference
+traversal; absolute locations identify the actual dereferenced schema
+resource and pointer. The pinned
+[minimum output schema](../../../Tests/Fixtures/Schema/OutputSchema-2020-12.json)
+Git blob `1eef288ae8d1de84f150669ef245b88a7f8dd707` is a shape oracle,
+not a semantic hierarchy oracle: its basic/detailed/verbose definitions
+all reference the same outputUnit. Require independently authored
+exact-tree witnesses as well as schema validation. Do not infer semantic
+conformance merely from passing that schema.
+
+## 2. Source-bound findings
+
+All paths below are relative to the exact base commit above. Findings are
+static source inspection, not new execution evidence.
+
+| Authority | Existing seam and constraint |
+|---|---|
+| Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift (`c0d5e7b36817adb95614177408042c87a1a7ad56`) | Public facade creates one schemaEvaluation meter; package validate admits instance once and runs one evaluator. |
+| Sources/JSONSchema/Evaluation/JSONEvaluationFrame.swift (`95190a70ce336ef4ed7512784c22060ed47e06f4`) | Lazy Step/Return continuations, one scheduled child at a time; frame carries actual instance, typed path, reference trace, dynamic scope and Outcome. |
+| Sources/JSONSchema/Evaluation/JSONSchemaEvaluation.swift (`31a3f2759e091486926a9b0073ac5bc1171700e5`) | makeFrame 23–45, outputSize/locations 61–126, issue/annotation 127–179, applicator annotation 180–227, release/merge 228–248, initialize 249–283, trace/Request/accept 295–342, main evaluation loop 343–387, dispatch 388–550. |
+| Sources/JSONSchema/Compilation/JSONSchemaPlan.swift (`cca928ac1bb5177ae5461d0c31c789e3d1646b74`) | Indexed immutable resources, node pointers, references and child keyword/token/target; dynamic resolution occurs at dispatch. |
+| Sources/JSONSchema/Evaluation/JSONAnnotationState.swift (`7afa2d6de949db4288fe97b98231274315ff6e93`) | Evaluated-location sets own their metered state; they are semantic inputs for unevaluated keywords, not output diagnostics. |
+| Sources/JSONSchema/Output/JSONValidationResult.swift (`043ace850d377719f03ef15427ce0d4cc6ff1d6d`) | Immutable verdict, flat retained issues/annotations, collection style and completeness. |
+| Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift (`4f0b6f8a7111698e34c4edd979ecf59c65e3af74`) | Separate bounded JSON materialization of retained result; no re-evaluation. |
+| Sources/JSONSchema/Limits/JSONSchemaOptions.swift (`01dee00b8bdabe9727b6b0ed585b009ab6c0382a`) | Existing output, complete/bestEffort policy and independent collectAnnotations flag. |
+| Sources/JSON/Limits/JSONWorkMeter.swift (`73b19cd18e2ca88c561a7e5d06f27008472793da`) | Noncopyable health, terminal require/adding/charge, shared cumulative work, live retention; annotationBytes has explicit live-state retirement. |
+
+Current accept() discards invalid anyOf/oneOf branch Outcomes and retains
+only successful branch evidence before the composition's final decision.
+The final dispatch emits an aggregate issue on failure. contains also
+keeps successful probes and discards failed probes. not discards its
+child evidence and emits an issue if the child succeeded. if selects one
+arm, merges only successful condition annotations, and does not report a
+failed condition as a failing assertion. .finish discards annotations
+from invalid frames. Therefore even perfect grouping of existing flat
+issues cannot reconstruct actual lost causes or the application that
+owned them. A compiled schema tree alone also cannot distinguish repeat
+applications or dynamic reference targets. Neither is an acceptable source
+of Detailed diagnostics.
+
+Return alone is insufficient to identify every application: .reference,
+.dependency, .condition and .propertyName do not carry the full keyword/
+token/target. Capture identity from Request.child plus the actual parent
+frame and target chosen by dispatch, not from Return or a pointer-prefix
+heuristic. The compiler calls the evaluator directly for meta-schema
+validation with flag and annotations disabled; keep that path legacy.
+The package meter-borrowing validate overload must continue using the
+caller's meter in existing composed operations.
+
+### Existing qualification to conserve
+
+The three root discovery maps each expect 79 JSONSchemaTests functions.
+Existing EvaluationOutputTests, EvaluatedLocationTests, OperationalBranchTests,
+SharedPlanConcurrencyTests and IndependentSuiteTests provide positive and
+negative conservation controls. Preserve all prior fixture selections,
+parameterized invocations, policy refusals and legacy outcomes. No new
+claims about full hosted qualification: #118 Native queued and Linux running
+at the initial read.
+
+Source-level follow-up D01-L01 (not a confirmed executed defect): the old
+outputWithReport adapter checks outputBytes through a local size advanced by
+meter.adding; JSONWritingCursor.next does not itself charge emitted bytes
+(the JSONWriter caller does). Reproduce the legacy reported count vs actual
+default-writer byte length before deciding on a separately scoped correction.
+Do not silently change old statistics in D01. The new detailed adapter must
+charge actual bytes explicitly. Also examine pointer/URI scratch ownership
+and existing annotation payload fidelity as baseline observations, not an
+excuse to redesign the schema engine in this sprint.
+
+## 3. Decision D01-A1 — additive public facade (recommended)
+
+Keep JSONValidationOutput exactly flag/basic, keep JSONSchemaOptions' existing
+initializer and stored fields, and keep JSONValidationResult and its rendering
+behavior. A new enum case can break external exhaustive switches even though
+additive to the declaration. Reject that option for this minor release.
+Do not overload old output() to silently upgrade a flat result, and do not
+infer a detailed tree after the fact.
+
+Proposed signatures (design sketch, not source or API admission):
+
+```swift
+extension JSONSchemaValidator {
+    public func validateDetailed(
+        _ instance: JSON, against schema: CompiledJSONSchema
+    ) throws -> JSONDetailedValidationResult
+    public func validateDetailedWithReport(
+        _ instance: JSON, against schema: CompiledJSONSchema
+    ) throws -> JSONOperationReport<JSONDetailedValidationResult>
+}
+public struct JSONDetailedValidationResult: Sendable {
+    public let isValid: Bool
+    public let diagnosticsComplete: Bool
+    public func output(limits: JSONLimits = .balanced) throws -> JSON
+    public func outputWithReport(
+        limits: JSONLimits = .balanced
+    ) throws -> JSONOperationReport<JSON>
+}
+```
+
+Consider the same convenience on CompiledJSONSchema only after the facade
+review; it delegates, never owns another implementation. Explicit
+validateDetailed selects Detailed collection regardless of options.output;
+the latter remains the legacy mode selector. All other options, including
+collectAnnotations (default false), formatAssertion, diagnosticPolicy and
+limits, retain their meaning. Document that a valid result with annotations
+not requested may contain no diagnostic leaves and still be complete.
+The immutable detailed result has opaque package-private backing and no
+public forging initializer. For 1.11 expose the structured tree via ordinary
+exact JSON output and the existing core Pointer APIs, not a second recursive
+public node model or unbounded traversal. A future typed tree view can be
+additive if consumers need it. Existing flag/basic APIs remain available;
+Detailed is not a new spelling of Basic. Do not promise conversion of new
+Detailed evidence into byte-identical legacy Basic.
+
+## 4. Decision D01-A2 — one engine, opt-in capture
+
+Use one shared run loop; separate legacy and detailed adapters at entry
+and result transfer. Proposed internal collection mode legacy vs detailed
+is not a public enum addition. Preserve direct compiler meta-schema and
+composition call signatures as legacy wrappers. No second instance
+admission, pass over schema assertions, reference resolution, branch
+execution or validation from the output adapter. Detailed capture must
+not decide applicability, verdicts, reference targets, or evaluated sets.
+
+Add package-private invocation-owned detail collector and per-frame
+fragment ownership. Suggested seams:
+- initialize/issue: observe the existing assertion's actual failure.
+  Keep setting outcome.valid exactly once. Route failure to the chosen
+  collector; do not collect flat issues as well as a detail copy.
+- dispatch/request/makeFrame: record parent occurrence, applied keyword,
+  token, actual chosen node, trace and instance path, at the same admission
+  boundary as the child. No diagnostic tree for declarations never applied.
+- accept: observe actual child verdict and attach/stage/retire its
+  error or annotation fragment according to the disposition table.
+  Preserve the existing semantic accept/merge/evaluated-state operations.
+- composition/contains completion: use actual counters at the final
+  decision to commit or discard speculative fragments.
+- annotation/applicatorAnnotations: route existing annotation payloads
+  and coordinates to the detailed owner instead of a duplicate flat list.
+  Annotation computation remains authoritative, and its existing quotas
+  apply even if output later omits a detail fragment.
+- finish: discard irrelevant output polarity, close the occurrence, reduce
+  structural wrappers and transfer the final selected fragment or root.
+  Release abandoned payload/edge ownership; never return a partial
+  successful operation on a terminal error.
+
+Legacy mode must not allocate a detail collector, fragment or extra
+metered capture step. Preserve existing legacy verdict, diagnostic order,
+bytes, errors and report counters for identical options and source.
+Detailed may require more work/retention, so finite-limit success is not
+guaranteed merely because flag/basic succeeded.
+
+## 5. Decision D01-A3 — occurrence ownership and reduction
+
+Use a flat indexed internal arena or equivalent iterative forest of
+admitted units. Each schema-frame occurrence, applicable keyword group
+within that occurrence, and actual child application has distinct identity;
+a group is scoped to its parent occurrence and keyword. Repeated property
+patterns, repeated references and items at different locations never
+coalesce by textual identity. Build links while the owning frames exist.
+Keep candidate fragments local until their actual branch decision. Reserve
+and charge slots, coordinates and child edges before insertion. Use iterative
+cleanup/reduction/rendering; no recursive walk over an attacker-sized tree.
+
+Proposed logical node fields: occurrence/owner identity (private),
+polarity/validity, the three existing locations, optional error string or
+exact annotation payload, ordered child links and completeness state.
+Prefer lazy materialization of wrappers only when retained evidence needs
+them. Schema and instance payloads are not copied wholesale. If reusing
+arena slots, retire actual payload/edge ownership and retain the charged
+capacity of reusable/tombstoned slots; no fictitious refund while capacity
+is still owned. If compacting, admit both old and new storage while they
+coexist. Keep identifiers private, not persistent source identifiers.
+
+Build a schema-based hierarchy with actual applicator nodes, then reduce
+bottom-up: prune payload-free structural nodes without surviving children,
+replace a payload-free complete unary structural node with its child,
+preserve branching nodes and meaningful local payload. Keep the root
+always, with empty relative keyword/instance pointers. A leaf with a real
+error or annotation is not an empty structural node. A node with a local
+payload and child units is not merely a structural wrapper; keep both.
+Coalesce a reference application wrapper with its dereferenced frame at
+identical occurrence coordinates, not two indistinguishable unary nodes.
+The minimum draft does not prescribe an error vocabulary, ordering or
+every reduction corner case; the above is the proposed deterministic
+Swift-JSON policy. Lock it with exact-tree tests before implementation.
+
+Order follows existing deterministic evaluation/child schedule, including
+object insertion order and schema member order where the engine uses them.
+No sorting by URI, pointer or message and no deduplication. Use valid
+root => annotations, invalid root => errors; no successful branch's
+annotation output in failed root, no failed speculative branch errors in
+successful root. This is Detailed, not Verbose. Maintain real local payload
+alongside retained children as necessary. Provide a bounded stable keyword
+or aggregate-reason message; no copying instance contents or unbounded
+message generation.
+
+Illustrative authored output policy, not executed: for two failed array
+items under a referenced schema with multiple causes, retain groups when
+they contain multiple surviving errors. For a single surviving child of a
+purely structural items/properties group, collapse that group but retain
+the child's full traversal and absolute locations. A root false boolean
+is a real root error; it never disappears as an empty wrapper.
+
+## 6. Decision D01-A4 — dispositions at the semantic boundary
+
+| Application | Commit to Detailed on success | Commit on failure | Actual authority |
+|---|---|---|---|
+| Boolean schema / assertion / format / pattern | No synthetic success leaf; applicable annotation only | Local actual assertion error, including false-schema case | initialize / issue |
+| allOf | Successful annotations, when requested | Failed child causes, no annotations | accept .composition, actual verdict |
+| anyOf | All successful branch annotations; discard losing errors | Zero matches: all failed causes; local aggregate reason if necessary | accept and composition completion |
+| oneOf | Exactly one successful branch's annotations | Zero matches: failed causes; multiple matches: intrinsic exclusivity error at oneOf, not unrelated losing errors | composition match counter |
+| not | No child annotations/errors when child fails | Child succeeds: local not failure; no successful child as error | accept .composition(.not) |
+| if / then / else | Successful condition annotations when overall valid; only chosen arm evaluated | Chosen arm failures only; false if is a branch decision, not an error | accept .condition / chosen continuation |
+| properties / patternProperties / additionalProperties | Successful applied child and own applicable aggregate annotations | Actual failing applications, preserve overlapping pattern occurrences | .property requests and accept |
+| propertyNames | Successful child annotations as existing policy | Actual failed name validation; retain existing key-addressed instance pointer convention | .propertyName request |
+| dependentSchemas | Applied triggered dependencies only | Actual failed dependency applications, not absent triggers | .dependency request |
+| prefixItems / items | Successful applied child and existing aggregate annotation | Failed index applications | .item request |
+| contains / minContains / maxContains | Matching child annotations and existing contains annotation | Too few: intrinsic count failure at contains plus relevant failed probes; too many: intrinsic count failure, no irrelevant losing probes | .contains matches / final bound comparison |
+| unevaluatedProperties / unevaluatedItems | Actual applied children and aggregate annotation | Actual failures only on selected unevaluated locations | Existing evaluated sets, never detailed capture |
+| $ref / $dynamicRef | Actual successful target output | Actual failed target output | dispatch's resolved target and dynamic scope |
+
+Use the same assertions, numeric compare, vocabulary decisions and evaluated
+state as legacy; do not infer why contains failed from a post-hoc count of
+retained nodes. Capture the min/max decision at the existing comparison.
+The first public version places the aggregate reason at /contains as in the
+current engine; separate min/max keyword location enhancements are outside
+this proposal. Cases with empty probes or missing substantive child causes
+need a real aggregate error, not an invented assertion at an instance
+location never evaluated. For best-effort omitted causes, report omission
+rather than inventing replacement errors. All speculative output costs
+already charged remain charged even when their fragments are discarded.
+An unproductive reference, backend error, cancellation or resource
+refusal remains operational, never an assertion or false child.
+
+## 7. Decision D01-A5 — location fidelity
+
+Reuse the existing typed paths, trace and canonical URI/Pointer encoding.
+For a child, keywordLocation follows actual traversal including every ref
+step and exact child token. instanceLocation follows the current instance
+path. absoluteKeywordLocation uses the node actually applied (including
+dynamic target), the canonical resource URI, and its resource-relative
+schema pointer; never a guessed lexical reference target or traversal
+trace substituted for the dereferenced pointer. For structural keyword
+groups, use the actual parent's keyword declaration coordinate; for a
+coalesced reference/target occurrence use the dereferenced target coordinate.
+Root uses empty relative pointers and its compiled root resource coordinate.
+Reuse the compiler's existing synthetic urn:swift-json:root identity for
+anonymous documents if emitted; no external resource or new fetch is implied.
+Ensure actual reference-origin units have absoluteKeywordLocation in the
+required cases; retaining it more often is permissible.
+
+Preserve decoded scalar spelling, RFC 6901 escaping, URI fragment escaping
+and nested resource boundaries. Required/dependentRequired errors point at
+the actual object being tested, not at fabricated nonexistent properties.
+propertyNames uses existing key-addressed path with explicit documentation
+that the evaluated subject is the name string, not that property's value.
+Do not expose actual values in error payloads. Validate repeated reference
+routes with equal absolute locations and unequal traversal paths; validate
+repeated same-schema array applications with equal schema path and unequal
+instance paths; ensure each remains its own occurrence. No source-map or
+JSONPath dependency added to JSONSchema.
+
+## 8. Decision D01-A6 — finite resources and honest incompleteness
+
+One existing noncopyable JSONWorkMeter per evaluation; every capture,
+location encoding, append, merge, discard, reduction, transfer and
+cancellation checkpoint belongs to that invocation. Do not introduce new
+public resource metrics, reset counters, change health, or swallow a caught
+terminal meter error.
+
+| Metric / contract | Proposed detailed accounting |
+|---|---|
+| workUnits / evaluationWorkUnits | All additional owned scans, links, location encoding, pruning and cleanup, inclusive in existing total/domain quotas. |
+| evaluationFrames | Existing actual evaluation frame/scope boundary. Use iterative collector traversals; charge their explicit stacks and live capacity, not pretend the schema depth is the output depth. |
+| retainedBytes | Admit live logical unit slots, edge/list slots, coordinates/payload ownership, scratch, free-list capacity and final transferred result before growth. Specify numeric weights in D01.1, based on existing JSONLogicalWeights; no RSS guarantee. |
+| issues | Count admitted substantive error records (assertion and aggregate); structural wrappers do not fake issue counts. Do not refund discarded branch issues. |
+| diagnosticBytes | Conservative cumulative admission of detailed optional records, structural wrappers, coordinates and bounded error payload, including a positive fixed cost per node/edge. No quota refund on pruning/discard. Exact weight formula to be specified and measured before code admission. |
+| annotationEntries / annotationBytes | Existing annotation and evaluated-location semantics, including actual live annotationBytes retirement; no weakened semantic/annotation quotas, no second payload accounting/ownership. |
+| pointerTokens, pointerBytes, key/stringBytes, maxDepth, nodes, arrayItems, objectMembers | Existing location/core capacities for relevant constructed values. Renderer checks actual JSON output depth/cardinality, not just evaluator frame depth. |
+
+Complete policy: throw on insufficient requested diagnostic capacity,
+including relevant or speculative evidence being captured before final
+branch selection. No special catch converts operational failure into
+ordinary invalidity.
+
+BestEffort: only nonterminal optional issue/diagnosticBytes capacity
+omissions are permitted, consistent with the legacy contract. Compute
+checked sizes and verify remaining quota *before* terminal require/charge
+or ownership mutation. Overflow, other resource failures, annotation
+exhaustion, cancellation, backend and configuration failures still throw.
+Do not catch and continue after a meter is poisoned. Keep completeness
+state with the candidate fragment and polarity; propagate omissions only
+through surviving/relevant branch decisions. If a necessary wrapper
+cannot be admitted, drop its whole fragment, not silently reparent
+orphan leaves to a misleading group; if a retained group lost children,
+do not perform complete unary-collapse as though omitted causes never
+existed. The root is fixed mandatory result scaffolding, charged to live
+retention/work; optional quotas can be zero. If all relevant output is
+omitted, return the actual verdict and an empty corresponding collection
+with diagnosticsComplete=false. Preserve independently required evaluated
+locations even when diagnostic output is omitted. No annotation payload
+fabricated to fill gaps. Strict and best-effort both produce complete
+semantic verdicts only when the operation returns successfully.
+A partial diagnostic tree is explicitly incomplete, not claimed to be
+complete Detailed evidence.
+
+Materialization is a separate public operation, like existing Basic:
+one new core meter for that independent call, not another meter inside
+validation. Reuse shared bounded construction, exact JSON and writing
+cursor helpers; iterative postorder, no recursive output descent or
+unmetered array/object construction. Count actual emitted bytes under the
+default compact writer via charge(.outputBytes) for each byte during
+bounded measurement, with no second validation or serialization buffer.
+Report exact output-byte count, enforce N/N-1, and bound actual output
+depth, members, array items, nodes, annotation payload and live ownership.
+Document that outputBytes measures this default representation, not every
+later formatting option. Rendering exhaustion always throws, even when
+collection policy was bestEffort; never silently truncate JSON. Output
+root includes valid, keywordLocation, instanceLocation, optional
+absoluteKeywordLocation, diagnosticsComplete, and the appropriate
+errors/annotations collection (or a real local payload as applicable).
+diagnosticsComplete is an explicitly documented extension, not a new
+standard format. The existing official shape fixture permits extensions.
+
+## 9. Implementation work packages — conditional on design admission
+
+D01.1 — conservation baseline and capture skeleton.
+Establish exact preimage legacy flag/basic result, diagnostics and
+statistics witnesses, external exhaustive-switch/init function-type
+consumer probes, and D01-L01 observed status. Define the concrete
+collector slot/edge/payload weights and reserve/retire contracts. Add
+opt-in collector ownership and shared loop entry/exit. First local
+assertion/boolean witnesses with no behavioral change in legacy mode.
+No public exposure yet.
+
+D01.2 — application identity and branch dispositions.
+Integrate Request identity, actual target coordinates, applicator groups,
+candidate commit/discard and existing annotation payload transfer.
+Cover all table rows and both polarity transitions. Exercise nested,
+repeated and dynamic references, conditions, contains, unevaluated
+dependencies, overlapping patterns and name subjects. Verify no second
+root admission and no diagnostic-driven verdict or semantic annotation
+change.
+
+D01.3 — condensed output and facade.
+Implement iterative reduction and exact bounded JSON construction,
+completeness/strict handling and additive APIs after approval of A1–A6.
+Use the actual output schema and exact authored trees, including root
+false, empty valid, single child collapse, multi-child group, local payload
+with children and partial output. Update public symbols, docs, independent
+consumer, discovery and CLI source identity exactly. No stable API freeze
+or version/tag action.
+
+D02 — independent qualification (not performed in this sprint).
+Use the pinned external Draft 2020-12 validity corpus with the existing
+selection and named policy exclusions unchanged. Compare successful
+Detailed verdicts to baseline Flag/Basic and independent expected validity;
+record operational refusals separately, never counted as passes. Add
+independent authored semantic fixtures (and pin authoritative published
+output examples where appropriate) for every application decision and
+location/reduction rule; schema-only validation is insufficient.
+Use separate explicit expected trees for both valid and invalid outcomes.
+Include nested multi-branch cases that expose information legacy Basic
+discards. Preserve exact existing Basic/Flag snapshots and public
+exhaustive-switch probes. Test outputBytes actual N/N-1, diagnostic zero,
+exact one-less thresholds for issues/diagnosticBytes, annotation and work
+refusal, retention lifetime/cleanup, all-omitted and partially retained
+groups, irrelevant omitted branches, cancellation during active capture,
+post-admission operational failures through all applicators, repeated
+materialization and concurrent independent plan/result use.
+Run existing independent schema/format/regex, meta-schema/compilation,
+provider-bridge, composition, JSONPath CTS and full root qualification;
+supported Swift 6.4+ Native, Linux ARM64/x86_64, WASI, strict-memory,
+ASan/TSan, platform-floor, DocC, archive, consumer and stack boundaries
+remain required. Exact discovery and parameter inventories, explicit
+coverage and no new skips. Reconcile R01 Developer Kit and R02 full
+versioned archive only after D02 and JSONPath admission.
+
+## 10. Maintainer review ballot — all proposals pending
+
+| ID | Recommendation to ratify |
+|---|---|
+| D01-A1 | Additive validateDetailed API and opaque result; preserve legacy enum, options, signatures and no public recursive tree model in 1.11. |
+| D01-A2 | One engine, one root admission, opt-in occurrence capture; legacy path and semantic authority unchanged. |
+| D01-A3 | Iterative ownership-aware arena/forest; actual applicator groups; prune/collapse only structural wrappers, retain root and meaningful local payload. |
+| D01-A4 | Adopt branch-specific disposition matrix and aggregate count/exclusivity/not error policy; not Verbose. |
+| D01-A5 | Use actual traversal and dereferenced resource coordinates; preserve key-addressed name convention and document synthetic anonymous resource identity. |
+| D01-A6 | Preserve strict versus best-effort contract, relevant-fragment completeness, separate bounded materialization, no new metrics or hidden quota reset. |
+| D01-A7 | Authorize D01.1 then D01.2 then D01.3 only after review; D02 and release remain independent gates. Treat D01-L01 as a separate reproducible legacy question. |
+
+**Review outcome: PENDING.** Architecture only. No test execution,
+source-code implementation, API promotion, merge, tag or release is
+represented by this record. The current proposed decisions must be
+explicitly reviewed and admitted by the maintainer first.
