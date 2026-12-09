@@ -835,3 +835,55 @@ requires 40. Update the positive fixture to 40 and explicitly reject
 both stale 39 and 38. No acceptance criterion is relaxed. Full Swift
 D02.1 execution remains NOT_RUN on the original head; the repaired
 source preflight and full qualification require a new CI receipt.
+
+## 18. D02.2 — authored exact semantic, ownership and execution oracles
+
+Stacked on D02.1-R0.1 3adc96cc37f6aff80150a709436ab59d087d9620. Native and Linux source preflights
+passed on the recovered base (runs 48416431974 and 48416431908);
+full execution was queued/running at initial read. Corpus completion
+and the recovered JSONPath gate are not yet claimed.
+
+Ten additional independently authored test functions, in two files:
+
+- Actual dynamic anchor override in a nested resource, two repeated
+  dynamic applications and a separate external-resource override with
+  the non-overriding base as a verdict control. Exact URI, traversal
+  and instance coordinates are independently specified.
+- Repeated reference applications preserve multiplicity, scalar-distinct
+  composed/decomposed keys and RFC 6901 escaping.
+- Eleven negative disposition vectors with and without annotations
+  (22 evaluations): allOf/anyOf/oneOf/not/if, overlapping patterns,
+  propertyNames/dependentSchemas, contains and unevaluated locations.
+  Expected error identities and ordering are not inferred from Basic.
+- Exact evaluated-location annotation witnesses for successful alternatives,
+  contains, prefixItems and unevaluated object/array applications.
+- Productive recursive depth 24: 49 expected evaluation frames; compare
+  unary condensed output depth 3 with branching output depth 49 and 25
+  distinct errors. Exact evaluationFrames and output maxDepth N/N-1.
+- Inclusive strict capture boundaries (issues, diagnosticBytes, workUnits,
+  evaluationWorkUnits, peak retainedBytes) for a discarded losing branch;
+  annotationEntries and annotationBytes boundary checks and best-effort
+  omission without semantic quota bypass.
+- Synthetic arena ownership ledger with independently reserved payloads,
+  exact before/after live bytes, tombstoned slot/edge ownership and no
+  refund of issues/diagnosticBytes/work. A real evaluator witness audits
+  reachability, unique ownership, retired storage and minimum live charge.
+- Active capture cancellation using the existing package checkpoint
+  observer and observed progress/issue count; require terminal cancellation
+  and independent re-use. Also pre-cancelled output and subsequent re-use.
+  No claim of an active renderer cancellation rendezvous.
+- Operational regex, numeric and nonproductive-reference refusals cannot
+  become branch verdicts even in best effort.
+- 32 concurrent mixed invocations on one shared compiled plan and repeated
+  materialization of shared immutable positive/negative results, including
+  independent output refusal and re-use. Add this exact function to the
+  existing shared-state/TSan filter and both exact shared inventories.
+
+Discovery: 98 -> 108 JSONSchemaTests functions; 4 -> 5 shared schema
+functions (native and portable). No parameterized invocation changes.
+No production-source change, CLI identity change, policy/fixture change,
+workflow or protection change. This commit is a test-only qualification
+candidate. The new tests are NOT_RUN until CI executes them. Do not treat
+an assertion of a desired invariant as evidence that the implementation
+already satisfies it. A failure is an implementation or oracle finding
+to investigate, not grounds for deleting tests or relaxing admission.
