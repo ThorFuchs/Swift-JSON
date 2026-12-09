@@ -41,7 +41,7 @@ package enum RegexVM {
         }
         return result != item.inverted
     }
-    package static func search(_ program: RegexProgram, subject: String, meter: inout JSONWorkMeter) throws -> Bool {
+    package static func search(_ program: RegexProgram, subject: String, fullMatch: Bool = false, meter: inout JSONWorkMeter) throws -> Bool {
         try meter.checkpoint(); try meter.beginRegexSearch()
         var input: [UInt32] = [], bytes: UInt64 = 0
         func retain(_ amount: UInt64, meter: inout JSONWorkMeter) throws {
@@ -88,7 +88,7 @@ package enum RegexVM {
             return false
         }
         var matched = false
-        candidate: for start in 0...input.count {
+        candidate: for start in 0...(fullMatch ? 0 : input.count) {
             try RegexBudget.searchStep(meter: &meter); try retain(stateBytes + 16, meter: &meter)
             var captures: [Capture] = [], loops: [Loop] = []
             for _ in 0..<program.captureCount { try RegexBudget.searchStep(meter: &meter); captures.append(.init(start: nil, end: nil)) }
@@ -103,6 +103,12 @@ package enum RegexVM {
                 var success = true
                 switch program.instructions[pc] {
                 case .goal:
+                    // A partial top-level goal is a failed alternative, not a
+                    // failed search: retain normal backtracking at start zero.
+                    // Nested assertion goals are independent of this constraint.
+                    if fullMatch && contexts[c].returning == nil && position != input.count {
+                        success = false; break
+                    }
                     let finished = contexts.removeLast()
                     if let returning = finished.returning {
                         let parent = contexts.count - 1

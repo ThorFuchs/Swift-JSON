@@ -61,3 +61,43 @@ func unknownOrMisspelledPropertyNamesFailCompilation(pattern: String) throws {
     var meter = try JSONWorkMeter(limits: .balanced, domain: .regex)
     #expect(throws: RegexFailure.self) { try RegexCompiler.compile(pattern, meter: &meter) }
 }
+
+// Q00 feasibility: whole-subject matching is a VM concern. These cases use
+// the existing ECMAScript compiler, not a claim of I-Regexp admission.
+@Test func wholeSubjectMatchingBacktracksAtTheRootGoal() throws {
+    let cases: [(String, String, Bool, Bool)] = [
+        ("a", "ba", true, false), ("a", "ab", true, false),
+        ("a|ab", "ab", true, true), ("a|ab", "abc", true, false),
+        ("a*?", "aaaa", true, true), ("a{2,4}", "aaaaa", true, false),
+        ("", "", true, true), ("", "x", true, false),
+        ("(?:a|)b", "b", true, true), ("(?=a)a", "a", true, true),
+        ("(?=a)a", "ab", true, false), ("a(?=b)b", "ab", true, true),
+        ("𝄞", "𝄞", true, true), ("é", "e\u{0301}", false, false)
+    ]
+    for (pattern, subject, search, full) in cases {
+        var meter = try JSONWorkMeter(limits: .balanced, domain: .regex)
+        let program = try RegexCompiler.compile(pattern, meter: &meter)
+        #expect(try program.search(subject, meter: &meter) == search)
+        #expect(meter.used(.regexRetainedBytes) == 0)
+        #expect(try program.matchesEntire(subject, meter: &meter) == full)
+        #expect(meter.used(.regexRetainedBytes) == 0)
+    }
+}
+
+@Test func wholeSubjectMatchingSharesAggregateWorkAndPropagatesExhaustion() throws {
+    let subject = String(repeating: "a", count: 40) + "!"
+    var limits = JSONLimits.balanced
+    limits[.regexSearchWorkUnits] = 1000
+    var meter = try JSONWorkMeter(limits: limits, domain: .regex)
+    let pathological = try RegexCompiler.compile("(a|aa)+", meter: &meter)
+    #expect(throws: JSONFailure.self) { try pathological.matchesEntire(subject, meter: &meter) }
+
+    var shared = try JSONWorkMeter(limits: .balanced, domain: .regex)
+    let program = try RegexCompiler.compile("a|ab", meter: &shared)
+    #expect(try program.matchesEntire("ab", meter: &shared))
+    let afterFirst = shared.used(.aggregateRegexWorkUnits)
+    #expect(afterFirst > 0)
+    #expect(try program.matchesEntire("ab", meter: &shared))
+    #expect(shared.used(.aggregateRegexWorkUnits) > afterFirst)
+    #expect(shared.used(.regexRetainedBytes) == 0)
+}

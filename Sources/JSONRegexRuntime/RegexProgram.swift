@@ -30,4 +30,11 @@ package struct RegexProgram: Sendable {
     package func search(_ subject: String, meter: inout JSONWorkMeter) throws -> Bool {
         try RegexVM.search(self, subject: subject, meter: &meter)
     }
+
+    /// A whole-subject goal must consume every scalar, including when an
+    /// earlier alternative matches a proper prefix. This is a VM primitive,
+    /// not a change to the compiler's regular-expression dialect.
+    package func matchesEntire(_ subject: String, meter: inout JSONWorkMeter) throws -> Bool {
+        try RegexVM.search(self, subject: subject, fullMatch: true, meter: &meter)
+    }
 }
