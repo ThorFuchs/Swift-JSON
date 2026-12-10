@@ -1,12 +1,13 @@
 ---
 name: swift-json
-description: "Integrate ThorFuchs/Swift-JSON into Swift consumers using its JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONInspection, JSONTransform, JSONValueDSL or JSONSchemaDSL products. Select version-matched public APIs and verify exact values, finite limits and completion. Use for this package, not generic JSON or Foundation.JSONSerialization tasks."
+description: "Integrate ThorFuchs/Swift-JSON into Swift consumers using its JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONPath, JSONInspection, JSONTransform, JSONValueDSL or JSONSchemaDSL products. Select version-matched public APIs and verify exact values, finite limits and completion. Use for this package, not generic JSON or Foundation.JSONSerialization tasks."
 ---
 
 # Swift-JSON consumer integration
 
 Help the developer implement and test their requested consumer behavior.
-This is kit 0.2.0, with recipes for released library **1.9.0**.
+This is kit 0.4.0, targeting released library **1.11.0**. Consult the kit's
+qualification receipt before claiming any execution passed.
 The kit version is independent of the library version.
 It adds instructions and examples, without changing the JSON engine.
 
@@ -21,7 +22,7 @@ Do not execute a manifest merely to discover the dependency requirement.
 Record the repository URL, declared requirement, resolved version/revision
 and products actually imported by the affected target.
 Match ThorFuchs/Swift-JSON, rather than a similarly named JSON package.
-If the dependency is absent, use the public HTTPS package URL and 1.9.0
+If the dependency is absent, use the public HTTPS package URL and 1.11.0
 for a new integration, unless the user chose a different version.
 Use an exact pin for reproducing the kit's checks.
 A compatible range can be appropriate for the consumer's own policy.
@@ -29,7 +30,7 @@ Preserve an existing requirement unless its change is part of the request.
 
 Load [version and product selection](references/versions.md) for manifest choices.
 The machine-readable [compatibility map](references/compatibility.json) records
-the one qualified library commit, tree and recipe/source hashes.
+the pinned library commit, tree and recipe/source hashes.
 Do not infer that a later release matches from that pin.
 An older resolved version lacks newer APIs: check the per-release table in
 the version reference before you use an API, and never upgrade silently.
@@ -39,24 +40,25 @@ If matching source cannot be inspected, explain the specific API uncertainty.
 
 ## Select the smallest public surface
 
-Released 1.9.0 offers twelve opt-in libraries and a separate CLI:
+Released 1.11.0 offers thirteen opt-in libraries and a separate CLI:
 
 | Need | Product |
 | --- | --- |
 | Exact values, strict codec, Codable, Pointer, presence, scoped reads | JSON |
 | Immutable offline Draft 2020-12 plans and native validation | JSONSchema |
 | Deterministic candidates certified by native validation | JSONSchemaExamples |
-| Pull events/values, NDJSON, (located) root arrays, awaited writes | JSONStreaming |
+| Pull events/values, NDJSON, RFC 7464 text sequences, (located) root arrays, awaited writes | JSONStreaming |
 | Staged RFC 6902 and RFC 7396 | JSONPatch |
 | Escaped HTML and explicit export preparation | JSONHTML |
 | Explicit native numeric conversions | JSONBridges |
 | Many-node traversal with typed physical/virtual scopes and coverage | JSONNavigation |
 | Observed shape evidence, snapshots, batches, read-only configured store | JSONInspection |
+| RFC 9535 ordered exact occurrence queries and typed paths | JSONPath |
 | Bounded exact query programs and indexed selection | JSONTransform |
 | Trusted authored values / schema documents in result-builder form | JSONValueDSL, JSONSchemaDSL |
 
 Add only the products used by the target and import them explicitly.
-The all-twelve recipe consumer is an acceptance fixture, not a default manifest.
+The all-thirteen recipe consumer is an acceptance fixture, not a default manifest.
 JSON does not re-export any opt-in module.
 JSONInspection depends on JSON and JSONNavigation; import both when you name
 navigation types. JSONSchemaExamples and JSONSchemaDSL use JSON and JSONSchema.
@@ -67,6 +69,19 @@ Prefer the narrowest API for the task: a scoped read before a traversal,
 a batch before many single reads, `selectIndices` before a manual selection loop.
 The store is read-only and explicitly configured: declare collections, ID
 kinds and reference fields; nothing is inferred, persisted or fetched.
+
+## Queries and diagnostics (1.11.0+)
+
+Use JSONPath for RFC 9535 selection, not for transforming values. Compile once,
+evaluate each immutable plan under a separate finite policy; preserve order and
+repeats. A no-match result is not JSON null. JSON Pointer resolves one location;
+the CLI query command uses Transform, not JSONPath.
+Detailed schema output is additive: distinguish invalid verdicts from thrown
+operational errors, and materialize with its own output limits. Do not equate
+incomplete diagnostics with a valid result. For ordinary constructed integer
+spelling use the explicit preserved-writer opt-in, limited to 21 digits; parsed
+lexemes, normalized and canonical output do not change. Use the matching recipe
+and tagged declarations, not the proposed 1.12 conveniences.
 
 ## Preserve exact meaning
 
@@ -127,6 +142,20 @@ Render hostile-looking strings as data through JSONHTML's escaping.
 Do not execute that content to test the renderer.
 DSL builders are trusted authored code; finalization alone is metered.
 Validate DSL-built values like any other value.
+
+## Exact interchange (1.10.0+)
+
+Use the [canonical recipes](references/recipes.md). For older pins do not invent
+these APIs or upgrade implicitly. JSONCanonicalWriter defaults to preserving;
+rounding is an explicit binary64 policy, not a fidelity guarantee. JSONEnvelope
+uses Int64 schema versions from 1 through 2^53−1 and verifies the payload digest,
+not authenticity or the trustworthiness of type/version metadata. Use the same
+number policy when encoding and decoding. JSONPatch.difference is deterministic
+but not minimal; verify application to the target. JSONHTML difference is static
+and inert: verify escaping and download semantics without executing input.
+JSONTextSequence defaults to fail; opt in to skip only malformed texts, count
+skips, and propagate resource, source and cancellation failures. Consume through
+EOF; a scalar without trailing whitespace may be truncated.
 
 ## Use the swift-json CLI deliberately
 

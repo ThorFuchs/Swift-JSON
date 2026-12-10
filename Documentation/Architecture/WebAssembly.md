@@ -1,4 +1,4 @@
-# Current WASI scope — 1.11 candidate
+# Current WASI scope — 1.11 release
 
 Use the full-language Swift.org 6.4.2 toolchain and matching
 `swift-6.4.2-RELEASE_wasm` SDK. The full `wasm` lane requires all 14 portable

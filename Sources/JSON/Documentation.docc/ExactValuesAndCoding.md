@@ -20,7 +20,7 @@ mismatch when the input's shape is unknown. ``JSONNumber`` preserves exact decim
 ``JSONNumberConversionPolicy/exact`` proves mathematical equality when converting.
 Decimal 0.1 cannot pass exact binary64 conversion. Rounded conversion is explicit.
 
-## Write constructed integers without an exponent (1.11 candidate)
+## Write constructed integers without an exponent (1.11 release)
 
 ```swift
 import JSON

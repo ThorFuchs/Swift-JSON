@@ -1,21 +1,13 @@
-# Current source lines — 26 November 2026
+# Current source lines — 10 December 2026
 
-Latest published stable is [1.10.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0),
-commit `564ca8ce5ea057edc847666c4223da20084fc59c`, tree `3ee5c5f6946a4548116d8b7aa80e83b432e47f83`:
-twelve libraries plus CLI, thirteen catalogs, 1,805 authored declarations.
-See [publication](Release1.10Publication.md) and [preparation qualification](Release1.10.md).
-The 1.9.0 predecessor remains published at `f2a0d12da7028edfbcb0cb307f19a921a3a12d03`.
-1.6.1 stays the separate eight-library maintenance line. The dated preparation
-inventories below are preserved history, not current release status.
-
-## 1.11.0 release candidate
-
-The versioned 1.11.0 source adds JSONPath and additive Detailed diagnostics
-to the existing product family: thirteen libraries plus CLI, fourteen DocC
-catalogs including JSONDSLCore. Its exact source and public-symbol inventory
-must be bound to the final qualification receipts. See the [1.11 checklist](Release1.11.md).
-The stable version and Developer Kit pin above remain historical facts until
-explicit publication and a separate exact-version kit refresh.
+Latest published stable is [1.11.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0),
+commit `0ae4bd6cecc8760c93e21b956847abe547c75cd6`, tree `6f57b2b5885e6170228e6b2a72c2b83c2c68fcfc`:
+thirteen libraries plus CLI, fourteen catalogs, 1,835 authored declarations.
+See [publication](Release1.11Publication.md) and the [qualification checklist](Release1.11.md).
+The 1.10.0 and 1.9.0 releases remain immutable; see [1.10 publication](Release1.10Publication.md).
+1.6.1 stays the separate eight-library maintenance line. The post-release Developer Kit
+refresh pins actual 1.11.0; its separate exact-tag run is required. The dated inventories
+below are preserved history, not current release status.
 
 # Historical stable and development source lines (1.7 preparation)
 

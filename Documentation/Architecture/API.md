@@ -1,7 +1,7 @@
 # Historical 1.9 additive API
 
 Published 1.9.0 (f2a0d12d) added this API to 1.8.0 (66718f11).
-Latest stable is 1.10.0; the 1.11 candidate inventory follows below.
+Latest stable is 1.11.0; its inventory follows below.
 No product or dependency is added. JSONInspection now includes
 `JSONInspectionBatch`, snapshot ordinal batches, public `JSONStoreBuilder`/
 `JSONConfiguredStore` and typed profile/metadata/error declarations, exact-ID
@@ -20,7 +20,7 @@ remain historical; compiler graphs must establish the final additive surface.
 
 # Current API inventory
 
-The 1.11 development candidate adds JSONPath to the twelve libraries and CLI
+Release 1.11.0 adds JSONPath to the twelve libraries and CLI
 published in 1.10.0, for thirteen libraries plus swift-json and fourteen DocC
 catalogs including the non-product JSONDSLCore reference. The native compiler
 graphs define the complete authored inventory. JSONPath is not a released
@@ -46,13 +46,13 @@ and executed by public consumers.
 | --- | --- | --- |
 | JSON | JSON, JSONNumber, JSONObject, JSONParser, JSONWriter, JSONValueEncoder, JSONValueDecoder, JSONPointer, JSONDocument | Shared strict codec, exact decimal model, bounded traversal and native coding |
 | JSONNavigation | JSONTraversal, JSONTraversalScope, JSONTraversalOptions | Exact many-node DFS, strict physical/virtual scopes, bounded metadata and explicit coverage; one core read-scope meter |
-| JSONPath (1.11 candidate) | JSONPathCompiler, CompiledJSONPath, JSONPathEvaluator, JSONPathMatch, JSONPathCompilationFailure | RFC 9535 immutable plans, ordered occurrences and typed/normalized paths; one finite ledger per operation and the shared private regex runtime |
+| JSONPath (since 1.11) | JSONPathCompiler, CompiledJSONPath, JSONPathEvaluator, JSONPathMatch, JSONPathCompilationFailure | RFC 9535 immutable plans, ordered occurrences and typed/normalized paths; one finite ledger per operation and the shared private regex runtime |
 | JSONInspection | JSONShapeInspector, JSONStructuralSnapshot, JSONGraphProjection | Source-attached observed evidence, immutable exact projections, set/matrix and directed graph views; finite invocation-owned reads |
 | JSONTransform | JSONTransformProgram, JSONTransformOutput, JSONTransformExecution | Shared query compiler/pull VM, exact native values, finite guarded execution and typed terminal errors |
 | JSONValueDSL | JSONValueDSL.object/array, Field, Element, Elements | Trusted authored staging; finite iterative exact finalization |
 | JSONSchemaDSL | JSONSchemaDSL.document/boolean, Schema, Property, Definition, PatternProperty, DependentSchema, RequiredDependency, Rule | Trusted authored schema declarations; existing document/compiler/validator authority |
 | JSONBridges | BinaryInteger.jsonNumber, FixedWidthInteger/Double/Decimal.init(jsonNumber:), Double.jsonNumberFromRoundTripText | Optional one-delegate numeric conversions; explicit fidelity, no new authority |
-| JSONSchema | JSONSchemaDocument, JSONSchemaRegistry, JSONSchemaCompiler, CompiledJSONSchema, JSONSchemaValidator, JSONDetailedValidationResult | Offline immutable plan, invocation-owned evaluation, private native regex and separately bounded Detailed output (1.11 candidate) |
+| JSONSchema | JSONSchemaDocument, JSONSchemaRegistry, JSONSchemaCompiler, CompiledJSONSchema, JSONSchemaValidator, JSONDetailedValidationResult | Offline immutable plan, invocation-owned evaluation, private native regex and separately bounded Detailed output (since 1.11) |
 | JSONSchemaExamples | JSONSchemaExampleGenerator, JSONSchemaExampleResult | Conservative deterministic witnesses certified by the existing native validator; separate finite preparation and cumulative generation |
 | JSONStreaming | JSONEventSequence, JSONValueSequence, NDJSONValueSequence, JSONTopLevelArraySequence, JSONLocatedTopLevelArraySequence, JSONAsyncWriter | Exclusive pull state, shared codec, strict framing and awaited handoffs |
 | JSONPatch | JSONPatch, JSONPatchOperation, JSONPatchResult, JSONMergePatch | Transaction staging, exact comparison and iterative editing |
@@ -66,7 +66,7 @@ JSON and JSONNavigation. JSONTransform depends on JSON and the package-private
 JSONFilterRuntime; JSONCLIEngine uses the same engine. JSONPath depends on JSON
 and the private JSONRegexRuntime, without a new core re-export or CLI route.
 Optional DSL products depend on JSON/JSONSchema and JSONDSLCore as declared in
-Package.swift. The 1.11 candidate has thirteen library products plus swift-json
+Package.swift. Release 1.11.0 has thirteen library products plus swift-json
 and no external root-package dependencies. The
 shared helper has no standalone library product. JSONHTML conditionally uses Apple
 SDK frameworks for explicit native transfer/PDF preparation; core value, schema,

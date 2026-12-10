@@ -1,3 +1,7 @@
+# Execution update — 10 December 2026
+
+[1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) is published at `0ae4bd6cecc8760c93e21b956847abe547c75cd6` (see [publication record](Qualification/Release1.11Publication.md)). The separately qualified Developer Kit refresh and post-release documentation are follow-ups. The next development direction is the approved [1.12 Developer Experience programme](Architecture/Release1.12/DeveloperExperience.md), tracked in #133. No 1.12 API implementation or admission is implied.
+
 # Execution update — 26 November 2026
 
 [1.10.0 — Exact Interchange](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) is published at `564ca8ce5ea057edc847666c4223da20084fc59c`.
@@ -33,8 +37,8 @@ to 2.0.0. It replaces the earlier 1.10 persistence wave:
 | --- | --- |
 | **1.9.1 — hygiene** | Already on main: the `platform-floor` CI lane, the CLI source identity without DocC catalogs, branch housekeeping and developer kit 0.2.0. Included in 1.10.0; no separate 1.9.1 publication. |
 | **1.10.0 — exact interchange (published)** | RFC 8785 JSON Canonicalization Scheme (canonical bytes for hashing, signing and content addressing); a versioned envelope built on it; structural diff producing an RFC 6902 patch, also rendered as a static JSONHTML page; RFC 7464 JSON text sequences in JSONStreaming. Integrated through PRs #95–#99; see the [release notes](ReleaseNotes/1.10.0.md). Published 26 November 2026. |
-| **1.11.0 — queries and diagnostics (candidate)** | RFC 9535 JSONPath with finite budgets, kept separate from Transform semantics; additive Detailed JSON Schema output and Basic output accounting correction. See the [release notes](ReleaseNotes/1.11.0.md) and [qualification checklist](Qualification/Release1.11.md). |
-| **1.12.0 — API consolidation** | Review every public surface before 2.0: naming, error and limit consistency, deprecations with replacements and migration notes. No break in a minor release. |
+| **1.11.0 — queries and diagnostics (published)** | RFC 9535 JSONPath with finite budgets, kept separate from Transform semantics; additive Detailed JSON Schema output and Basic output accounting correction. See the [release notes](ReleaseNotes/1.11.0.md) and [qualification checklist](Qualification/Release1.11.md). |
+| **1.12.0 — Developer Experience & API consolidation** | Maintainer-approved direction, 10 December 2026: progressive disclosure, task-oriented Developer Guide, additive report/plan convenience, and separately admitted cross-product consistency. See the [Developer Experience programme](Architecture/Release1.12/DeveloperExperience.md). No breaking changes, new root dependencies or weakened accounting. |
 | **2.0.0 — compatibility contract** | Unchanged from the gate below: one documented compatibility, resource and platform contract for the accepted family, with migration guidance for every recorded break. |
 
 The historical proposal and inventories below remain source-bound. Where they

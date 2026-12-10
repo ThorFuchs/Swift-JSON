@@ -1,0 +1,51 @@
+name: Developer Kit exact tag
+on:
+  pull_request:
+    paths:
+      - 'plugins/swift-json/**'
+      - '.claude-plugin/marketplace.json'
+      - 'Tools/DeveloperKitAcceptance/**'
+      - 'Scripts/validate_developer_kit.py'
+      - 'Scripts/package_developer_kit.py'
+      - '.github/workflows/developer-kit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recipes:
+    name: Developer Kit / exact-tag recipes
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate kit and immutable source map
+        run: |
+          python3 -B Tools/DeveloperKitAcceptance/test_kit.py
+          python3 -B Scripts/validate_developer_kit.py
+      - name: Execute exact public dependency in Debug and Release
+        run: python3 -B Tools/DeveloperKitAcceptance/run_recipes.py --output "$RUNNER_TEMP/swift-json-kit-exact"
+      - name: Package deterministic distributions
+        run: |
+          python3 -B Scripts/package_developer_kit.py --output "$RUNNER_TEMP/kit-a"
+          python3 -B Scripts/package_developer_kit.py --output "$RUNNER_TEMP/kit-b"
+          diff -r "$RUNNER_TEMP/kit-a" "$RUNNER_TEMP/kit-b"
+          python3 -B Scripts/validate_developer_kit.py --plugin-zip "$RUNNER_TEMP/kit-a/swift-json-plugin-0.4.0.zip" --skill-zip "$RUNNER_TEMP/kit-a/swift-json-skill-0.4.0.zip"
+      - name: Preserve exact consumer receipts and kit distributions
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: developer-kit-exact-tag
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            ${{ runner.temp }}/swift-json-kit-exact/*.json
+            ${{ runner.temp }}/swift-json-kit-exact/*.stdout
+            ${{ runner.temp }}/swift-json-kit-exact/*.stderr
+            ${{ runner.temp }}/swift-json-kit-exact/Consumer/Package.resolved
+            ${{ runner.temp }}/kit-a/

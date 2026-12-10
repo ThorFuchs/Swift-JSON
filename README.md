@@ -1,6 +1,6 @@
 # Swift-JSON
 
-[![Release 1.10.0](https://img.shields.io/badge/release-1.10.0-2ea44f)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0)
+[![Release 1.11.0](https://img.shields.io/badge/release-1.11.0-2ea44f)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0)
 [![Swift 6.4+](https://img.shields.io/badge/Swift-6.4%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml)
@@ -14,29 +14,27 @@
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. Release 1.10.0 has twelve libraries
-and a CLI, with no external root-package dependencies. This 1.11 development
-source prepares 1.11.0 with the opt-in JSONPath library and additive Detailed
-schema diagnostics. Neither new API is available in the 1.10.0 tag.
+cancellation part of the operation contract. Published 1.11.0 has thirteen libraries
+and a CLI, no external root-package dependencies, opt-in JSONPath and additive
+Detailed schema diagnostics. These new APIs are not in the 1.10.0 tag.
 
-[Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
+[Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
-## 1.11.0 candidate — Queries and Diagnostics
+## What's new in 1.11.0 — Queries and Diagnostics
 
-The versioned candidate adds a fourteenth public product (thirteen libraries
+Released **10 December 2026**. This release adds a fourteenth public product (thirteen libraries
 and the CLI), with zero external root dependencies. JSONPath is separate from
 JSON Pointer and JSONTransform; its immutable compiler/evaluator preserves exact
 occurrences and bounded resource semantics. Detailed schema diagnostics are
 opt-in through the existing validator; they retain actual application and
 reference coordinates and separately bounded output without changing Flag/Basic.
 
-See the [draft release notes](Documentation/ReleaseNotes/1.11.0.md),
+See the [release notes](Documentation/ReleaseNotes/1.11.0.md),
 [qualification checklist](Documentation/Qualification/Release1.11.md),
 [bounded JSONPath guide](Sources/JSONPath/Documentation.docc/BoundedQueries.md)
 and [schema diagnostics guide](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
-This is a release candidate, not an announcement of publication. The stable
-release badge and installation requirement below remain 1.10.0 until the
-maintainer publishes 1.11.0.
+See the [publication record](Documentation/Qualification/Release1.11Publication.md) and
+[versioned assets](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0).
 
 ## What's new in 1.10.0 — Exact Interchange
 
@@ -117,14 +115,14 @@ Choose the products your application needs:
 | Product | Use it for |
 | --- | --- |
 | **JSON** | Exact values, strict parsing/writing, native Codable, Pointer, presence, checked construction, source documents and diagnostics |
-| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection and opt-in Detailed diagnostics in the 1.11 candidate |
+| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection and opt-in Detailed diagnostics since 1.11.0 |
 | **JSONSchemaExamples** | Opt-in deterministic exact candidates, conservative typed construction and native schema certification, introduced in 1.6.0 |
 | **JSONStreaming** | Pull syntax events and values, strict NDJSON, RFC 7464 text sequences, root-array elements and awaited output chunks |
 | **JSONHTML** | Exact HTML and immutable exports; structured forms/cards and bounded previews in 1.6.0 |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
 | **JSONNavigation** | Opt-in exact many-node DFS, physical/virtual scopes, finite metadata and explicit coverage, introduced in 1.6.0 |
-| **JSONPath** | 1.11 development candidate: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
+| **JSONPath** | Since 1.11.0: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
 | **JSONTransform** | Exact compiled query plans, guarded pull execution and finite cumulative limits; see the [public guide](Sources/JSONTransform/Documentation.docc/ScopedTransforms.md) |
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
@@ -167,7 +165,7 @@ earlier stage receipts retain their original source and unfinished gates.
 Add the package to your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "1.10.0")
+.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "1.11.0")
 ```
 
 Then add products to your target dependencies:
@@ -181,19 +179,16 @@ Add `JSONStreaming`, `JSONPatch`, `JSONHTML`, `JSONBridges`, `JSONNavigation`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL` or
 `JSONSchemaDSL` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 1.x
-releases from 1.10.0; use `exact: "1.10.0"` when reproducing this release.
-For the unreleased 1.11 candidate only, a local development checkout can also
-select `.product(name: "JSONPath", package: "swift-json")`; see the
-[independent JSONPath consumer](Tools/JSONPathQualification). Do not use this
-product with the stable 1.10.0 tag.
+releases from 1.11.0; use `exact: "1.11.0"` when reproducing this release.
+Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
+[independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
 The website tracks `main`; release assets include compiled DocC catalogs for the
 exact released source.
 
-## 1.11 candidate — bounded queries and diagnostics
+## 1.11 — bounded queries and diagnostics
 
-These three examples require a local 1.11.0 candidate checkout; they are not
-available in the published 1.10.0 dependency. They execute in the external
+These three examples require 1.11.0 or a compatible later release. They execute in the external
 README consumer and are synchronized with the corresponding DocC guides.
 
 ### Query exact occurrences with JSONPath
@@ -670,20 +665,20 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONHTML](https://thorfuchs.github.io/Swift-JSON/JSONHTML/documentation/jsonhtml/),
 [JSONBridges](https://thorfuchs.github.io/Swift-JSON/JSONBridges/documentation/jsonbridges/),
 [JSONNavigation](https://thorfuchs.github.io/Swift-JSON/JSONNavigation/documentation/jsonnavigation/),
-[JSONPath (1.11 candidate)](Sources/JSONPath/Documentation.docc/JSONPath.md),
+[JSONPath](Sources/JSONPath/Documentation.docc/JSONPath.md),
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/) and
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/).
 The site tracks `main` and publishes only after the complete required Native CI matrix passes.
-For the exact 1.10.0 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.10.0/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-DocC.MANIFEST.sha256).
+For the exact 1.11.0 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.11.0/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.11.0/Swift-JSON-1.11.0-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.11.0/Swift-JSON-1.11.0-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 1.10.0 includes thirteen catalogs: twelve library references and the
+Release 1.11.0 includes fourteen catalogs: thirteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -719,12 +714,13 @@ The 1.1 candidate's separate matched stream comparison is **15.76% slower**; its
 retains the accepted disposition. The [additional QA wave](Documentation/Architecture/Release1.1/QA.md)
 records conformance coverage and the Base64 accounting correction.
 
-For 1.10.0, the maintainer recorded an explicit release-specific exception for the
-controlled-performance gate; it is not a pass. The 1.9.0 exception remains historical. Controlled Navigation performance G4 remains **HOLD**, with zero
+For 1.11.0, the maintainer recorded an explicit release-specific exception for the
+controlled-performance gate; it is not a pass. The 1.10.0 and 1.9.0 exceptions remain historical. Controlled Navigation performance G4 remains **HOLD**, with zero
 accepted controlled timing samples. The original 1.7.0 Transform P4 exception and
 incomplete historical sampling remain recorded for unchanged workloads; neither is a
 new measured pass. No new speed, throughput, allocation-efficiency or RSS claim is made.
-See the [1.10.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-qualification.json),
+See the [1.11.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.11.0/Swift-JSON-1.11.0-qualification.json),
+[1.10.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-qualification.json),
 [1.9.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.9.0/Swift-JSON-1.9.0-qualification.json),
 [1.8.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.8.0/Swift-JSON-1.8.0-qualification.json),
 [1.7.1 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.7.1/Swift-JSON-1.7.1-qualification.json)
@@ -733,10 +729,9 @@ and [1.7.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releas
 ## Contributing, support and licensing
 
 For optional agent assistance in an application using this package, see the
-[developer kit](Documentation/AgentDeveloperKit.md). Kit 0.2.0 in this repository
-is pinned to library 1.9.0 and covers all twelve libraries and the CLI with
-compiled recipes. The next kit refresh is planned after the 1.11.0 tag; do not treat 0.2.0 as
-qualified against 1.10.0 or 1.11.0. In Claude Code, run `/plugin marketplace add ThorFuchs/Swift-JSON`
+[developer kit](Documentation/AgentDeveloperKit.md). Kit 0.4.0 targets exact
+library 1.11.0 with 22 public recipes across thirteen libraries. Consult its
+actual exact-tag execution receipt; packaging alone is not runtime qualification. In Claude Code, run `/plugin marketplace add ThorFuchs/Swift-JSON`
 and then `/plugin install swift-json@swift-json`; Codex can use the same skill
 folder. The earlier [0.1.0 preview downloads](https://github.com/ThorFuchs/Swift-JSON/releases/tag/developer-kit-v0.1.0)
 remain pinned to 1.6.1. Public directory availability retains the limits
@@ -762,7 +757,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the twelve libraries in 1.10.0. It provides strict
+`swift-json` accompanies the thirteen libraries in 1.11.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](Documentation/Architecture/Release1.4/Foundation.md)
@@ -783,7 +778,7 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 1.10.0 has twelve libraries plus the executable, with no external root
+Release 1.11.0 has thirteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
 with Swift 6.4+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
@@ -806,7 +801,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. The versioned 1.11.0 candidate reports `1.11.0`
+deterministic source digest. The published 1.11.0 reports `1.11.0`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 

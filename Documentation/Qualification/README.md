@@ -1,6 +1,6 @@
 # Current combined-source qualification
 
-The 1.11.0 release candidate requires 1,184 native / 1,168 Linux / 1,080 WASI
+Release 1.11.0 qualification requires 1,184 native / 1,168 Linux / 1,080 WASI
 functions, 408 native/Linux and 371 WASI parameter invocations, plus 74 native /
 73 portable shared-state functions. These are gate cardinalities, not preclaimed
 passes. Use [TestDiscovery.json](TestDiscovery.json), actual source-bound receipts,

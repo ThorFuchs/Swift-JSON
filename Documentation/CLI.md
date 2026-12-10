@@ -1,6 +1,6 @@
 # Command-line workflows
 
-The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in the 1.11.0 candidate (twelve in published 1.10.0). It uses the
+The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in published 1.11.0. It uses the
 same exact decimal/scalar model, strict grammar, explicit offline schema resources
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.
@@ -48,13 +48,13 @@ source, compiler and architecture; library WASI results are a separate boundary.
 
 Development main and a versioned release candidate are distinct sources. Read
 `--version` and `--version --json` from the selected checkout. Published stable
-1.10.0 reports `1.10.0`; the prepared 1.11.0 candidate reports `1.11.0` with
+1.11.0 reports `1.11.0` with
 a separate generated source identity. Neither a source version nor passing CI
 establishes publication.
 
 The [source-line matrix](Qualification/ReleaseLines.md) and
 [1.11 qualification checklist](Qualification/Release1.11.md) distinguish the
-thirteen-library candidate from the published twelve-library release.
+published thirteen-library release from earlier source lines.
 Historical consolidation and RC records retain their original scope.
 
 The frozen 1.5.0 executable reports `1.4.0-dev` and revision `unknown`; its release
