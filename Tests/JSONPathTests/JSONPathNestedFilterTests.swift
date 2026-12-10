@@ -58,7 +58,21 @@ private func nestedPaths(_ source: String, _ query: String, limits: JSONLimits =
         func query(_ depth: Int) -> String {
             "$" + String(repeating: "[?@", count: depth) + String(repeating: "]", count: depth)
         }
-        let deepest = try JSONPathCompiler.compile(query(32)).result
+        let deepestReport = try JSONPathCompiler.compile(query(32))
+        let deepest = deepestReport.result
+        // The 32-scope portable compiler must account for its suspended
+        // continuation storage and all work in the same invocation ledger.
+        var exact = JSONLimits.balanced
+        let metrics: [JSONResourceMetric] = [.workUnits, .compileWorkUnits, .compiledPlanBytes]
+        for metric in metrics { exact[metric] = deepestReport.statistics[metric] }
+        exact[.retainedBytes] = deepestReport.statistics.peakLogicalRetainedBytes
+        let replay = try JSONPathCompiler.compile(query(32), limits: exact)
+        #expect(replay.result == deepest && replay.statistics == deepestReport.statistics)
+        for metric in metrics + [.retainedBytes] {
+            var smaller = exact; smaller[metric] -= 1
+            do { _ = try JSONPathCompiler.compile(query(32), limits: smaller); Issue.record("nested compiler capacity accepted: \(metric)") }
+            catch let failure as JSONFailure { #expect(failure.resource?.metric == metric) }
+        }
         var root: JSON = .null
         for _ in 0..<32 { root = .array([root]) }
         #expect(try JSONPathEvaluator.evaluate(root, using: deepest).result.map(\.normalizedPath) == ["$[0]"])

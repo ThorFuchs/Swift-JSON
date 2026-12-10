@@ -31,7 +31,13 @@ not a JSON serialization. Logical retained bytes are not RSS or native stack
 measurement. Deep copied paths and repeated selectors can be expensive;
 finite work and live retention ceilings refuse instead of returning partial
 results. The current development grammar ceiling is 32 combined filter,
-grouping and function scopes. Caller limits may be lower.
+grouping and function scopes. Caller limits may be lower. Grammar compilation
+uses explicit invocation-owned continuations instead of recursive grammar
+calls. Each continuation reserves 128 logical retained bytes while live;
+its processing charges compile work. Plan payload accounting is separate.
+The recovery changes compilation work/peak-retention reports and may refuse
+formerly tight compilation budgets; it does not change the grammar ceiling,
+compiled plan representation or evaluation accounting.
 
 Malformed or ill-typed queries throw ``JSONPathCompilationFailure``. A
 nesting-policy refusal is distinct from malformed syntax. Resource and

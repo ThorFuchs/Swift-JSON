@@ -85,50 +85,103 @@ extension JSONPathCompiler {
             try retainPlan(JSONLogicalWeights.frame)
             while peek != nil {
                 try spaces()
-                segments.append(try segment().segment)
+                segments.append(try parseSegment())
             }
             try meter.checkpoint()
             try meter.release(UInt64(source.count))
             return .init(result: .init(segments: segments), statistics: meter.statistics())
         }
 
-        // The general segment grammar permits internal bracket whitespace.
-        // RFC 9535's singular-query grammar is narrower: name/index brackets
-        // must be tight. Preserve this lexical fact only while compiling types.
-        mutating func segment() throws -> (segment: JSONPathSegment, singular: Bool) {
-            let descendant: Bool
-            var selectors: [JSONPathSelector] = []
-            var singular = false
-            if try take(46) {
-                descendant = try take(46)
-                if descendant, peek == 91 { selectors = try bracket().selectors }
-                else {
-                    let selector: JSONPathSelector
-                    if try take(42) { selector = .wildcard }
-                    else { selector = .name(try shorthand()); singular = !descendant }
-                    try retainPlan(JSONLogicalWeights.node)
-                    selectors.append(selector)
-                }
-            } else if peek == 91 {
-                descendant = false
-                let parsed = try bracket()
-                selectors = parsed.selectors; singular = parsed.singular
-            } else { throw failure() }
-            try retainPlan(JSONLogicalWeights.frame)
-            return (.init(descendant: descendant, selectors: selectors), singular)
+        // Suspended grammar calls are ordinary invocation-owned continuations,
+        // not native/WASM call frames. Their arrays transfer ownership when a
+        // continuation is consumed; flat selector/term lists stay amortized.
+        private enum Step {
+            case segment, segmentBracket(descendant: Bool)
+            case bracket, bracketNext(first: Int, selectors: [JSONPathSelector])
+            case selector, filterEnd
+            case orStart, orNext([JSONPathPredicate])
+            case andStart, andNext([JSONPathPredicate])
+            case basic, groupEnd(negated: Bool), basicLeft(negated: Bool)
+            case basicRight(JSONPathAtom, JSONPathComparison)
+            case query, queryNext(root: Bool, segments: [JSONPathSegment], singular: Bool)
+            case querySegment(root: Bool, segments: [JSONPathSegment], singular: Bool)
+            case atom, queryAtom, lengthEnd, queryFunctionEnd(count: Bool)
+            case regexSubject(entire: Bool), regexEnd(JSONPathOperand, entire: Bool)
         }
 
-        static func isSpace(_ byte: UInt8) -> Bool {
-            byte == 32 || byte == 9 || byte == 10 || byte == 13
+        private enum Parsed {
+            case none
+            case segment(JSONPathSegment, singular: Bool)
+            case bracket([JSONPathSelector], singular: Bool)
+            case selector(JSONPathSelector)
+            case predicate(JSONPathPredicate)
+            case query(JSONPathQuery)
+            case atom(JSONPathAtom)
         }
 
-        mutating func bracket() throws -> (selectors: [JSONPathSelector], singular: Bool) {
-            try expect(91)
-            let first = offset
-            try spaces()
-            var selectors: [JSONPathSelector] = []
-            while true {
-                let selection = try selector()
+        // A fixed portable logical reservation per continuation, separate
+        // from the existing plan/grammar frame charges. It is not a native
+        // stack or allocator-byte measurement. Charge before publication;
+        // retire only after the step (including any child pushes) completes.
+        private static var continuationWeight: UInt64 { 128 }
+
+        private mutating func push(_ step: consuming Step, onto stack: inout [Step]) throws {
+            try meter.retain(Self.continuationWeight)
+            stack.append(consume step)
+        }
+
+        private mutating func parseSegment() throws -> JSONPathSegment {
+            var stack: [Step] = []
+            var result: Parsed = .none
+            try push(.segment, onto: &stack)
+            while let step = stack.popLast() {
+                try meter.work(subsystem: .compileWorkUnits)
+                let returned = consume result
+                result = .none
+                try advance(consume step, returned: consume returned, result: &result, stack: &stack)
+                try meter.release(Self.continuationWeight)
+            }
+            guard case .segment(let segment, _) = result else { throw JSONFailure(.configuration, code: .invalidOperation) }
+            return segment
+        }
+
+        // One nonrecursive grammar transition. The legacy lexical helpers,
+        // charge ordering for grammar/plan payloads and 32-scope policy are
+        // retained; each new transition also charges bounded compile work.
+        private mutating func advance(_ step: consuming Step, returned: consuming Parsed,
+                                      result: inout Parsed, stack: inout [Step]) throws {
+            switch consume step {
+            case .segment:
+                if try take(46) {
+                    let descendant = try take(46)
+                    if descendant, peek == 91 {
+                        try push(.segmentBracket(descendant: true), onto: &stack)
+                        try push(.bracket, onto: &stack)
+                    } else {
+                        let selector: JSONPathSelector
+                        let singular: Bool
+                        if try take(42) { selector = .wildcard; singular = false }
+                        else { selector = .name(try shorthand()); singular = !descendant }
+                        try retainPlan(JSONLogicalWeights.node)
+                        try retainPlan(JSONLogicalWeights.frame)
+                        result = .segment(.init(descendant: descendant, selectors: [selector]), singular: singular)
+                    }
+                } else if peek == 91 {
+                    try push(.segmentBracket(descendant: false), onto: &stack)
+                    try push(.bracket, onto: &stack)
+                } else { throw failure() }
+            case .segmentBracket(let descendant):
+                guard case .bracket(let selectors, let singular) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try retainPlan(JSONLogicalWeights.frame)
+                result = .segment(.init(descendant: descendant, selectors: selectors), singular: !descendant && singular)
+            case .bracket:
+                try expect(91)
+                let first = offset
+                try spaces()
+                try push(.bracketNext(first: first, selectors: []), onto: &stack)
+                try push(.selector, onto: &stack)
+            case .bracketNext(let first, var selectors):
+                guard case .selector(let selection) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
                 try retainPlan(JSONLogicalWeights.node)
                 selectors.append(selection)
                 try spaces()
@@ -138,31 +191,183 @@ extension JSONPathCompiler {
                     if selectors.count == 1 {
                         switch selection {
                         case .name, .index:
-                            // Also observes whitespace consumed inside the index
-                            // parser while looking for an optional slice colon.
                             try meter.work(2, subsystem: .compileWorkUnits)
                             singular = !Self.isSpace(source[first]) && !Self.isSpace(source[close - 1])
                         default: break
                         }
                     }
-                    return (selectors, singular)
+                    result = .bracket(selectors, singular: singular)
+                } else {
+                    try expect(44); try spaces()
+                    try push(.bracketNext(first: first, selectors: consume selectors), onto: &stack)
+                    try push(.selector, onto: &stack)
                 }
-                try expect(44); try spaces()
+            case .selector:
+                if peek == 63 {
+                    try enter(); _ = try next(); try spaces()
+                    try push(.filterEnd, onto: &stack)
+                    try push(.orStart, onto: &stack)
+                } else { result = .selector(try leafSelector()) }
+            case .filterEnd:
+                guard case .predicate(let expression) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try leave()
+                result = .selector(.filter(expression))
+            case .orStart:
+                try meter.retain(JSONLogicalWeights.frame)
+                try push(.orNext([]), onto: &stack)
+                try push(.andStart, onto: &stack)
+            case .orNext(var terms):
+                guard case .predicate(let term) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                terms.append(term)
+                if try token("||") {
+                    try spaces(); try retainPlan(JSONLogicalWeights.frame)
+                    try push(.orNext(consume terms), onto: &stack)
+                    try push(.andStart, onto: &stack)
+                } else if terms.count == 1 {
+                    try meter.release(JSONLogicalWeights.frame)
+                    result = .predicate(terms[0])
+                } else {
+                    try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
+                    try retainPlan(JSONLogicalWeights.node)
+                    result = .predicate(.any(terms))
+                }
+            case .andStart:
+                try meter.retain(JSONLogicalWeights.frame)
+                try push(.andNext([]), onto: &stack)
+                try push(.basic, onto: &stack)
+            case .andNext(var terms):
+                guard case .predicate(let term) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                terms.append(term)
+                if try token("&&") {
+                    try spaces(); try retainPlan(JSONLogicalWeights.frame)
+                    try push(.andNext(consume terms), onto: &stack)
+                    try push(.basic, onto: &stack)
+                } else if terms.count == 1 {
+                    try meter.release(JSONLogicalWeights.frame)
+                    result = .predicate(terms[0])
+                } else {
+                    try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
+                    try retainPlan(JSONLogicalWeights.node)
+                    result = .predicate(.all(terms))
+                }
+            case .basic:
+                let negated = try take(33)
+                if negated { try spaces() }
+                if try take(40) {
+                    try enter(); try spaces()
+                    try push(.groupEnd(negated: negated), onto: &stack)
+                    try push(.orStart, onto: &stack)
+                } else {
+                    try push(.basicLeft(negated: negated), onto: &stack)
+                    try push(.atom, onto: &stack)
+                }
+            case .groupEnd(let negated):
+                guard case .predicate(let expression) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try expect(41); try leave(); try spaces()
+                result = .predicate(try negate(expression, if: negated))
+            case .basicLeft(let negated):
+                guard case .atom(let left) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try spaces()
+                if let op = try comparison() {
+                    guard !negated else { throw failure() }
+                    try spaces()
+                    try push(.basicRight(left, op), onto: &stack)
+                    try push(.atom, onto: &stack)
+                } else {
+                    let expression: JSONPathPredicate
+                    switch left {
+                    case .query(let query):
+                        try retainPlan(JSONLogicalWeights.node)
+                        expression = .exists(query)
+                    case .logical(let predicate): expression = predicate
+                    case .value: throw failure()
+                    }
+                    result = .predicate(try negate(expression, if: negated))
+                }
+            case .basicRight(let left, let op):
+                guard case .atom(let right) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try spaces(); try retainPlan(JSONLogicalWeights.node)
+                result = .predicate(.compare(try asValue(left), op, try asValue(right)))
+            case .query:
+                let root = try next() == 36
+                try retainPlan(JSONLogicalWeights.node)
+                try push(.queryNext(root: root, segments: [], singular: true), onto: &stack)
+            case .queryNext(let root, let segments, let singular):
+                try spaces()
+                if peek == 46 || peek == 91 {
+                    try push(.querySegment(root: root, segments: segments, singular: singular), onto: &stack)
+                    try push(.segment, onto: &stack)
+                } else { result = .query(.init(root: root, segments: segments, singular: singular)) }
+            case .querySegment(let root, var segments, let singular):
+                guard case .segment(let segment, let partSingular) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                segments.append(segment)
+                try push(.queryNext(root: root, segments: consume segments, singular: singular && partSingular), onto: &stack)
+            case .atom:
+                if peek == 36 || peek == 64 {
+                    try push(.queryAtom, onto: &stack)
+                    try push(.query, onto: &stack)
+                } else {
+                    try retainPlan(JSONLogicalWeights.node)
+                    if let literal = try literalAtom() { result = .atom(literal) }
+                    else if try token("length(") {
+                        try enter(); try spaces()
+                        try push(.lengthEnd, onto: &stack)
+                        try push(.atom, onto: &stack)
+                    } else {
+                        let count = try token("count(")
+                        if try count || token("value(") {
+                            try enter(); try spaces()
+                            guard peek == 36 || peek == 64 else { throw failure() }
+                            try push(.queryFunctionEnd(count: count), onto: &stack)
+                            try push(.query, onto: &stack)
+                        } else {
+                            let entire = try token("match(")
+                            guard try entire || token("search(") else { throw failure() }
+                            try enter(); try spaces()
+                            try push(.regexSubject(entire: entire), onto: &stack)
+                            try push(.atom, onto: &stack)
+                        }
+                    }
+                }
+            case .queryAtom:
+                guard case .query(let query) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                result = .atom(.query(query))
+            case .lengthEnd:
+                guard case .atom(let atom) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                let argument = try asValue(atom)
+                try spaces(); try expect(41); try leave()
+                result = .atom(.value(.length(argument)))
+            case .queryFunctionEnd(let count):
+                guard case .query(let query) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                try expect(41); try leave()
+                result = .atom(.value(count ? .count(query) : .singleValue(query)))
+            case .regexSubject(let entire):
+                guard case .atom(let atom) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                let subject = try asValue(atom)
+                try spaces(); try expect(44); try spaces()
+                try push(.regexEnd(subject, entire: entire), onto: &stack)
+                try push(.atom, onto: &stack)
+            case .regexEnd(let subject, let entire):
+                guard case .atom(let atom) = consume returned else { throw JSONFailure(.configuration, code: .invalidOperation) }
+                let pattern = try asValue(atom)
+                try spaces(); try expect(41); try leave()
+                result = .atom(.logical(.regex(subject, pattern, entire: entire)))
             }
         }
 
-        mutating func selector() throws -> JSONPathSelector {
+        private mutating func negate(_ expression: JSONPathPredicate, if negated: Bool) throws -> JSONPathPredicate {
+            if negated { try retainPlan(JSONLogicalWeights.node); return .not(expression) }
+            return expression
+        }
+
+        static func isSpace(_ byte: UInt8) -> Bool {
+            byte == 32 || byte == 9 || byte == 10 || byte == 13
+        }
+
+        mutating func leafSelector() throws -> JSONPathSelector {
             switch peek {
             case 34, 39: return .name(try quoted())
             case 42: _ = try next(); return .wildcard
-            case 63:
-                // Each filter introduces a lexical current-node scope. Count
-                // it in the same recursion budget as grouping and functions.
-                try enter()
-                _ = try next(); try spaces()
-                let expression = try logicalOr()
-                try leave()
-                return .filter(expression)
             default:
                 let start = try optionalInteger()
                 try spaces()
@@ -297,7 +502,7 @@ extension JSONPathCompiler {
         }
 
         mutating func enter() throws {
-            // Temporary development ceiling on combined recursive grammar
+            // Combined ceiling on suspended grammar
             // scopes, including the outermost filter. Caller limits may be lower.
             guard nesting < 32 else { throw failure(.nestingLimit) }
             try meter.require(.evaluationFrames, UInt64(nesting + 1))
@@ -321,63 +526,6 @@ extension JSONPathCompiler {
             return true
         }
 
-        mutating func logicalOr() throws -> JSONPathPredicate {
-            try meter.retain(JSONLogicalWeights.frame)
-            var terms = [try logicalAnd()]
-            while try token("||") {
-                try spaces(); try retainPlan(JSONLogicalWeights.frame)
-                terms.append(try logicalAnd())
-            }
-            if terms.count == 1 { try meter.release(JSONLogicalWeights.frame); return terms[0] }
-            try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
-            try retainPlan(JSONLogicalWeights.node)
-            return .any(terms)
-        }
-
-        mutating func logicalAnd() throws -> JSONPathPredicate {
-            try meter.retain(JSONLogicalWeights.frame)
-            var terms = [try basic()]
-            while try token("&&") {
-                try spaces(); try retainPlan(JSONLogicalWeights.frame)
-                terms.append(try basic())
-            }
-            if terms.count == 1 { try meter.release(JSONLogicalWeights.frame); return terms[0] }
-            try meter.charge(.compiledPlanBytes, JSONLogicalWeights.frame)
-            try retainPlan(JSONLogicalWeights.node)
-            return .all(terms)
-        }
-
-        mutating func basic() throws -> JSONPathPredicate {
-            let negated = try take(33)
-            if negated { try spaces() }
-            let result: JSONPathPredicate
-            if try take(40) {
-                try enter(); try spaces()
-                result = try logicalOr()
-                try expect(41); try leave(); try spaces()
-            } else {
-                let left = try atom()
-                try spaces()
-                if let op = try comparison() {
-                    guard !negated else { throw failure() }
-                    try spaces()
-                    let right = try atom()
-                    try spaces(); try retainPlan(JSONLogicalWeights.node)
-                    result = .compare(try asValue(left), op, try asValue(right))
-                } else {
-                    switch left {
-                    case .query(let query):
-                        try retainPlan(JSONLogicalWeights.node)
-                        result = .exists(query)
-                    case .logical(let expression): result = expression
-                    case .value: throw failure()
-                    }
-                }
-            }
-            if negated { try retainPlan(JSONLogicalWeights.node); return .not(result) }
-            return result
-        }
-
         mutating func comparison() throws -> JSONPathComparison? {
             for (text, op) in [("==", JSONPathComparison.equal), ("!=", .notEqual),
                                ("<=", .lessEqual), (">=", .greaterEqual), ("<", .less), (">", .greater)] {
@@ -396,24 +544,7 @@ extension JSONPathCompiler {
             }
         }
 
-        mutating func query() throws -> JSONPathQuery {
-            let root = try next() == 36
-            try retainPlan(JSONLogicalWeights.node)
-            var segments: [JSONPathSegment] = []
-            var singular = true
-            while true {
-                try spaces()
-                guard peek == 46 || peek == 91 else { break }
-                let part = try segment()
-                singular = singular && part.singular
-                segments.append(part.segment)
-            }
-            return .init(root: root, segments: segments, singular: singular)
-        }
-
-        mutating func atom() throws -> JSONPathAtom {
-            if peek == 36 || peek == 64 { return .query(try query()) }
-            try retainPlan(JSONLogicalWeights.node)
+        mutating func literalAtom() throws -> JSONPathAtom? {
             if peek == 34 || peek == 39 {
                 let bytes = try quotedBytes(key: false)
                 try retainPlan(UInt64(bytes.count))
@@ -444,30 +575,7 @@ extension JSONPathCompiler {
             if try token("true") { return .value(.literal(.boolean(true))) }
             if try token("false") { return .value(.literal(.boolean(false))) }
             if try token("null") { return .value(.literal(.null)) }
-            if try token("length(") {
-                try enter(); try spaces()
-                let arg = try asValue(atom())
-                try spaces(); try expect(41); try leave()
-                return .value(.length(arg))
-            }
-            let count = try token("count(")
-            if try count || token("value(") {
-                try enter(); try spaces()
-                guard peek == 36 || peek == 64 else { throw failure() }
-                let arg = try query()
-                try expect(41); try leave()
-                return .value(count ? .count(arg) : .singleValue(arg))
-            }
-            let entire = try token("match(")
-            if try entire || token("search(") {
-                try enter(); try spaces()
-                let subject = try asValue(atom())
-                try spaces(); try expect(44); try spaces()
-                let pattern = try asValue(atom())
-                try spaces(); try expect(41); try leave()
-                return .logical(.regex(subject, pattern, entire: entire))
-            }
-            throw failure()
+            return nil
         }
     }
 }

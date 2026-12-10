@@ -112,3 +112,51 @@ documentation and asset custody before explicit maintainer authorization
 of the immutable version tag/release. Post-publication stable metadata and
 exact-tag consumers belong to the release follow-up. No publication,
 performance waiver, merge or release admission is performed by R01.
+
+## R02-WASI R1 — explicit compiler continuations (candidate; HOLD)
+
+Exact R01 parent 116efc82150a366d3d69f977cb514871cdb071b5, tree 15e69b59cc0be436a1c9f9bcf2753381d5721cf6.
+Official Native and Linux qualification completed success. The Studio's
+fresh exact-head WASI Debug build produced fourteen integrity-verified root
+test runners. JSONPath runtime trapped in the recursive grammar compiler.
+The same nestedFilterCombinedGrammarDepthIsInclusive test failed under
+both Node and WasmKit with the default binary; the other three isolated
+tests passed under both engines, including the 753-case independent CTS.
+The experimental larger-stack binary passed Node and, with an explicit
+4 MiB interpreter stack, WasmKit. The supplied partial transcript does not
+prove the exact linked stack size or the baseline interpreter-only result.
+These are stack-sensitive diagnostic observations, not a released host
+configuration. Preserve all original receipts and logs; no stack flag,
+scope reduction, test exclusion, or dependency change is admitted.
+
+Replace recursive grammar descent with an explicit continuation driver;
+retain the existing lexical helpers, scope limit 32, typed plan, grammar,
+static typing, token/plan accounting, and structured refusal semantics.
+Each live continuation owns 128 additional logical retained bytes and
+each transition charges one compile work unit. Consuming continuation
+values transfers owned arrays; no repeated recursive Swift call chain
+is needed for nested filters. Logical bytes are not measured stack or
+allocator bytes. Tight compile work/retention budgets can change; compiled
+plan bytes remain identical for equivalent unrestricted accepted queries.
+Extend the existing exact-depth test with N/N-1 compile work, compiled
+plan and retention boundaries; no discovery-count changes.
+
+Supplemental development test on an isolated Linux Swift 6.2.1 package
+containing the actual JSON, JSONRegexRuntime, JSONPath sources and test
+fixtures recovered from artifact 16402029938. All 1,622 archive file
+hashes matched R01 source-preflight artifact 16403219774 before editing.
+The reduced development manifest is not the supported release manifest.
+Baseline 53/53 tests passed. Recovery 53/53 passed including CTS 753/753;
+a local-only differential test comparing actual predecessor and successor
+compilers additionally passed 1,278 query cases (697 identical accepted
+AST/compiled-plan byte outcomes, 581 identical structured refusals).
+No old compiler or differential fixture is included in release sources.
+All these results are supplemental; supported Swift 6.4.2 Debug/Release,
+strict safety, default-stack Node/WasmKit and full integrated CI, WASI
+and archive qualification are still required. Evaluation is unchanged;
+its own default-stack behavior must be observed before admission.
+
+New CLI source identity regenerated using the official generator over the
+verified full source archive:
+433f6935f57c05dd01cd267671e04bb05d172b2a887122e634494d678f76371e.
+No merge, tag, publication or performance exception.
