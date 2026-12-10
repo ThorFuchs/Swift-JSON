@@ -11,10 +11,10 @@ mutable execution state or waive evaluation-time admission.
 import JSON
 import JSONPath
 
-let root = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
-let plan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
-let report = try JSONPathEvaluator().evaluateWithReport(root, using: plan)
-precondition(report.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
+let queryRoot = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
+let queryPlan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
+let queryReport = try JSONPathEvaluator().evaluateWithReport(queryRoot, using: queryPlan)
+precondition(queryReport.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
 ```
 
 A successful result is a complete ordered list of occurrences. Repeated

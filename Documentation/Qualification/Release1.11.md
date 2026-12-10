@@ -102,6 +102,12 @@ validate deterministic plugin/skill ZIPs, and run independent exact-version
 Debug/Release consumer recipes. Do not claim this refreshed kit yet.
 No MCP dependency pin change before the library tag and consumer verification.
 
+## R03 hygiene review
+
+See the [source-bound hygiene record](Release1.11Hygiene.md) for the documentation,
+codebase and Developer Kit review. A changed candidate needs its own receipts;
+predecessor passes remain historical.
+
 ## Release authority
 
 Keep latest stable links, badge and install requirement at 1.10.0 until

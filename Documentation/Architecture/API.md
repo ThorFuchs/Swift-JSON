@@ -1,6 +1,7 @@
-# 1.9 additive API
+# Historical 1.9 additive API
 
-The latest released source is 1.9.0 (f2a0d12d), which added this API to 1.8.0 (66718f11).
+Published 1.9.0 (f2a0d12d) added this API to 1.8.0 (66718f11).
+Latest stable is 1.10.0; the 1.11 candidate inventory follows below.
 No product or dependency is added. JSONInspection now includes
 `JSONInspectionBatch`, snapshot ordinal batches, public `JSONStoreBuilder`/
 `JSONConfiguredStore` and typed profile/metadata/error declarations, exact-ID
@@ -51,7 +52,7 @@ and executed by public consumers.
 | JSONValueDSL | JSONValueDSL.object/array, Field, Element, Elements | Trusted authored staging; finite iterative exact finalization |
 | JSONSchemaDSL | JSONSchemaDSL.document/boolean, Schema, Property, Definition, PatternProperty, DependentSchema, RequiredDependency, Rule | Trusted authored schema declarations; existing document/compiler/validator authority |
 | JSONBridges | BinaryInteger.jsonNumber, FixedWidthInteger/Double/Decimal.init(jsonNumber:), Double.jsonNumberFromRoundTripText | Optional one-delegate numeric conversions; explicit fidelity, no new authority |
-| JSONSchema | JSONSchemaDocument, JSONSchemaRegistry, JSONSchemaCompiler, CompiledJSONSchema, JSONSchemaValidator | Offline immutable plan, invocation-owned evaluation and private native regex |
+| JSONSchema | JSONSchemaDocument, JSONSchemaRegistry, JSONSchemaCompiler, CompiledJSONSchema, JSONSchemaValidator, JSONDetailedValidationResult | Offline immutable plan, invocation-owned evaluation, private native regex and separately bounded Detailed output (1.11 candidate) |
 | JSONSchemaExamples | JSONSchemaExampleGenerator, JSONSchemaExampleResult | Conservative deterministic witnesses certified by the existing native validator; separate finite preparation and cumulative generation |
 | JSONStreaming | JSONEventSequence, JSONValueSequence, NDJSONValueSequence, JSONTopLevelArraySequence, JSONLocatedTopLevelArraySequence, JSONAsyncWriter | Exclusive pull state, shared codec, strict framing and awaited handoffs |
 | JSONPatch | JSONPatch, JSONPatchOperation, JSONPatchResult, JSONMergePatch | Transaction staging, exact comparison and iterative editing |

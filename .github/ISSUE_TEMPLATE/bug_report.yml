@@ -9,7 +9,7 @@ body:
     id: environment
     attributes:
       label: Version and native environment
-      description: Resolved commit/version, macOS, Swift compiler and SDK versions, product, and resource profile.
+      description: Resolved commit/version, operating system and architecture, Swift compiler and SDK (if applicable), product, and resource profile.
     validations:
       required: true
   - type: textarea

@@ -247,9 +247,50 @@ class ReleaseMetadataTests(unittest.TestCase):
                     source_version()
 
 
+class ReleaseGuideTests(unittest.TestCase):
+    def test_release_examples_reject_drift_and_missing_or_duplicate_fences(self):
+        import re
+        import documentation_catalog as catalog
+        blocks = re.findall(r'```swift\n(.*?)\n```', (catalog.ROOT / 'README.md').read_text(), re.S)
+        catalog.verify_release_guide_examples(blocks)
+        for path, marker in catalog.RELEASE_GUIDE_EXAMPLES.items():
+            selected = next(block for block in blocks if marker in block)
+            with self.subTest(path=path):
+                for changed in ([block for block in blocks if block != selected],
+                                blocks + [selected],
+                                [block + '\n// drift' if block == selected else block for block in blocks]):
+                    with self.assertRaises(ValueError):
+                        catalog.verify_release_guide_examples(changed)
+
+    def test_curated_articles_reject_missing_and_orphaned_rendered_guides(self):
+        import documentation_catalog as catalog
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / 'source'; source.mkdir()
+            (source / 'JSON.md').write_text('# JSON')
+            (source / 'Guide.md').write_text('# Guide')
+            archive = root / 'archive'
+            data = archive / 'data/documentation'
+            (data / 'documentation').mkdir(parents=True)
+            guide = data / 'documentation/guide.json'
+            ident = 'doc://org.swift-json.JSON/documentation/Documentation/Guide'
+            guide.write_text(json.dumps({'kind': 'article', 'identifier': {'url': ident},
+                                         'hierarchy': {'paths': [['module']]}}))
+            module = data / 'json.json'
+            module.write_text(json.dumps({'topicSections': [{'identifiers': [ident]}]}))
+            self.assertEqual(catalog.verify_curated_articles(archive, source, 'JSON'), ['Guide'])
+            module.write_text(json.dumps({'topicSections': []}))
+            with self.assertRaises(ValueError):
+                catalog.verify_curated_articles(archive, source, 'JSON')
+            module.write_text(json.dumps({'topicSections': [{'identifiers': [ident]}]}))
+            guide.unlink()
+            with self.assertRaises(FileNotFoundError):
+                catalog.verify_curated_articles(archive, source, 'JSON')
+
+
 if __name__ == '__main__':
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    passed = result.wasSuccessful() and result.testsRun == 22
+    passed = result.wasSuccessful() and result.testsRun == 24
     print('DOCUMENTATION_SITE_TESTS ' + ('passed' if passed else 'failed') + ' cases=' + str(result.testsRun))
     sys.exit(0 if passed else 1)

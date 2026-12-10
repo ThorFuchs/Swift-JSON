@@ -190,6 +190,66 @@ See the [core consumer](Examples/Consumer) for a complete buildable manifest.
 The website tracks `main`; release assets include compiled DocC catalogs for the
 exact released source.
 
+## 1.11 candidate — bounded queries and diagnostics
+
+These three examples require a local 1.11.0 candidate checkout; they are not
+available in the published 1.10.0 dependency. They execute in the external
+README consumer and are synchronized with the corresponding DocC guides.
+
+### Query exact occurrences with JSONPath
+
+```swift
+import JSON
+import JSONPath
+
+let queryRoot = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
+let queryPlan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
+let queryReport = try JSONPathEvaluator().evaluateWithReport(queryRoot, using: queryPlan)
+precondition(queryReport.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
+```
+
+Choose JSONPath for RFC 9535 queries, not for transforming values. Plans are
+immutable and reusable; each invocation has its own finite budget. See
+[bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md).
+
+### Capture Detailed schema diagnostics
+
+```swift
+import JSON
+import JSONSchema
+
+let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
+).result
+let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
+    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
+let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
+precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
+precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
+precondition(diagnosticOutput.statistics[.outputBytes] == UInt64(diagnosticBytes.count))
+```
+
+A completed invalid verdict is distinct from an operational failure. Detailed
+capture and output materialization have separate finite limits. The legacy
+Flag/Basic API remains unchanged. See [schema diagnostics](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
+
+### Write a constructed integer in ordinary decimal notation
+
+```swift
+import JSON
+
+var integerWriting = JSONWritingOptions(numberStyle: .preserved)
+integerWriting.writesPlainConstructedIntegers = true
+let constructedInteger = JSON.number(JSONNumber(integer: 60_000))
+let plainText = try JSONWriter(options: integerWriting).writeString(constructedInteger)
+precondition(plainText == "60000")
+```
+
+The opt-in affects only constructed integral values of at most 21 digits in
+preserved-number mode. Parsed lexemes and normalized/canonical output retain
+their existing semantics. See [exact values](Sources/JSON/Documentation.docc/ExactValuesAndCoding.md).
+
 ## Quick entry points and native bridges (available in the 1.4.0 tag and 1.5.0 release)
 
 The released ergonomic entry points provide a shallow discovery hub. Existing parser/writer and
@@ -615,7 +675,7 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/) and
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/).
-The site tracks `main` and publishes only after all four native CI lanes pass.
+The site tracks `main` and publishes only after the complete required Native CI matrix passes.
 For the exact 1.10.0 interface, use its
 [tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.10.0/Sources)
 or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-DocC.tar.gz)

@@ -1013,11 +1013,6 @@
           "code": "try meter.work(subsystem: .numericWorkUnits); bytes += 1"
         },
         {
-          "path": "Sources/JSON/Value/JSONFingerprint.swift",
-          "line": 22,
-          "code": "for digit in c.digits { try meter.work(subsystem: .numericWorkUnits); result = mix(result, UInt64(digit)) }"
-        },
-        {
           "path": "Sources/JSONSchema/Evaluation/JSONSchemaAssertions.swift",
           "line": 22,
           "code": "try meter.work(20, subsystem: .numericWorkUnits)"

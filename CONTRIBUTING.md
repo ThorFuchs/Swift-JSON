@@ -1,4 +1,4 @@
-# 1.9 scoped workflow qualification
+# Historical 1.9 scoped workflow qualification
 
 Published 1.9.0 introduced these workflows; main continues from it.
 Run `python3 Scripts/ci.py --lane structural-workflows` for exact Debug/Release
@@ -13,8 +13,9 @@ Do not infer a pass when storage or an actual supported runtime is unavailable.
 # Contributing
 
 Choose the source line deliberately: maintenance changes use the 1.6 line;
-new capabilities target development. This checkout is unreleased 1.7.0-dev consolidation source; preserve the reviewed
-component APIs/algorithms and qualify every combined source. Keep the lines' API inventories
+new capabilities target development. Consult the current source version and
+[release-line matrix](Documentation/Qualification/ReleaseLines.md); preserve the
+reviewed component APIs/algorithms and qualify every combined source. Keep the lines' API inventories
 separate and map applicable maintenance corrections forward by content/commit,
 without assuming a squashed maintenance tip is an ancestor of main. See the
 [release-line matrix](Documentation/Qualification/ReleaseLines.md).

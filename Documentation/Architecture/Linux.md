@@ -1,4 +1,15 @@
-# N1 candidate platform scope
+# Current Linux platform scope — 1.11 candidate
+
+The candidate declares thirteen libraries plus swift-json, no external root
+dependencies, Swift 6.4+ and language mode 6. Actual Ubuntu 24.04/glibc ARM64
+and x86_64 executions are required. The exact portable root inventory is 1,168
+functions and 408 parameter invocations in each configuration; safety includes
+full ASan, 73 shared-state TSan functions and strict-memory-safety compilation.
+Apple-only APIs and runtime probes retain their explicit platform boundary.
+See [qualification](../Qualification/Release1.11.md) and
+[CI inventory](../Qualification/TestDiscovery.json).
+
+## Historical N1 candidate platform scope
 
 This additive candidate proposes JSONNavigation as an eighth product (seven
 libraries plus CLI), with no external dependencies. Its public SwiftPM consumer
@@ -6,7 +17,7 @@ and39 Navigation functions join the unchanged Linux lanes. Both actual ARM64 and
 x86_64 full/safety receipts are required for final qualification. The historical
 platform text below describes the original seven-product implementation.
 
-# Linux platform contract
+# Historical initial Linux platform contract
 
 The six libraries and swift-json executable are qualified for 64-bit
 Linux with Swift tools/compiler 6.4+ and Swift language mode 6. Initial execution

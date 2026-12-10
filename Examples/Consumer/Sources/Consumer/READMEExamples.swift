@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Compiled README examples; checked by the documentation lane.
+import JSON
+import JSONPath
+import JSONSchema
 import JSONBridges
 import JSONValueDSL
 import JSONSchemaDSL
-import JSON
 import Foundation
-import JSONSchema
 import JSONSchemaExamples
 import JSONPatch
 import JSONStreaming
@@ -31,6 +32,28 @@ where Source.Element == JSONByteChunk {
 }
 
 func runREADMEExamples() throws {
+    let queryRoot = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
+    let queryPlan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
+    let queryReport = try JSONPathEvaluator().evaluateWithReport(queryRoot, using: queryPlan)
+    precondition(queryReport.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
+
+    let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
+        JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
+    ).result
+    let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
+        JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
+    let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+    let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
+    precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
+    precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
+    precondition(diagnosticOutput.statistics[.outputBytes] == UInt64(diagnosticBytes.count))
+
+    var integerWriting = JSONWritingOptions(numberStyle: .preserved)
+    integerWriting.writesPlainConstructedIntegers = true
+    let constructedInteger = JSON.number(JSONNumber(integer: 60_000))
+    let plainText = try JSONWriter(options: integerWriting).writeString(constructedInteger)
+    precondition(plainText == "60000")
+
     let quick = try JSON.parse(#"{"n":9007199254740993,"note":null}"#)
     let quickCount = try quick.read { try $0["n"].requiredInteger(as: UInt64.self) }
     precondition(quickCount == 9_007_199_254_740_993)

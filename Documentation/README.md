@@ -31,11 +31,11 @@ The 1.11 development source prepares fourteen DocC catalogs: thirteen product re
 | JSONTransform | [JSONTransform](../Sources/JSONTransform/Documentation.docc/JSONTransform.md) | [Indexed selection](../Sources/JSONTransform/Documentation.docc/IndexedSelection.md) |
 | JSONValueDSL | [JSONValueDSL](../Sources/JSONValueDSL/Documentation.docc/JSONValueDSL.md) | [Authored values](../Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md) |
 | JSONSchemaDSL | [JSONSchemaDSL](../Sources/JSONSchemaDSL/Documentation.docc/JSONSchemaDSL.md) | [Authored schemas](../Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md) |
-| JSONDSLCore (shared) | [Reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/) | Shared generic structure; no standalone product |
+| JSONDSLCore (shared) | [JSONDSLCore](../Sources/JSONDSLCore/Documentation.docc/JSONDSLCore.md) | Shared generic structure; no standalone product |
 
 [Browse the public documentation](https://thorfuchs.github.io/Swift-JSON/) or
 [build and view the DocC catalogs locally](DocumentationTooling.md). The site
-tracks `main` and publishes after native, safety and documentation CI pass.
+tracks `main` and publishes only after the complete required Native CI matrix passes.
 Compiled archives and public symbol graphs remain available in CI artifacts.
 
 The [CLI guide](CLI.md) covers executable workflows and release/source metadata.
@@ -51,13 +51,13 @@ Online references track main; tagged releases include matching compiled catalogu
 - [Pointer, JSON Patch and Merge Patch](Architecture/Patch.md)
 - [Concurrency, cancellation and caller-work boundaries](Architecture/Concurrency.md)
 - [Linux platform and portable schema integrity](Architecture/Linux.md)
-- [WebAssembly audit and unresolved qualification boundary](Architecture/WebAssemblyAudit.md)
+- [Current WASI scope](Architecture/WebAssembly.md) and [historical WASI audit](Architecture/WebAssemblyAudit.md)
 
 - [CLI implementation history](Architecture/Release1.4/Plan.md) and [foundation contract](Architecture/Release1.4/Foundation.md)
 
 ## Consumers, qualification and maintenance
 
-- [Eight-library compiled source example](../Examples/Consumer/README.md)
+- [Compiled external public consumer](../Examples/Consumer/README.md)
 - [Schema example public API](Architecture/Release1.6/API.md), [resource scope](Architecture/Release1.6/SchemaExamplesLimits.md) and [runnable guide examples](../Examples/SchemaExamplesConsumer/README.md)
 - [Published Navigation and historical N0/N1 source authority](Architecture/StructuralIntelligence/SOURCE-AUTHORITY.md), [original traversal decisions](Architecture/StructuralIntelligence/API-DECISIONS.md) and [N1 promotion history](Architecture/StructuralIntelligence/N1Promotion.md). JSONNavigation is released in 1.6.0; the original N0/N1 stage gates remain dated history.
 - [Inspection history](Architecture/StructuralIntelligence/Inspection.md) records the earlier N2 stage; Inspection, Transform and the authored DSLs shipped in 1.7.0. Historical admission records retain their original scope.

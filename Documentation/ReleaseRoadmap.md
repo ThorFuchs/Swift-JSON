@@ -23,8 +23,11 @@ to 2.0.0. It replaces the earlier 1.10 persistence wave:
 - Each release still needs its own design admission for new public API, finite
   profiles, fixtures and complete CI on the exact source. Approval of the train is
   not approval of a particular declaration.
-- The developer kit (Claude Code plugin and skill) is updated in the same PR train
-  as every minor release, so it targets the latest published version.
+- Refresh the developer kit (Claude Code plugin and skill) in the minor release
+  train **after** the library tag is published. Its exact published commit/tree
+  and immutable recipe hashes cannot be self-pinned inside that library commit.
+  Do not advertise a new kit compatibility result until the exact-tag consumer
+  and deterministic distributions have passed.
 
 | Release | Approved direction |
 | --- | --- |

@@ -125,6 +125,8 @@ def main():
             receipt['products'].append(entry)
             if entry['exit_code']:
                 raise ValueError('DocC failed: ' + product)
+            entry['curated_articles'] = documentation_catalog.verify_curated_articles(
+                output / (product + '.doccarchive'), ROOT / 'Sources' / product / 'Documentation.docc', product)
         receipt['catalog_bundle'] = package_catalogs(output)
         command = ['python3', '-B', 'Scripts/build_documentation_site.py']
         receipt['site_build'] = run(command, output / 'pages-site.log', 900)

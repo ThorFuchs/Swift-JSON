@@ -1,6 +1,9 @@
 # ``JSON``
 
-Exact values and strict, bounded UTF-8 coding on macOS 27 with Swift 6.4.
+Exact values and strict, bounded UTF-8 coding with Swift 6.4+.
+
+The package declares macOS 15 and iOS 18 deployment minimums. Native
+development uses macOS/SDK 27+; Linux and WASI have separate qualification scopes.
 
 ``JSONNumber`` stores a sign, decimal digits and a bounded decimal exponent.
 Equivalent decimal spellings compare mathematically; integers beyond binary64

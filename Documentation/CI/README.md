@@ -1,4 +1,22 @@
-# Current combined-source qualification
+# Current combined-source qualification — 1.11 candidate
+
+The 1.11 candidate has thirteen libraries plus CLI, fourteen DocC catalogs
+(including JSONDSLCore), and zero external root dependencies. Exact discovery:
+1,184 native / 1,168 Linux / 1,080 WASI functions; 408 native/Linux and 371
+WASI parameter invocations; 74 native / 73 portable shared-state functions.
+These are required inventories, not automatically inherited passes. Consult
+[TestDiscovery.json](../Qualification/TestDiscovery.json) and the
+[1.11 qualification checklist](../Qualification/Release1.11.md).
+
+Native and Linux workflows start with a source-only preflight, then execute
+their independent behavior, safety and composition lanes. Native additionally
+requires docs, platform floor and archive reproduction. Automatic development
+CI uses archive-pr; the manual dispatch uses full archive. Canonical and legacy
+protected check aliases require the complete execution matrix. WASI is an
+explicit full-language SDK/host lane; a scoped wasm-qa run is not a full pass.
+Publication and performance disposition remain maintainer-gated.
+
+## Historical October 2026 consolidation
 
 The 25 October2026 consolidation combines exact set/matrix, graph, Transform and
 trusted-authored DSL and package-only store construction proposals. Required

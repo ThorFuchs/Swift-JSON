@@ -57,12 +57,19 @@ if requested with `collectAnnotations`. A successful verdict may otherwise
 have an empty annotation collection. Invalid output retains errors only.
 
 ```swift
-let plan = try JSONSchemaCompiler().compileWithReport(
+import JSON
+import JSONSchema
+
+let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
     JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
 ).result
-let report = try JSONSchemaValidator().validateDetailedWithReport(
-    JSONParser().parse(#"{"count":"bad"}"#), against: plan)
-let output = try report.result.outputWithReport()
+let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
+    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
+let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
+precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
+precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
+precondition(diagnosticOutput.statistics[.outputBytes] == UInt64(diagnosticBytes.count))
 ```
 
 The root `diagnosticsComplete` is a Swift-JSON extension to the minimum

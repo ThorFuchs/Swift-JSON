@@ -1,6 +1,6 @@
 # Command-line workflows
 
-The `swift-json` executable, introduced in 1.5.0, accompanies eight libraries in 1.6.0. It uses the
+The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in the 1.11.0 candidate (twelve in published 1.10.0). It uses the
 same exact decimal/scalar model, strict grammar, explicit offline schema resources
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.

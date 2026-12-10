@@ -11,11 +11,14 @@ separate from the dependency-free library. Native lanes fail on unsupported host
 | `python3 Scripts/ci.py --lane platform-floor` | Manifest minimums macOS 15 / iOS 18, every library cross-compiled for iOS 18 device and simulator, and an external consumer at those minimums built for iOS and run on macOS (Debug/Release) |
 | `python3 Scripts/ci.py --lane safety` | Address/Thread Sanitizer and strict memory safety |
 | `python3 Scripts/ci.py --lane navigation` | N1 product exact discovery, Debug/Release, strict-memory and real external SwiftPM consumer/compiler/DocC proof; no release action |
-| `python3 Scripts/ci.py --lane linux` | Actual Linux preflight, all nine products, exact root/cap/corpus/consumer counts |
+| `python3 Scripts/ci.py --lane linux` | Actual Linux preflight, portable products, exact root/cap/corpus/consumer counts and source reproduction |
 | `python3 Scripts/ci.py --lane linux-safety` | Linux Address/Thread Sanitizer and strict memory safety |
 | `python3 Scripts/ci.py --lane wasm` | Matched Swift 6.4 WASI debug/release, exact root/corpus/cap/consumer counts, two-host public parity and structured resource failures |
 | `python3 Scripts/qualify_linux_reproduction.py --output PATH` | Actual source archive, byte-equal rebuild, clean extraction, build/tests and public consumer |
-| `python3 Scripts/ci.py --lane docs` | Eight DocC catalogs, authored API/parameter coverage, executed README examples and verified static Pages site |
+| `python3 Scripts/ci.py --lane docs` | Fourteen DocC catalogs, authored API/parameter coverage, synchronized executable guide/README examples and verified static Pages site |
+| `python3 Scripts/ci.py --lane source-preflight` | Exact public source inventory, generated CLI identity, qualification and event harnesses |
+| `python3 Scripts/ci.py --lane archive-pr` | Git-free independent consumer reproduction; not the full release archive gate |
+| `python3 Scripts/ci.py --lane archive` | Git-free full native reproduction and byte-equal source archives; required for release admission |
 | `python3 Scripts/ci.py --lane schema-examples` | G1 focused native tests, exact optional-product graph and actual public consumer/access-control probes |
 | `python3 Scripts/ci.py --lane schema-examples-safety` | G1 Release ASan, shared-generator TSan and strict memory-safety compilation; supplements full safety |
 | `python3 Scripts/build_documentation_site.py` | Transform already-qualified DocC archives and verify static routes/assets |
@@ -33,7 +36,9 @@ compiler probes and three synchronized, executed public guide fences.
 `schema_example_documentation.py` synchronizes all ten S3 DocC Swift blocks with
 their public consumer. `verify_schema_example_documentation.py` rejects count/import/
 drift and receipt mutations; the native/docs qualifiers execute the ten blocks in
-two actual processes. Root README fences execute in the seven-library consumer.
+two actual processes. Root README fences execute in the external consumer; its actual manifest
+controls the selected products. The three 1.11 entry-point examples are also
+kept byte-identical with their DocC fences.
 The maintenance repair restores `--lane coverage` / `--lane linux-coverage` as
 explicit profiling tools, `--lane linux-qa` and `--lane wasm-qa` as scoped execution
 lanes. Their receipts retain precise scopes; preparation does not establish a pass.

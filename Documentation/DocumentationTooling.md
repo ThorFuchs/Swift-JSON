@@ -25,7 +25,11 @@ The lane records native preflight, extracts fresh public symbol graphs, requires
 summaries and named-parameter documentation on every authored public declaration,
 checks README Swift fences against their executable consumer source, runs that
 consumer, and compiles all fourteen catalogs with warnings as errors. Missing
-symbols/comments, stale examples or a failed catalog fail the lane.
+symbols/comments, stale examples or a failed catalog fail the lane. Every
+authored guide is also checked in the compiled archive for a direct curated
+module topic and a navigation hierarchy. The three new 1.11 README fences
+(JSONPath, Detailed diagnostics and plain integer writing) must match their
+DocC source fences byte for byte before the consumer executes.
 
 The lane also executes the standalone schema-examples consumer (15 preserved cases and two
 expected compiler rejections), plus every Swift block in all five JSONSchemaExamples

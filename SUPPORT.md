@@ -11,7 +11,9 @@ development and receives best-effort maintenance. No paid support, response-time
 backport commitment is implied.
 
 The package requires Swift tools/compiler 6.4+ and Swift language mode 6.
-Apple deployment minima are macOS 27 and iOS/iPadOS 27, with SDK 27+.
+Apple deployment minima are macOS 15 and iOS/iPadOS 18. Native development
+and qualification require macOS/SDK 27+; evidence below OS 27 is compile-time,
+not a runtime claim for every older OS.
 Linux qualification covers Swift 6.4 on 64-bit Ubuntu 24.04/glibc, ARM64 and x86_64.
 WASI core libraries have a separate host-specific qualification scope; this does
 not claim full CLI/WASI support. Apple PDF and native transfer are Apple-only.
