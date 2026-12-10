@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.11.0 — queries and diagnostics (release candidate; not published)
+
+- Add the opt-in JSONPath library: bounded RFC 9535 query compilation,
+  immutable Sendable plans, ordered exact matches and normalized paths.
+  Preserve duplicate occurrences, scalar-distinct keys and null versus
+  absence. Implement the five standard functions and checked I-Regexp
+  matching/searching using the existing private regex runtime.
+- Add opt-in `JSONSchemaValidator.validateDetailed` and
+  `validateDetailedWithReport` with immutable `JSONDetailedValidationResult`.
+  Capture actual occurrences and dynamic reference targets in one evaluation;
+  materialize condensed hierarchical output under independent finite limits.
+  Preserve Flag/Basic signatures, the existing output enum and explicit
+  diagnostic completeness. Correct Basic output-byte reporting.
+- Add `JSONWritingOptions.writesPlainConstructedIntegers`: opt-in bounded
+  plain decimal spelling for constructed integers in preserved-number mode.
+  Original parsed lexemes, normalized spelling and defaults are unchanged.
+- Consolidate source, Native and Linux qualification lanes without relaxing
+  protected gates; correct JSONPath optimized symbol-graph verification and
+  explicitly control stdin in CLI limits report probes.
+- Prepare CLI version `1.11.0` and regenerate its deterministic source
+  identity. See [release notes](Documentation/ReleaseNotes/1.11.0.md) and
+  [qualification checklist](Documentation/Qualification/Release1.11.md).
+  The pinned developer kit remains on its validated published version
+  until a separate exact-tag qualification refresh.
+
 ## 1.10.0 — exact interchange (2026-11-26)
 
 Published as [Swift-JSON 1.10.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0); see the

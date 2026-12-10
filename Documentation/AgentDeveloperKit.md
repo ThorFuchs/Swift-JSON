@@ -13,7 +13,11 @@ The kit supplies one focused `swift-json` skill: identify an application's actua
 dependency, choose the smallest version-matched public products, implement exact
 JSON behavior and verify it in that consumer. It contains no connector, server,
 hook, API-key setup, telemetry or automatic download/execution helper.
-The root library package, product graph and deployment floors are unchanged.
+The kit does not change the root library package, product graph or deployment floors.
+The 1.11.0 library candidate is not covered by this existing kit pin. The next
+kit refresh will bind the actual published commit/tree, regenerate immutable
+source bindings and execute all recipes against the exact published tag.
+See the [1.11 release checklist](Qualification/Release1.11.md).
 
 ## Install in Claude Code
 

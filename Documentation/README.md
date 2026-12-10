@@ -9,6 +9,8 @@ matching release assets provide the frozen reference.
 
 Start with the [package README](../README.md) for installation, product selection
 and executable examples. This index links the behavioral contracts and qualification.
+For the prepared 1.11.0 source, see [draft release notes](ReleaseNotes/1.11.0.md)
+and the [release qualification checklist](Qualification/Release1.11.md).
 
 ## API references and guided reading
 

@@ -47,16 +47,15 @@ source, compiler and architecture; library WASI results are a separate boundary.
 ## Version and source identity
 
 Development main and a versioned release candidate are distinct sources. Read
-`--version` and `--version --json` from the selected checkout: development main
-uses `1.7.0-dev`, while a separately frozen 1.7.0 candidate uses `1.7.0` after its
-version metadata and source identity are updated and qualified. Neither value
-establishes publication. Latest stable remains `1.6.1`.
+`--version` and `--version --json` from the selected checkout. Published stable
+1.10.0 reports `1.10.0`; the prepared 1.11.0 candidate reports `1.11.0` with
+a separate generated source identity. Neither a source version nor passing CI
+establishes publication.
 
 The [source-line matrix](Qualification/ReleaseLines.md) and
-[consolidation contract](Qualification/Consolidation2026.md) describe the current
-twelve-library source. The [older RC contract](Qualification/Release1.7.0.md)
-retains its ten-library inventory and scoped performance exception as history;
-it does not qualify a later combined candidate.
+[1.11 qualification checklist](Qualification/Release1.11.md) distinguish the
+thirteen-library candidate from the published twelve-library release.
+Historical consolidation and RC records retain their original scope.
 
 The frozen 1.5.0 executable reports `1.4.0-dev` and revision `unknown`; its release
 notes disclose that limitation. The 1.5.1 maintenance release corrects it, and

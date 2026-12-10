@@ -8,6 +8,15 @@ The 1.9.0 predecessor remains published at `f2a0d12da7028edfbcb0cb307f19a921a3a1
 1.6.1 stays the separate eight-library maintenance line. The dated preparation
 inventories below are preserved history, not current release status.
 
+## 1.11.0 release candidate
+
+The versioned 1.11.0 source adds JSONPath and additive Detailed diagnostics
+to the existing product family: thirteen libraries plus CLI, fourteen DocC
+catalogs including JSONDSLCore. Its exact source and public-symbol inventory
+must be bound to the final qualification receipts. See the [1.11 checklist](Release1.11.md).
+The stable version and Developer Kit pin above remain historical facts until
+explicit publication and a separate exact-version kit refresh.
+
 # Historical stable and development source lines (1.7 preparation)
 
 | Line | Source identity | Public scope |

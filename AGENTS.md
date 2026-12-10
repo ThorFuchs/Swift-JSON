@@ -2,8 +2,9 @@
 
 Latest published stable is 1.10.0 at 564ca8ce5ea057edc847666c4223da20084fc59c.
 Stable 1.6.1 remains a separate maintenance line. Preserve every source-bound
-qualification record and the immutable release tag/assets. No new tag/publication
-follows from passing tests alone.
+qualification record and the immutable release tag/assets. The versioned
+1.11.0 candidate is tracked by Documentation/Qualification/Release1.11.md.
+No new tag/publication follows from passing tests alone.
 
 Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
 macOS/SDK 27+ development host; deployment minimums are macOS 15 and iOS 18. Read README.md, CONTRIBUTING.md and the relevant contracts in
