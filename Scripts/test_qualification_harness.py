@@ -37,6 +37,42 @@ ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_
 
 
 class HarnessTests(unittest.TestCase):
+    def test_cli_limits_probes_explicitly_control_stdin(self):
+        import ast
+        path = pathlib.Path(__file__).resolve().parent / 'qualify_cli_limits.py'
+        tree = ast.parse(path.read_text())
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Attribute)
+                 and isinstance(node.func.value, ast.Name)
+                 and node.func.value.id == 'subprocess' and node.func.attr == 'run']
+        self.assertEqual(len(calls), 6)
+        eof = ast.dump(ast.parse('subprocess.DEVNULL', mode='eval').body)
+        report_calls = 0
+        for call in calls:
+            with self.subTest(line=call.lineno):
+                options = {kw.arg: kw.value for kw in call.keywords}
+                self.assertEqual(sum(name in options for name in ('input', 'stdin')), 1,
+                                 'each CLI probe must own its stdin')
+                if 'input' in options:
+                    value = options['input']
+                    self.assertFalse(isinstance(value, ast.Constant) and value.value is None)
+                else:
+                    self.assertEqual(ast.dump(options['stdin']), eof)
+                    report_calls += 1
+        self.assertEqual(report_calls, 2)
+        # Exercise the actual subprocess policy with a deliberately nonempty
+        # parent stdin. An inherited descriptor would expose the sentinel.
+        import sys
+        child = ("import subprocess, sys; "
+                 "r = subprocess.run([sys.executable, '-c', "
+                 "'import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())'], "
+                 "stdin=subprocess.DEVNULL, capture_output=True, timeout=5); "
+                 "assert r.returncode == 0; sys.stdout.buffer.write(r.stdout)")
+        result = subprocess.run([sys.executable, '-c', child],
+                                input=b'unrelated parent input', capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, b'')
+
     def test_jsonpath_graph_inventory_survives_optimized_location_elision(self):
         from qualify_jsonpath_public import PUBLIC, verify_graph
         symbols = []
@@ -712,7 +748,8 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=40')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=41')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=40')[0])
         self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=39')[0])
         self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:

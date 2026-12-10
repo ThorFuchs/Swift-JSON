@@ -54,12 +54,15 @@ def main():
    result=subprocess.run([str(binary),'format','--diagnostics=json','--limits-file',str(configuration)],input=b'{',capture_output=True,timeout=30)
    outcomes.append({'cap':cap,'exit_code':result.returncode,'bytes':len(result.stderr),'passed':result.returncode==5 and (result.stderr==initial.stderr if cap==boundary else not result.stderr)})
   rows.append({'metric':'diagnosticBytes','status':'passed' if boundary>0 and all(x['passed'] for x in outcomes) else 'failed','inclusive_boundary':boundary,'cases':outcomes})
-  result=subprocess.run([str(binary),'query','-n','--compact','--report=json','--division-scale','2','--rounding','half-even','--','1/8,3/8,-1/8'],capture_output=True,timeout=30)
+  # These two report probes have no input fixture. Explicit EOF is required:
+  # -n evaluates null once but the CLI still validates/drains unconsumed input.
+  # Never inherit an interactive operator's terminal or an unrelated CI pipe.
+  result=subprocess.run([str(binary),'query','-n','--compact','--report=json','--division-scale','2','--rounding','half-even','--','1/8,3/8,-1/8'],stdin=subprocess.DEVNULL,capture_output=True,timeout=30)
   report=json.loads(result.stderr)
   needed={'kind','version','completed','inputRecords','outputResults','committedOutputResults','totalInputBytes','totalOutputBytes','totalWorkUnits','peakLogicalRetainedBytes','resolvedLimits','arithmeticPolicy','roundedDivisions','failure','remainingWorkUnits'}
   good=result.returncode==0 and needed<=report.keys() and report['arithmeticPolicy']=='half-even-scale-2' and report['roundedDivisions']==3 and report['outputResults']==3 and report['committedOutputResults']==3 and report['completed'] and report['failure'] is None
   rows.append({'id':'explicit-rounded-report','status':'passed' if good else 'failed','exit_code':result.returncode,'report':report})
-  result=subprocess.run([str(binary),'query','-n','--diagnostics=json','--report=json','--','try (1e1000000+1) catch null'],capture_output=True,timeout=30)
+  result=subprocess.run([str(binary),'query','-n','--diagnostics=json','--report=json','--','try (1e1000000+1) catch null'],stdin=subprocess.DEVNULL,capture_output=True,timeout=30)
   lines=[json.loads(line) for line in result.stderr.splitlines()]
   good=result.returncode==6 and not result.stdout and len(lines)==2 and lines[0]['metric']=='numberDigits' and lines[1]['completed'] is False and lines[1]['committedOutputResults']==0 and lines[1]['failure']['category']=='resource'
   rows.append({'id':'terminal-exact-report','status':'passed' if good else 'failed','exit_code':result.returncode,'records':lines})

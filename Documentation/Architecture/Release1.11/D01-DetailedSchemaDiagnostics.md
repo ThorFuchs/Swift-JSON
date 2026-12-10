@@ -980,3 +980,50 @@ Checked the sole changed source preimage
 new source digest d4687b315f31d8a446596ce88d7a8e4d2b4ce0c4bc24b902fed143cf09ff7c09.
 Candidate identity: f3c408e7ad0778020cfba8aa25662e5b8a7eb44262cd12b753268fac3d7e99a7.
 The existing CI generator must independently verify it on the new head.
+
+## 20. D02-R1 — explicit EOF for CLI qualification subprocesses
+
+Parent D02.3 head e1826f5ddf4993379a12223d2460dfbd9e0f5cf2, tree d9fd4b9b7bb7fc21860694950c776867ce29013f.
+Official GitHub Actions Native run 48419373613 and Linux run 48419373449
+both completed successfully; all mandatory jobs passed. Native docs
+publication was skipped as intended for a pull request. Full Debug and
+Release root commands passed 1,184 functions on macOS and 1,168 on each
+Linux architecture, 109 schema functions and 408 parameterized calls
+each. The recovered JSONPath public qualification and CLI limits gate
+passed on all three platforms. WASI and full versioned archive release
+reproduction remain separate obligations.
+
+Operator-supplied local macOS replay on the exact same head/tree,
+Python 3.15.3, independently passed source preflight, release build,
+both full root commands, JSONPath public API, CLI and CLI integration.
+Native command 12 terminated with subprocess.TimeoutExpired after 30 s
+at explicit-rounded-report, before generating the CLI limits receipt.
+This was not a measured resource assertion failure. Later native
+commands and local safety were not executed by the stopped replay.
+
+The two report probes inherited the parent's stdin, unlike the other
+four subprocess call sites. The existing CLI contract intentionally
+drains/checks unconsumed input even with -n (Release1.4/CLIReference.md).
+The operator repeated the unchanged CLI limits harness against the
+already built binary with stdin redirected from /dev/null and obtained
+33/33 passed, failed=0, metrics=16. Replay receipt binary SHA-256:
+f8437677dba77d7247403bbeae5ead9184873851b96d3088ce8bd4cc2efa1ed0.
+Original local failure and successful replay were preserved separately.
+This is operator-provided evidence, not a local execution by the
+repository editor.
+
+Correct only the two missing stdin policies to subprocess.DEVNULL.
+The four existing explicit input fixtures, 30-second per-probe deadline,
+all 33 expected outcomes and the sixteen resource metrics are unchanged.
+Add a Python harness regression requiring explicit stdin ownership at
+all six call sites (four fixture-input sites, two EOF-only report sites)
+and testing the EOF policy with a nonempty inherited input sentinel.
+Harness discovery advances exactly 40 -> 41; both the CI expectation
+and its positive/negative self-check are synchronized.
+
+No change to any Swift source, package/dependency pin, CLI source
+identity, workflow, branch protection, test exclusions or existing
+semantic or budget policy. This is a separate stacked recovery candidate;
+the previously qualified D02.3 head remains intact. Full new-head CI
+and admission remain pending. Do not equate the predecessor's PASS with
+integrated qualification of the changed harness source tree.
