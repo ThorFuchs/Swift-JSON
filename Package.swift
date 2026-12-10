@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "JSONHTML", targets: ["JSONHTML"]),
         .library(name: "JSONBridges", targets: ["JSONBridges"]),
         .library(name: "JSONNavigation", targets: ["JSONNavigation"]),
+        .library(name: "JSONPath", targets: ["JSONPath"]),
         .library(name: "JSONInspection", targets: ["JSONInspection"]),
         .library(name: "JSONTransform", targets: ["JSONTransform"]),
         .library(name: "JSONValueDSL", targets: ["JSONValueDSL"]),
@@ -34,6 +35,9 @@ let package = Package(
         .target(name: "JSONBridges", dependencies: ["JSON"]),
         .testTarget(name: "JSONIntegrationTests", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL"]),
         .testTarget(name: "JSONBridgesTests", dependencies: ["JSONBridges", "JSON"]),
+        // Opt-in 1.11 development product; release admission remains separate.
+        .target(name: "JSONPath", dependencies: ["JSON", "JSONRegexRuntime"]),
+        .testTarget(name: "JSONPathTests", dependencies: ["JSONPath", "JSON"]),
         .target(name: "JSONRegexRuntime", dependencies: ["JSON"]),
         .target(name: "JSONSchema", dependencies: ["JSON", "JSONRegexRuntime"], resources: [.copy("Resources/Draft2020-12")]),
         .target(name: "JSONSchemaExamples", dependencies: ["JSON", "JSONSchema"]),

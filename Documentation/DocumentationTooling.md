@@ -1,8 +1,8 @@
 # Building and maintaining the DocC catalogs
 
 Swift source comments are the API documentation authority. Native compiler symbol
-graphs supply declarations and links for thirteen development DocC catalogs:
-twelve library references plus the shared non-product JSONDSLCore reference.
+graphs supply declarations and links for fourteen 1.11 development DocC catalogs:
+thirteen library references plus the shared non-product JSONDSLCore reference.
 Product catalogs combine the reference with curated Topics and usage guides.
 Stable 1.6.1 assets retain their separate eight-catalog scope. See the
 [Swift DocC documentation](https://www.swift.org/documentation/docc/).
@@ -24,8 +24,12 @@ python3 Scripts/ci.py --lane docs
 The lane records native preflight, extracts fresh public symbol graphs, requires
 summaries and named-parameter documentation on every authored public declaration,
 checks README Swift fences against their executable consumer source, runs that
-consumer, and compiles all thirteen catalogs with warnings as errors. Missing
-symbols/comments, stale examples or a failed catalog fail the lane.
+consumer, and compiles all fourteen catalogs with warnings as errors. Missing
+symbols/comments, stale examples or a failed catalog fail the lane. Every
+authored guide is also checked in the compiled archive for a direct curated
+module topic and a navigation hierarchy. The three new 1.11 README fences
+(JSONPath, Detailed diagnostics and plain integer writing) must match their
+DocC source fences byte for byte before the consumer executes.
 
 The lane also executes the standalone schema-examples consumer (15 preserved cases and two
 expected compiler rejections), plus every Swift block in all five JSONSchemaExamples
@@ -44,6 +48,7 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/JSONPatch.doccarchive` | Patch API and choosing/applying patches guide |
 | `.build/handoff/docc/JSONBridges.doccarchive` | Opt-in native numeric conversion and fidelity guide |
 | `.build/handoff/docc/JSONNavigation.doccarchive` | Opt-in exact structural traversal and coverage |
+| `.build/handoff/docc/JSONPath.doccarchive` | 1.11 candidate RFC 9535 immutable query API and bounded query guide |
 | `.build/handoff/docc/JSONInspection.doccarchive` | Observed array evidence and row coverage |
 | `.build/handoff/docc/JSONTransform.doccarchive` | Exact compiled plans, guarded pull scopes, finite reports and typed failures |
 | `.build/handoff/docc/JSONValueDSL.doccarchive` | Trusted value authoring API and guide |
@@ -52,9 +57,9 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/symbols/` | Public compiler symbol graphs grouped by module |
 | `.build/handoff/docc/coverage.json` | Counts and documentation-coverage failures |
 | `.build/handoff/docc/receipt.json` | Commands, toolchain, counts, exits and diagnostics |
-| `.build/handoff/docc/compiled-catalogs.tar.gz` | All thirteen catalogs with exact native filenames |
+| `.build/handoff/docc/compiled-catalogs.tar.gz` | All fourteen development catalogs with exact native filenames |
 | `.build/handoff/docc/compiled-catalogs.MANIFEST.sha256` | Hashes for every archived catalog file |
-| `.build/handoff/pages/site/` | Static site, product landing page and all thirteen references |
+| `.build/handoff/pages/site/` | Static site, product landing page and all fourteen development references |
 | `.build/handoff/pages/receipt.json` | Transformations, input/output hashes and route/asset verification |
 
 Open a `.doccarchive` in Xcode for the compiled reference. To preview a source
@@ -109,7 +114,7 @@ No release tag or frozen documentation archive is changed by this metadata step.
 
 The docs lane uses native `docc process-archive transform-for-static-hosting` to
 prepare each qualified archive under `/Swift-JSON/<product>`. A shared landing
-page links all twelve product references and guides. The supporting DSL reference
+page links all thirteen development product references and guides. The supporting DSL reference
 is also deployed at `/Swift-JSON/JSONDSLCore/documentation/jsondslcore/`, without
 a product card. The build verifies product/guide and supporting-reference routes,
 local HTML links and assets, rejects private-path/credential markers and symlinks,

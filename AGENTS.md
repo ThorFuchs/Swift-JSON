@@ -2,15 +2,16 @@
 
 Latest published stable is 1.10.0 at 564ca8ce5ea057edc847666c4223da20084fc59c.
 Stable 1.6.1 remains a separate maintenance line. Preserve every source-bound
-qualification record and the immutable release tag/assets. No new tag/publication
-follows from passing tests alone.
+qualification record and the immutable release tag/assets. The versioned
+1.11.0 candidate is tracked by Documentation/Qualification/Release1.11.md.
+No new tag/publication follows from passing tests alone.
 
 Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
 macOS/SDK 27+ development host; deployment minimums are macOS 15 and iOS 18. Read README.md, CONTRIBUTING.md and the relevant contracts in
 Documentation/Architecture before changing behavior.
 
-- Keep thirteen public products in this source: JSON, JSONSchema, JSONSchemaExamples,
-  JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONInspection,
+- Keep fourteen public development products in this source: JSON, JSONSchema, JSONSchemaExamples,
+  JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONPath, JSONInspection,
   JSONTransform, JSONValueDSL, JSONSchemaDSL and the swift-json executable.
   JSONDSLCore has public shared generic structure but no standalone product.
   DSL staging/callbacks are trusted authored caller work; only finalization claims
@@ -24,6 +25,8 @@ Documentation/Architecture before changing behavior.
   JSONInspection plus the optional Transform and DSL products. Its API is separate from released Navigation.
   Future merge and release decisions remain human-gated.
   JSONInspection depends on JSON and JSONNavigation only; core re-exports neither.
+  JSONPath is the opt-in 1.11 public API candidate depending on JSON and the private
+  JSONRegexRuntime. No AST or runtime state escapes; release admission is held.
   JSONRegexRuntime is package-private. Root package dependencies remain empty.
 - Preserve exact bounded decimals, decoded Unicode scalar identity, ordered
   objects with order-independent equality, one strict UTF-8 grammar, native

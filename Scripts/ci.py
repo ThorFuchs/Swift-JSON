@@ -3,6 +3,8 @@
 """Execute public native CI lanes with command, source and environment receipts."""
 import argparse, datetime, hashlib, json, os, pathlib, re, subprocess, sys
 from archive_candidate import files
+from qualify_native_reproduction import CONSUMER_COMMANDS, validate_consumer_reproduction
+from tarfile import TarError
 from preflight import collect, collect_linux
 from testing_events import read_events, ROOT_PARAMETER_CASES
 from p2_acceptance import check_p2_cases, check_borrow_receipt, check_private_receipt, check_exact_cases, check_exact_receipt
@@ -33,6 +35,7 @@ SHARED_TESTS += '|selectionSharedImmutablePlanHasIndependentPopulationAndFailure
 SHARED_TESTS += '|bindingSharedDefinitionAndCompilationHaveIndependentHealth|bindingSharedSelectionSpikeReusesOnePlanIndependently'
 SHARED_TESTS += '|workflowSharedImmutablePlansHaveIndependentBatchAndStoreHealth'
 SHARED_TESTS += '|acceptance18SharedPlansKeepIndependentCrossProductHealth'
+SHARED_TESTS += '|pathCancelledAndConcurrentPlanReuse|pathFilterPlanHasIndependentConcurrentInvocations|nestedFilterCancellationAndConcurrentReuseAreIndependent|regexCancellationAndIndependentConcurrentPlans|pathActiveNestedEvaluationCancellationCannotPublish|pathPublicFacadeCancellationAndIndependentReuse|d01DetailedLeafCancellationAndConcurrentReuse|d02DetailedSharedPlanAndResultHaveIndependentInvocations|d02DetailedActiveMaterializationCancellationIsTerminalAndResultReusable'
 R0_TESTS = 'readerProbe|indexProbes|duplicateRecognitionPrecedesValueAndClosingSyntax'
 
 def snapshot():
@@ -41,6 +44,13 @@ def snapshot():
 def commands(lane, output):
     # The qualification executable resolves output paths from its repository root.
     output = output.relative_to(ROOT)
+    if lane == 'source-preflight':
+        return [
+            ['python3', '-B', 'Scripts/public_check.py'],
+            ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/test_qualification_harness.py'],
+            ['python3', '-B', 'Scripts/verify_testing_events.py'],
+        ]
     if lane in ('transform-bindings', 'transform-bindings-safety'):
         def portable(values):
             return [c + ['--disable-xctest'] if sys.platform == 'linux' and c[:2] == ['swift', 'test'] else c for c in values]
@@ -188,10 +198,14 @@ def commands(lane, output):
                 ['swift', 'build', '--target', 'JSONNavigation', '--scratch-path', '.build/navigation-strict',
                  '-Xswiftc', '-strict-memory-safety', '-Xswiftc', '-warnings-as-errors'],
                 ['python3', '-B', 'Scripts/qualify_navigation.py', '--output', str(output / 'consumer')]]
-    if lane == 'archive':
+    if lane == 'archive-consumer':
+        return [list(command) for command in CONSUMER_COMMANDS]
+    if lane in ('archive', 'archive-pr'):
+        command = ['python3', '-B', 'Scripts/qualify_native_reproduction.py', '--output', str(output / 'reproduction')]
+        if lane == 'archive-pr':
+            command += ['--scope', 'consumer']
         return [['python3', '-B', 'Scripts/public_check.py'],
-                ['python3', '-B', 'Scripts/test_native_reproduction_timeout.py'],
-                ['python3', '-B', 'Scripts/qualify_native_reproduction.py', '--output', str(output / 'reproduction')]]
+                ['python3', '-B', 'Scripts/test_native_reproduction_timeout.py'], command]
     if lane in ('coverage', 'linux-coverage'):
         return [['python3', '-B', 'Scripts/test_qualification_harness.py'],
                 ['python3', '-B', 'Scripts/coverage.py', '--output', str(output / 'export')]]
@@ -256,6 +270,7 @@ def commands(lane, output):
             ['swift', 'build', '-c', 'release'],
             ['python3', '-B', 'Scripts/verify_testing_events.py'],
             ['swift', 'test'], ['swift', 'test', '-c', 'release'],
+            ['python3', '-B', 'Scripts/qualify_jsonpath_public.py', '--output', str(output / 'jsonpath-public')],
             ['python3', '-B', 'Scripts/qualify_cli.py', '--binary', '.build/release/swift-json', '--output', str(output / 'subprocess.json')],
             ['python3', '-B', 'Scripts/qualify_cli_integration.py', '--binary', '.build/release/swift-json', '--output', str(output / 'integration-subprocess.json')], ['python3', '-B', 'Scripts/qualify_cli_limits.py', '--binary', '.build/release/swift-json', '--output', str(output / 'cli-limits.json')],
             ['swift', 'build', '-c', 'release', '--package-path', 'Tools/CLIQualification', '--product', 'CLIExactCompare'],
@@ -357,12 +372,12 @@ def check_result(command, code, log, events=None):
     acceptance_test = selected_filter in ('acceptance18', 'acceptance18SharedPlansKeepIndependentCrossProductHealth')
     prepared_test = selected_filter in ('navigationPreparedD0', 'navigationPreparedD0IndependentConcurrentHealth')
     if command[:2] == ['swift', 'test']:
-        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [79] if 'JSONSchemaTests' in command else [4 if 'thread' in command else 98] if 'JSONSchemaExamplesTests' in command else [88] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
+        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [ROOT_COUNTS['JSONSchemaTests']] if 'JSONSchemaTests' in command else [4 if 'thread' in command else 98] if 'JSONSchemaExamplesTests' in command else [88] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
         if 'JSONSchemaExamplesTests' in command and events is not None:
             passed = passed and events['module_function_counts'] == {'JSONSchemaExamplesTests': expected[0]} and events['parameter_case_invocations'] == 0
         if 'JSONSchemaTests' in command and events is not None:
             parameters = {name: ROOT_PARAMETER_CASES[name] for name in ['successfulAlternativesCannotSwallowRegexExhaustion(keyword:)', 'URIIdentityUsesSyntaxNormalizationWithoutUnicodeFolding(input:expected:)']}
-            passed = passed and events['module_function_counts'] == {'JSONSchemaTests': 79} and events['parameterized_functions'] == parameters and events['parameter_case_invocations'] == 12
+            passed = passed and events['module_function_counts'] == {'JSONSchemaTests': ROOT_COUNTS['JSONSchemaTests']} and events['parameterized_functions'] == parameters and events['parameter_case_invocations'] == 12
         if 'JSONTransformTests' in command:
             ids = set(DISCOVERY['transform_function_ids'])
             if 'thread' in command:
@@ -445,10 +460,11 @@ def check_result(command, code, log, events=None):
         passed = data['observed'] == data['passed'] == expected and data['failed'] == data['policy'] == data['blocked'] == 0
     if command == ['swift', 'package', 'dump-package'] and passed:
         d = json.loads(log)
-        passed = sorted(p['name'] for p in d['products']) == ['JSON', 'JSONBridges', 'JSONHTML', 'JSONInspection', 'JSONNavigation', 'JSONPatch', 'JSONSchema', 'JSONSchemaDSL', 'JSONSchemaExamples', 'JSONStreaming', 'JSONTransform', 'JSONValueDSL', 'swift-json'] and not d['dependencies'] and d['swiftLanguageVersions'] == ['6'] and d['toolsVersion']['_version'] == '6.4.0' and d['platforms'] == [{'options': [], 'platformName': 'macos', 'version': '15.0'}, {'options': [], 'platformName': 'ios', 'version': '18.0'}]
-        passed = passed and {p['name']: p['targets'] for p in d['products']} == dict({name: [name] for name in ['JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges', 'JSONNavigation', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL']}, **{'swift-json': ['JSONCLI']})
+        passed = sorted(p['name'] for p in d['products']) == ['JSON', 'JSONBridges', 'JSONHTML', 'JSONInspection', 'JSONNavigation', 'JSONPatch', 'JSONPath', 'JSONSchema', 'JSONSchemaDSL', 'JSONSchemaExamples', 'JSONStreaming', 'JSONTransform', 'JSONValueDSL', 'swift-json'] and not d['dependencies'] and d['swiftLanguageVersions'] == ['6'] and d['toolsVersion']['_version'] == '6.4.0' and d['platforms'] == [{'options': [], 'platformName': 'macos', 'version': '15.0'}, {'options': [], 'platformName': 'ios', 'version': '18.0'}]
+        passed = passed and {p['name']: p['targets'] for p in d['products']} == dict({name: [name] for name in ['JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges', 'JSONNavigation', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL']}, **{'swift-json': ['JSONCLI']})
         targets = {t['name']: t for t in d['targets']}
-        passed = passed and set(targets) == {'JSON', 'JSONNavigation', 'JSONNavigationTests', 'JSONInspection', 'JSONInspectionTests', 'JSONIntegrationTests', 'JSONBridges', 'JSONBridgesTests', 'JSONSchema', 'JSONSchemaExamples', 'JSONSchemaExamplesTests', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONRegexRuntime', 'JSONTests', 'JSONSchemaTests', 'JSONStreamingTests', 'JSONPatchTests', 'JSONHTMLTests', 'JSONRegexRuntimeTests', 'JSONFilterRuntime', 'JSONCLIEngine', 'JSONCLI', 'JSONCLITests', 'JSONTransform', 'JSONTransformTests', 'JSONDSLCore', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONDSLTests'} and targets['JSONHTML']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONBridges']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONFilterRuntime']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONCLI']['type'] == 'executable'
+        passed = passed and set(targets) == {'JSON', 'JSONNavigation', 'JSONNavigationTests', 'JSONPath', 'JSONPathTests', 'JSONInspection', 'JSONInspectionTests', 'JSONIntegrationTests', 'JSONBridges', 'JSONBridgesTests', 'JSONSchema', 'JSONSchemaExamples', 'JSONSchemaExamplesTests', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONRegexRuntime', 'JSONTests', 'JSONSchemaTests', 'JSONStreamingTests', 'JSONPatchTests', 'JSONHTMLTests', 'JSONRegexRuntimeTests', 'JSONFilterRuntime', 'JSONCLIEngine', 'JSONCLI', 'JSONCLITests', 'JSONTransform', 'JSONTransformTests', 'JSONDSLCore', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONDSLTests'} and targets['JSONHTML']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONBridges']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONFilterRuntime']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONCLI']['type'] == 'executable'
+        passed = passed and targets['JSONPath']['type'] == 'regular' and targets['JSONPath']['dependencies'] == [{'byName': ['JSON', None]}, {'byName': ['JSONRegexRuntime', None]}] and targets['JSONPathTests']['type'] == 'test' and targets['JSONPathTests']['dependencies'] == [{'byName': ['JSONPath', None]}, {'byName': ['JSON', None]}]
         passed = passed and targets['JSONNavigation']['dependencies'] == [{'byName': ['JSON', None]}] and targets['JSONNavigationTests']['dependencies'] == [{'byName': ['JSONNavigation', None]}, {'byName': ['JSON', None]}]
         passed = passed and targets['JSONSchemaExamples']['dependencies'] == [{'byName': ['JSON', None]}, {'byName': ['JSONSchema', None]}] and targets['JSON']['dependencies'] == [] and targets['JSONSchema']['dependencies'] == [{'byName': ['JSON', None]}, {'byName': ['JSONRegexRuntime', None]}]
         passed = passed and targets['JSONTransform']['dependencies'] == [{'byName': ['JSON', None]}, {'byName': ['JSONFilterRuntime', None]}] and targets['JSONTransformTests']['dependencies'] == [{'byName': ['JSON', None]}, {'byName': ['JSONTransform', None]}, {'byName': ['JSONFilterRuntime', None]}]
@@ -539,7 +555,10 @@ def check_result(command, code, log, events=None):
     if command[:3] == ['python3', '-B', 'Scripts/qualify_html_browser.py']:
         passed = passed and 'JSONHTML_BROWSER passed engines=3 cases=76 skips=0' in log.splitlines()
     if 'Scripts/test_qualification_harness.py' in command:
-        passed = passed and 'HARNESS_TESTS passed cases=36' in log.splitlines()
+        passed = passed and 'HARNESS_TESTS passed cases=41' in log.splitlines()
+    if command[:3] == ['python3', '-B', 'Scripts/qualify_jsonpath_public.py']:
+        from qualify_jsonpath_public import MARKER
+        passed = passed and log.splitlines().count(MARKER) == 1
     if command[:3] == ['python3', '-B', 'Scripts/qualify_platform_floor.py']:
         from qualify_platform_floor import check_receipt
         data = json.loads((ROOT / command[command.index('--output') + 1] / 'receipt.json').read_text())
@@ -554,7 +573,7 @@ def check_result(command, code, log, events=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lane', choices=['transform-bindings', 'transform-bindings-safety', 'structural-acceptance', 'structural-acceptance-safety', 'structural-workflows', 'structural-workflows-safety', 'store', 'store-preparation', 'composition', 'navigation', 'inspection', 'native', 'safety', 'docs', 'r0', 'qa', 'linux', 'linux-safety', 'wasm', 'browser', 'export', 'cli', 'schema-examples', 'schema-examples-safety', 'schema-examples-determinism', 'schema-examples-construction', 'schema-examples-advanced', 'schema-examples-qualification', 'coverage', 'linux-coverage', 'linux-qa', 'wasm-qa', 'archive', 'platform-floor'], required=True)
+    parser.add_argument('--lane', choices=['source-preflight', 'transform-bindings', 'transform-bindings-safety', 'structural-acceptance', 'structural-acceptance-safety', 'structural-workflows', 'structural-workflows-safety', 'store', 'store-preparation', 'composition', 'navigation', 'inspection', 'native', 'safety', 'docs', 'r0', 'qa', 'linux', 'linux-safety', 'wasm', 'browser', 'export', 'cli', 'schema-examples', 'schema-examples-safety', 'schema-examples-determinism', 'schema-examples-construction', 'schema-examples-advanced', 'schema-examples-qualification', 'coverage', 'linux-coverage', 'linux-qa', 'wasm-qa', 'archive', 'archive-pr', 'archive-consumer', 'platform-floor'], required=True)
     parser.add_argument('--output')
     parser.add_argument('--skip-host-measurements', action='store_true', help='For WASI runtime qualification only: record optional host timings as NOT RUN.')
     args = parser.parse_args()
@@ -566,7 +585,12 @@ def main():
     repository = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=ROOT, capture_output=True, text=True)
     is_checkout = repository.returncode == 0 and pathlib.Path(repository.stdout.strip()).resolve() == ROOT.resolve()
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True) if is_checkout else None
-    environment = collect_linux() if args.lane.startswith('linux') or (args.lane in ('transform-bindings', 'transform-bindings-safety', 'composition', 'inspection', 'structural-workflows', 'structural-workflows-safety', 'structural-acceptance', 'structural-acceptance-safety') and sys.platform == 'linux') else collect()
+    if args.lane == 'source-preflight':
+        # Source-only Python checks do not claim a native toolchain or manifest pass.
+        environment = {'schema_version': 1, 'status': 'passed', 'scope': 'source-only',
+                       'os': sys.platform, 'python': sys.version, 'manifest_compiled': False}
+    else:
+        environment = collect_linux() if args.lane.startswith('linux') or (args.lane in ('transform-bindings', 'transform-bindings-safety', 'composition', 'inspection', 'structural-workflows', 'structural-workflows-safety', 'structural-acceptance', 'structural-acceptance-safety') and sys.platform == 'linux') else collect()
     receipt = {'schema_version': 1, 'lane': args.lane, 'status': 'blocked', 'environment': environment, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'git_commit': commit.stdout.strip() if commit is not None and commit.returncode == 0 else None, 'github_run_id': os.environ.get('GITHUB_RUN_ID'), 'source_inputs': inputs, 'source_manifest_sha256': hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(), 'commands': []}
     def save():
         (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
@@ -589,7 +613,7 @@ def main():
         log_path = output / ('command-%02d.log' % index)
         with log_path.open('w') as stream:
             try:
-                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=21600 if args.lane in ('wasm', 'wasm-qa') else ARCHIVE_COMMAND_TIMEOUT_SECONDS if args.lane == 'archive' else 1800)
+                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=21600 if args.lane in ('wasm', 'wasm-qa') else ARCHIVE_COMMAND_TIMEOUT_SECONDS if args.lane in ('archive', 'archive-pr') else 1800)
                 code = result.returncode
             except (OSError, subprocess.TimeoutExpired) as error:
                 stream.write('\n' + str(error) + '\n')
@@ -612,6 +636,16 @@ def main():
             entry['swift_testing_events'] = dict(events, path=event_path.relative_to(ROOT).as_posix(), sha256=hashlib.sha256(event_path.read_bytes()).hexdigest())
         if event_error is not None:
             entry['event_error'] = event_error
+        if not passed:
+            # Keep raw logs in the receipt artifact, but expose a bounded cause
+            # in the job log instead of making a successful process look red.
+            entry['failure_kind'] = ('process_exit' if code != 0 else
+                                     'event_receipt' if event_error is not None else 'qualification_contract')
+            if (events is not None and command[:2] == ['swift', 'test'] and
+                    '--filter' not in command and '--test-product' not in command and
+                    not any(x.startswith('Tools/') for x in command)):
+                entry['expected_root_function_counts'] = ROOT_COUNTS
+                entry['expected_parameterized_case_invocations'] = PARAMETER_INVOCATIONS
         receipt['commands'].append(entry)
         print(json.dumps(entry), flush=True)
         if not passed:
@@ -645,13 +679,23 @@ def main():
             receipt['materialized_coverage'] = {'path': 'export/coverage.json', 'sha256': hashlib.sha256((output / 'export/coverage.json').read_bytes()).hexdigest()}
         except (OSError, KeyError, ValueError, TypeError) as error:
             receipt['status'] = 'failed'; receipt['evidence_error'] = str(error)
+    if receipt['status'] == 'passed' and args.lane == 'archive-pr':
+        try:
+            validate_consumer_reproduction(output / 'reproduction', inputs, receipt['github_run_id'])
+            receipt['materialized_consumer_reproduction'] = {
+                'scope_id': 'consumer', 'path': 'reproduction/reproduction.json',
+                'sha256': hashlib.sha256((output / 'reproduction/reproduction.json').read_bytes()).hexdigest()}
+        except (OSError, KeyError, ValueError, TypeError, TarError) as error:
+            receipt['status'] = 'failed'; receipt['evidence_error'] = str(error)
     if receipt['status'] == 'passed' and args.lane == 'archive':
         try:
             reproduction = json.loads((output / 'reproduction/reproduction.json').read_text())
             native_path = output / 'reproduction/native/receipt.json'
             native = json.loads(native_path.read_text())
             candidate = output / 'reproduction/candidate.tar.gz'
-            if (reproduction['status'] != 'passed' or not reproduction['outside_git_verified']
+            if (reproduction['status'] != 'passed' or reproduction['scope_id'] != 'full-native'
+                or reproduction['child_lane'] != 'native' or native['lane'] != 'native'
+                or not reproduction['outside_git_verified']
                 or not reproduction['byte_equal_rebuild'] or not reproduction['byte_equal_extracted_rebuild']
                 or reproduction['archive_sha256'] != hashlib.sha256(candidate.read_bytes()).hexdigest()
                 or reproduction['native_receipt_sha256'] != hashlib.sha256(native_path.read_bytes()).hexdigest()

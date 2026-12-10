@@ -47,7 +47,7 @@ or numeric matrix. Sampling does not exempt any source from admission.
 - ``JSONNumericMatrixProjection``
 - ``JSONP2ProjectionFailure``
 
-### Experimental scope
+### Historical design scope
 
 - <doc:GraphExperiment>
 

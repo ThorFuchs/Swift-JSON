@@ -4,3 +4,9 @@
 *.json text eol=lf
 *.yml text eol=lf
 *.py text eol=lf
+
+# Preserve pinned JSONPath CTS original blob bytes, including CRLF notices.
+Tests/Fixtures/External/jsonpath/cts.json -text
+Tests/Fixtures/External/jsonpath/cts.schema.json -text
+Tests/Fixtures/External/jsonpath/LICENSE -text
+Tests/Fixtures/External/jsonpath/NOTICE -text

@@ -1,7 +1,7 @@
-# Experimental graph qualification
+# Historical graph qualification
 
-NAV11 explores a package-only directed simple graph over two explicitly selected
-physical arrays in one canonical document. Applications cannot import its types.
+This page records the original NAV11 package-only directed simple graph over two explicitly selected
+physical arrays in one canonical document. Applications could not import the experimental types.
 The existing public array evidence, snapshots, tree and sparse table interfaces
 remain unchanged; this page is a scope notice rather than an available graph API.
 
@@ -16,4 +16,6 @@ queries are explicit independent full-source operations. Logical retained-byte
 quotas do not cap process RSS or caller computation. Public API promotion, merge
 and release require a separate owner decision. Controlled timing remains HOLD.
 
-This page records the original package-only experiment. The owner-reviewed successor candidate exposes the narrow checked API described in <doc:SourceBoundGraphs>; storage and reducers remain non-public. No release is implied.
+The released successor (available since 1.7.0) exposes the checked API
+described in <doc:SourceBoundGraphs>; storage and reducers remain non-public.
+This historical experiment does not override the current public guide.

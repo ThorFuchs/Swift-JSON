@@ -1,4 +1,18 @@
-# N1 candidate WASI scope
+# Current WASI scope — 1.11 candidate
+
+Use the full-language Swift.org 6.4.2 toolchain and matching
+`swift-6.4.2-RELEASE_wasm` SDK. The full `wasm` lane requires all 14 portable
+root suites, 1,080 functions and 371 parameter invocations per configuration
+under Node; WasmKit and Node both execute the scoped consumer/cap/command
+probes. The 1.11 predecessor recovery was executed with WasmKit 0.3.1 and
+Node 26.14.0 on ARM64 macOS and standard stacks. JSONPath keeps its combined
+32-scope grammar limit using explicitly metered compiler continuations.
+Actual final-source receipts, including post-run module hashes, establish
+qualification. CLI runtime remains a separate scope; no broad WASI host
+compatibility or performance claim follows. See the
+[1.11 qualification checklist](../Qualification/Release1.11.md).
+
+## Historical N1 candidate WASI scope
 
 The opt-in JSONNavigation product candidate keeps the same full-language Swift6.4
 wasm32-unknown-wasip1 scope and empty dependency graph. Exact discovery is481
@@ -7,7 +21,7 @@ outcomes and existing independent policies. CLI runtime remains a separate scope
 Actual source-bound execution receipts are required; the historical stage counts
 below are preserved, not attributed to this candidate.
 
-# WASI command support
+# Historical initial WASI command support
 
 This additive local branch supports the full-language Swift 6.4 SDK target
 `wasm32-unknown-wasip1`. All four products and the package-private regex runtime
@@ -83,14 +97,14 @@ codec or regex progress; native Dispatch rendezvous tests remain intact.
 Awaited-source/sink tests also cover cancellation across suspension and terminal
 accounting. Cancellation quantum bounds charged work, not elapsed milliseconds.
 
-The Node lane evaluates all 192 root functions and 173 parameter invocations in
+The original Node lane evaluated all 192 root functions and 173 parameter invocations in
 debug and release, including 31,824 independent regex cases, 18,853 normalization
 cases/94,265 comparisons and 874 format vectors. Its release independent runner
 retains syntax 318 observed/287 evaluated/31 policy and schema 2,337 observed/
 2,300 evaluated/37 policy, plus 82 authored, nine budget/report and 4,396 malformed
 replays. Policy exclusions are not evaluated successes.
 
-Both engines execute 13 public consumer functions, all 49 metric outcomes,
+The initial consumer scope comprised 13 public functions, all 49 metric outcomes,
 20 explicitly rooted frozen vectors (eight valid/twelve invalid plus two separate
 operational failures), debug/release command parity and missing-resource failures.
 WasmKit's scope does not claim the full root or independent corpus executions.

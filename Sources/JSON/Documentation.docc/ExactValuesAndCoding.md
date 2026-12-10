@@ -20,6 +20,22 @@ mismatch when the input's shape is unknown. ``JSONNumber`` preserves exact decim
 ``JSONNumberConversionPolicy/exact`` proves mathematical equality when converting.
 Decimal 0.1 cannot pass exact binary64 conversion. Rounded conversion is explicit.
 
+## Write constructed integers without an exponent (1.11 candidate)
+
+```swift
+import JSON
+
+var integerWriting = JSONWritingOptions(numberStyle: .preserved)
+integerWriting.writesPlainConstructedIntegers = true
+let constructedInteger = JSON.number(JSONNumber(integer: 60_000))
+let plainText = try JSONWriter(options: integerWriting).writeString(constructedInteger)
+precondition(plainText == "60000")
+```
+
+The option is bounded to 21 digits, excluding sign, and applies only to
+constructed integral values in preserved-number mode. Existing parsed
+lexemes, normalized output and RFC 8785 canonical bytes do not change.
+
 ## Keep text identity and presence
 
 ``JSONKey`` distinguishes composed and decomposed scalar sequences. Ordinary Swift

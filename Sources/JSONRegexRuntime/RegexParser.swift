@@ -28,6 +28,7 @@ package struct RegexParser {
     private var input: [UInt32] = []
     private var index = 0
     private var frames: [Frame] = []
+    package var iRegexp = false
 
     private mutating func allocate(_ bytes: UInt64, meter: inout JSONWorkMeter) throws {
         try meter.retain(bytes); temporaryBytes += bytes
@@ -104,6 +105,17 @@ package struct RegexParser {
     private enum Escape { case scalar(UInt32), part(RegexProgram.CharacterClass.Part), boundary(Bool), reference(Int), named(JSONKey) }
     private mutating func escape(inClass: Bool, meter: inout JSONWorkMeter) throws -> Escape {
         let escaped = try take(meter: &meter)
+        if iRegexp {
+            // RFC 9485 SingleCharEsc and category escapes only.
+            switch escaped {
+            case 40...43, 45, 46, 63, 91...94, 123...125: return .scalar(escaped)
+            case 110: return .scalar(10)
+            case 114: return .scalar(13)
+            case 116: return .scalar(9)
+            case 112, 80: break // checked category spelling below
+            default: throw RegexFailure.invalidPattern
+            }
+        }
         switch escaped {
         case 100: return .part(.digit(invert: false))
         case 68: return .part(.digit(invert: true))
@@ -166,9 +178,22 @@ package struct RegexParser {
             while let value = peek(), value != 125 {
                 _ = try take(meter: &meter)
                 guard value == 95 || value == 61 || (48...57).contains(value) || (65...90).contains(value) || (97...122).contains(value) else { throw RegexFailure.invalidPattern }
+                if iRegexp, property.count >= 2 { throw RegexFailure.invalidPattern }
                 try allocate(1, meter: &meter); property.append(Unicode.Scalar(value)!)
             }
-            guard try take(meter: &meter) == 125, let id = try RegexUnicodeTables.resolve(String(property), meter: &meter) else { throw RegexFailure.invalidPattern }
+            guard try take(meter: &meter) == 125 else { throw RegexFailure.invalidPattern }
+            let spelling = String(property)
+            if iRegexp {
+                // The exact IsCategory productions, not ECMAScript aliases,
+                // scripts, binary properties, or surrogate-only Cs.
+                switch spelling {
+                case "L", "Ll", "Lm", "Lo", "Lt", "Lu", "M", "Mc", "Me", "Mn",
+                     "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps",
+                     "Z", "Zl", "Zp", "Zs", "S", "Sc", "Sk", "Sm", "So", "C", "Cc", "Cf", "Cn", "Co": break
+                default: throw RegexFailure.invalidPattern
+                }
+            }
+            guard let id = try RegexUnicodeTables.resolve(spelling, meter: &meter) else { throw RegexFailure.invalidPattern }
             return .part(.property(id, invert: escaped == 80))
         case 94,36,92,46,42,43,63,40,41,91,93,123,125,124,47: return .scalar(escaped)
         case 45 where inClass: return .scalar(escaped)
@@ -178,6 +203,7 @@ package struct RegexParser {
     private mutating func classAtom(meter: inout JSONWorkMeter) throws -> Escape {
         let scalar = try take(meter: &meter)
         if scalar == 92 { return try escape(inClass: true, meter: &meter) }
+        if iRegexp, scalar == 45 || scalar == 91 || scalar == 93 { throw RegexFailure.invalidPattern }
         return .scalar(scalar)
     }
     private mutating func characterClass(meter: inout JSONWorkMeter) throws -> Int {
@@ -187,7 +213,19 @@ package struct RegexParser {
         func part(_ escaped: Escape) throws -> RegexProgram.CharacterClass.Part {
             switch escaped { case .scalar(let c): return .range(c,c); case .part(let p): return p; default: throw RegexFailure.invalidPattern }
         }
+        // RFC 9485 permits a raw hyphen only at the class boundaries;
+        // endpoints within ranges must be CCchar, never an escape class.
+        if iRegexp, peek() == 45 {
+            _ = try take(meter: &meter)
+            try allocate(16, meter: &meter); parts.append(.range(45, 45))
+        }
         while let next = peek(), next != 93 {
+            if iRegexp, next == 45 {
+                guard peek(1) == 93 else { throw RegexFailure.invalidPattern }
+                _ = try take(meter: &meter)
+                try allocate(16, meter: &meter); parts.append(.range(45, 45))
+                break
+            }
             let left = try classAtom(meter: &meter)
             var item = try part(left)
             if peek() == 45, peek(1) != 93, peek(1) != nil {
@@ -198,6 +236,7 @@ package struct RegexParser {
             try allocate(16, meter: &meter); parts.append(item)
         }
         guard try take(meter: &meter) == 93 else { throw RegexFailure.invalidPattern }
+        if iRegexp, parts.isEmpty { throw RegexFailure.invalidPattern }
         // Class contents are retained by the final program, unlike the parser's AST.
         try allocate(16, meter: &meter); classes.append(.init(inverted: inverted, parts: parts))
         return classes.count - 1
@@ -242,7 +281,10 @@ package struct RegexParser {
         }
         guard nodes[id].quantifiable else { throw RegexFailure.invalidPattern }
         let greedy = peek() != 63
-        if !greedy { _ = try take(meter: &meter) }
+        if !greedy {
+            guard !iRegexp else { throw RegexFailure.invalidPattern }
+            _ = try take(meter: &meter)
+        }
         return try node(.repetition(id, minimum, maximum, greedy), captures: nodes[id].captures, quantifiable: false, meter: &meter)
     }
     package mutating func parse(_ pattern: String, meter: inout JSONWorkMeter) throws -> Int {
@@ -257,7 +299,10 @@ package struct RegexParser {
             }
             if scalar == 40 {
                 var group: Group = .plain; let first = captureCount
-                if peek() == 63 {
+                if iRegexp {
+                    // Grouping only; an extension beginning with ? is invalid.
+                    guard peek() != 63 else { throw RegexFailure.invalidPattern }
+                } else if peek() == 63 {
                     _ = try take(meter: &meter)
                     switch try take(meter: &meter) {
                     case 58: group = .plain
@@ -289,8 +334,13 @@ package struct RegexParser {
                 }
             } else {
                 switch scalar {
-                case 94: id = try node(.instruction(.start), quantifiable: false, meter: &meter)
-                case 36: id = try node(.instruction(.end), quantifiable: false, meter: &meter)
+                case 94 where !iRegexp: id = try node(.instruction(.start), quantifiable: false, meter: &meter)
+                case 36 where !iRegexp: id = try node(.instruction(.end), quantifiable: false, meter: &meter)
+                case 46 where iRegexp:
+                    // XSD dot excludes exactly CR/LF, not U+2028/U+2029.
+                    try allocate(48, meter: &meter)
+                    classes.append(.init(inverted: true, parts: [.range(10, 10), .range(13, 13)]))
+                    id = try node(.instruction(.bracket(classes.count - 1)), meter: &meter)
                 case 46: id = try node(.instruction(.anyExceptLineTerminator), meter: &meter)
                 case 91: id = try node(.instruction(.bracket(try characterClass(meter: &meter))), meter: &meter)
                 case 92:

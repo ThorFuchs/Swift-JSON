@@ -12,6 +12,15 @@ positive zero share mathematical identity. Parsed numbers may retain original
 lexemes for preserved writing; normalized writing emits coefficient/exponent form.
 Large exponents do not allocate a dense run of zeros.
 
+The proposed opt-in `JSONWritingOptions.writesPlainConstructedIntegers`
+retains parsed lexemes in preserved writer mode, but writes constructed integral
+numbers of at most 21 decimal digits in ordinary decimal notation. This is a
+bounded interoperability option for typed consumers. It does not change the
+default normalized or preserved modes, `numericText`, RFC 8785, mathematical
+identity, parser grammar or the number storage. Every appended zero is emitted
+through the existing writer cursor under the same cumulative meter. The option
+is a development candidate pending native and API review, not a released API.
+
 JSONKey equality and hashing examine exact UTF-8 scalar spelling. Composed é and
 e followed by a combining acute accent are distinct keys and string values.
 JSONObject preserves insertion order, rejects exact duplicate keys and compares

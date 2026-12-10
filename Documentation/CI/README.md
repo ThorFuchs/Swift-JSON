@@ -1,4 +1,22 @@
-# Current combined-source qualification
+# Current combined-source qualification — 1.11 candidate
+
+The 1.11 candidate has thirteen libraries plus CLI, fourteen DocC catalogs
+(including JSONDSLCore), and zero external root dependencies. Exact discovery:
+1,184 native / 1,168 Linux / 1,080 WASI functions; 408 native/Linux and 371
+WASI parameter invocations; 74 native / 73 portable shared-state functions.
+These are required inventories, not automatically inherited passes. Consult
+[TestDiscovery.json](../Qualification/TestDiscovery.json) and the
+[1.11 qualification checklist](../Qualification/Release1.11.md).
+
+Native and Linux workflows start with a source-only preflight, then execute
+their independent behavior, safety and composition lanes. Native additionally
+requires docs, platform floor and archive reproduction. Automatic development
+CI uses archive-pr; the manual dispatch uses full archive. Canonical and legacy
+protected check aliases require the complete execution matrix. WASI is an
+explicit full-language SDK/host lane; a scoped wasm-qa run is not a full pass.
+Publication and performance disposition remain maintainer-gated.
+
+## Historical October 2026 consolidation
 
 The 25 October2026 consolidation combines exact set/matrix, graph, Transform and
 trusted-authored DSL and package-only store construction proposals. Required
@@ -195,7 +213,12 @@ by GitHub as macOS 27. It selects the installed Xcode 27.2 toolchain and runs
 preflight before any qualification. The actual OS, compiler, SDK and Xcode build
 are recorded; macOS/SDK 27 and Swift 6.4 remain minimums.
 
-Pushes to main, pull requests and manual dispatch run four lanes:
+Pushes to main and release/1.6, pull requests and manual dispatch run the source
+preflight and six Native execution lanes (including composition and platform-floor).
+See the [current gate migration](../Qualification/MaintenanceCI.md) for the
+canonical final status contexts and the event-specific archive obligation.
+The historical lane descriptions below retain their original scope except where
+explicitly replaced by the archive scope split:
 
 - Native: public inventory, manifest/dependency graph, release build, debug and
   release Swift Testing, six-library example, rooted JSON/JSONSchema consumer,
@@ -204,10 +227,15 @@ Pushes to main, pull requests and manual dispatch run four lanes:
   public cap tests and pinned independent suites under an external timeout.
 - Safety: full Address Sanitizer tests, targeted shared-state Thread Sanitizer
   tests, and strict memory safety compilation with warnings as errors.
-- Archive: deterministic source archive, Git-free extraction, the complete 32-command
-  native lane including real ownership/reader probes, and a byte-equal rebuild
-  after execution. The extracted receipt must have null Git identity and the same
-  complete source manifest.
+- Archive PR: deterministic source archive, manifest verification, Git-free
+  extraction, the Release public multi-product Consumer and a byte-equal rebuild
+  after execution. Exact source and log identities and consumer completion markers
+  are required. This is a scoped witness, not full native qualification.
+- Archive release/maintenance: the same archive reproduction with the complete
+  current native command list, including real ownership/reader probes. Explicit
+  Native CI dispatch runs the full scope; the full receipt must bind to the exact
+  candidate commit before release. Both extracted scopes require null Git identity
+  and the same complete source manifest.
 - Documentation: public symbol graphs, complete authored API/parameter comments,
   executed README examples, seven native DocC catalogs with warnings as errors,
 
@@ -220,7 +248,7 @@ on failure, with 30-day retention. No secrets, private records, local archives,
 tagging, package-release publication or self-hosted workstation access is configured.
 
 On `main`, a separate Pages job publishes the exact documentation artifact only
-after all four matrix lanes pass. Its narrowly scoped `pages: write` and
+after the source preflight and all six Native execution lanes pass. Its narrowly scoped `pages: write` and
 `id-token: write` permissions apply only to deployment. The `github-pages`
 environment admits only `main`. PRs verify the site without publishing it.
 The deployment runner does not establish any native gate; all compilation and
@@ -371,7 +399,8 @@ set `SWIFT_JSON_TESTING_PLUGIN_PATH` to the installed testing plugin directory;
 CI records the explicit `-plugin-path` arguments and preserves the original failure.
 No language, SDK, platform, discovery or sanitizer baseline changes.
 
-The focused composition lane also runs on the Linux architecture jobs and Native / native.
+The focused composition lane runs as a separate execution job on Native and on
+each Linux architecture; the final qualification contexts wait for it.
 Its separate-package discovery is additive; all root and 49-cap expectations remain intact.
 The qualification harness now has 15 regression functions, retaining its original 14.
 See [composition qualification](../Architecture/CompositionQualification.md) for finite capacity outcomes.

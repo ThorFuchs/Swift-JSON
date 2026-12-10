@@ -13,7 +13,11 @@ The kit supplies one focused `swift-json` skill: identify an application's actua
 dependency, choose the smallest version-matched public products, implement exact
 JSON behavior and verify it in that consumer. It contains no connector, server,
 hook, API-key setup, telemetry or automatic download/execution helper.
-The root library package, product graph and deployment floors are unchanged.
+The kit does not change the root library package, product graph or deployment floors.
+The 1.11.0 library candidate is not covered by this existing kit pin. The next
+kit refresh will bind the actual published commit/tree, regenerate immutable
+source bindings and execute all recipes against the exact published tag.
+See the [1.11 release checklist](Qualification/Release1.11.md).
 
 ## Install in Claude Code
 
@@ -139,6 +143,26 @@ Finite quotas remain cumulative within their documented invocation. Separate
 public calls do not create an application-wide ledger automatically. Diagnostic
 completeness is distinct from schema validity, and logical retained bytes are
 distinct from process RSS or caller instruction quotas.
+
+## Upgrade the kit after publishing a library tag
+
+The kit is deliberately not self-pinned to its containing library commit.
+For the next kit version, start from the actual published 1.11.0 commit/tree,
+not a development branch or guessed tag. The new recipe scope must include:
+
+| Capability | Public recipe authority |
+| --- | --- |
+| JSONPath exact occurrences and bounded failures | [JSONPath consumer](../Tools/JSONPathQualification) and [guide](../Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
+| Detailed diagnostics and independent materialization | [schema guide](../Sources/JSONSchema/Documentation.docc/JSONSchema.md) and [README](../README.md) |
+| Plain constructed integers | [exact value guide](../Sources/JSON/Documentation.docc/ExactValuesAndCoding.md) |
+| 1.10 exact interchange | [published 1.10 release notes](ReleaseNotes/1.10.0.md) and matching public APIs |
+
+Update both plugin manifests and marketplace together with the version and
+recipe/product maps; regenerate compatibility against the actual immutable
+commit bytes. Rebuild both distributions twice, validate their complete
+member manifests, run the exact-tag recipes in Debug and Release, and record
+host discovery/installation separately. Until those checks pass, 0.2.0 stays
+pinned to its proven 1.9.0 scope and its canonical payload remains unchanged.
 
 ## Maintain and review
 

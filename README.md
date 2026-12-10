@@ -14,10 +14,29 @@
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. Twelve opt-in libraries and a CLI,
-with no external root-package dependencies.
+cancellation part of the operation contract. Release 1.10.0 has twelve libraries
+and a CLI, with no external root-package dependencies. This 1.11 development
+source prepares 1.11.0 with the opt-in JSONPath library and additive Detailed
+schema diagnostics. Neither new API is available in the 1.10.0 tag.
 
 [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
+
+## 1.11.0 candidate — Queries and Diagnostics
+
+The versioned candidate adds a fourteenth public product (thirteen libraries
+and the CLI), with zero external root dependencies. JSONPath is separate from
+JSON Pointer and JSONTransform; its immutable compiler/evaluator preserves exact
+occurrences and bounded resource semantics. Detailed schema diagnostics are
+opt-in through the existing validator; they retain actual application and
+reference coordinates and separately bounded output without changing Flag/Basic.
+
+See the [draft release notes](Documentation/ReleaseNotes/1.11.0.md),
+[qualification checklist](Documentation/Qualification/Release1.11.md),
+[bounded JSONPath guide](Sources/JSONPath/Documentation.docc/BoundedQueries.md)
+and [schema diagnostics guide](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
+This is a release candidate, not an announcement of publication. The stable
+release badge and installation requirement below remain 1.10.0 until the
+maintainer publishes 1.11.0.
 
 ## What's new in 1.10.0 — Exact Interchange
 
@@ -98,13 +117,14 @@ Choose the products your application needs:
 | Product | Use it for |
 | --- | --- |
 | **JSON** | Exact values, strict parsing/writing, native Codable, Pointer, presence, checked construction, source documents and diagnostics |
-| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations and raw declaration inspection |
+| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection and opt-in Detailed diagnostics in the 1.11 candidate |
 | **JSONSchemaExamples** | Opt-in deterministic exact candidates, conservative typed construction and native schema certification, introduced in 1.6.0 |
 | **JSONStreaming** | Pull syntax events and values, strict NDJSON, RFC 7464 text sequences, root-array elements and awaited output chunks |
 | **JSONHTML** | Exact HTML and immutable exports; structured forms/cards and bounded previews in 1.6.0 |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
 | **JSONNavigation** | Opt-in exact many-node DFS, physical/virtual scopes, finite metadata and explicit coverage, introduced in 1.6.0 |
+| **JSONPath** | 1.11 development candidate: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
 | **JSONTransform** | Exact compiled query plans, guarded pull execution and finite cumulative limits; see the [public guide](Sources/JSONTransform/Documentation.docc/ScopedTransforms.md) |
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
@@ -115,7 +135,8 @@ Choose the products your application needs:
 `JSONRegexRuntime` is an implementation detail and has no public product. The root
 SwiftPM dependency graph is empty. Qualification and benchmark tools are separate
 packages. The opt-in JSONInspection product depends only on JSON and
-JSONNavigation; core never re-exports it.
+JSONNavigation; core never re-exports it. JSONPath depends on JSON and the same
+private JSONRegexRuntime used by JSONSchema; core does not re-export JSONPath.
 
 The optional `JSONSchemaExamples` product depends only on JSON and
 JSONSchema. It prepares immutable offline resources and offers exact declared hints
@@ -161,9 +182,73 @@ Add `JSONStreaming`, `JSONPatch`, `JSONHTML`, `JSONBridges`, `JSONNavigation`,
 `JSONSchemaDSL` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 1.x
 releases from 1.10.0; use `exact: "1.10.0"` when reproducing this release.
+For the unreleased 1.11 candidate only, a local development checkout can also
+select `.product(name: "JSONPath", package: "swift-json")`; see the
+[independent JSONPath consumer](Tools/JSONPathQualification). Do not use this
+product with the stable 1.10.0 tag.
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
 The website tracks `main`; release assets include compiled DocC catalogs for the
 exact released source.
+
+## 1.11 candidate — bounded queries and diagnostics
+
+These three examples require a local 1.11.0 candidate checkout; they are not
+available in the published 1.10.0 dependency. They execute in the external
+README consumer and are synchronized with the corresponding DocC guides.
+
+### Query exact occurrences with JSONPath
+
+```swift
+import JSON
+import JSONPath
+
+let queryRoot = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
+let queryPlan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
+let queryReport = try JSONPathEvaluator().evaluateWithReport(queryRoot, using: queryPlan)
+precondition(queryReport.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
+```
+
+Choose JSONPath for RFC 9535 queries, not for transforming values. Plans are
+immutable and reusable; each invocation has its own finite budget. See
+[bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md).
+
+### Capture Detailed schema diagnostics
+
+```swift
+import JSON
+import JSONSchema
+
+let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
+).result
+let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
+    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
+let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
+precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
+precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
+precondition(diagnosticOutput.statistics[.outputBytes] == UInt64(diagnosticBytes.count))
+```
+
+A completed invalid verdict is distinct from an operational failure. Detailed
+capture and output materialization have separate finite limits. The legacy
+Flag/Basic API remains unchanged. See [schema diagnostics](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
+
+### Write a constructed integer in ordinary decimal notation
+
+```swift
+import JSON
+
+var integerWriting = JSONWritingOptions(numberStyle: .preserved)
+integerWriting.writesPlainConstructedIntegers = true
+let constructedInteger = JSON.number(JSONNumber(integer: 60_000))
+let plainText = try JSONWriter(options: integerWriting).writeString(constructedInteger)
+precondition(plainText == "60000")
+```
+
+The opt-in affects only constructed integral values of at most 21 digits in
+preserved-number mode. Parsed lexemes and normalized/canonical output retain
+their existing semantics. See [exact values](Sources/JSON/Documentation.docc/ExactValuesAndCoding.md).
 
 ## Quick entry points and native bridges (available in the 1.4.0 tag and 1.5.0 release)
 
@@ -585,11 +670,12 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONHTML](https://thorfuchs.github.io/Swift-JSON/JSONHTML/documentation/jsonhtml/),
 [JSONBridges](https://thorfuchs.github.io/Swift-JSON/JSONBridges/documentation/jsonbridges/),
 [JSONNavigation](https://thorfuchs.github.io/Swift-JSON/JSONNavigation/documentation/jsonnavigation/),
+[JSONPath (1.11 candidate)](Sources/JSONPath/Documentation.docc/JSONPath.md),
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/) and
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/).
-The site tracks `main` and publishes only after all four native CI lanes pass.
+The site tracks `main` and publishes only after the complete required Native CI matrix passes.
 For the exact 1.10.0 interface, use its
 [tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.10.0/Sources)
 or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-DocC.tar.gz)
@@ -649,8 +735,8 @@ and [1.7.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releas
 For optional agent assistance in an application using this package, see the
 [developer kit](Documentation/AgentDeveloperKit.md). Kit 0.2.0 in this repository
 is pinned to library 1.9.0 and covers all twelve libraries and the CLI with
-compiled recipes. Kit 0.3.0 for 1.10.0 is planned separately; do not treat 0.2.0 as
-qualified against 1.10.0. In Claude Code, run `/plugin marketplace add ThorFuchs/Swift-JSON`
+compiled recipes. The next kit refresh is planned after the 1.11.0 tag; do not treat 0.2.0 as
+qualified against 1.10.0 or 1.11.0. In Claude Code, run `/plugin marketplace add ThorFuchs/Swift-JSON`
 and then `/plugin install swift-json@swift-json`; Codex can use the same skill
 folder. The earlier [0.1.0 preview downloads](https://github.com/ThorFuchs/Swift-JSON/releases/tag/developer-kit-v0.1.0)
 remain pinned to 1.6.1. Public directory availability retains the limits
@@ -720,7 +806,8 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest; see the [CLI guide](Documentation/CLI.md).
+deterministic source digest. The versioned 1.11.0 candidate reports `1.11.0`
+with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 
 ### Offline provider fragments (available since 1.5.0)

@@ -5,6 +5,7 @@ import JSONSchema
 import JSONStreaming
 import JSONPatch
 import JSONHTML
+import JSONPath
 
 func requireSendable<T: Sendable>(_ value: T) {}
 let exact = try JSONNumber(parsing: "9007199254740993")
@@ -19,6 +20,12 @@ requireSendable(JSONFailure(.syntax, code: .invalidSyntax))
 let count = try exact.integer(as: Int64.self)
 precondition(count == 9_007_199_254_740_993)
 precondition(object.presence(of: "note") == .null)
+let pathPlan = try JSONPathCompiler().compile("$['count','count','note']")
+let pathReport = try JSONPathEvaluator().evaluateWithReport(value, using: pathPlan)
+precondition(pathReport.result.map(\.value) == [.number(exact), .number(exact), .null])
+precondition(pathReport.result.map(\.normalizedPath) == ["$['count']", "$['count']", "$['note']"])
+requireSendable(pathPlan); requireSendable(pathReport)
+print("JSONPATH_ARCHIVE_CONSUMER passed occurrences=3 exact_number=1 null=1")
 var schemaLimits = JSONLimits.balanced
 schemaLimits[.workUnits] = 150
 var builderFailure: JSONFailure?
@@ -47,6 +54,8 @@ do {
     fatalError("HTML cumulative budget reset")
 } catch let error as JSONFailure { precondition(error.resource?.metric == .workUnits) }
 print("JSONHTML_PUBLIC_CONSUMER passed roots=1 exact_number=1 cumulative_refusal=1")
+runD01LegacyAPICheck()
+try runD01DetailedAPICheck()
 try runREADMEExamples()
 try await runProductExamples()
 print("Consumer passed: exact values/Codable/Pointer, Patch/Merge Patch, schema documents/registry, streams/sink, reports and Sendable; immutable schema compilation/evaluation/output/inspection")

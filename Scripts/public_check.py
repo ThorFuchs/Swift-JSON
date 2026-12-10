@@ -3,12 +3,57 @@
 """Check the distributed public source inventory, contracts and links."""
 import hashlib, json, pathlib, re, subprocess, sys
 from archive_candidate import files
+from verify_iregexp_unicode import verify as verify_iregexp_unicode
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PRIVATE = ('Documentation/Design/', 'Documentation/Execution/', 'Documentation/ReleasePreparation/', 'Documentation/Qualification/RC/', 'Reference/', 'Tools/SchemaComparison/', 'Tools/ScaffoldTests/')
 
+JSONPATH_CTS_REVISION = '9c3681e0822c4ac3c806c5c9b07c3737bc7d82be'
+JSONPATH_CTS_PINS = {
+    'cts.json': 'ed4f05757b7dba771c6af37ccf2af7b34674ad2e',
+    'cts.schema.json': 'c6915223b442c58f6f7331b7fccb87a9f527beec',
+    'LICENSE': '212459f68f565a759bee3bd3e90132533fdbeb64',
+    'NOTICE': '2c06ac0311666ce52fb3221abcd6433f6673e6d2',
+}
+
+
+def verify_jsonpath_cts(directory):
+    manifest = json.loads((directory / 'manifest.json').read_text())
+    if (manifest['schema_version'] != 1 or manifest['repository'] != 'jsonpath-standard/jsonpath-compliance-test-suite'
+        or manifest['commit'] != JSONPATH_CTS_REVISION or manifest['license'] != 'BSD-2-Clause'
+        or tuple(manifest[k] for k in ('expected_cases', 'invalid_selector_cases', 'evaluation_cases', 'alternative_result_cases')) != (753, 270, 483, 9)):
+        raise ValueError('JSONPath CTS manifest pin or scope changed')
+    records = manifest['files']
+    if (len(records) != len(JSONPATH_CTS_PINS) or {e['path']: e['blob_sha'] for e in records} != JSONPATH_CTS_PINS
+        or {p.name for p in directory.iterdir()} != set(JSONPATH_CTS_PINS) | {'manifest.json'}):
+        raise ValueError('JSONPath CTS file inventory or blob pin changed')
+    for entry in records:
+        path = directory / entry['path']
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('JSONPath CTS missing regular file: ' + path.name)
+        data = path.read_bytes()
+        blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+        if (len(data) != entry['bytes'] or blob != JSONPATH_CTS_PINS[path.name]
+            or hashlib.sha256(data).hexdigest() != entry['sha256']):
+            raise ValueError('JSONPath CTS byte identity changed: ' + path.name)
+    # Shape/inventory check only. The Swift harness owns exact value semantics.
+    cases = json.loads((directory / 'cts.json').read_bytes())['tests']
+    if (len(cases) != 753 or len({t['name'] for t in cases}) != 753
+        or sum(t.get('invalid_selector') is True for t in cases) != 270
+        or sum('document' in t for t in cases) != 483 or sum('results' in t for t in cases) != 9):
+        raise ValueError('JSONPath CTS case inventory changed')
+
+
 def main():
     errors = []
+    try:
+        verify_iregexp_unicode(ROOT)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        errors.append(str(error))
+    try:
+        verify_jsonpath_cts(ROOT / 'Tests/Fixtures/External/jsonpath')
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        errors.append(str(error))
     digest_source = ROOT / 'Sources/JSON/Integrity/JSONSHA256Core.swift'
     digest_mirror = ROOT / 'Tools/Qualification/Sources/Qualification/JSONSHA256Core.swift'
     if digest_source.read_bytes() != digest_mirror.read_bytes():

@@ -368,6 +368,15 @@
       "dependencies": "No new dependencies or numeric/key/schema authority; Apache-2.0 original contributions"
     }
   ],
+  "jsonpath_cts_fixture": {
+    "repository": "jsonpath-standard/jsonpath-compliance-test-suite",
+    "commit": "9c3681e0822c4ac3c806c5c9b07c3737bc7d82be",
+    "blob_sha": "ed4f05757b7dba771c6af37ccf2af7b34674ad2e",
+    "destination": "Tests/Fixtures/External/jsonpath",
+    "disposition": "Four original upstream fixture, schema and license/notice files retained byte-for-byte; no runtime source adapted.",
+    "attribution": "Copyright 2020 VMware, Inc.; BSD-2-Clause LICENSE and NOTICE retained with the fixture.",
+    "validation": "manifest.json; Scripts/public_check.py; Tests/JSONPathTests/JSONPathComplianceTests.swift"
+  },
   "original_implementation_notes": [
     "JSONNumber.swift reference reviewed; new bounded decimal storage and conversions written without copying upstream numeric implementation.",
     "Native codec, Codable, Pointer, Patch and streaming are original implementations from the integrated contract, not automatically attributed to candidates.",

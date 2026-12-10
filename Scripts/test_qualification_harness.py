@@ -9,6 +9,8 @@ import re
 import subprocess
 from qualify_release_1_1 import checkout_head
 from generate_cli_identity import rendered
+from public_check import verify_jsonpath_cts
+from verify_iregexp_unicode import verify as verify_iregexp_unicode
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -16,7 +18,7 @@ import documentation_catalog
 from coverage import executable_objects, shared_objects, validate_export, without_schema_objects
 from test_discovery import DISCOVERY, ROOT_COUNTS, PARAMETER_INVOCATIONS, check_root, check_restored, RESTORED_FUNCTIONS
 from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, check_result, commands, SHARED_TESTS, SHARED_COUNTS
-from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS
+from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS, CONSUMER_COMMANDS
 from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS
 from p2_acceptance import PUBLIC_FUNCTIONS, PUBLIC_SHARED, check_exact_cases, check_exact_receipt
 from p2_acceptance import EXPECTED as P2_FUNCTIONS, SHARED as P2_SHARED, BORROW_CHECKS, check_p2_cases, check_borrow_receipt, check_private_receipt
@@ -31,7 +33,165 @@ def store_markers():
         for x in VECTORS if x['execution_kind'] in ('native-build','strict-parser')]+[
         'STORE_RUNTIME R%02d passed' % n for n in range(1,11)])
 
+ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}"
+
+
 class HarnessTests(unittest.TestCase):
+    def test_cli_limits_probes_explicitly_control_stdin(self):
+        import ast
+        path = pathlib.Path(__file__).resolve().parent / 'qualify_cli_limits.py'
+        tree = ast.parse(path.read_text())
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Attribute)
+                 and isinstance(node.func.value, ast.Name)
+                 and node.func.value.id == 'subprocess' and node.func.attr == 'run']
+        self.assertEqual(len(calls), 6)
+        eof = ast.dump(ast.parse('subprocess.DEVNULL', mode='eval').body)
+        report_calls = 0
+        for call in calls:
+            with self.subTest(line=call.lineno):
+                options = {kw.arg: kw.value for kw in call.keywords}
+                self.assertEqual(sum(name in options for name in ('input', 'stdin')), 1,
+                                 'each CLI probe must own its stdin')
+                if 'input' in options:
+                    value = options['input']
+                    self.assertFalse(isinstance(value, ast.Constant) and value.value is None)
+                else:
+                    self.assertEqual(ast.dump(options['stdin']), eof)
+                    report_calls += 1
+        self.assertEqual(report_calls, 2)
+        # Exercise the actual subprocess policy with a deliberately nonempty
+        # parent stdin. An inherited descriptor would expose the sentinel.
+        import sys
+        child = ("import subprocess, sys; "
+                 "r = subprocess.run([sys.executable, '-c', "
+                 "'import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())'], "
+                 "stdin=subprocess.DEVNULL, capture_output=True, timeout=5); "
+                 "assert r.returncode == 0; sys.stdout.buffer.write(r.stdout)")
+        result = subprocess.run([sys.executable, '-c', child],
+                                input=b'unrelated parent input', capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, b'')
+
+    def test_jsonpath_graph_inventory_survives_optimized_location_elision(self):
+        from qualify_jsonpath_public import PUBLIC, verify_graph
+        symbols = []
+        for path in sorted(PUBLIC):
+            symbols.append(dict(pathComponents=path.split('.'), accessLevel='public',
+                identifier=dict(precise='fixture:' + path), kind=dict(identifier='swift.struct'),
+                location=dict(uri='file:///source.swift'), docComment=dict(lines=[dict(text='Documented')])))
+        owner = 'JSONPathCompilationFailure.Reason'
+        origin = 'fixture:RawRepresentable.hashValue'
+        synthesized = origin + '::SYNTHESIZED::fixture:' + owner
+        symbols.append(dict(pathComponents=(owner + '.hashValue').split('.'), accessLevel='public',
+            identifier=dict(precise=synthesized), kind=dict(identifier='swift.property')))
+        graph = dict(module=dict(name='JSONPath'), symbols=symbols, relationships=[
+            dict(kind='memberOf', source=synthesized, target='fixture:' + owner,
+                sourceOrigin=dict(identifier=origin, displayName='RawRepresentable.hashValue'))])
+        self.assertEqual(verify_graph(graph), sorted(PUBLIC))
+        stripped = copy.deepcopy(graph)
+        for symbol in stripped['symbols']:
+            symbol.pop('location', None)
+        self.assertEqual(verify_graph(stripped), sorted(PUBLIC))
+        for mutation in ('extra', 'duplicate', 'missing', 'undocumented', 'origin', 'private', 'authored-derived'):
+            candidate = copy.deepcopy(stripped)
+            if mutation == 'extra':
+                extra = copy.deepcopy(candidate['symbols'][0])
+                extra['pathComponents'] = ['JSONPathCompiler', 'unexpected']
+                extra['identifier']['precise'] = 'fixture:unexpected'
+                candidate['symbols'].append(extra)
+            elif mutation == 'duplicate':
+                candidate['symbols'].append(copy.deepcopy(candidate['symbols'][0]))
+            elif mutation == 'missing':
+                candidate['symbols'].pop(0)
+            elif mutation == 'undocumented':
+                candidate['symbols'][0].pop('docComment')
+            elif mutation == 'origin':
+                candidate['relationships'][0].pop('sourceOrigin')
+            elif mutation == 'private':
+                candidate['symbols'][0]['accessLevel'] = 'internal'
+            else:
+                candidate['symbols'][-1]['location'] = dict(uri='file:///source.swift')
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                verify_graph(candidate)
+
+    def test_jsonpath_public_gate_rejects_partial_or_incidental_results(self):
+        from qualify_jsonpath_public import CASES, MARKER, PROBES, verify_consumer, verify_negative
+        command = ['python3', '-B', 'Scripts/qualify_jsonpath_public.py', '--output', 'unused']
+        self.assertTrue(check_result(command, 0, MARKER)[0])
+        for code, text in [(1, MARKER), (0, ''), (0, MARKER+'\n'+MARKER), (0, MARKER.replace('negative_probes=20', 'negative_probes=19'))]:
+            self.assertFalse(check_result(command, code, text)[0])
+        good = '\n'.join('JSONPATH_PUBLIC_CHECK '+case+' passed' for case in CASES) + '\nJSONPATH_PUBLIC_CONSUMER passed cases=8'
+        self.assertEqual(verify_consumer(good), list(CASES))
+        with self.assertRaises(ValueError):
+            verify_consumer(good.replace('JSONPATH_PUBLIC_CHECK exact passed', ''))
+        expected = PROBES['ast'][1]
+        self.assertTrue(verify_negative(1, 'probe.swift:1:1: error: '+expected, expected))
+        self.assertFalse(verify_negative(0, 'probe.swift:1:1: error: '+expected, expected))
+        self.assertFalse(verify_negative(1, 'probe.swift:1:1: error: no such module JSONPath', expected))
+        self.assertFalse(verify_negative(1, 'Stack dump:\nprobe.swift:1:1: error: '+expected, expected))
+
+    def test_iregexp_unicode_reference_and_runtime_fail_closed(self):
+        import shutil
+        source = pathlib.Path(__file__).resolve().parents[1]
+        table = pathlib.Path('Sources/JSONRegexRuntime/RegexUnicodeTables.swift')
+        provenance = pathlib.Path('Documentation/Qualification/UnicodeProvenance.json')
+        self.assertEqual(verify_iregexp_unicode(source)['categories'], 36)
+        for control in ('alias', 'interval', 'version', 'provenance', 'ucd_bytes'):
+            with self.subTest(control=control), tempfile.TemporaryDirectory() as work:
+                root = pathlib.Path(work)
+                for path in (table, provenance):
+                    (root / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source / path, root / path)
+                if control == 'provenance':
+                    record = json.loads((root / provenance).read_text())
+                    next(row for row in record['inputs'] if row['path'] == 'extracted/DerivedGeneralCategory.txt')['sha256'] = 'wrong'
+                    (root / provenance).write_text(json.dumps(record))
+                elif control == 'ucd_bytes':
+                    ucd = root / 'DerivedGeneralCategory.txt'
+                    ucd.write_bytes(b'wrong')
+                    with self.assertRaises(ValueError):
+                        verify_iregexp_unicode(root, ucd=ucd)
+                    continue
+                else:
+                    text = (root / table).read_text()
+                    if control == 'alias':
+                        old, new = '    ("L", 6),', '    ("L", 0),'
+                    elif control == 'interval':
+                        old, new = '        [0x0,0x1f,0x7f,0x9f],', '        [0x0,0x1e,0x7f,0x9f],'
+                    else:
+                        old, new = 'version = "13.0.0"', 'version = "14.0.0"'
+                    self.assertIn(old, text)
+                    (root / table).write_text(text.replace(old, new, 1))
+                with self.assertRaises(ValueError):
+                    verify_iregexp_unicode(root)
+
+    def test_jsonpath_cts_original_bytes_and_inventory_fail_closed(self):
+        import shutil
+        source = pathlib.Path(__file__).resolve().parents[1] / 'Tests/Fixtures/External/jsonpath'
+        verify_jsonpath_cts(source)
+        for control in ('missing', 'changed_bytes', 'wrong_revision', 'changed_pin', 'extra_file'):
+            with self.subTest(control=control), tempfile.TemporaryDirectory() as work:
+                fixture = pathlib.Path(work) / 'fixture'
+                shutil.copytree(source, fixture)
+                manifest = fixture / 'manifest.json'
+                if control == 'missing':
+                    (fixture / 'NOTICE').unlink()
+                elif control == 'changed_bytes':
+                    with (fixture / 'cts.json').open('ab') as stream:
+                        stream.write(b' ')
+                elif control == 'extra_file':
+                    (fixture / 'unexpected.json').write_text('{}')
+                else:
+                    record = json.loads(manifest.read_text())
+                    if control == 'wrong_revision':
+                        record['commit'] = 'wrong'
+                    else:
+                        record['files'][0]['blob_sha'] = 'wrong'
+                    manifest.write_text(json.dumps(record))
+                with self.assertRaises((OSError, ValueError)):
+                    verify_jsonpath_cts(fixture)
+
     def test_platform_floor_receipt_rejects_missing_duplicate_and_failed_commands(self):
         names = ['manifest', 'ios-consumer', 'ios-simulator-consumer',
                  'macos-consumer-debug', 'macos-consumer-release']
@@ -51,38 +211,74 @@ class HarnessTests(unittest.TestCase):
         return text, jobs
 
     def test_required_workflow_contexts_wait_for_complete_execution_matrices(self):
-        for filename, execution, required, name in [
-            ('native.yml','[native, safety, docs, archive, composition, platform-floor]','[native, safety, docs, archive]','Native / ${{ matrix.lane }}'),
-            ('linux.yml','[linux, linux-safety, composition]','[linux, linux-safety]','Linux / ${{ matrix.architecture }} / ${{ matrix.lane }}'),
+        output = pathlib.Path(__file__).resolve().parents[1] / '.build/ci/source-preflight'
+        self.assertEqual(commands('source-preflight', output), [
+            ['python3', '-B', 'Scripts/public_check.py'],
+            ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/test_qualification_harness.py'],
+            ['python3', '-B', 'Scripts/verify_testing_events.py'],
+        ])
+        for filename, execution, name in [
+            ('native.yml', None, 'Native / ${{ matrix.lane }}'),
+            ('linux.yml', '[linux, linux-safety, composition]', 'Linux / qualification'),
         ]:
             with self.subTest(workflow=filename):
                 _, jobs = self.workflow_jobs(filename)
-                self.assertIn('lane: '+execution, jobs['qualification'])
+                preflight = jobs['preflight']
+                self.assertIn('run: python3 -B Scripts/ci.py --lane source-preflight', preflight)
+                self.assertIn('fetch-depth: 0', preflight)
+                self.assertIn('persist-credentials: false', preflight)
+                self.assertIn('run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"', preflight)
+                self.assertIn('if-no-files-found: error', preflight)
+                self.assertIn('path: .build/ci/source-preflight/', preflight)
+                self.assertIn('needs: preflight\n', jobs['qualification'])
+                if filename == 'native.yml':
+                    self.assertEqual(re.findall(r'^          - lane: (.+)$', jobs['qualification'], re.M),
+                                     ['native', ARCHIVE_MATRIX_LANE, 'safety', 'docs', 'composition', 'platform-floor'])
+                    self.assertNotIn('lane: [', jobs['qualification'])
+                    self.assertEqual(commands('archive-consumer', output), CONSUMER_COMMANDS)
+                    full = commands('archive', output)
+                    scoped = commands('archive-pr', output)
+                    self.assertEqual(full[:2], scoped[:2])
+                    self.assertEqual(full[-1][:3], ['python3', '-B', 'Scripts/qualify_native_reproduction.py'])
+                    self.assertNotIn('--scope', full[-1])
+                    self.assertEqual(scoped[-1], full[-1] + ['--scope', 'consumer'])
+                else:
+                    self.assertIn('lane: '+execution, jobs['qualification'])
                 self.assertIn("run: python3 -B Scripts/ci.py --lane '${{ matrix.lane }}'", jobs['qualification'])
                 self.assertNotIn("if: matrix.lane == 'composition'", jobs['qualification'])
                 self.assertNotIn('--lane composition', jobs['qualification'])
                 gate = jobs['required']
                 self.assertIn('name: '+name+'\n', gate)
-                self.assertIn('needs: qualification\n', gate)
+                self.assertIn('needs: [preflight, qualification]\n', gate)
                 self.assertIn('if: ${{ always() }}\n', gate)
-                self.assertIn('lane: '+required, gate)
-                if filename=='linux.yml':
-                    for block in [jobs['qualification'], gate]:
-                        self.assertIn('architecture: [x86_64, arm64]', block)
+                if filename == 'native.yml':
+                    self.assertIn('lane: [qualification, native, safety, docs]', gate)
+                else:
+                    self.assertIn('architecture: [x86_64, arm64]', jobs['qualification'])
+                    self.assertNotIn('matrix:', gate)
 
     def test_workflow_gates_reject_failed_cancelled_skipped_and_missing_results(self):
-        for filename in ['native.yml','linux.yml']:
+        for filename in ['native.yml', 'linux.yml']:
             text, jobs = self.workflow_jobs(filename)
             self.assertNotIn('continue-on-error', text)
             gate = jobs['required']
+            self.assertIn('PREFLIGHT_RESULT: ${{ needs.preflight.result }}', gate)
             self.assertIn('QUALIFICATION_RESULT: ${{ needs.qualification.result }}', gate)
             script = re.findall(r'^        run: (.+)$', gate, re.M)
-            self.assertEqual(script, ['test "$QUALIFICATION_RESULT" = success'])
-            for result in ['success','failure','cancelled','skipped','', 'Success','success failure']:
-                run = subprocess.run(['bash','-c',script[0]],env=dict(os.environ,QUALIFICATION_RESULT=result),capture_output=True)
-                self.assertEqual(run.returncode==0, result=='success', (filename,result))
-            env = dict(os.environ); env.pop('QUALIFICATION_RESULT',None)
-            self.assertNotEqual(subprocess.run(['bash','-c',script[0]],env=env,capture_output=True).returncode,0)
+            self.assertEqual(script, ['test "$PREFLIGHT_RESULT" = success && test "$QUALIFICATION_RESULT" = success'])
+            states = ['success', 'failure', 'cancelled', 'skipped', '', 'Success', 'success failure', None]
+            for preflight in states:
+                for qualification in states:
+                    env = dict(os.environ)
+                    for key, value in [('PREFLIGHT_RESULT', preflight), ('QUALIFICATION_RESULT', qualification)]:
+                        if value is None:
+                            env.pop(key, None)
+                        else:
+                            env[key] = value
+                    run = subprocess.run(['bash', '-c', script[0]], env=env, capture_output=True)
+                    self.assertEqual(run.returncode == 0, preflight == qualification == 'success',
+                                     (filename, preflight, qualification))
 
     def test_composition_scheduling_preserves_timeouts_pins_artifacts_and_pages_guard(self):
         for filename in ['native.yml','linux.yml']:
@@ -91,7 +287,7 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('timeout-minutes: 60', jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
-                for lane, limit in [('native', 90), ('archive', 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
+                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
                     self.assertIn(f'- lane: {lane}\n            timeout_minutes: {limit}', jobs['qualification'])
             self.assertIn('fail-fast: false', jobs['qualification'])
             self.assertIn('persist-credentials: false', jobs['qualification'])
@@ -100,6 +296,9 @@ class HarnessTests(unittest.TestCase):
             self.assertIn('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803', text)
             self.assertIn('actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f', text)
             self.assertIn("branches: [main, 'release/1.6']", text)
+            self.assertIn('actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548', jobs['preflight'])
+            self.assertIn("python-version: '3.12.16'", jobs['preflight'])
+            self.assertIn('retention-days: 30', jobs['preflight'])
         _, native = self.workflow_jobs('native.yml')
         self.assertLess(NATIVE_TIMEOUT_SECONDS, ARCHIVE_COMMAND_TIMEOUT_SECONDS)
         self.assertLess(ARCHIVE_COMMAND_TIMEOUT_SECONDS, 90 * 60)
@@ -235,7 +434,7 @@ class HarnessTests(unittest.TestCase):
                     graph.write_text(json.dumps(dict(module=dict(name='JSONNavigation'), symbols=[symbol])))
                     with self.assertRaisesRegex(ValueError, 'Non-public symbol'):
                         documentation_catalog.public_symbols(graphs)
-            self.assertEqual(len(documentation_catalog.CATALOGS), 13)
+            self.assertEqual(len(documentation_catalog.CATALOGS), 14)
 
     def test_store_requires_exact_engine_vectors_runtime_and_compiler_primary_diagnostics(self):
         events = dict(function_names=sorted(STORE_FUNCTIONS), module_function_counts={'JSONInspectionTests':12},
@@ -549,8 +748,10 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=36')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=35')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=41')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=40')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=39')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
             self.assertFalse(check_result(harness, 0, stale)[0])
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']

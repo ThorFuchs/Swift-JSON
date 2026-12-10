@@ -1,9 +1,10 @@
 # Current combined-source qualification
 
-The unreleased consolidation requires 975 native / 959 Linux / 871 WASI functions,
-390 native/Linux and 353 WASI parameter invocations, plus 60 native / 59 portable
-sharing functions. These are gate cardinalities, not preclaimed passes. Use
-[TestDiscovery.json](TestDiscovery.json), actual source-bound receipts and the
+The 1.11.0 release candidate requires 1,184 native / 1,168 Linux / 1,080 WASI
+functions, 408 native/Linux and 371 WASI parameter invocations, plus 74 native /
+73 portable shared-state functions. These are gate cardinalities, not preclaimed
+passes. Use [TestDiscovery.json](TestDiscovery.json), actual source-bound receipts,
+the [1.11 qualification checklist](Release1.11.md) and the historical
 [consolidation contract](Consolidation2026.md). All 49 cap probes, independent
 fixture policies and 126 restoration identities remain required. Ordinary invalid
 schema instances, operational failures and suite policy exclusions remain distinct.

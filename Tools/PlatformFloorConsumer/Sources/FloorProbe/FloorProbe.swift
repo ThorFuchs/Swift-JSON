@@ -9,6 +9,7 @@ import JSONPatch
 import JSONHTML
 import JSONBridges
 import JSONNavigation
+import JSONPath
 import JSONInspection
 import JSONTransform
 import JSONValueDSL
@@ -57,6 +58,13 @@ public func runFloorProbe() async throws -> Int {
     // JSONNavigation
     let nodes = try JSONTraversal(document: .init(root: value)).collect(scope: .subtree(at: [.key("orders")])).result.nodes
     precondition(!nodes.isEmpty)
+    passed += 1
+
+    // JSONPath
+    let query = try JSONPathCompiler().compile("$.orders[?@.id == 7].next")
+    let matches = try JSONPathEvaluator().evaluate(value, using: query)
+    precondition(matches.count == 1 && matches[0].value == .null)
+    precondition(matches[0].location == [.key("orders"), .index(0), .key("next")])
     passed += 1
 
     // JSONInspection

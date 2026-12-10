@@ -11,10 +11,10 @@ import argparse, hashlib, json, os, pathlib, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONSUMER = 'Tools/PlatformFloorConsumer'
 LIBRARIES = ['JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges',
-             'JSONNavigation', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL']
+             'JSONNavigation', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL']
 EXPECTED_PLATFORMS = [{'options': [], 'platformName': 'macos', 'version': '15.0'},
                       {'options': [], 'platformName': 'ios', 'version': '18.0'}]
-WITNESS = 'PLATFORM_FLOOR passed witnesses=8'
+WITNESS = 'PLATFORM_FLOOR passed witnesses=9'
 
 
 def check_receipt(receipt):

@@ -7,7 +7,7 @@ import re
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PRODUCTS = ('JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges', 'JSONNavigation', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL')
+PRODUCTS = ('JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges', 'JSONNavigation', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL')
 
 SUPPORT_MODULES = ('JSONDSLCore',)
 CATALOGS = PRODUCTS + SUPPORT_MODULES
@@ -63,11 +63,47 @@ def verify_comments(symbols):
             'errors': failures}
 
 
+RELEASE_GUIDE_EXAMPLES = {
+    'Sources/JSONPath/Documentation.docc/BoundedQueries.md': 'let queryRoot =',
+    'Sources/JSONSchema/Documentation.docc/JSONSchema.md': 'let diagnosticSchema =',
+    'Sources/JSON/Documentation.docc/ExactValuesAndCoding.md': 'var integerWriting =',
+}
+
+
+def verify_release_guide_examples(blocks):
+    """Require one byte-identical README/DocC fence per 1.11 entry point."""
+    for path, marker in RELEASE_GUIDE_EXAMPLES.items():
+        expected = [block for block in blocks if marker in block]
+        actual = [block for block in re.findall(r'```swift\n(.*?)\n```',
+                  (ROOT / path).read_text(), re.S) if marker in block]
+        if len(expected) != 1 or actual != expected:
+            raise ValueError('Missing, duplicate or drifting release guide example: ' + path)
+
+
+def verify_curated_articles(archive, catalog, module):
+    """Check every authored guide exists and is directly reachable from its module."""
+    data = archive / 'data/documentation'
+    root = json.loads((data / (module.lower() + '.json')).read_text())
+    curated = {ident for group in root.get('topicSections', []) for ident in group['identifiers']}
+    articles = []
+    for source in sorted(catalog.glob('*.md')):
+        if source.stem == module:
+            continue
+        article = json.loads((data / 'documentation' / (source.stem.lower() + '.json')).read_text())
+        identifier = article['identifier']['url']
+        if (article.get('kind') != 'article' or identifier not in curated
+                or not article.get('hierarchy', {}).get('paths')):
+            raise ValueError('Uncurated compiled guide: ' + module + '/' + source.stem)
+        articles.append(source.stem)
+    return articles
+
+
 def readme_examples():
     """Return the standalone consumer source used to execute README Swift fences."""
     blocks = re.findall(r'```swift\n(.*?)\n```', (ROOT / 'README.md').read_text(), re.S)
     if len(blocks) < 3 or not blocks[0].startswith('.package(') or not blocks[1].startswith('.product('):
         raise ValueError('Expected installation manifest fragments followed by executable Swift examples')
+    verify_release_guide_examples(blocks)
     imports, declarations, body = [], [], []
     for block in blocks[2:]:
         lines = block.splitlines()

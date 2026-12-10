@@ -19,6 +19,7 @@ let package = Package(
             .product(name: "JSONHTML", package: "Swift-JSON"),
             .product(name: "JSONBridges", package: "Swift-JSON"),
             .product(name: "JSONNavigation", package: "Swift-JSON"),
+            .product(name: "JSONPath", package: "Swift-JSON"),
             .product(name: "JSONInspection", package: "Swift-JSON"),
             .product(name: "JSONTransform", package: "Swift-JSON"),
             .product(name: "JSONValueDSL", package: "Swift-JSON"),
