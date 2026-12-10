@@ -1,6 +1,6 @@
-# Current Linux platform scope — 1.11 candidate
+# Current Linux platform scope — 1.11 release
 
-The candidate declares thirteen libraries plus swift-json, no external root
+Release 1.11.0 declares thirteen libraries plus swift-json, no external root
 dependencies, Swift 6.4+ and language mode 6. Actual Ubuntu 24.04/glibc ARM64
 and x86_64 executions are required. The exact portable root inventory is 1,168
 functions and 408 parameter invocations in each configuration; safety includes

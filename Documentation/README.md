@@ -1,20 +1,20 @@
 # Swift-JSON documentation
 
-Latest published stable: [1.10.0 — Exact Interchange](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0).
-Twelve libraries plus CLI, thirteen catalogs, macOS 15 / iOS 18 deployment minima,
-Swift 6.4+. See the [release notes](ReleaseNotes/1.10.0.md),
-[publication record](Qualification/Release1.10Publication.md), and
+Latest published stable: [1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0).
+Thirteen libraries plus CLI, fourteen catalogs, macOS 15 / iOS 18 deployment minima,
+Swift 6.4+. See the [release notes](ReleaseNotes/1.11.0.md),
+[publication record](Qualification/Release1.11Publication.md), and
 [source-line matrix](Qualification/ReleaseLines.md). The site tracks main;
 matching release assets provide the frozen reference.
 
 Start with the [package README](../README.md) for installation, product selection
 and executable examples. This index links the behavioral contracts and qualification.
-For the prepared 1.11.0 source, see [draft release notes](ReleaseNotes/1.11.0.md)
+For the published 1.11.0 source, see [release notes](ReleaseNotes/1.11.0.md)
 and the [release qualification checklist](Qualification/Release1.11.md).
 
 ## API references and guided reading
 
-The 1.11 development source prepares fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference. The released 1.10.0 inventory above remains unchanged:
+Release 1.11.0 contains fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference:
 
 | Product | Catalog source | Guide |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ The 1.11 development source prepares fourteen DocC catalogs: thirteen product re
 | JSONStreaming | [JSONStreaming](../Sources/JSONStreaming/Documentation.docc/JSONStreaming.md) | [Completion and backpressure](../Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md) |
 | JSONHTML | [JSONHTML](../Sources/JSONHTML/Documentation.docc/JSONHTML.md) | [Formatted rendering](../Sources/JSONHTML/Documentation.docc/FormattedRendering.md) |
 | JSONNavigation | [JSONNavigation](../Sources/JSONNavigation/Documentation.docc/JSONNavigation.md) | [Exact traversal](../Sources/JSONNavigation/Documentation.docc/Traversal.md) |
-| JSONPath (1.11 candidate) | [JSONPath](../Sources/JSONPath/Documentation.docc/JSONPath.md) | [Bounded queries](../Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
+| JSONPath | [JSONPath](../Sources/JSONPath/Documentation.docc/JSONPath.md) | [Bounded queries](../Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | JSONPatch | [JSONPatch](../Sources/JSONPatch/Documentation.docc/JSONPatch.md) | [Choosing and applying patches](../Sources/JSONPatch/Documentation.docc/ApplyingPatches.md) |
 | JSONInspection | [JSONInspection](../Sources/JSONInspection/Documentation.docc/JSONInspection.md) | [Bounded workflows](../Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md) |
 | JSONTransform | [JSONTransform](../Sources/JSONTransform/Documentation.docc/JSONTransform.md) | [Indexed selection](../Sources/JSONTransform/Documentation.docc/IndexedSelection.md) |

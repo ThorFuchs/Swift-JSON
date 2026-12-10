@@ -12,6 +12,7 @@ import JSONInspection
 import JSONTransform
 import JSONValueDSL
 import JSONSchemaDSL
+import JSONPath
 
 struct RecipeFailure: Error { let id: String }
 func check(_ id: String, _ condition: Bool) throws {
@@ -381,6 +382,186 @@ func authoredDSL() throws {
     }
 }
 
+// RECIPE canonical-json
+func canonicalJSON() throws {
+    let left = try JSON.parse(#"{"\ufb33":1.0,"\ud83d\ude00":2,"a":0.1}"#)
+    let right = try JSON.parse(#"{"a":0.1,"😀":2,"דּ":1}"#)
+    let writer = JSONCanonicalWriter()
+    let bytes = try writer.write(left)
+    try check("jcs-equal", bytes == writer.write(right))
+    try check("jcs-utf16", String(decoding: bytes, as: UTF8.self) == #"{"a":0.1,"😀":2,"דּ":1}"#)
+    let large = try JSON.parse("9007199254740993")
+    do {
+        _ = try writer.write(large)
+        throw RecipeFailure(id: "jcs-inexact-accepted")
+    } catch let failure as JSONFailure {
+        try check("jcs-preserving", failure.category == .conversion && failure.code == .inexactConversion)
+    }
+    let rounded = try JSONCanonicalWriter(numberPolicy: .rounding).write(large)
+    try check("jcs-rounding", String(decoding: rounded, as: UTF8.self) == "9007199254740992")
+}
+
+// RECIPE versioned-envelope
+func versionedEnvelope() throws {
+    let payload = try JSON.parse(#"{"state":"done","id":7.0}"#)
+    let versions: [Int64] = [1, 2_147_483_647, 2_147_483_648, 4_294_967_295, 4_294_967_296, 9_007_199_254_740_991]
+    for version in versions {
+        let envelope = try JSONEnvelope(type: "mcp.task", version: version, payload: payload)
+        let encoded = try envelope.encode()
+        try check("envelope-pinned-digest-\(version)", encoded.digest == "sha256:87245ae1c062ec8fd5e2ab1ac60fbc44f6822d6176fe850381db1fd6e97c7810")
+        try check("envelope-roundtrip-\(version)", JSONEnvelope.decode(encoded.data) == envelope)
+    }
+    for version in [Int64(0), 9_007_199_254_740_992] {
+        do {
+            _ = try JSONEnvelope(type: "mcp.task", version: version, payload: payload)
+            throw RecipeFailure(id: "envelope-version-accepted")
+        } catch let failure as JSONEnvelopeFailure {
+            try check("envelope-version-\(version)", failure == .invalidVersion)
+        }
+    }
+    let bad = try JSON.parse(#"{"digest":"sha256:87245ae1c062ec8fd5e2ab1ac60fbc44f6822d6176fe850381db1fd6e97c7810","format":"swift-json-envelope","formatVersion":1,"payload":{"id":8,"state":"done"},"type":"mcp.task","version":3}"#)
+    let corrupted = try JSONWriter().write(bad)
+    do {
+        _ = try JSONEnvelope.decode(corrupted)
+        throw RecipeFailure(id: "envelope-corruption-accepted")
+    } catch let failure as JSONEnvelopeFailure {
+        try check("envelope-corruption", failure == .digestMismatch)
+    }
+}
+
+// RECIPE structural-difference
+func structuralDifference() throws {
+    let source = try JSON.parse(#"{"keep":1.0,"drop":2,"items":[1,2,9]}"#)
+    let equal = try JSON.parse(#"{"items":[1,2,9],"drop":2,"keep":1}"#)
+    let target = try JSON.parse(#"{"keep":1,"items":[1,2,3,9],"new":null}"#)
+    try check("diff-exact-equality", JSONPatch.difference(from: source, to: equal).operations.isEmpty)
+    let patch = try JSONPatch.difference(from: source, to: target)
+    try check("diff-application", patch.applying(to: source) == .document(target))
+    try check("diff-deterministic", patch.operations == JSONPatch.difference(from: source, to: target).operations)
+    var limits = JSONLimits.balanced
+    limits[.operations] = 0
+    do {
+        _ = try JSONPatch.difference(from: source, to: target, options: .init(limits: limits))
+        throw RecipeFailure(id: "diff-budget-accepted")
+    } catch let failure as JSONFailure {
+        try check("diff-budget", failure.resource?.metric == .operations)
+    }
+}
+
+// RECIPE visual-difference
+func visualDifference() throws {
+    let source = try JSON.parse(#"{"<script>":"old","remove":1}"#)
+    let target = try JSON.parse(#"{"<script>":"<b>&","add":2}"#)
+    let html = String(decoding: try JSONHTMLRenderer().renderDifference(from: source, to: target), as: UTF8.self)
+    try check("visual-static", html.contains("script-src 'none'") && !html.contains("<script>"))
+    try check("visual-escaped", html.contains("&lt;script&gt;") && html.contains("&lt;b&gt;"))
+    try check("visual-markers", html.contains("diff-row diff-added") && html.contains("diff-row diff-removed") && html.contains("diff-row diff-changed"))
+    try check("visual-download", html.contains("download=\"patch.json\"") && html.contains("application/json-patch+json"))
+}
+
+// RECIPE text-sequence
+func textSequence() async throws {
+    let values: [JSON] = [1, .string("é"), .null]
+    let encoded = try JSONTextSequenceWriter().encode(values)
+    try check("seq-framing", Array(encoded) == Array("\u{1e}1\n\u{1e}\"é\"\n\u{1e}null\n".utf8))
+    var reader = JSONTextSequence(Chunks(bytes: Array(encoded))).makeAsyncIterator()
+    var actual: [JSON] = []
+    while let value = try await reader.next() { actual.append(value) }
+    try check("seq-roundtrip", actual == values)
+    let broken = Array("\u{1e}123\u{1e}true\n".utf8)
+    var strict = JSONTextSequence(Chunks(bytes: broken)).makeAsyncIterator()
+    do {
+        _ = try await strict.next()
+        throw RecipeFailure(id: "seq-truncated-accepted")
+    } catch let failure as JSONFailure {
+        try check("seq-truncated", failure.code == .unexpectedEOF)
+    }
+    var recovering = JSONTextSequence(Chunks(bytes: broken), options: .init(malformedTexts: .skip)).makeAsyncIterator()
+    let recovered = try await recovering.next()
+    let end = try await recovering.next()
+    try check("seq-recovery", recovered == .boolean(true) && end == nil && recovering.skippedTexts == 1)
+    var limits = JSONLimits.balanced
+    limits[.totalRecords] = 1
+    var bounded = JSONTextSequence(Chunks(bytes: Array(encoded)), options: .init(limits: limits, malformedTexts: .skip)).makeAsyncIterator()
+    _ = try await bounded.next()
+    do {
+        _ = try await bounded.next()
+        throw RecipeFailure(id: "seq-budget-accepted")
+    } catch let failure as JSONFailure {
+        try check("seq-budget", failure.resource?.metric == .totalRecords)
+    }
+}
+
+// RECIPE jsonpath
+func boundedJSONPath() throws {
+    let root = try JSON.parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
+    let plan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
+    let report = try JSONPathEvaluator().evaluateWithReport(root, using: plan)
+    try check("path-ordered", report.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
+    try check("path-values", report.result.map(\.value) == [12, 15])
+    try check("path-typed", report.result.first?.location == [.key("items"), .index(0), .key("n")])
+    let repeated = try JSONPathCompiler().compile("$.items[0,0].n")
+    try check("path-repeats", JSONPathEvaluator().evaluate(root, using: repeated).map(\.value) == [12, 12])
+    do {
+        _ = try JSONPathCompiler().compile("$[")
+        throw RecipeFailure(id: "path-invalid-accepted")
+    } catch let failure as JSONPathCompilationFailure {
+        try check("path-syntax", failure.reason == .invalidSyntax)
+    }
+    var limits = JSONLimits.balanced
+    limits[.evaluationWorkUnits] = 0
+    do {
+        _ = try JSONPathEvaluator(limits: limits).evaluate(root, using: plan)
+        throw RecipeFailure(id: "path-budget-accepted")
+    } catch let failure as JSONFailure {
+        try check("path-budget", failure.resource?.metric == .evaluationWorkUnits)
+    }
+}
+
+// RECIPE detailed-diagnostics
+func detailedDiagnostics() throws {
+    let plan = try JSONSchemaCompiler().compileWithReport(
+        JSON.parse(#"{"properties":{"count":{"type":"number"}}}"#)).result
+    let instance = try JSON.parse(#"{"count":"bad"}"#)
+    let validator = JSONSchemaValidator()
+    let detailed = try validator.validateDetailedWithReport(instance, against: plan)
+    try check("detailed-verdict", !detailed.result.isValid && detailed.result.diagnosticsComplete)
+    try check("detailed-basic-parity", validator.validate(instance, against: plan).isValid == detailed.result.isValid)
+    let report = try detailed.result.outputWithReport()
+    let bytes = try JSONWriter().write(report.result)
+    try check("detailed-output", report.result.objectValue?["valid"] == .boolean(false))
+    try check("detailed-output-bytes", report.statistics[.outputBytes] == UInt64(bytes.count))
+    var limits = JSONLimits.balanced
+    limits[.outputBytes] = UInt64(bytes.count - 1)
+    do {
+        _ = try detailed.result.outputWithReport(limits: limits)
+        throw RecipeFailure(id: "detailed-budget-accepted")
+    } catch let failure as JSONFailure {
+        try check("detailed-budget", failure.resource?.metric == .outputBytes)
+    }
+    try check("detailed-reuse", detailed.result.output() == report.result)
+}
+
+// RECIPE plain-integers
+func plainConstructedIntegers() throws {
+    let value = JSON.number(JSONNumber(integer: 60_000))
+    var options = JSONWritingOptions(numberStyle: .preserved)
+    try check("plain-default", JSONWriter(options: options).writeString(value) == "6e4")
+    options.writesPlainConstructedIntegers = true
+    let report = try JSONWriter(options: options).writeWithReport(value)
+    try check("plain-decimal", String(decoding: report.result, as: UTF8.self) == "60000" && report.statistics[.outputBytes] == 5)
+    try check("plain-parsed-lexeme", JSONWriter(options: options).writeString(JSON.parse("6e4")) == "6e4")
+    try check("plain-boundary", JSONWriter(options: options).writeString(.number(JSONNumber(integer: UInt128(100_000_000_000_000_000_000)))) == "100000000000000000000")
+    try check("plain-beyond", JSONWriter(options: options).writeString(.number(JSONNumber(integer: UInt128(1_000_000_000_000_000_000_000)))) == "1e21")
+    options.limits[.outputBytes] = 4
+    do {
+        _ = try JSONWriter(options: options).write(value)
+        throw RecipeFailure(id: "plain-budget-accepted")
+    } catch let failure as JSONFailure {
+        try check("plain-budget", failure.resource?.metric == .outputBytes)
+    }
+}
+
 @main struct Consumer {
     static func main() async throws {
         try exactPresence()
@@ -397,6 +578,14 @@ func authoredDSL() throws {
         try configuredStore()
         try boundedTransform()
         try authoredDSL()
-        print("KIT_RECIPES passed recipes=14 libraries=12")
+        try canonicalJSON()
+        try versionedEnvelope()
+        try structuralDifference()
+        try visualDifference()
+        try await textSequence()
+        try boundedJSONPath()
+        try detailedDiagnostics()
+        try plainConstructedIntegers()
+        print("KIT_RECIPES passed recipes=22 libraries=13")
     }
 }

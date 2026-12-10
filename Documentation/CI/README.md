@@ -1,6 +1,6 @@
-# Current combined-source qualification — 1.11 candidate
+# Current combined-source qualification — 1.11 release
 
-The 1.11 candidate has thirteen libraries plus CLI, fourteen DocC catalogs
+The 1.11 release has thirteen libraries plus CLI, fourteen DocC catalogs
 (including JSONDSLCore), and zero external root dependencies. Exact discovery:
 1,184 native / 1,168 Linux / 1,080 WASI functions; 408 native/Linux and 371
 WASI parameter invocations; 74 native / 73 portable shared-state functions.
