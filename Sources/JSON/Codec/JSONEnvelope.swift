@@ -208,4 +208,21 @@ public enum JSONEnvelopeFailure: Error, Sendable, Equatable {
     case invalidDigest
     /// The payload's canonical digest differs from the recorded digest.
     case digestMismatch
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidFormat: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "invalidFormat", includeLocation: includeLocation, limits: limits)
+        case .unsupportedFormatVersion: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "unsupportedFormatVersion", includeLocation: includeLocation, limits: limits)
+        case .invalidType: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "invalidType", includeLocation: includeLocation, limits: limits)
+        case .invalidVersion: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "invalidVersion", includeLocation: includeLocation, limits: limits)
+        case .invalidDigest: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "invalidDigest", includeLocation: includeLocation, limits: limits)
+        case .digestMismatch: return try JSONStructuredDiagnostic.make(family: "JSONEnvelopeFailure", category: "operation", code: "digestMismatch", includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

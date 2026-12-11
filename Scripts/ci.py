@@ -13,7 +13,7 @@ from store_acceptance import check_store_tests, check_store_consumer
 from qualify_structural_workflows import check_receipt as check_workflow_consumer
 from qualify_structural_acceptance import check_receipt as check_structural_acceptance
 from projection_acceptance import check_projection_cases, check_public_projection_receipt
-from test_discovery import DISCOVERY, ROOT_COUNTS, SHARED_COUNTS, PARAMETER_INVOCATIONS, check_restored, check_dxb
+from test_discovery import DISCOVERY, ROOT_COUNTS, SHARED_COUNTS, PARAMETER_INVOCATIONS, check_restored, check_dxb, check_dxc
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ARCHIVE_COMMAND_TIMEOUT_SECONDS = 5200
@@ -35,7 +35,7 @@ SHARED_TESTS += '|selectionSharedImmutablePlanHasIndependentPopulationAndFailure
 SHARED_TESTS += '|bindingSharedDefinitionAndCompilationHaveIndependentHealth|bindingSharedSelectionSpikeReusesOnePlanIndependently'
 SHARED_TESTS += '|workflowSharedImmutablePlansHaveIndependentBatchAndStoreHealth'
 SHARED_TESTS += '|acceptance18SharedPlansKeepIndependentCrossProductHealth'
-SHARED_TESTS += '|dxbShared'
+SHARED_TESTS += '|dxbShared|dxcShared'
 SHARED_TESTS += '|pathCancelledAndConcurrentPlanReuse|pathFilterPlanHasIndependentConcurrentInvocations|nestedFilterCancellationAndConcurrentReuseAreIndependent|regexCancellationAndIndependentConcurrentPlans|pathActiveNestedEvaluationCancellationCannotPublish|pathPublicFacadeCancellationAndIndependentReuse|d01DetailedLeafCancellationAndConcurrentReuse|d02DetailedSharedPlanAndResultHaveIndependentInvocations|d02DetailedActiveMaterializationCancellationIsTerminalAndResultReusable'
 R0_TESTS = 'readerProbe|indexProbes|duplicateRecognitionPrecedesValueAndClosingSyntax'
 
@@ -132,9 +132,9 @@ def commands(lane, output):
         ]
     if lane == 'inspection':
         result = [['python3', '-B', 'Scripts/public_check.py'],
-                ['swift', 'test', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow'],
-                ['swift', 'test', '-c', 'release', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow'],
-                ['swift', 'test', '-c', 'release', '--sanitize', 'address', '--scratch-path', '.build/inspection-address', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow'],
+                ['swift', 'test', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection'],
+                ['swift', 'test', '-c', 'release', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection'],
+                ['swift', 'test', '-c', 'release', '--sanitize', 'address', '--scratch-path', '.build/inspection-address', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection'],
                 ['swift', 'build', '--target', 'JSONInspection', '--scratch-path', '.build/inspection-strict',
                  '-Xswiftc', '-strict-memory-safety', '-Xswiftc', '-warnings-as-errors'],
                 ['python3', '-B', 'Scripts/qualify_navigation_reducer.py', '--output', str(output / 'owned-codegen')],
@@ -194,8 +194,8 @@ def commands(lane, output):
         return [c + ['--disable-xctest'] if sys.platform == 'linux' and c[:2] == ['swift', 'test'] else c for c in result]
     if lane == 'navigation':
         return [['python3', '-B', 'Scripts/public_check.py'],
-                ['swift', 'test', '--filter', 'navigation'],
-                ['swift', 'test', '-c', 'release', '--filter', 'navigation'],
+                ['swift', 'test', '--filter', 'navigation|dxcTraversal'],
+                ['swift', 'test', '-c', 'release', '--filter', 'navigation|dxcTraversal'],
                 ['swift', 'build', '--target', 'JSONNavigation', '--scratch-path', '.build/navigation-strict',
                  '-Xswiftc', '-strict-memory-safety', '-Xswiftc', '-warnings-as-errors'],
                 ['python3', '-B', 'Scripts/qualify_navigation.py', '--output', str(output / 'consumer')]]
@@ -373,9 +373,11 @@ def check_result(command, code, log, events=None):
     acceptance_test = selected_filter in ('acceptance18', 'acceptance18SharedPlansKeepIndependentCrossProductHealth')
     prepared_test = selected_filter in ('navigationPreparedD0', 'navigationPreparedD0IndependentConcurrentHealth')
     if command[:2] == ['swift', 'test']:
-        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [ROOT_COUNTS['JSONSchemaTests']] if 'JSONSchemaTests' in command else [4 if 'thread' in command else 98] if 'JSONSchemaExamplesTests' in command else [88] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
+        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [ROOT_COUNTS['JSONSchemaTests']] if 'JSONSchemaTests' in command else [DISCOVERY['shared_state_functions']['JSONSchemaExamplesTests'] if 'thread' in command else DISCOVERY['root_functions']['JSONSchemaExamplesTests']] if 'JSONSchemaExamplesTests' in command else [88] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
         if 'JSONSchemaExamplesTests' in command and events is not None:
             passed = passed and events['module_function_counts'] == {'JSONSchemaExamplesTests': expected[0]} and events['parameter_case_invocations'] == 0
+            if 'thread' not in command:
+                passed = passed and {x for x in events['function_names'] if '.dxc' in x} == {x for x in DISCOVERY['dxc_function_ids'] if x.startswith('JSONSchemaExamplesTests.')}
         if 'JSONSchemaTests' in command and events is not None:
             parameters = {name: ROOT_PARAMETER_CASES[name] for name in ['successfulAlternativesCannotSwallowRegexExhaustion(keyword:)', 'URIIdentityUsesSyntaxNormalizationWithoutUnicodeFolding(input:expected:)']}
             passed = passed and events['module_function_counts'] == {'JSONSchemaTests': ROOT_COUNTS['JSONSchemaTests']} and events['parameterized_functions'] == parameters and events['parameter_case_invocations'] == 12
@@ -389,14 +391,18 @@ def check_result(command, code, log, events=None):
                 ids = {n for n in ids if '.binding' in n}
             expected = [len(ids)]
             passed = passed and events is not None and events['module_function_counts'] == {'JSONTransformTests': len(ids)} and set(events['function_names']) == ids and len(events['function_names']) == len(ids) and events['parameter_case_invocations'] == 0
-        if 'navigation' in command:
-            expected = [DISCOVERY['root_functions']['JSONNavigationTests']]
+        if 'navigation' in command or 'navigation|dxcTraversal' in command:
+            expected = [DISCOVERY['root_functions']['JSONNavigationTests'] if 'navigation|dxcTraversal' in command else DISCOVERY['root_functions']['JSONNavigationTests'] - 1]
             if events is not None:
                 passed = passed and events['module_function_counts'] == {'JSONNavigationTests': expected[0]} and events['parameter_case_invocations'] == 0
-        if any(f in command for f in ['inspection', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow']):
-            expected = [DISCOVERY['root_functions']['JSONInspectionTests']]
+                if 'navigation|dxcTraversal' in command:
+                    passed = passed and {x for x in events['function_names'] if '.dxc' in x} == {x for x in DISCOVERY['dxc_function_ids'] if x.startswith('JSONNavigationTests.')}
+        if any(f in command for f in ['inspection', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection']):
+            expected = [DISCOVERY['root_functions']['JSONInspectionTests'] if 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection' in command else DISCOVERY['root_functions']['JSONInspectionTests'] - 2]
             if events is not None:
                 passed = passed and events['module_function_counts'] == {'JSONInspectionTests': expected[0]} and events['parameter_case_invocations'] == 65 and events['parameterized_functions'] == {'storeD1NativeVector(id:)': 65} and check_projection_cases(events) and check_p2_cases(events) and check_exact_cases(events) and check_graph_cases(events) and check_store_tests(events, log)
+                if 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection' in command:
+                    passed = passed and {x for x in events['function_names'] if '.dxc' in x} == {x for x in DISCOVERY['dxc_function_ids'] if x.startswith('JSONInspectionTests.')}
         if prepared_test:
             expected_ids = set(DISCOVERY['prepared_entry_function_ids'])
             if 'navigationPreparedD0IndependentConcurrentHealth' in command:
@@ -430,10 +436,10 @@ def check_result(command, code, log, events=None):
         if 'qa' in command and events is not None:
             passed = passed and events['module_function_counts'] == DISCOVERY['qa_functions'] and check_restored(events)
         if 'thread' in command and 'JSONSchemaExamplesTests' not in command and 'JSONTransformTests' not in command and not prepared_test and not store_test and not workflow_test and not acceptance_test and events is not None:
-            passed = passed and events['module_function_counts'] == SHARED_COUNTS and check_projection_cases(events, shared=True) and check_p2_cases(events, shared=True) and check_exact_cases(events, shared=True) and check_graph_cases(events, shared=True) and events['parameter_case_invocations'] == 0 and check_store_tests(events, log, shared=True) and check_dxb(events, shared=True)
+            passed = passed and events['module_function_counts'] == SHARED_COUNTS and check_projection_cases(events, shared=True) and check_p2_cases(events, shared=True) and check_exact_cases(events, shared=True) and check_graph_cases(events, shared=True) and events['parameter_case_invocations'] == 0 and check_store_tests(events, log, shared=True) and check_dxb(events, shared=True) and check_dxc(events, shared=True)
         if '--filter' not in command and '--test-product' not in command and not any(x.startswith('Tools/') for x in command):
             if events is not None:
-                passed = passed and events['module_function_counts'] == ROOT_COUNTS and check_restored(events) and check_projection_cases(events) and check_p2_cases(events) and check_exact_cases(events) and check_graph_cases(events) and check_store_tests(events, log) and check_dxb(events)
+                passed = passed and events['module_function_counts'] == ROOT_COUNTS and check_restored(events) and check_projection_cases(events) and check_p2_cases(events) and check_exact_cases(events) and check_graph_cases(events) and check_store_tests(events, log) and check_dxb(events) and check_dxc(events)
             passed = passed and (events['parameterized_functions'] == ROOT_PARAMETER_CASES if events is not None else sum(int(n) for n in re.findall(r'with (\d+) test cases passed', log)) == PARAMETER_INVOCATIONS)
         if 'Tools/Qualification' in command:
             probes = re.findall(r'^CAP_PROBE (\w+) (\S+)$', log, re.MULTILINE)

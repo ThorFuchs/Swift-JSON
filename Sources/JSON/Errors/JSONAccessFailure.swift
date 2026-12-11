@@ -10,4 +10,14 @@ public struct JSONAccessFailure: Error, Sendable {
     /// The exact attempted key/index path, including the failing hop.
     public let path: [JSONLocationComponent]
     package init(cause: JSONFailure, path: [JSONLocationComponent]) { self.cause = cause; self.path = path }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.classify(self, includeLocation: includeLocation, limits: limits)
+    }
 }

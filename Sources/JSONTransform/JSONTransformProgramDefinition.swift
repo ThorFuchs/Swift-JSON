@@ -57,6 +57,29 @@ public enum JSONTransformDefinitionFailure: Error, Sendable, Equatable {
     ///   - limit: Configured finite maximum.
     ///   - attempted: Observed usage at refusal.
     case limitExceeded(metric: String, limit: UInt64, attempted: UInt64)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidDefinition: return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "operation", code: "invalidDefinition", includeLocation: includeLocation, limits: limits)
+        case .unsupportedDefinitionRevision: return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "operation", code: "unsupportedDefinitionRevision", includeLocation: includeLocation, limits: limits)
+        case .unsupportedDialectRevision: return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "operation", code: "unsupportedDialectRevision", includeLocation: includeLocation, limits: limits)
+        case .invalidVariableName: return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "operation", code: "invalidVariableName", includeLocation: includeLocation, limits: limits)
+        case .duplicateVariableName: return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "operation", code: "duplicateVariableName", includeLocation: includeLocation, limits: limits)
+        case .limitExceeded(let metric, let limit, let attempted):
+            // The public case accepts arbitrary caller strings. Only fixed ASCII
+            // metric identifiers are copied, using at most 15 bytes per comparison.
+            let known = ["sourceBytes", "variableNames", "nameBytes", "totalNameBytes"].first { expected in
+                metric.utf8.prefix(expected.utf8.count + 1).elementsEqual(expected.utf8)
+            }
+            return try JSONStructuredDiagnostic.make(family: "JSONTransformDefinitionFailure", category: "resource", code: "limitExceeded", metric: known, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }
 
 /// Immutable source definition, separate from compiled VM plans and effective policies.

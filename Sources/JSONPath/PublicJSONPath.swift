@@ -18,6 +18,16 @@ public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
     public let reason: Reason
     /// Zero-based UTF-8 position of the parser at refusal, or start of a rejected numeric literal.
     public let byteOffset: UInt64
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONPathCompilationFailure", category: "compilation", code: reason.rawValue, offset: byteOffset, includeLocation: includeLocation, limits: limits)
+    }
 }
 
 /// An opaque immutable compiled RFC 9535 query, shareable across tasks.

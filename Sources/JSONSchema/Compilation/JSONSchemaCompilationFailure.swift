@@ -35,4 +35,14 @@ public struct JSONSchemaCompilationFailure: Error, Sendable, Equatable {
     ///   - category: The stable failure category.
     ///   - location: Optional source/declaration location.
     public init(_ category: Category, location: JSONPointer? = nil) { self.category = category; self.location = location }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONSchemaCompilationFailure", category: "compilation", code: category.rawValue, pointer: location, includeLocation: includeLocation, limits: limits)
+    }
 }

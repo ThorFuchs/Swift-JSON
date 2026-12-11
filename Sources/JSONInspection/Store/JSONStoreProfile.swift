@@ -300,4 +300,14 @@ public struct JSONStoreFailure: Error, Sendable, Equatable {
         self.firstPath = firstPath; self.sourceSpan = sourceSpan; self.coreCause = coreCause
         self.capacity = capacity; self.limit = limit
     }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONStoreFailure", category: domain.rawValue, code: code.rawValue, path: path.isEmpty ? nil : path, source: coreCause?.location, span: sourceSpan, nativeResource: coreCause?.resource, metric: capacity?.rawValue, limit: limit.flatMap { UInt64(exactly: $0) }, overflow: code == .counterOverflow, includeLocation: includeLocation, limits: limits)
+    }
 }

@@ -494,10 +494,11 @@ class HarnessTests(unittest.TestCase):
             'JSONInspectionTests.snapshotV22ConcurrentLookupsUseIndependentAdmissionAndHealth()',
             'JSONInspectionTests.projectionP16SharedViewsHaveIndependentHealthAndLegacyStatistics()',
             'JSONInspectionTests.storeR06TerminalQuotasNeverPublishAndImmutableConcurrentHealth()', *sorted(P2_SHARED | PUBLIC_SHARED), 'JSONInspectionTests.graphG30ConcurrentViewsHaveIndependentHealth()', 'JSONInspectionTests.graphGP14ConcurrentQueries()']
-        for name in DISCOVERY['dxb_function_ids']:
-            if '.dxbShared' in name:
+        for name in DISCOVERY['dxb_function_ids'] + DISCOVERY['dxc_function_ids']:
+            if '.dxbShared' in name or '.dxcShared' in name:
                 module = name.split('.')[0]
-                names.remove(module+'.fixture0()')
+                placeholder = next(n for n in names if n.startswith(module+'.fixture'))
+                names.remove(placeholder)
                 names.append(name)
         events=dict(function_names=names,module_function_counts=SHARED_COUNTS,
             bundle_counts=sorted(SHARED_COUNTS.values()),parameter_case_invocations=0,parameterized_functions={})
@@ -541,12 +542,12 @@ class HarnessTests(unittest.TestCase):
 
         # Combined-source checks must retain both independently owned optional products.
         for module, count, command in [
-            ('JSONNavigationTests', 57, ['swift', 'test', '--filter', 'navigation']),
-            ('JSONInspectionTests', 222, ['swift', 'test', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow']),
-            ('JSONSchemaExamplesTests', 98, ['swift', 'test', '--test-product', 'JSONSchemaExamplesTests']),
+            ('JSONNavigationTests', 58, ['swift', 'test', '--filter', 'navigation|dxcTraversal']),
+            ('JSONInspectionTests', 224, ['swift', 'test', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection']),
+            ('JSONSchemaExamplesTests', 99, ['swift', 'test', '--test-product', 'JSONSchemaExamplesTests']),
         ]:
             events = dict(bundle_counts=[count], module_function_counts={module: count},
-                          parameter_case_invocations=65 if module == 'JSONInspectionTests' else 0, parameterized_functions={'storeD1NativeVector(id:)':65} if module == 'JSONInspectionTests' else {}, function_names=sorted(PROJECTION_FUNCTIONS | P2_FUNCTIONS | PUBLIC_FUNCTIONS | GRAPH_FUNCTIONS | STORE_FUNCTIONS) if module == 'JSONInspectionTests' else [])
+                          parameter_case_invocations=65 if module == 'JSONInspectionTests' else 0, parameterized_functions={'storeD1NativeVector(id:)':65} if module == 'JSONInspectionTests' else {}, function_names=(sorted(PROJECTION_FUNCTIONS | P2_FUNCTIONS | PUBLIC_FUNCTIONS | GRAPH_FUNCTIONS | STORE_FUNCTIONS) if module == 'JSONInspectionTests' else []) + [x for x in DISCOVERY['dxc_function_ids'] if x.startswith(module+'.')])
             self.assertTrue(check_result(command, 0, store_markers() if module == 'JSONInspectionTests' else '', events)[0])
             for broken in [dict(events, bundle_counts=[count-1]),
                            dict(events, module_function_counts={'WrongModule': count}),
@@ -554,9 +555,9 @@ class HarnessTests(unittest.TestCase):
                 self.assertFalse(check_result(command, 0, store_markers() if module == 'JSONInspectionTests' else '', broken)[0])
         policy = DISCOVERY
         for key in ('root_functions', 'portable_root_functions', 'wasi_root_functions'):
-            self.assertEqual(policy[key]['JSONNavigationTests'], 57)
-            self.assertEqual(policy[key]['JSONSchemaExamplesTests'], 98)
-            self.assertEqual(policy[key]['JSONInspectionTests'], 222)
+            self.assertEqual(policy[key]['JSONNavigationTests'], 58)
+            self.assertEqual(policy[key]['JSONSchemaExamplesTests'], 99)
+            self.assertEqual(policy[key]['JSONInspectionTests'], 224)
             self.assertEqual(policy[key]['JSONIntegrationTests'], 45)
         for key in ('shared_state_functions', 'portable_shared_state_functions'):
             self.assertEqual(policy[key]['JSONNavigationTests'], 2)

@@ -22,6 +22,7 @@ JSONPathCompilationFailure.Reason.invalidSyntax
 JSONPathCompilationFailure.Reason.nestingLimit
 JSONPathCompilationFailure.byteOffset
 JSONPathCompilationFailure.reason
+JSONPathCompilationFailure.structuredDiagnostic(includeLocation:limits:)
 JSONPathCompiler
 JSONPathCompiler.compile(_:)
 JSONPathCompiler.compileWithReport(_:)
@@ -48,7 +49,7 @@ PROBES = {
     'regex': ('import JSONPath\nlet x = RegexCompiler.self\n', "cannot find 'RegexCompiler' in scope"),
     'meter': ('import JSONPath\nlet x = JSONWorkMeter.self\n', "cannot find 'JSONWorkMeter' in scope"),
 }
-MARKER = 'JSONPATH_PUBLIC_API passed configurations=2 cases=16 authored_symbols=24 negative_probes=20'
+MARKER = 'JSONPATH_PUBLIC_API passed configurations=2 cases=16 authored_symbols=25 negative_probes=20'
 
 
 # Only known compiler-provided members may be excluded, and only with

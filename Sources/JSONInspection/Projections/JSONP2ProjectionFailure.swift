@@ -26,6 +26,27 @@ public enum JSONP2ProjectionFailure: Error, Sendable, Equatable {
     case raggedRow(at: [JSONLocationComponent], expected: Int, actual: Int)
     /// The original cell at the exact physical path is not a JSON number.
     case nonNumericCell(at: [JSONLocationComponent], kind: JSONTraversalKind)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .uniqueItemLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "resource", code: "uniqueItemLimitExceeded", metric: "uniqueItems", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .rowLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "resource", code: "rowLimitExceeded", metric: "rows", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .columnLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "resource", code: "columnLimitExceeded", metric: "columns", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .elementLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "resource", code: "elementLimitExceeded", metric: "elements", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .memberOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "memberOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .rowOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "rowOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .columnOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "columnOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .nonArrayRow(let path, _): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "nonArrayRow", path: path, includeLocation: includeLocation, limits: limits)
+        case .raggedRow(let path, _, _): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "raggedRow", path: path, includeLocation: includeLocation, limits: limits)
+        case .nonNumericCell(let path, _): return try JSONStructuredDiagnostic.make(family: "JSONP2ProjectionFailure", category: "operation", code: "nonNumericCell", path: path, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }
 
 internal enum P2Accounting {

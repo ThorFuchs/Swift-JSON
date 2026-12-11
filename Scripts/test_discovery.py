@@ -29,3 +29,9 @@ def check_dxb(events, shared=False):
     expected = {name for name in DISCOVERY['dxb_function_ids'] if not shared or '.dxbShared' in name}
     actual = [name for name in events['function_names'] if '.dxb' in name]
     return len(actual) == len(expected) and set(actual) == expected
+
+
+def check_dxc(events, shared=False):
+    expected = {name for name in DISCOVERY['dxc_function_ids'] if not shared or '.dxcShared' in name}
+    actual = [name for name in events['function_names'] if '.dxc' in name]
+    return len(actual) == len(expected) and set(actual) == expected

@@ -1,0 +1,23 @@
+# DX-C01/C02 — implemented candidates, not admitted
+
+## Source authority and decisions
+
+Parent: exact local DX-B R0 tree `d14a0f18fbc94a3da358b56e230ff71937635208` (no remote DX-B commit established). The prior DX-A head is `87977bccdde1a6742e5f4acd4fef71ae00a8708e`. C03–C05 and release admission are outside this wave. No existing public enum cases or signatures are changed. All 49 finite metrics and three existing resource profiles remain authoritative; no package dependency or platform floor change.
+
+C01 adds three entry points on existing types. Relative cursor selection is a sequence of typed subscripts in the original scope. Pointer encoding intentionally erases key/index kind; recovery requires a concrete root, admits it once, uses strict existing token/index rules and charges both admitted tokens and the result path to one invocation. No cross-document ownership claim is made by a typed location. Negative indices refuse conversion, but may be retained in an attempted diagnostic path. Source spans belong to the unchanged original document.
+
+C02 adds `JSONStructuredDiagnostic`, its 13 read-only fields, core classification and 22 typed error adapters in eight modules. A package-only factory enforces a finite independent budget using existing text, token, diagnostic-byte, work and logical retention capacities. It does not expose a public initializer. Families and codes are fixed product-local identifiers; arbitrary caller descriptions and associated payloads are not retained. Location disclosure is opt-in. The original error remains authoritative. Cancellation, completed schema invalidity and operational failure remain distinct. No automatic dispatch of specialized product errors through core `classify`; use the typed adapters. No public wire format or cross-release stability guarantee is admitted yet.
+
+See [the developer guide](../../DeveloperGuide/LocationsAndDiagnostics.md) and [the exact candidate declaration/relationship specification](DXC01C02Additions.json).
+
+## Required admission evidence
+
+- Exact additive graph: 40 declarations (three location methods; one diagnostic struct, 13 fields, one static classifier, 22 adapters), 41 relationships including two checked Sendable conformances. The C guard strips only those declarations and links; existing DX-B and DX-A guards still run. The separate JSONPath inventory increases from 24 to 25 authored declarations. Expected total after B+C: 1,886 authored, 2,420 symbols, 3,089 relationships, 14 catalogs. These are candidate expectations, not observations on the release compiler.
+- Eighteen additional root test functions across eight modules, including one shared-state test. Expected native/Linux/WASI root counts 1,218/1,202/1,114, native/portable shared-state counts 79/78. Existing test identities and parameterized populations preserved. Tests cover Unicode/escaping, strict indices, inclusive limits, null vs absence, same read ledger, stale maps, privacy, typed failure projection, resource metadata, concurrent reuse and pre-cancellation. No new active-mid-operation cancellation claim; prior active cancellation checks remain.
+- Eight independent external package targets, 16 Debug/Release markers required; DocC includes two new curated guides with executable source examples. Existing DX-A 24 task bindings and DX-B consumers remain required. Native/portable safety and full release qualification are not substituted by focused execution.
+
+## Local evidence and limitation
+
+An isolated Linux Swift 6.2.1 compatibility copy compiled the full package after a scratch-only tools-version downgrade and a pre-existing noncopyable `JSONSchemaExampleDeterminism.swift` initialization workaround (`let isTrace` to `private(set) var isTrace`). Neither workaround is present in the candidate. Core compilation did not require the schema workaround. All eight new test files and eight external target sources typechecked against actual modules. Local symbol graph extraction confirmed the C additions and relationships; full B/A preservation on Swift 6.4+ remains pending.
+
+The first parallel focused run completed 16/18 tests then crashed (signal 11, stack in the existing `JSONWorkMeter.init` during pre-cancellation). Two unfinished functions passed individually. A subsequent sequential focused run passed 18/18 with the same test binary. Preserve the failed run as a separate unresolved observation; do not infer a cause, downgrade supported concurrency checks or declare parallel runtime qualification. This may require investigation on the supported toolchain. All 6.4+ Native/Linux/WASI execution and independent external Debug/Release runs remain required. No new release or performance claim.

@@ -1,0 +1,2241 @@
+{
+  "schema_version": 1,
+  "scope": "DX-C01/C02 additive candidate, not release-admitted",
+  "origin": "New declarations and relationships observed in a nonqualifying Swift 6.2.1 Linux compatibility build; exact Swift 6.4.2 candidate graph required. Existing baseline and DX-B spec remain authoritative for retained records.",
+  "additions": [
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONAccessFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSON/Errors/JSONAccessFailure.swift",
+      "precise": "s:4JSON17JSONAccessFailureV20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredE0VSb_AA10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONEnvelopeFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSON/Codec/JSONEnvelope.swift",
+      "precise": "s:4JSON19JSONEnvelopeFailureO20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredE0VSb_AA10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSON/Errors/JSONFailure.swift",
+      "precise": "s:4JSON11JSONFailureV20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredD0VSb_AA10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONPointer",
+        "fromLocation(_:limits:)"
+      ],
+      "source": "Sources/JSON/Pointer/JSONPointer.swift",
+      "precise": "s:4JSON11JSONPointerV12fromLocation_6limitsACSayAA21JSONLocationComponentOG_AA10JSONLimitsVtKFZ",
+      "kind": "swift.type.method",
+      "declaration": "static func fromLocation(_ location: [JSONLocationComponent], limits: JSONLimits = .balanced) throws -> JSONPointer",
+      "type_ids": [
+        "s:4JSON21JSONLocationComponentO",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON11JSONPointerV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "location",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "location"
+              },
+              {
+                "kind": "text",
+                "spelling": ": ["
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLocationComponent",
+                "preciseIdentifier": "s:4JSON21JSONLocationComponentO"
+              },
+              {
+                "kind": "text",
+                "spelling": "]"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONPointer",
+            "preciseIdentifier": "s:4JSON11JSONPointerV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONPointer",
+        "typedLocation(in:limits:)"
+      ],
+      "source": "Sources/JSON/Pointer/JSONPointer.swift",
+      "precise": "s:4JSON11JSONPointerV13typedLocation2in6limitsSayAA21JSONLocationComponentOGA2AO_AA10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func typedLocation(in value: JSON, limits: JSONLimits = .balanced) throws -> [JSONLocationComponent]",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON21JSONLocationComponentO"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "in",
+            "internalName": "value",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "value"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSON",
+                "preciseIdentifier": "s:4JSONAAO"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "text",
+            "spelling": "["
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONLocationComponent",
+            "preciseIdentifier": "s:4JSON21JSONLocationComponentO"
+          },
+          {
+            "kind": "text",
+            "spelling": "]"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONReadCursor",
+        "selecting(location:)"
+      ],
+      "source": "Sources/JSON/Reading/JSONReadCursor.swift",
+      "precise": "s:4JSON14JSONReadCursorV9selecting8locationACSayAA21JSONLocationComponentOG_tKF",
+      "kind": "swift.method",
+      "declaration": "func selecting(location: [JSONLocationComponent]) throws -> JSONReadCursor",
+      "type_ids": [
+        "s:4JSON21JSONLocationComponentO",
+        "s:4JSON14JSONReadCursorV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "location",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "location"
+              },
+              {
+                "kind": "text",
+                "spelling": ": ["
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLocationComponent",
+                "preciseIdentifier": "s:4JSON21JSONLocationComponentO"
+              },
+              {
+                "kind": "text",
+                "spelling": "]"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONReadCursor",
+            "preciseIdentifier": "s:4JSON14JSONReadCursorV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV",
+      "kind": "swift.struct",
+      "declaration": "struct JSONStructuredDiagnostic",
+      "type_ids": [],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "byteOffset"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV10byteOffsets6UInt64VSgvp",
+      "kind": "swift.property",
+      "declaration": "let byteOffset: UInt64?",
+      "type_ids": [
+        "s:s6UInt64V"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "category"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV8categorySSvp",
+      "kind": "swift.property",
+      "declaration": "let category: String",
+      "type_ids": [
+        "s:SS"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "classify(_:includeLocation:limits:)"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV8classify_15includeLocation6limitsACs5Error_p_SbAA10JSONLimitsVtKFZ",
+      "kind": "swift.type.method",
+      "declaration": "static func classify(_ error: any Error, includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:s5ErrorP",
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "error",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "error"
+              },
+              {
+                "kind": "text",
+                "spelling": ": any "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Error",
+                "preciseIdentifier": "s:s5ErrorP"
+              }
+            ]
+          },
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "code"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV4codeSSvp",
+      "kind": "swift.property",
+      "declaration": "let code: String",
+      "type_ids": [
+        "s:SS"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "declarationPointer"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV18declarationPointerAA11JSONPointerVSgvp",
+      "kind": "swift.property",
+      "declaration": "let declarationPointer: JSONPointer?",
+      "type_ids": [
+        "s:4JSON11JSONPointerV"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "family"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV6familySSvp",
+      "kind": "swift.property",
+      "declaration": "let family: String",
+      "type_ids": [
+        "s:SS"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "resourceAttemptedUsage"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV22resourceAttemptedUsages6UInt64VSgvp",
+      "kind": "swift.property",
+      "declaration": "let resourceAttemptedUsage: UInt64?",
+      "type_ids": [
+        "s:s6UInt64V"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "resourceDomain"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV14resourceDomainSSSgvp",
+      "kind": "swift.property",
+      "declaration": "let resourceDomain: String?",
+      "type_ids": [
+        "s:SS"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "resourceLimit"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV13resourceLimits6UInt64VSgvp",
+      "kind": "swift.property",
+      "declaration": "let resourceLimit: UInt64?",
+      "type_ids": [
+        "s:s6UInt64V"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "resourceMetric"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV14resourceMetricSSSgvp",
+      "kind": "swift.property",
+      "declaration": "let resourceMetric: String?",
+      "type_ids": [
+        "s:SS"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "resourceOverflow"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV16resourceOverflowSbvp",
+      "kind": "swift.property",
+      "declaration": "let resourceOverflow: Bool",
+      "type_ids": [
+        "s:Sb"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "sourceLocation"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV14sourceLocationAA010JSONSourceE0VSgvp",
+      "kind": "swift.property",
+      "declaration": "let sourceLocation: JSONSourceLocation?",
+      "type_ids": [
+        "s:4JSON18JSONSourceLocationV"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "sourceSpan"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV10sourceSpanAA010JSONSourceE0VSgvp",
+      "kind": "swift.property",
+      "declaration": "let sourceSpan: JSONSourceSpan?",
+      "type_ids": [
+        "s:4JSON14JSONSourceSpanV"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "path": [
+        "JSONStructuredDiagnostic",
+        "typedLocation"
+      ],
+      "source": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+      "precise": "s:4JSON24JSONStructuredDiagnosticV13typedLocationSayAA21JSONLocationComponentOGSgvp",
+      "kind": "swift.property",
+      "declaration": "let typedLocation: [JSONLocationComponent]?",
+      "type_ids": [
+        "s:4JSON21JSONLocationComponentO"
+      ],
+      "function_signature": null,
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "path": [
+        "JSONExportFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONHTML/JSONExportOptions.swift",
+      "precise": "s:8JSONHTML17JSONExportFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "path": [
+        "JSONHTMLFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift",
+      "precise": "s:8JSONHTML15JSONHTMLFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "path": [
+        "JSONPDFFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONHTML/JSONPDFOptions.swift",
+      "precise": "s:8JSONHTML14JSONPDFFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONGraphFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/Graph/JSONGraphProfile.swift",
+      "precise": "s:14JSONInspection16JSONGraphFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONInspectionBatchFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/JSONInspectionBatch.swift",
+      "precise": "s:14JSONInspection0A12BatchFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONP2ProjectionFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/Projections/JSONP2ProjectionFailure.swift",
+      "precise": "s:14JSONInspection23JSONP2ProjectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONProjectionFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/Projections/JSONTreeProjection.swift",
+      "precise": "s:14JSONInspection21JSONProjectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONShapeInspectionFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/JSONShapeEvidence.swift",
+      "precise": "s:14JSONInspection26JSONShapeInspectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONStoreFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/Store/JSONStoreProfile.swift",
+      "precise": "s:14JSONInspection16JSONStoreFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "path": [
+        "JSONStructuralSnapshotFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONInspection/JSONStructuralSnapshot.swift",
+      "precise": "s:14JSONInspection29JSONStructuralSnapshotFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONNavigation.symbols.json",
+      "path": [
+        "JSONTraversalFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONNavigation/JSONTraversalTypes.swift",
+      "precise": "s:14JSONNavigation20JSONTraversalFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONPath.symbols.json",
+      "path": [
+        "JSONPathCompilationFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONPath/PublicJSONPath.swift",
+      "precise": "s:8JSONPath0A18CompilationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "path": [
+        "JSONSchemaCompilationFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONSchema/Compilation/JSONSchemaCompilationFailure.swift",
+      "precise": "s:10JSONSchema0A18CompilationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "path": [
+        "JSONSchemaEvaluationFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONSchema/Evaluation/JSONSchemaEvaluationFailure.swift",
+      "precise": "s:10JSONSchema0A17EvaluationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "path": [
+        "JSONSchemaProviderFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONSchema/Providers/JSONSchemaProviderProfile.swift",
+      "precise": "s:10JSONSchema0A15ProviderFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONSchemaExamples.symbols.json",
+      "path": [
+        "JSONSchemaExampleFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONSchemaExamples/JSONSchemaExampleOptions.swift",
+      "precise": "s:18JSONSchemaExamples0A14ExampleFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "path": [
+        "JSONTransformDefinitionFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONTransform/JSONTransformProgramDefinition.swift",
+      "precise": "s:13JSONTransform0A17DefinitionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "path": [
+        "JSONTransformFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONTransform/JSONTransformFailure.swift",
+      "precise": "s:13JSONTransform0A7FailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "path": [
+        "JSONTransformSelectionFailure",
+        "structuredDiagnostic(includeLocation:limits:)"
+      ],
+      "source": "Sources/JSONTransform/JSONTransformSelection.swift",
+      "precise": "s:13JSONTransform0A16SelectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+      "kind": "swift.method",
+      "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
+      "type_ids": [
+        "s:Sb",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON24JSONStructuredDiagnosticV"
+      ],
+      "function_signature": {
+        "parameters": [
+          {
+            "name": "includeLocation",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "includeLocation"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "Bool",
+                "preciseIdentifier": "s:Sb"
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "declarationFragments": [
+              {
+                "kind": "identifier",
+                "spelling": "limits"
+              },
+              {
+                "kind": "text",
+                "spelling": ": "
+              },
+              {
+                "kind": "typeIdentifier",
+                "spelling": "JSONLimits",
+                "preciseIdentifier": "s:4JSON10JSONLimitsV"
+              }
+            ]
+          }
+        ],
+        "returns": [
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONStructuredDiagnostic",
+            "preciseIdentifier": "s:4JSON24JSONStructuredDiagnosticV"
+          }
+        ]
+      },
+      "swift_extension": null
+    }
+  ],
+  "relationships": [
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "conformsTo",
+        "source": "s:4JSON24JSONStructuredDiagnosticV",
+        "target": "s:s16SendableMetatypeP",
+        "targetFallback": "Swift.SendableMetatype"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "conformsTo",
+        "source": "s:4JSON24JSONStructuredDiagnosticV",
+        "target": "s:s8SendableP",
+        "targetFallback": "Swift.Sendable"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON11JSONFailureV20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredD0VSb_AA10JSONLimitsVtKF",
+        "target": "s:4JSON11JSONFailureV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON11JSONPointerV12fromLocation_6limitsACSayAA21JSONLocationComponentOG_AA10JSONLimitsVtKFZ",
+        "target": "s:4JSON11JSONPointerV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON11JSONPointerV13typedLocation2in6limitsSayAA21JSONLocationComponentOGA2AO_AA10JSONLimitsVtKF",
+        "target": "s:4JSON11JSONPointerV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON14JSONReadCursorV9selecting8locationACSayAA21JSONLocationComponentOG_tKF",
+        "target": "s:4JSON14JSONReadCursorV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON17JSONAccessFailureV20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredE0VSb_AA10JSONLimitsVtKF",
+        "target": "s:4JSON17JSONAccessFailureV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON19JSONEnvelopeFailureO20structuredDiagnostic15includeLocation6limitsAA014JSONStructuredE0VSb_AA10JSONLimitsVtKF",
+        "target": "s:4JSON19JSONEnvelopeFailureO"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV10byteOffsets6UInt64VSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV10sourceSpanAA010JSONSourceE0VSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV13resourceLimits6UInt64VSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV13typedLocationSayAA21JSONLocationComponentOGSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV14resourceDomainSSSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV14resourceMetricSSSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV14sourceLocationAA010JSONSourceE0VSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV16resourceOverflowSbvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV18declarationPointerAA11JSONPointerVSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV22resourceAttemptedUsages6UInt64VSgvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV4codeSSvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV6familySSvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV8categorySSvp",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:4JSON24JSONStructuredDiagnosticV8classify_15includeLocation6limitsACs5Error_p_SbAA10JSONLimitsVtKFZ",
+        "target": "s:4JSON24JSONStructuredDiagnosticV"
+      }
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONHTML14JSONPDFFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+        "target": "s:8JSONHTML14JSONPDFFailureO"
+      }
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONHTML15JSONHTMLFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+        "target": "s:8JSONHTML15JSONHTMLFailureO"
+      }
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONHTML17JSONExportFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:8JSONHTML17JSONExportFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection0A12BatchFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection0A12BatchFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection16JSONGraphFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection16JSONGraphFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection16JSONStoreFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection16JSONStoreFailureV"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection21JSONProjectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection21JSONProjectionFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection23JSONP2ProjectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection23JSONP2ProjectionFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection26JSONShapeInspectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection26JSONShapeInspectionFailureO"
+      }
+    },
+    {
+      "graph": "JSONInspection.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONInspection29JSONStructuralSnapshotFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONInspection29JSONStructuralSnapshotFailureO"
+      }
+    },
+    {
+      "graph": "JSONNavigation.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:14JSONNavigation20JSONTraversalFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:14JSONNavigation20JSONTraversalFailureO"
+      }
+    },
+    {
+      "graph": "JSONPath.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONPath0A18CompilationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:8JSONPath0A18CompilationFailureV"
+      }
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:10JSONSchema0A15ProviderFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:10JSONSchema0A15ProviderFailureO"
+      }
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:10JSONSchema0A17EvaluationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:10JSONSchema0A17EvaluationFailureV"
+      }
+    },
+    {
+      "graph": "JSONSchema.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:10JSONSchema0A18CompilationFailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:10JSONSchema0A18CompilationFailureV"
+      }
+    },
+    {
+      "graph": "JSONSchemaExamples.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:18JSONSchemaExamples0A14ExampleFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredF0VSb_AG10JSONLimitsVtKF",
+        "target": "s:18JSONSchemaExamples0A14ExampleFailureO"
+      }
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONTransform0A16SelectionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:13JSONTransform0A16SelectionFailureO"
+      }
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONTransform0A17DefinitionFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
+        "target": "s:13JSONTransform0A17DefinitionFailureO"
+      }
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONTransform0A7FailureV20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
+        "target": "s:13JSONTransform0A7FailureV"
+      }
+    }
+  ]
+}

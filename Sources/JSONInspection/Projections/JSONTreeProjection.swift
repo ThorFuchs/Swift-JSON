@@ -30,6 +30,25 @@ public enum JSONProjectionFailure: Error, Sendable, Equatable {
     ///   - at: Absolute exact typed location of the rejected row.
     ///   - kind: Canonical kind of that row.
     case nonObjectRow(at: [JSONLocationComponent], kind: JSONTraversalKind)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .recordLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "resource", code: "recordLimitExceeded", metric: "records", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .rowLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "resource", code: "rowLimitExceeded", metric: "rows", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .columnLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "resource", code: "columnLimitExceeded", metric: "columns", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .presentCellLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "resource", code: "presentCellLimitExceeded", metric: "presentCells", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .outsideSelectedSubtree: return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "operation", code: "outsideSelectedSubtree", includeLocation: includeLocation, limits: limits)
+        case .rowOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "operation", code: "rowOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .columnOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "operation", code: "columnOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .nonObjectRow(let path, _): return try JSONStructuredDiagnostic.make(family: "JSONProjectionFailure", category: "operation", code: "nonObjectRow", path: path, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }
 
 /// Version1 logical slot policy, not allocator sizes or a process memory limit.

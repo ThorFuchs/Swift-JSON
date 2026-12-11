@@ -84,4 +84,19 @@ public enum JSONSchemaExampleFailure: Error, Sendable, Equatable {
     /// Generator configuration was invalid before compilation or search.
     /// - Parameter issue: The stable configuration code.
     case invalidConfiguration(_ issue: JSONSchemaExampleConfigurationIssue)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .unsupportedFeature: return try JSONStructuredDiagnostic.make(family: "JSONSchemaExampleFailure", category: "operation", code: "unsupportedFeature", includeLocation: includeLocation, limits: limits)
+        case .searchExhausted: return try JSONStructuredDiagnostic.make(family: "JSONSchemaExampleFailure", category: "operation", code: "searchExhausted", includeLocation: includeLocation, limits: limits)
+        case .provenUnsatisfiable: return try JSONStructuredDiagnostic.make(family: "JSONSchemaExampleFailure", category: "operation", code: "provenUnsatisfiable", includeLocation: includeLocation, limits: limits)
+        case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONSchemaExampleFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

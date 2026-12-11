@@ -60,6 +60,31 @@ public enum JSONGraphFailure: Error, Sendable, Equatable {
     case visitedLimitExceeded(limit: Int)
     /// A query would exceed its complete-result cap.
     case resultLimitExceeded(limit: Int)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .nodeLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "resource", code: "nodeLimitExceeded", metric: "nodes", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .edgeLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "resource", code: "edgeLimitExceeded", metric: "edges", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .frontierLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "resource", code: "frontierLimitExceeded", metric: "frontier", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .visitedLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "resource", code: "visitedLimitExceeded", metric: "visited", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .resultLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "resource", code: "resultLimitExceeded", metric: "results", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .nodeOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "nodeOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .edgeOutOfBounds: return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "edgeOutOfBounds", includeLocation: includeLocation, limits: limits)
+        case .rowNotObject(let path, _): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "rowNotObject", path: path, includeLocation: includeLocation, limits: limits)
+        case .idMissing(let path): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "idMissing", path: path, includeLocation: includeLocation, limits: limits)
+        case .idNull(let path): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "idNull", path: path, includeLocation: includeLocation, limits: limits)
+        case .idWrongKind(let path, _): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "idWrongKind", path: path, includeLocation: includeLocation, limits: limits)
+        case .duplicateNodeID(_, let path): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "duplicateNodeID", path: path, includeLocation: includeLocation, limits: limits)
+        case .danglingEndpoint(let path): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "danglingEndpoint", path: path, includeLocation: includeLocation, limits: limits)
+        case .duplicateDirectedEdge(_, let path): return try JSONStructuredDiagnostic.make(family: "JSONGraphFailure", category: "operation", code: "duplicateDirectedEdge", path: path, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }
 
 /// Trusted row ordinals in this captured source, not durable graph identifiers.

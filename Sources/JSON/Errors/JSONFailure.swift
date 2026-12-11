@@ -79,4 +79,14 @@ public struct JSONFailure: Error, Sendable, Equatable {
                 resource: JSONResourceViolation? = nil) {
         self.category = category; self.code = code; self.location = location; self.resource = resource
     }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.classify(self, includeLocation: includeLocation, limits: limits)
+    }
 }

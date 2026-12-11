@@ -12,7 +12,7 @@ import sys
 import tarfile
 
 import documentation_catalog
-import dxb_graph
+import dxc_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -84,12 +84,17 @@ def main():
         receipt['dxb_regressions'] = run(command, output / 'dxb-regressions.log', 60)
         if receipt['dxb_regressions']['exit_code']:
             raise ValueError('DX-B regression controls failed')
+        command = ['python3', '-B', 'Scripts/test_dxc.py']
+        receipt['dxc_regressions'] = run(command, output / 'dxc-regressions.log', 60)
+        if receipt['dxc_regressions']['exit_code']:
+            raise ValueError('DX-C01/C02 regression controls failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
-        receipt['dxb_additive_graph'] = dxb_graph.check(graph_root)
+        receipt['dxc_additive_graph'] = dxc_graph.check(graph_root)
+        receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')
@@ -121,6 +126,12 @@ def main():
         receipt['dxb_consumers'] = json.loads((dxb_output / 'receipt.json').read_text())
         if receipt['dxb_execution']['exit_code'] or receipt['dxb_consumers']['status'] != 'PASS_DXB_CONSUMERS':
             raise ValueError('Independent DX-B consumers failed')
+        dxc_output = output / 'dxc-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxc.py', '--output', str(dxc_output.relative_to(ROOT))]
+        receipt['dxc_execution'] = run(command, output / 'dxc-consumers.log', 1500)
+        receipt['dxc_consumers'] = json.loads((dxc_output / 'receipt.json').read_text())
+        if receipt['dxc_execution']['exit_code'] or receipt['dxc_consumers']['status'] != 'PASS_DXC_CONSUMERS':
+            raise ValueError('Independent DX-C01/C02 consumers failed')
         for product in documentation_catalog.CATALOGS:
             graphs = output / 'symbols' / product
             if graphs.exists():

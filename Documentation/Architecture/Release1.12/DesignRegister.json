@@ -354,7 +354,7 @@
       "error_contract": "Missing/wrong kind, stale span and ownership",
       "compatibility_checks": "Exact scalar identity, escaping, numeric keys, negative index, null/absent",
       "required_evidence": "Separate architecture admission + public focused qualification before integration",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
@@ -362,8 +362,14 @@
         "Sources/JSON/Pointer/JSONPointer.swift": "b3280f6389cad8e603e43d84f8fabae08695f146f857b96e6f475071b8d7e604",
         "Sources/JSON/Reading/JSONReadCursor.swift": "3fbb2d769b334f372059d185797b042d8cb331455d7491c1b6f27cb7c0242877"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXC01C02Additions.json",
+        "DXC01C02PowerWave.md"
+      ],
+      "candidate_signature": "JSONReadCursor.selecting(location:); JSONPointer.fromLocation(_:limits:); JSONPointer.typedLocation(in:limits:)",
+      "candidate_signature_decision": "Explicit lossy bridge, root-bound reversal and existing read-scope ownership",
+      "implementation_base_tree": "d14a0f18fbc94a3da358b56e230ff71937635208"
     },
     {
       "id": "C02",
@@ -375,14 +381,20 @@
       "error_contract": "Preserve all specialized errors and cancellation; invalidity not error",
       "compatibility_checks": "No unreviewed closed enum extension; privacy and size",
       "required_evidence": "Separate architecture admission + public focused qualification before integration",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSON/Diagnostics/JSONDiagnostic.swift": "f43e86ebd59a9c049b18e6e28fd83c2d6df18cf2c48b7a9a9bb5bd881f36c255"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXC01C02Additions.json",
+        "DXC01C02PowerWave.md"
+      ],
+      "candidate_signature": "JSONStructuredDiagnostic + classify(_:includeLocation:limits:) + 22 typed adapters",
+      "candidate_signature_decision": "Non-exhaustive immutable projection; location opt-in; separate finite budget; retain original error",
+      "implementation_base_tree": "d14a0f18fbc94a3da358b56e230ff71937635208"
     },
     {
       "id": "C03",

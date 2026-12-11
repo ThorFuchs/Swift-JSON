@@ -149,4 +149,17 @@ public enum JSONTraversalFailure: Error, Sendable, Equatable {
     ///   - first: The earlier zero-based root selection index.
     ///   - second: The later zero-based root selection index.
     case ambiguousRoots(first: Int, second: Int)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .collectionLimitExceeded(let limit): return try JSONStructuredDiagnostic.make(family: "JSONTraversalFailure", category: "resource", code: "collectionLimitExceeded", metric: "collection", limit: UInt64(exactly: limit), includeLocation: includeLocation, limits: limits)
+        case .ambiguousRoots: return try JSONStructuredDiagnostic.make(family: "JSONTraversalFailure", category: "operation", code: "ambiguousRoots", includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

@@ -145,4 +145,20 @@ public enum JSONSchemaProviderFailure: Error, Sendable {
     case incompatible(JSONSchemaProviderCompatibility)
     /// An owned provider capacity failed; no successful partial result is returned.
     case limitExceeded(metric: JSONSchemaProviderMetric, limit: UInt64, attempted: UInt64?)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
+        case .profileMismatch: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "profileMismatch", includeLocation: includeLocation, limits: limits)
+        case .invalidMetadata: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "invalidMetadata", includeLocation: includeLocation, limits: limits)
+        case .incompatible: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "incompatible", includeLocation: includeLocation, limits: limits)
+        case .limitExceeded(let metric, let limit, let attempted): return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "resource", code: "limitExceeded", metric: metric.rawValue, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

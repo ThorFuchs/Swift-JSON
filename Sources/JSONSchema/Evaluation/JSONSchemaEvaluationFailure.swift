@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import JSON
 /// An operational evaluation or output error, separate from invalidity.
 public struct JSONSchemaEvaluationFailure: Error, Sendable, Equatable {
     /// The operational condition that prevented a completed result.
@@ -17,4 +18,14 @@ public struct JSONSchemaEvaluationFailure: Error, Sendable, Equatable {
     /// - Parameters:
     ///   - category: The stable failure category.
     public init(_ category: Category) { self.category = category }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONSchemaEvaluationFailure", category: "evaluation", code: category.rawValue, includeLocation: includeLocation, limits: limits)
+    }
 }
