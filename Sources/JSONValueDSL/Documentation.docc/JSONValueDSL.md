@@ -17,7 +17,13 @@ with iterative frames and the engine's exact admission and key index. Staging is
 an untrusted-input boundary, a live-retention/RSS cap or a whole-pipeline work report.
 Use JSON's checked accumulators or strict parser for dynamic untrusted input.
 
+Use the DSL for trusted authored Swift, not untrusted JSON text. Staging and callbacks are caller work; finite finalization is a separate checked boundary.
+
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Authoring
 - <doc:AuthoredValues>

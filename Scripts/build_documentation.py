@@ -12,6 +12,7 @@ import sys
 import tarfile
 
 import documentation_catalog
+import developer_guide_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -75,11 +76,16 @@ def main():
         receipt['site_regressions'] = run(command, output / 'site-regressions.log', 60)
         if receipt['site_regressions']['exit_code']:
             raise ValueError('Static documentation regression tests failed')
+        command = ['python3', '-B', 'Scripts/test_developer_guide.py']
+        receipt['developer_guide_regressions'] = run(command, output / 'developer-guide-regressions.log', 60)
+        if receipt['developer_guide_regressions']['exit_code']:
+            raise ValueError('Developer guide source/route regressions failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
+        receipt['dx_a_semantic_graph'] = developer_guide_graph.check(graph_root)
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')
@@ -99,6 +105,12 @@ def main():
         receipt['schema_examples_consumer'] = run(command, output / 'schema-examples-consumer.log', 900)
         if receipt['schema_examples_consumer']['exit_code']:
             raise ValueError('Public schema-examples consumer or compiler boundaries failed')
+        guide_output = output / 'developer-guide'
+        command = ['python3', '-B', 'Scripts/qualify_developer_guide.py', '--output', str(guide_output.relative_to(ROOT))]
+        receipt['developer_guide_execution'] = run(command, output / 'developer-guide.log', 900)
+        receipt['developer_guide'] = json.loads((guide_output / 'receipt.json').read_text())
+        if receipt['developer_guide_execution']['exit_code'] or receipt['developer_guide']['status'] != 'PASS_DEVELOPER_GUIDE':
+            raise ValueError('Executable Developer Guide qualification failed')
         for product in documentation_catalog.CATALOGS:
             graphs = output / 'symbols' / product
             if graphs.exists():

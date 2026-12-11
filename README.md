@@ -18,7 +18,7 @@ cancellation part of the operation contract. Published 1.11.0 has thirteen libra
 and a CLI, no external root-package dependencies, opt-in JSONPath and additive
 Detailed schema diagnostics. These new APIs are not in the 1.10.0 tag.
 
-[Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
+[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
 ## What's new in 1.11.0 — Queries and Diagnostics
 
@@ -655,6 +655,11 @@ adds these structured previews; choose the explicit syntax layout when upgrading
 an application that requires the earlier syntax-first presentation.
 
 ## Documentation and examples
+
+Choose a task in the [Developer guide](Documentation/DeveloperGuide/README.md):
+Everyday, Control and Expert paths cover all thirteen library products through
+standalone source-bound examples. These guides use the published 1.11.0 surface;
+new development examples are qualified against the current checkout.
 
 Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSON](https://thorfuchs.github.io/Swift-JSON/JSON/documentation/json/),

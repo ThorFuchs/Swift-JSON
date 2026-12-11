@@ -18,6 +18,16 @@ def examples():
     records = []
     for path in sorted(CATALOG.glob('*.md')):
         text = path.read_text()
+        if path.name == 'DeveloperTasks.md':
+            # This one new article is covered by the separate, standalone
+            # Debug/Release Developer Guide consumer. Check its complete binding;
+            # never reduce the historical ten-block population below.
+            from developer_guide import check as check_developer_guide
+            tasks = [t for t in check_developer_guide() if t['owner'] == 'JSONSchemaExamples']
+            blocks = re.findall(r'```swift\n(.*?)\n```', text, re.S)
+            if [t['id'] for t in tasks] != ['certified-example'] or blocks != [tasks[0]['source'].rstrip('\n')]:
+                raise ValueError('Developer Guide schema example ownership differs')
+            continue
         for index, match in enumerate(re.finditer(r'```swift\n(.*?)\n```', text, re.S), 1):
             code = match.group(1)
             if not code.strip():

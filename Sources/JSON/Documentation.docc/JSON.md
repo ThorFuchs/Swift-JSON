@@ -59,6 +59,10 @@ belongs exclusively to each invocation.
 
 ## Topics
 
+### Developer tasks
+
+- <doc:DeveloperTasks>
+
 ### Guides
 
 - <doc:ExactValuesAndCoding>

@@ -16,7 +16,9 @@ public struct JSONDiagnostic: Sendable, Equatable {
     public let kind: Kind
     /// The structured JSON failure, or nil for cancellation and caller errors.
     public let failure: JSONFailure?
-    /// Classifies JSONFailure, cancellation or a caller error without rendering arbitrary descriptions.
+    /// Classifies JSONFailure, the cause of JSONAccessFailure, or CancellationError.
+    /// Other errors, including unrecognized product-specific errors, are classified as callerError;
+    /// use their owning product’s typed error contract when more detail is required.
     ///
     /// - Parameters:
     ///   - error: The error to classify without rendering its arbitrary description.

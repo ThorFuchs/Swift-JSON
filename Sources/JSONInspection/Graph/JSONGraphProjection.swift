@@ -55,6 +55,7 @@ public struct JSONGraphProjection: Sendable {
     ///   - limits: New independent whole-source and query budget.
     ///   - maximumResults: Inclusive returned edge-ordinal cap; defaults to 50,000.
     /// - Returns: Every outgoing original edge-row ordinal in source order, or throws.
+    /// - Throws: Invalid node ordinal, invalid limits, exhausted resource/result capacity or cancellation.
     public func outgoingEdges(of node: Int, limits: JSONLimits = .balanced, maximumResults: Int = 50_000)
         throws -> JSONOperationReport<[Int]> {
         guard maximumResults >= 0 else { throw JSONFailure(.configuration, code: .invalidLimits) }
@@ -75,6 +76,7 @@ public struct JSONGraphProjection: Sendable {
     ///   - maximumVisited: Inclusive total enqueued-node cap; defaults to 10,000.
     ///   - maximumResults: Inclusive returned node-ordinal cap; defaults to 10,000.
     /// - Returns: The complete reachable component in BFS order, or throws without partial success.
+    /// - Throws: Invalid node ordinal, invalid limits, exhausted frontier/visited/result or native capacity, or cancellation.
     public func breadthFirst(fromNode node: Int, limits: JSONLimits = .balanced,
                               maximumFrontier: Int = 10_000, maximumVisited: Int = 10_000,
                               maximumResults: Int = 10_000) throws -> JSONOperationReport<[Int]> {
@@ -93,6 +95,7 @@ public struct JSONGraphProjection: Sendable {
     /// - Parameters:
     ///   - node: Original node-row ordinal in this graph.
     ///   - limits: Independent finite source/selection/output budget.
+    /// - Throws: Invalid node ordinal, bounded source/selection/output failure or cancellation.
     public func nodeValue(at node: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
         try checkNode(node)
         return try value(at: profile.nodesAt, row: node, limits: limits)
@@ -101,6 +104,7 @@ public struct JSONGraphProjection: Sendable {
     /// - Parameters:
     ///   - edge: Original edge-row ordinal in this graph.
     ///   - limits: Independent finite source/selection/output budget.
+    /// - Throws: Invalid edge ordinal, bounded source/selection/output failure or cancellation.
     public func edgeValue(at edge: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
         guard edge >= 0, edge < edgeCount else { throw JSONGraphFailure.edgeOutOfBounds(edge) }
         return try value(at: profile.edgesAt, row: edge, limits: limits)
@@ -110,6 +114,7 @@ public struct JSONGraphProjection: Sendable {
     ///   - node: Original node-row ordinal in this graph.
     ///   - limits: Independent finite source and source-map lookup budget.
     /// - Returns: The original value span, or nil when this source has no matching map entry.
+    /// - Throws: Invalid node ordinal, bounded source/map lookup failure or cancellation.
     public func nodeSpan(at node: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSourceSpan?> {
         try checkNode(node)
         let scope = try JSONReadScope(document, limits: limits); defer { scope.invalidate() }

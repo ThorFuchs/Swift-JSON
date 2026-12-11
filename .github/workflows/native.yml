@@ -92,6 +92,7 @@ jobs:
             .build/handoff/docc/compiled-catalogs.MANIFEST.sha256
             .build/handoff/docc/*-diagnostics.json
             .build/handoff/docc/*.log
+            .build/handoff/docc/developer-guide/
             .build/handoff/pages/receipt.json
             .build/handoff/pages/latest-release.json
             .build/handoff/pages/site.MANIFEST.sha256

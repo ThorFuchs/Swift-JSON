@@ -16,6 +16,9 @@ separate from the dependency-free library. Native lanes fail on unsupported host
 | `python3 Scripts/ci.py --lane wasm` | Matched Swift 6.4 WASI debug/release, exact root/corpus/cap/consumer counts, two-host public parity and structured resource failures |
 | `python3 Scripts/qualify_linux_reproduction.py --output PATH` | Actual source archive, byte-equal rebuild, clean extraction, build/tests and public consumer |
 | `python3 Scripts/ci.py --lane docs` | Fourteen DocC catalogs, authored API/parameter coverage, synchronized executable guide/README examples and verified static Pages site |
+| `python3 -B Scripts/developer_guide.py` | Check exact task registry, standalone sources, SwiftPM manifest and synchronized guide fences (no Swift execution) |
+| `python3 -B Scripts/developer_guide.py --write` | Explicitly regenerate guide artifacts after editing reviewed tasks and sources |
+| `python3 -B Scripts/qualify_developer_guide.py --output PATH` | Native Debug/Release execution of every guide; output directory must be new |
 | `python3 Scripts/ci.py --lane source-preflight` | Exact public source inventory, generated CLI identity, qualification and event harnesses |
 | `python3 Scripts/ci.py --lane archive-pr` | Git-free independent consumer reproduction; not the full release archive gate |
 | `python3 Scripts/ci.py --lane archive` | Git-free full native reproduction and byte-equal source archives; required for release admission |

@@ -1,0 +1,125 @@
+{
+  "full_baseline_graph_sha256": "40bd1c032bd293c80c001b23c7cd6741687deb4fb12abffaa873b6910c387070",
+  "graphs": {
+    "JSON.symbols.json": {
+      "authored": 445,
+      "relationships": 768,
+      "sha256": "57be88da28ed864fe0b54bae123987307ec10e52d28231372308e46a7caa56ce",
+      "symbols": 592
+    },
+    "JSON@Swift.symbols.json": {
+      "authored": 2,
+      "relationships": 4,
+      "sha256": "d95377b459c563cb3906089be313ba7bfd325df4c4572fcf020b43642d7b74c7",
+      "symbols": 4
+    },
+    "JSONBridges.symbols.json": {
+      "authored": 0,
+      "relationships": 0,
+      "sha256": "cf8c78ac6dc964c77687c50d79e609d4e39b928b1a8f6043456d5a0a8b3ed164",
+      "symbols": 0
+    },
+    "JSONBridges@Foundation.symbols.json": {
+      "authored": 1,
+      "relationships": 2,
+      "sha256": "a304401d80ba77c1e3addfc8fef04498a5706a6d204a2d271a50c249ddc4ca72",
+      "symbols": 2
+    },
+    "JSONBridges@Swift.symbols.json": {
+      "authored": 4,
+      "relationships": 7,
+      "sha256": "352e21bdb5587b4aeafd289b7f3fe3a6a318017f682c350f95c2866fbe9c488f",
+      "symbols": 7
+    },
+    "JSONDSLCore.symbols.json": {
+      "authored": 82,
+      "relationships": 186,
+      "sha256": "601b75221353de82a91deda55ff55e023fabf4df2be4232b496a13044554dfe2",
+      "symbols": 82
+    },
+    "JSONHTML.symbols.json": {
+      "authored": 276,
+      "relationships": 487,
+      "sha256": "2c004425041d4b9ba34b3a2a59c6c33a2b517fd6bbb2f8a246d87405e5f5b4b0",
+      "symbols": 388
+    },
+    "JSONHTML@JSON.symbols.json": {
+      "authored": 1,
+      "relationships": 16,
+      "sha256": "7185a1301cdaecba217a580e0b80cf00027297d5465d3510047ddfb304ee7d36",
+      "symbols": 11
+    },
+    "JSONInspection.symbols.json": {
+      "authored": 343,
+      "relationships": 486,
+      "sha256": "2fac9c51a100bd9702cfb47dc00ac5f836beb2955ee8b6ddfdd00c9633300df5",
+      "symbols": 395
+    },
+    "JSONNavigation.symbols.json": {
+      "authored": 56,
+      "relationships": 86,
+      "sha256": "5430ed3bced27dd4df28c5218874bcc2e04e425211bfc779dc92293e38a008e3",
+      "symbols": 63
+    },
+    "JSONPatch.symbols.json": {
+      "authored": 28,
+      "relationships": 37,
+      "sha256": "8eff2643d9a2e0ad4801f41bdc841a9af7c6d6f960ebbfec150026b49e75a8ab",
+      "symbols": 30
+    },
+    "JSONPath.symbols.json": {
+      "authored": 22,
+      "relationships": 40,
+      "sha256": "15b9d583a53236dd815f78c396cc47ef380ce84b18c18f4a2fdc85d06c5ae88b",
+      "symbols": 28
+    },
+    "JSONSchema.symbols.json": {
+      "authored": 190,
+      "relationships": 274,
+      "sha256": "ef11c4e14f27549739118c4780e2cfd0901e7494003cfa95ee491ead47bd567c",
+      "symbols": 218
+    },
+    "JSONSchema@JSON.symbols.json": {
+      "authored": 2,
+      "relationships": 3,
+      "sha256": "f43c68293a2ccb16a19bd38805048cd937a442399a9da0e60bf6de3590711698",
+      "symbols": 3
+    },
+    "JSONSchemaDSL.symbols.json": {
+      "authored": 110,
+      "relationships": 129,
+      "sha256": "fa00fd548ed0ee732904098c62c6acdde78b9471a29c24f673b8da9b6386c113",
+      "symbols": 114
+    },
+    "JSONSchemaExamples.symbols.json": {
+      "authored": 60,
+      "relationships": 85,
+      "sha256": "268c0409878da86840edf57ba3fcec91077b1d10922fa921c6ffa8025cc3f80b",
+      "symbols": 66
+    },
+    "JSONStreaming.symbols.json": {
+      "authored": 92,
+      "relationships": 266,
+      "sha256": "faadb151919a8d82c198bcf783a814cf2e20dfd80e9b5f706f2f8b4266292a49",
+      "symbols": 230
+    },
+    "JSONTransform.symbols.json": {
+      "authored": 94,
+      "relationships": 130,
+      "sha256": "dcd55de06a0c82085a83debcfcfd3c61b34e3dca7d8c20d3908f247753aceb37",
+      "symbols": 109
+    },
+    "JSONValueDSL.symbols.json": {
+      "authored": 27,
+      "relationships": 31,
+      "sha256": "0dd0e6963538a3c3907730b9a32ea1adcd5207e4955ed09fdd54a3f22ed52c33",
+      "symbols": 27
+    }
+  },
+  "policy": "Ignore only docComment, declaration line/column and generator spelling. Retain source file, all semantic metadata, availability, precise symbols and relationships. DX-B must explicitly revise this gate for admitted additions.",
+  "published_commit": "0ae4bd6cecc8760c93e21b956847abe547c75cd6",
+  "published_tag": "1.11.0",
+  "published_tree": "6f57b2b5885e6170228e6b2a72c2b83c2c68fcfc",
+  "schema_version": 1,
+  "scope": "DX-A documentation-only"
+}

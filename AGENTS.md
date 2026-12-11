@@ -1,16 +1,19 @@
 # Contributor instructions
 
-Latest published stable is 1.10.0 at 564ca8ce5ea057edc847666c4223da20084fc59c.
+Latest published stable is 1.11.0 at 0ae4bd6cecc8760c93e21b956847abe547c75cd6.
 Stable 1.6.1 remains a separate maintenance line. Preserve every source-bound
-qualification record and the immutable release tag/assets. The versioned
-1.11.0 candidate is tracked by Documentation/Qualification/Release1.11.md.
+qualification record and the immutable release tag/assets. The publication record
+is Documentation/Qualification/Release1.11Publication.md. The 1.12 Developer
+Experience roadmap is tracked by issue #133 and
+Documentation/Architecture/Release1.12/DeveloperExperience.md; individual new
+public APIs require separate design admission.
 No new tag/publication follows from passing tests alone.
 
 Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
 macOS/SDK 27+ development host; deployment minimums are macOS 15 and iOS 18. Read README.md, CONTRIBUTING.md and the relevant contracts in
 Documentation/Architecture before changing behavior.
 
-- Keep fourteen public development products in this source: JSON, JSONSchema, JSONSchemaExamples,
+- Keep fourteen public products in this source: JSON, JSONSchema, JSONSchemaExamples,
   JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation, JSONPath, JSONInspection,
   JSONTransform, JSONValueDSL, JSONSchemaDSL and the swift-json executable.
   JSONDSLCore has public shared generic structure but no standalone product.
@@ -25,8 +28,8 @@ Documentation/Architecture before changing behavior.
   JSONInspection plus the optional Transform and DSL products. Its API is separate from released Navigation.
   Future merge and release decisions remain human-gated.
   JSONInspection depends on JSON and JSONNavigation only; core re-exports neither.
-  JSONPath is the opt-in 1.11 public API candidate depending on JSON and the private
-  JSONRegexRuntime. No AST or runtime state escapes; release admission is held.
+  JSONPath is the released opt-in RFC 9535 product (since 1.11.0), depending on JSON
+  and the private JSONRegexRuntime. No AST or runtime state escapes.
   JSONRegexRuntime is package-private. Root package dependencies remain empty.
 - Preserve exact bounded decimals, decoded Unicode scalar identity, ordered
   objects with order-independent equality, one strict UTF-8 grammar, native
@@ -51,7 +54,7 @@ Documentation/Architecture before changing behavior.
 
 Scalar scanning and immutable plan-local regex sharing are selected private
 optimizations. Source-attached N3 snapshots and P1 tree/sparse-table projections live in JSONInspection.
-NAV10 set/matrix and NAV11 directed-simple-graph APIs are development capabilities
+NAV10 set/matrix and NAV11 directed-simple-graph APIs are released capabilities
 inside JSONInspection; no graph product, mutation or serializer is introduced.
 Release 1.9.0 published the checked immutable configured store inside
 JSONInspection with ordered path/snapshot/store value batches, exact-ID lookup
@@ -66,7 +69,8 @@ difference to JSONPatch and its static page to JSONHTML (one shared package walk
 in JSON), and RFC 7464 text sequences to JSONStreaming.
 
 JSONTransform uses one private compiler/VM and the CLI's accounted adapter.
-Preserve its accepted 42 authored declarations and exact semantics. The original
+Preserve its complete published public surface and exact semantics; the 42
+authored declarations in the original 1.7 increment are a historical subset. The original
 1.7.0 P4 waiver and later partial measurements are historical scoped evidence;
 no allocation, speed, RSS or controlled-performance pass follows from consolidation.
 See Documentation/Qualification/Consolidation2026.md for combined gates and holds.
@@ -76,5 +80,4 @@ compile reports while preserving those original declarations. Sprint 1
 retains its historical test-only selection experiment. Sprint 2 adds public
 guarded selection scopes, owner-bound positions and EOF completion reports;
 preserve ordinary Transform semantics and require one cumulative invocation ledger.
-See Documentation/Architecture/Release1.8/TransformBindings.md. No Content code,
-lock, message, merge or publication is authorized by implementing this sprint.
+See Documentation/Architecture/Release1.8/TransformBindings.md. Do not change downstream consumer repositories as a side effect of this work.

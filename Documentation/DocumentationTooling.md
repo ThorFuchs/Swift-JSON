@@ -31,8 +31,18 @@ module topic and a navigation hierarchy. The three new 1.11 README fences
 (JSONPath, Detailed diagnostics and plain integer writing) must match their
 DocC source fences byte for byte before the consumer executes.
 
+For the DX-A wave, the lane additionally checks the exact 24-task Developer Guide
+registry, all generated Swift fences and the 13 directly curated new articles. It
+builds and runs 24 distinct public executable targets in Debug and Release (48
+required markers), verifies the semantic API graph against the published 1.11
+baseline, and retains per-command logs under `.build/handoff/docc/developer-guide/`.
+Only documentation text, declaration positions and compiler-generator spelling
+are omitted from that graph comparison. Any admitted DX-B additions require a
+reviewed update of the stage-specific graph guard. The original guide, coverage,
+README, safety and route checks remain mandatory.
+
 The lane also executes the standalone schema-examples consumer (15 preserved cases and two
-expected compiler rejections), plus every Swift block in all five JSONSchemaExamples
+expected compiler rejections), plus every Swift block in the five original JSONSchemaExamples
 guides (ten independently scoped snippets, executed in two processes). Every successful consumer value, including the
 offline-reference case, receives an independent native verdict and strict
 roundtrip check. Remaining work is derived from public limits and cumulative
@@ -48,7 +58,7 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/JSONPatch.doccarchive` | Patch API and choosing/applying patches guide |
 | `.build/handoff/docc/JSONBridges.doccarchive` | Opt-in native numeric conversion and fidelity guide |
 | `.build/handoff/docc/JSONNavigation.doccarchive` | Opt-in exact structural traversal and coverage |
-| `.build/handoff/docc/JSONPath.doccarchive` | 1.11 candidate RFC 9535 immutable query API and bounded query guide |
+| `.build/handoff/docc/JSONPath.doccarchive` | Released RFC 9535 immutable query API and bounded query guide |
 | `.build/handoff/docc/JSONInspection.doccarchive` | Observed array evidence and row coverage |
 | `.build/handoff/docc/JSONTransform.doccarchive` | Exact compiled plans, guarded pull scopes, finite reports and typed failures |
 | `.build/handoff/docc/JSONValueDSL.doccarchive` | Trusted value authoring API and guide |
@@ -59,7 +69,7 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/receipt.json` | Commands, toolchain, counts, exits and diagnostics |
 | `.build/handoff/docc/compiled-catalogs.tar.gz` | All fourteen development catalogs with exact native filenames |
 | `.build/handoff/docc/compiled-catalogs.MANIFEST.sha256` | Hashes for every archived catalog file |
-| `.build/handoff/pages/site/` | Static site, product landing page and all fourteen development references |
+| `.build/handoff/pages/site/` | Static site, task-oriented Developer Guide and all fourteen development references |
 | `.build/handoff/pages/receipt.json` | Transformations, input/output hashes and route/asset verification |
 
 Open a `.doccarchive` in Xcode for the compiled reference. To preview a source

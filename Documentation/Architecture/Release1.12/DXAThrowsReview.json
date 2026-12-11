@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "scope": "historical 15 literal Throws omissions; source comment review only; candidate compiler verification pending",
+  "baseline_graph_sha256": "40bd1c032bd293c80c001b23c7cd6741687deb4fb12abffaa873b6910c387070",
+  "reviewed": [
+    {
+      "module": "JSONInspection",
+      "precise_id": "s:14JSONInspection19JSONGraphProjectionV12breadthFirst8fromNode6limits15maximumFrontier0I7Visited0I7Results4JSON19JSONOperationReportVySaySiGGSi_AJ10JSONLimitsVS3itKF",
+      "declaration": "JSONGraphProjection.breadthFirst(fromNode:limits:maximumFrontier:maximumVisited:maximumResults:)",
+      "signature": "func breadthFirst(fromNode node: Int, limits: JSONLimits = .balanced, maximumFrontier: Int = 10_000, maximumVisited: Int = 10_000, maximumResults: Int = 10_000) throws -> JSONOperationReport<[Int]>",
+      "source": "Sources/JSONInspection/Graph/JSONGraphProjection.swift",
+      "baseline_line": 78,
+      "candidate_line": 80,
+      "added_throws": [
+        "- Throws: Invalid node ordinal, invalid limits, exhausted frontier/visited/result or native capacity, or cancellation."
+      ]
+    },
+    {
+      "module": "JSONInspection",
+      "precise_id": "s:14JSONInspection19JSONGraphProjectionV9edgeValue2at6limits4JSON19JSONOperationReportVyA2GOGSi_AG10JSONLimitsVtKF",
+      "declaration": "JSONGraphProjection.edgeValue(at:limits:)",
+      "signature": "func edgeValue(at edge: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON>",
+      "source": "Sources/JSONInspection/Graph/JSONGraphProjection.swift",
+      "baseline_line": 104,
+      "candidate_line": 108,
+      "added_throws": [
+        "- Throws: Invalid edge ordinal, bounded source/selection/output failure or cancellation."
+      ]
+    },
+    {
+      "module": "JSONInspection",
+      "precise_id": "s:14JSONInspection19JSONGraphProjectionV8nodeSpan2at6limits4JSON19JSONOperationReportVyAG010JSONSourceE0VSgGSi_AG10JSONLimitsVtKF",
+      "declaration": "JSONGraphProjection.nodeSpan(at:limits:)",
+      "signature": "func nodeSpan(at node: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSourceSpan?>",
+      "source": "Sources/JSONInspection/Graph/JSONGraphProjection.swift",
+      "baseline_line": 113,
+      "candidate_line": 118,
+      "added_throws": [
+        "- Throws: Invalid node ordinal, bounded source/map lookup failure or cancellation."
+      ]
+    },
+    {
+      "module": "JSONInspection",
+      "precise_id": "s:14JSONInspection19JSONGraphProjectionV9nodeValue2at6limits4JSON19JSONOperationReportVyA2GOGSi_AG10JSONLimitsVtKF",
+      "declaration": "JSONGraphProjection.nodeValue(at:limits:)",
+      "signature": "func nodeValue(at node: Int, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON>",
+      "source": "Sources/JSONInspection/Graph/JSONGraphProjection.swift",
+      "baseline_line": 96,
+      "candidate_line": 99,
+      "added_throws": [
+        "- Throws: Invalid node ordinal, bounded source/selection/output failure or cancellation."
+      ]
+    },
+    {
+      "module": "JSONInspection",
+      "precise_id": "s:14JSONInspection19JSONGraphProjectionV13outgoingEdges2of6limits14maximumResults4JSON19JSONOperationReportVySaySiGGSi_AH10JSONLimitsVSitKF",
+      "declaration": "JSONGraphProjection.outgoingEdges(of:limits:maximumResults:)",
+      "signature": "func outgoingEdges(of node: Int, limits: JSONLimits = .balanced, maximumResults: Int = 50_000) throws -> JSONOperationReport<[Int]>",
+      "source": "Sources/JSONInspection/Graph/JSONGraphProjection.swift",
+      "baseline_line": 58,
+      "candidate_line": 59,
+      "added_throws": [
+        "- Throws: Invalid node ordinal, invalid limits, exhausted resource/result capacity or cancellation."
+      ]
+    },
+    {
+      "module": "JSONSchema",
+      "precise_id": "s:10JSONSchema28JSONDetailedValidationResultV6output6limits4JSONAFOAF10JSONLimitsV_tKF",
+      "declaration": "JSONDetailedValidationResult.output(limits:)",
+      "signature": "func output(limits: JSONLimits = .balanced) throws -> JSON",
+      "source": "Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift",
+      "baseline_line": 128,
+      "candidate_line": 129,
+      "added_throws": [
+        "- Throws: Resource or configuration failure, cancellation, or internal invariant failure."
+      ]
+    },
+    {
+      "module": "JSONSchema",
+      "precise_id": "s:10JSONSchema0A9ValidatorV26validateDetailedWithReport_7against4JSON013JSONOperationF0VyAA28JSONDetailedValidationResultVGA2FO_AA08CompiledA0VtKF",
+      "declaration": "JSONSchemaValidator.validateDetailedWithReport(_:against:)",
+      "signature": "func validateDetailedWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedValidationResult>",
+      "source": "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+      "baseline_line": 61,
+      "candidate_line": 62,
+      "added_throws": [
+        "- Throws: Operational evaluation, resource or configuration failure, or cancellation."
+      ]
+    },
+    {
+      "module": "JSONSchemaDSL",
+      "precise_id": "s:13JSONSchemaDSL7boolean_6limits0A00A8DocumentVSb_4JSON10JSONLimitsVtKF",
+      "declaration": "boolean(_:limits:)",
+      "signature": "func boolean(_ allowsAll: Bool, limits: JSONLimits = .balanced) throws -> JSONSchemaDocument",
+      "source": "Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
+      "baseline_line": 29,
+      "candidate_line": 31,
+      "added_throws": [
+        "- Throws: Resource or configuration failure, or cancellation."
+      ]
+    },
+    {
+      "module": "JSONSchemaDSL",
+      "precise_id": "s:13JSONSchemaDSL8document6limits_0A00A8DocumentV4JSON10JSONLimitsV_xyXEtK11JSONDSLCore0A14ClausesContentRzlF",
+      "declaration": "document(limits:_:)",
+      "signature": "func document<Content>(limits: JSONLimits = .balanced, @JSONContentBuilder _ content: () -> Content) throws -> JSONSchemaDocument where Content : JSONSchemaClausesContent",
+      "source": "Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
+      "baseline_line": 11,
+      "candidate_line": 12,
+      "added_throws": [
+        "- Throws: Invalid declarations (including duplicate keywords), resource/configuration failure or cancellation."
+      ]
+    },
+    {
+      "module": "JSONTransform",
+      "precise_id": "s:13JSONTransform0A9ExecutionC4nextAA0A6OutputVSgyKF",
+      "declaration": "JSONTransformExecution.next()",
+      "signature": "func next() throws -> JSONTransformOutput?",
+      "source": "Sources/JSONTransform/JSONTransformExecution.swift",
+      "baseline_line": 133,
+      "candidate_line": 134,
+      "added_throws": [
+        "- Throws: Typed transform failures, including language, resource, provider, configuration and cancellation failures."
+      ]
+    },
+    {
+      "module": "JSONTransform",
+      "precise_id": "s:13JSONTransform0A7ProgramV7compile_9variables6limitsACSS_ShySSGAA0A6LimitsVtKFZ",
+      "declaration": "JSONTransformProgram.compile(_:variables:limits:)",
+      "signature": "static func compile(_ source: String, variables: Set<String> = [], limits: JSONTransformLimits = .init()) throws -> JSONTransformProgram",
+      "source": "Sources/JSONTransform/JSONTransformProgram.swift",
+      "baseline_line": 19,
+      "candidate_line": 20,
+      "added_throws": [
+        "- Throws: Typed compilation, configuration, resource or cancellation failure."
+      ]
+    },
+    {
+      "module": "JSONTransform",
+      "precise_id": "s:13JSONTransform0A7ProgramV13withExecution5input8bindings6limits6source_4JSON19JSONOperationReportVyxGA2IO_SDySSAMGAA0A6LimitsVAMSgyKcSgxAA0aD0CKXEtKlF",
+      "declaration": "JSONTransformProgram.withExecution(input:bindings:limits:source:_:)",
+      "signature": "func withExecution<Result>(input: JSON, bindings: [String : JSON] = [:], limits: JSONTransformLimits = .init(), source: (() throws -> JSON?)? = nil, _ body: (JSONTransformExecution) throws -> Result) throws -> JSONOperationReport<Result>",
+      "source": "Sources/JSONTransform/JSONTransformProgram.swift",
+      "baseline_line": 77,
+      "candidate_line": 79,
+      "added_throws": [
+        "- Throws: Typed operational or uncaught language failure, or the unchanged caller body error."
+      ]
+    },
+    {
+      "module": "JSONTransform",
+      "precise_id": "s:13JSONTransform0A14SelectionScopeC4nextAA0aB8PositionVSgyKF",
+      "declaration": "JSONTransformSelectionScope.next()",
+      "signature": "func next() throws -> JSONTransformSelectionPosition?",
+      "source": "Sources/JSONTransform/JSONTransformSelection.swift",
+      "baseline_line": 257,
+      "candidate_line": 258,
+      "added_throws": [
+        "- Throws: Invalid selection output or typed language, configuration, resource, provider or cancellation failure."
+      ]
+    },
+    {
+      "module": "JSONValueDSL",
+      "precise_id": "s:12JSONValueDSL5array6limits_4JSONADOAD10JSONLimitsV_xyXEtK11JSONDSLCore0A15ElementsContentRzlF",
+      "declaration": "array(limits:_:)",
+      "signature": "func array<Content>(limits: JSONLimits = .balanced, @JSONContentBuilder _ content: () -> Content) throws -> JSON where Content : JSONValueElementsContent",
+      "source": "Sources/JSONValueDSL/JSONValueDSL.swift",
+      "baseline_line": 25,
+      "candidate_line": 27,
+      "added_throws": [
+        "- Throws: Duplicate keys in nested objects, resource or configuration failure, or cancellation."
+      ]
+    },
+    {
+      "module": "JSONValueDSL",
+      "precise_id": "s:12JSONValueDSL6object6limits_4JSONADOAD10JSONLimitsV_xyXEtK11JSONDSLCore0A13FieldsContentRzlF",
+      "declaration": "object(limits:_:)",
+      "signature": "func object<Content>(limits: JSONLimits = .balanced, @JSONContentBuilder _ content: () -> Content) throws -> JSON where Content : JSONValueFieldsContent",
+      "source": "Sources/JSONValueDSL/JSONValueDSL.swift",
+      "baseline_line": 10,
+      "candidate_line": 11,
+      "added_throws": [
+        "- Throws: Invalid or duplicate authored members, resource/configuration failure or cancellation."
+      ]
+    }
+  ]
+}

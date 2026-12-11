@@ -49,8 +49,8 @@ extension JSONPresence {
 extension JSONObject {
     /// Looks up an exact scalar key and distinguishes absence, null and non-null values.
     ///
-    /// This convenience performs unmetered linear lookup. Use JSON.presence(of:limits:)
-    /// when the enclosing operation requires bounded traversal.
+    /// This convenience uses unmetered exact-key metadata; wide objects can use an index.
+    /// Use JSON.presence(of:limits:) when the operation requires bounded traversal.
     ///
     /// - Parameters:
     ///   - key: The exact decoded-scalar key to select or insert.
@@ -61,8 +61,8 @@ extension JSONObject {
     }
     /// Looks up an exact scalar key and distinguishes absence, null and non-null values.
     ///
-    /// This convenience performs unmetered linear lookup. Use JSON.presence(of:limits:)
-    /// when the enclosing operation requires bounded traversal.
+    /// This convenience uses unmetered exact-key metadata; wide objects can use an index.
+    /// Use JSON.presence(of:limits:) when the operation requires bounded traversal.
     ///
     /// - Parameters:
     ///   - key: The exact decoded-scalar key to select or insert.

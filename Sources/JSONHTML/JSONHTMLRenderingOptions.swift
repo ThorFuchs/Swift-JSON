@@ -135,7 +135,7 @@ public struct JSONHTMLRenderingOptions: Sendable {
     /// Include containers through this level in the outline; nil disables the outline.
     public var outlineDepth: Int? = 3
 
-    /// Creates the formatted-rendering configuration.
+    /// Creates the default interactive structured-rendering configuration.
     ///
     /// Insertion order and preserved numeric lexemes are always used. Constructed
     /// numbers without a source lexeme use exact normalized decimal spelling.

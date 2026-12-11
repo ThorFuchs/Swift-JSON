@@ -20,6 +20,10 @@ limitations. Use the versioned source and matching compiled DocC release assets.
 
 ## Topics
 
+### Developer tasks
+
+- <doc:DeveloperTasks>
+
 ### Start with an offline schema
 
 - <doc:VerifiedCandidates>

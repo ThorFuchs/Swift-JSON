@@ -93,7 +93,13 @@ subtract it once and retain subsystem ceilings separately. A failed stage ends
 the composed operation because successful reports cannot describe failed work.
 Internal mutable meters remain private.
 
+An ordinary invalid verdict is a completed evaluation, not a thrown operational failure. Detailed capture and output materialization have distinct finite reports. Preserve the plan, diagnostics completeness and explicit offline registry.
+
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Guides
 

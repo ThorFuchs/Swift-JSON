@@ -27,7 +27,7 @@ let package = Package(
         .target(name: "JSONValueDSL", dependencies: ["JSON", "JSONDSLCore"]),
         .target(name: "JSONSchemaDSL", dependencies: ["JSON", "JSONSchema", "JSONDSLCore"]),
         .testTarget(name: "JSONDSLTests", dependencies: ["JSON", "JSONSchema", "JSONDSLCore", "JSONValueDSL", "JSONSchemaDSL"]),
-        // Opt-in N1 product candidate; promotion does not change core navigation semantics.
+        // Released opt-in navigation product; preserve core navigation semantics.
         .target(name: "JSONNavigation", dependencies: ["JSON"]),
         .target(name: "JSONInspection", dependencies: ["JSON", "JSONNavigation"]),
         .testTarget(name: "JSONInspectionTests", dependencies: ["JSONInspection", "JSONNavigation", "JSON"], resources: [.copy("ProjectionFixtures"), .copy("P2Fixtures"), .copy("GraphFixtures"), .copy("StoreFixtures")]),
@@ -35,7 +35,7 @@ let package = Package(
         .target(name: "JSONBridges", dependencies: ["JSON"]),
         .testTarget(name: "JSONIntegrationTests", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL"]),
         .testTarget(name: "JSONBridgesTests", dependencies: ["JSONBridges", "JSON"]),
-        // Opt-in 1.11 development product; release admission remains separate.
+        // Released opt-in RFC 9535 JSONPath product (since 1.11.0).
         .target(name: "JSONPath", dependencies: ["JSON", "JSONRegexRuntime"]),
         .testTarget(name: "JSONPathTests", dependencies: ["JSONPath", "JSON"]),
         .target(name: "JSONRegexRuntime", dependencies: ["JSON"]),

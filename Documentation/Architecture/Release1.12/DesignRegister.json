@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "baseline_tag_commit": "0ae4bd6cecc8760c93e21b956847abe547c75cd6",
+  "baseline_tree": "6f57b2b5885e6170228e6b2a72c2b83c2c68fcfc",
+  "state": "NOT_ADMITTED",
+  "candidates": [
+    {
+      "id": "B01.1",
+      "owner": "JSONParser",
+      "proposed_signature": "func parseWithReport(_ text: String) throws -> JSONOperationReport<JSON>",
+      "authority": "copyAndParse(text.utf8) -> parse(bytes,meter:)",
+      "source_path": "Sources/JSON/Codec/JSONParser.swift",
+      "resource_contract": "One .parsing ledger; check input byte/work/retention BEFORE append; finish same strict grammar; report exact copied String counters",
+      "error_contract": "JSONFailure syntax/config/resource precedence and cancellation; no report on failure",
+      "compatibility_checks": "String vs Data vs [UInt8], string literals and existing type inference",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Codec/JSONParser.swift": "9cf5f49d6902d4b837249415a8981f1d9da16f9c6f1dc56e8f68821e1788fee9"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B01.2",
+      "owner": "JSONParser",
+      "proposed_signature": "func parseWithReport(_ data: Data) throws -> JSONOperationReport<JSON>",
+      "authority": "copyAndParse(data) -> parse(bytes,meter:)",
+      "source_path": "Sources/JSON/Codec/JSONParser.swift",
+      "resource_contract": "One .parsing ledger; preserve Data iteration and copy admission, not Array(data) or bytes overload",
+      "error_contract": "Same failure/EOF as Data parse",
+      "compatibility_checks": "Data slices and empty/malformed bytes; preserve String/[UInt8] overloads",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Codec/JSONParser.swift": "9cf5f49d6902d4b837249415a8981f1d9da16f9c6f1dc56e8f68821e1788fee9"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B01.3",
+      "owner": "JSONParser",
+      "proposed_signature": "func parseDocumentWithReport(_ data: Data, source: String? = nil) throws -> JSONOperationReport<JSONDocument>",
+      "authority": "parseDocument(Data,source:) -> package parseDocument(bytes,source:meter:)",
+      "source_path": "Sources/JSON/Document/JSONDocument.swift",
+      "resource_contract": "One .parsing ledger; charge source label before copy, map assembly, final owned Data retention; no hidden second parse",
+      "error_contract": "Same source label precedence, syntax, EOF and span/retention errors",
+      "compatibility_checks": "nil and non-nil source, Unicode labels, exact spans/bytes, no new source authority",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Document/JSONDocument.swift": "a6d76885249dce45cc9a005b3c5ac0ae962e29593a806804c832a8f7df8542f3"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B02.1",
+      "owner": "JSONWriter",
+      "proposed_signature": "func writeStringWithReport(_ value: JSON) throws -> JSONOperationReport<String>",
+      "authority": "writeString -> package write(value,meter:) then charged String result",
+      "source_path": "Sources/JSON/Codec/JSONWriter.swift",
+      "resource_contract": "One .writing ledger, preserve output work and per-byte owned String retention; no Data conversion/report projection across representation",
+      "error_contract": "Same invalid indentation/admission/output/cancel precedence",
+      "compatibility_checks": "Preserve String/NSData representation; canonical vs preserved and bounded integer policy unchanged",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Codec/JSONWriter.swift": "d8fe79df904b88c1eeb0a8e6f8c0b2e6917728f28110cbde4b8da95faa4b52e8"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B03.1",
+      "owner": "JSONSchemaCompiler",
+      "proposed_signature": "func compile(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema",
+      "authority": "compileWithReport(raw,retrievalURI:registry:).result",
+      "source_path": "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
+      "resource_contract": "One .schemaCompilation ledger includes raw document admission and compile; no extra document build",
+      "error_contract": "Preserve URI, schema, offline registry and resource errors",
+      "compatibility_checks": "JSON vs JSONSchemaDocument overloads; Boolean/literals/nil and registry labels",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift": "35e778b77a0d19605720aaade9ebcbba50d19820bc71f5d24f977cfd7f4a6271"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B03.2",
+      "owner": "CompiledJSONSchema",
+      "proposed_signature": "func validateWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult>",
+      "authority": "JSONSchemaValidator(options: options).validateWithReport(instance, against: self)",
+      "source_path": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift; Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+      "resource_contract": "Forward once with existing options and evaluation meter; Detailed explicitly selects capture, preserve complete/best-effort and stats",
+      "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
+      "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
+        "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B03.3",
+      "owner": "CompiledJSONSchema",
+      "proposed_signature": "func validateDetailed(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONDetailedValidationResult",
+      "authority": "JSONSchemaValidator(options: options).validateDetailed(instance, against: self)",
+      "source_path": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift; Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+      "resource_contract": "Forward once with existing options and evaluation meter; Detailed explicitly selects capture, preserve complete/best-effort and stats",
+      "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
+      "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
+        "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B03.4",
+      "owner": "CompiledJSONSchema",
+      "proposed_signature": "func validateDetailedWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult>",
+      "authority": "JSONSchemaValidator(options: options).validateDetailedWithReport(instance, against: self)",
+      "source_path": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift; Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+      "resource_contract": "Forward once with existing options and evaluation meter; Detailed explicitly selects capture, preserve complete/best-effort and stats",
+      "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
+      "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
+        "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B04.1",
+      "owner": "CompiledJSONPath",
+      "proposed_signature": "func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch]",
+      "authority": "JSONPathEvaluator(limits: limits).evaluate(root, using: self)",
+      "source_path": "Sources/JSONPath/PublicJSONPath.swift",
+      "resource_contract": "One evaluation invocation re-admits root and plan; no hidden compile; retain normalized-path output metrics",
+      "error_contract": "Same resource/config/cancellation; duplicate occurrences retained",
+      "compatibility_checks": "Default .balanced, typed locations/order, minimal imports and immutable plan reuse",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONPath/PublicJSONPath.swift": "6f3f8b482cc1bf968339a81cc4bfcd22b552c478e81a1e550f4e9afd85ad84b2"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B04.2",
+      "owner": "CompiledJSONPath",
+      "proposed_signature": "func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]>",
+      "authority": "JSONPathEvaluator(limits: limits).evaluateWithReport(root, using: self)",
+      "source_path": "Sources/JSONPath/PublicJSONPath.swift",
+      "resource_contract": "One evaluation invocation re-admits root and plan; no hidden compile; retain normalized-path output metrics",
+      "error_contract": "Same resource/config/cancellation; duplicate occurrences retained",
+      "compatibility_checks": "Default .balanced, typed locations/order, minimal imports and immutable plan reuse",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONPath/PublicJSONPath.swift": "6f3f8b482cc1bf968339a81cc4bfcd22b552c478e81a1e550f4e9afd85ad84b2"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B05.1",
+      "owner": "JSONPatch",
+      "proposed_signature": "func applyingWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult>",
+      "authority": "applyingWithReport(to: .document(value), options: options)",
+      "source_path": "Sources/JSONPatch/JSONPatch.swift",
+      "resource_contract": "One .patch meter, same stage admission and intermediate retention",
+      "error_contract": "Preserve operation order, atomic result and removed vs null, errors/cancel",
+      "compatibility_checks": "Existing JSONPatchResult overload and .document/.removed/literal resolution; explicit typed forwarding",
+      "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONPatch/JSONPatch.swift": "32fd877d902264be2ea83acd89d1b68f1f2320b66e525e3ca1426a9a2707172e"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B-OPT-01",
+      "owner": "JSON Codable",
+      "proposed_signature": "Data encode/decode report pair; exact signatures TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSON",
+      "resource_contract": "Whole-operation meter; no extra Data bridge",
+      "error_contract": "Native coding error precedence",
+      "compatibility_checks": "Optional; not part of eleven",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {},
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B-OPT-02",
+      "owner": "JSON",
+      "proposed_signature": "number(integer:) labelled factory; generic BinaryInteger signature TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSON",
+      "resource_contract": "Constructed value vs writer admission remain separate",
+      "error_contract": "Preserve existing exact constructed integer semantics",
+      "compatibility_checks": "Literal overload and source compatibility",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {},
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "B-OPT-03",
+      "owner": "JSONOperationReport",
+      "proposed_signature": "mapResult with explicit caller-work contract; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSON",
+      "resource_contract": "No accounting claim for caller work",
+      "error_contract": "No swallowing caller/cancellation errors",
+      "compatibility_checks": "No implicit new report authority",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {},
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "C01",
+      "owner": "JSON locations",
+      "proposed_signature": "Typed cursor selection / explicit Pointer bridge; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSON/Pointer/JSONLocationComponent.swift; Sources/JSON/Pointer/JSONPointer.swift; Sources/JSON/Reading/JSONReadCursor.swift",
+      "resource_contract": "Bounded traversal and explicit root when converting Pointer back; no key/index loss",
+      "error_contract": "Missing/wrong kind, stale span and ownership",
+      "compatibility_checks": "Exact scalar identity, escaping, numeric keys, negative index, null/absent",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Pointer/JSONLocationComponent.swift": "84ca17f092fd3cdc982f3914d2f932273f8201b9a4d1700921a44e47172efdf8",
+        "Sources/JSON/Pointer/JSONPointer.swift": "b3280f6389cad8e603e43d84f8fabae08695f146f857b96e6f475071b8d7e604",
+        "Sources/JSON/Reading/JSONReadCursor.swift": "3fbb2d769b334f372059d185797b042d8cb331455d7491c1b6f27cb7c0242877"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "C02",
+      "owner": "Cross-product diagnostics",
+      "proposed_signature": "Separate structured error adapter; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSON/Diagnostics/JSONDiagnostic.swift",
+      "resource_contract": "Bounded code/family/resource/location; no arbitrary payload or caller descriptions",
+      "error_contract": "Preserve all specialized errors and cancellation; invalidity not error",
+      "compatibility_checks": "No unreviewed closed enum extension; privacy and size",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSON/Diagnostics/JSONDiagnostic.swift": "f43e86ebd59a9c049b18e6e28fd83c2d6df18cf2c48b7a9a9bb5bd881f36c255"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "C03",
+      "owner": "JSONTransform / JSONStreaming",
+      "proposed_signature": "Finite complete collection; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSONTransform/JSONTransformExecution.swift; Sources/JSONStreaming/JSONValueSequence.swift",
+      "resource_contract": "One ledger; explicit retained/result cap; EOF/completion",
+      "error_contract": "Terminal error and cancellation; no partial success unless already promised",
+      "compatibility_checks": "No unmetered array wrapper; caller work excluded",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONTransform/JSONTransformExecution.swift": "2d8f9c5bd01639c3146d20085a3a3db1a505ef1bdf98beeb05696253be0b1c86",
+        "Sources/JSONStreaming/JSONValueSequence.swift": "1de6ec9d885d4e3d08438b4e79d98593f1f232ed0c86488589a9c0aabb461515"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "C04",
+      "owner": "JSONHTML",
+      "proposed_signature": "Rendering policy presets; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift",
+      "resource_contract": "Equivalent finite configuration; no extra work claims",
+      "error_contract": "Preserve policy failures and Apple export scope",
+      "compatibility_checks": "Byte/CSP/link/preview parity; no default change",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONHTML/JSONHTMLRenderingOptions.swift": "e2b29f186a10e24f157360b808cf738e392f31e961ccc99cf35221197e3fe19a"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    },
+    {
+      "id": "C05",
+      "owner": "swift-json",
+      "proposed_signature": "Distinct RFC 9535 command; TBD",
+      "authority": "Design required; not yet admitted",
+      "source_path": "Sources/JSONPath/PublicJSONPath.swift; Sources/JSONCLIEngine",
+      "resource_contract": "Explicit limits, output paths and duplicates, stdin/EOF",
+      "error_contract": "Distinct parser/evaluator errors and exit policy",
+      "compatibility_checks": "Existing Transform query unchanged; CLI dependency/identity review",
+      "required_evidence": "Separate architecture admission + public focused qualification before integration",
+      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "implementation_branch": null,
+      "implementation_commit": null,
+      "authority_source_sha256": {
+        "Sources/JSONPath/PublicJSONPath.swift": "6f3f8b482cc1bf968339a81cc4bfcd22b552c478e81a1e550f4e9afd85ad84b2"
+      },
+      "decision": "OPEN",
+      "evidence_ids": []
+    }
+  ]
+}

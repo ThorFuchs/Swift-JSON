@@ -14,6 +14,7 @@ import sys
 import urllib.parse
 
 from documentation_catalog import PRODUCTS, CATALOGS
+from developer_guide import check as check_developer_guide, site_html
 from documentation_release import REPOSITORY, load_metadata
 from preflight import collect
 
@@ -29,7 +30,7 @@ GUIDES = {'JSON': ('Exact values and native coding', 'exactvaluesandcoding'),
           'JSONBridges': ('Opt-in native conversions', 'numericfidelity'),
           'JSONNavigation': ('Exact bounded structural traversal', 'traversal'),
           'JSONPath': ('Bounded RFC 9535 queries', 'boundedqueries'),
-          'JSONInspection': ('Observed array evidence', 'arrayevidence'),
+          'JSONInspection': ('Choose structural tasks', 'developertasks'),
           'JSONTransform': ('Scoped exact transformations', 'scopedtransforms'),
           'JSONValueDSL': ('Trusted exact value authoring', 'authoredvalues'),
           'JSONSchemaDSL': ('Authored schemas, engine validation', 'authoredschemas')}
@@ -37,13 +38,13 @@ DESCRIPTIONS = {
     'JSON': 'Exact values, strict UTF-8, native Codable, Pointer, presence and finite resource reports.',
     'JSONSchema': 'Draft 2020-12, explicit offline registries, immutable plans, annotations and bounded regex.',
     'JSONSchemaExamples': 'Opt-in deterministic exact candidates and conservative typed proposals, with native offline certification and finite budgets.',
-    'JSONStreaming': 'Pull events and values, strict NDJSON, root-array completion and awaited output chunks.',
+    'JSONStreaming': 'Pull events and values, strict NDJSON, RFC 7464, root-array completion and awaited output chunks.',
     'JSONPatch': 'Transactional RFC 6902 JSON Patch and RFC 7396 Merge Patch with exact value semantics.',
     'JSONHTML': 'Exact standalone HTML with offline disclosure/search and native-byte copy/download.',
     'JSONBridges': 'Opt-in trusted integer construction and policy-explicit Double and Foundation Decimal projection.',
     'JSONNavigation': 'Exact typed DFS with physical and virtual scopes, explicit coverage and one cumulative budget.',
     'JSONPath': 'Immutable RFC 9535 queries, ordered occurrences, exact paths, typed filters and finite budgets.',
-    'JSONInspection': 'Array evidence, source-attached snapshots, tree and sparse-table views, exact sets and matrices, and directed graphs with finite reports.',
+    'JSONInspection': 'Observed rows, complete source snapshots, checked projections, directed graphs, batches and configured read-only stores.',
     'JSONTransform': 'Exact query plans and guarded pull executions with cumulative finite limits.',
     'JSONValueDSL': 'Trusted authored exact objects and arrays with finite finalization.',
     'JSONSchemaDSL': 'Trusted authored schema declarations using native compilation and evaluation.'}
@@ -137,12 +138,13 @@ footer {{ border-top: 1px solid var(--border); padding: 24px 0 36px; color: var(
 </style></head><body>
 <a class="skip" href="#content">Skip to documentation</a>
 <header><nav class="container" aria-label="Main navigation"><a class="brand" href="{BASE_PATH}/">Swift-JSON</a>
-<div class="nav-links"><a href="{REPOSITORY}#installation">Get started</a><a href="{REPOSITORY}">GitHub</a><a href="{REPOSITORY}/issues">Support</a></div></nav></header>
+<div class="nav-links"><a href="{BASE_PATH}/developer/">Developer guide</a><a href="{REPOSITORY}#installation">Get started</a><a href="{REPOSITORY}">GitHub</a><a href="{REPOSITORY}/issues">Support</a></div></nav></header>
 <main id="content" class="container"><div class="eyebrow">Swift-JSON documentation</div>
 <h1>Exact JSON. Clear contracts.</h1>
 <p class="intro">Keep decimal values exact, Unicode scalar keys distinct and resource use explicit. Explore {len(PRODUCTS)} Swift libraries that carry those semantics from input bytes to validated, transformed and encoded output.</p>
 <p class="baseline">Swift 6.4+ · Swift language mode 6 · macOS/SDK 27+ · No package dependencies</p>
 <p class="baseline">{stable}</p>
+<section class="details"><h2>Start with a task</h2><p><a href="{BASE_PATH}/developer/">Developer guide: Everyday, Control and Expert</a> — complete examples, explicit products and operation boundaries.</p></section>
 <section class="grid" aria-label="Product references">{''.join(cards)}</section>
 <section class="details"><h2>Start with the contract</h2>
 <p>Read the <a href="{REPOSITORY}#readme">package overview and executable examples</a>, then choose a reference above. The <a href="{REPOSITORY}/blob/main/Documentation/README.md">behavior contracts</a> explain exact numbers, scalar identity, offline schema evaluation, cumulative budgets and stream completion.</p>
@@ -311,6 +313,12 @@ def main():
         commit = source_commit()
         receipt['source_commit'] = commit
         (site / 'index.html').write_text(landing(commit, release))
+        tasks = check_developer_guide()
+        developer = site / 'developer'
+        developer.mkdir()
+        (developer / 'index.html').write_text(site_html(BASE_PATH, tasks, REPOSITORY + '/blob/' + (commit or 'main') + '/Documentation/DeveloperGuide/README.md'))
+        receipt['developer_guide_tasks'] = len(tasks)
+        receipt['developer_guide_sha256'] = hashlib.sha256((developer / 'index.html').read_bytes()).hexdigest()
         (site / '.nojekyll').touch()
         (site / '404.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found · Swift-JSON</title><h1>Page not found</h1><p><a href="{BASE_PATH}/">Open Swift-JSON documentation</a> or <a href="{REPOSITORY}">browse the source</a>.</p></html>')
         (site / 'build-info.json').write_text(json.dumps({
