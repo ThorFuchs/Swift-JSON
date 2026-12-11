@@ -15,6 +15,26 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
     ///   - source: The caller-owned asynchronous source of owned UTF-8 chunks.
     ///   - options: The value configuration used by this facade or operation.
     public init(_ source: Source, options: NDJSONOptions = .init()) { self.source = source; self.options = options }
+    /// Collects a fresh strict NDJSON sequence through EOF, with no successful prefix on failure.
+    /// The caller must supply a finite inclusive result count; the existing array-item
+    /// ceiling and cumulative retained-byte/stream-work limits also apply. Previous
+    /// record reservations remain charged until handoff, conservatively including
+    /// parser residue. The caller-owned source may already have been pulled on failure.
+    /// - Parameter maximumCount: Inclusive staged result ceiling below `Int.max`; zero permits only empty input.
+    /// - Returns: Complete records and statistics from the same iterator ledger.
+    /// - Throws: Source, syntax, configuration, resource failure or cancellation.
+    public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
+        try Task.checkCancellation()
+        guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
+        let driver = try NDJSONDriver(upstream: source.makeAsyncIterator(), limits: options.limits)
+        var values: [JSON] = []
+        while let value = try await driver.next() {
+            try driver.input.stageCollectedValue(count: values.count, maximumCount: maximumCount)
+            values.append(value)
+        }
+        try driver.input.meter.checkpoint()
+        return .init(result: values, statistics: driver.input.meter.statistics())
+    }
     /// Creates an independent iterator with exclusive mutable state and no prefetch task.
     public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), limits: options.limits) }
     /// Exclusive pull iterator; never call next concurrently.

@@ -76,3 +76,7 @@ publication must stage bytes in its own sink.
 ### Awaited output
 - ``JSONAsyncWriter``
 - ``JSONTextSequenceWriter``
+
+### Complete stream collection
+
+- <doc:CompleteCollection>

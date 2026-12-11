@@ -15,11 +15,13 @@ package struct CLIArguments: Sendable {
         "format": ["indent", "number-style"], "validate": ["schema", "resource", "max-issues"],
         "pointer": [], "patch": ["patch"], "stream": ["framing"], "schema": ["resource", "name", "description"],
         "render": ["format", "presentation", "theme", "title", "html", "layout", "string-preview", "inline-formatting", "value-previews"],
+        "jsonpath": [],
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [
         "format": ["compact", "tab", "sort-keys"], "validate": [], "pointer": ["allow-missing"], "patch": [],
         "stream": [], "schema": [], "render": ["full-values"],
+        "jsonpath": [],
         "query": ["null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]
     ]
     package init(_ argv: [String], admitted: Bool = false, context: inout CLIJobContext) throws {

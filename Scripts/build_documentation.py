@@ -13,6 +13,7 @@ import tarfile
 
 import documentation_catalog
 import dxc_graph
+import dxc0305_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -88,12 +89,17 @@ def main():
         receipt['dxc_regressions'] = run(command, output / 'dxc-regressions.log', 60)
         if receipt['dxc_regressions']['exit_code']:
             raise ValueError('DX-C01/C02 regression controls failed')
+        command = ['python3', '-B', 'Scripts/test_dxc0305.py']
+        receipt['dxc0305_regressions'] = run(command, output / 'dxc0305-regressions.log', 60)
+        if receipt['dxc0305_regressions']['exit_code']:
+            raise ValueError('DX-C03/C05 regression controls failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
-        receipt['dxc_additive_graph'] = dxc_graph.check(graph_root)
+        receipt['dxc0305_additive_graph'] = dxc0305_graph.check(graph_root)
+        receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']
         receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
@@ -132,6 +138,12 @@ def main():
         receipt['dxc_consumers'] = json.loads((dxc_output / 'receipt.json').read_text())
         if receipt['dxc_execution']['exit_code'] or receipt['dxc_consumers']['status'] != 'PASS_DXC_CONSUMERS':
             raise ValueError('Independent DX-C01/C02 consumers failed')
+        wave_output = output / 'dxc0305-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxc0305.py', '--output', str(wave_output.relative_to(ROOT))]
+        receipt['dxc0305_execution'] = run(command, output / 'dxc0305-consumers.log', 1500)
+        receipt['dxc0305_consumers'] = json.loads((wave_output / 'receipt.json').read_text())
+        if receipt['dxc0305_execution']['exit_code'] or receipt['dxc0305_consumers']['status'] != 'PASS_DXC0305_CONSUMERS':
+            raise ValueError('Independent DX-C03/C04 consumers failed')
         for product in documentation_catalog.CATALOGS:
             graphs = output / 'symbols' / product
             if graphs.exists():

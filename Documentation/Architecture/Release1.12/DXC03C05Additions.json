@@ -1,0 +1,1412 @@
+{
+  "schema_version": 1,
+  "scope": "DX-C03/C05 additive candidate, not release-admitted",
+  "origin": "Actual Swift 6.2.1 Linux compatibility extraction; supported Swift 6.4+ comparison remains mandatory. Only additions are specified here.",
+  "additions": [
+    {
+      "graph": "JSONHTML.symbols.json",
+      "symbol": {
+        "kind": {
+          "identifier": "swift.type.method",
+          "displayName": "Type Method"
+        },
+        "identifier": {
+          "precise": "s:8JSONHTML24JSONHTMLRenderingOptionsV12staticSyntax5title5theme6limitsACSS_AA13JSONHTMLThemeOAA14JSONHTMLLimitsVtFZ",
+          "interfaceLanguage": "swift"
+        },
+        "pathComponents": [
+          "JSONHTMLRenderingOptions",
+          "staticSyntax(title:theme:limits:)"
+        ],
+        "names": {
+          "title": "staticSyntax(title:theme:limits:)",
+          "subHeading": [
+            {
+              "kind": "keyword",
+              "spelling": "static"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "func"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "identifier",
+              "spelling": "staticSyntax"
+            },
+            {
+              "kind": "text",
+              "spelling": "("
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "title"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "String",
+              "preciseIdentifier": "s:SS"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "theme"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLTheme",
+              "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "limits"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLLimits",
+              "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+            },
+            {
+              "kind": "text",
+              "spelling": ") -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLRenderingOptions",
+              "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+            }
+          ]
+        },
+        "functionSignature": {
+          "parameters": [
+            {
+              "name": "title",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "title"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "String",
+                  "preciseIdentifier": "s:SS"
+                }
+              ]
+            },
+            {
+              "name": "theme",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "theme"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSONHTMLTheme",
+                  "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+                }
+              ]
+            },
+            {
+              "name": "limits",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "limits"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSONHTMLLimits",
+                  "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLRenderingOptions",
+              "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+            }
+          ]
+        },
+        "declarationFragments": [
+          {
+            "kind": "keyword",
+            "spelling": "static"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "func"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "identifier",
+            "spelling": "staticSyntax"
+          },
+          {
+            "kind": "text",
+            "spelling": "("
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "title"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "String",
+            "preciseIdentifier": "s:SS"
+          },
+          {
+            "kind": "text",
+            "spelling": " = \"JSON document\", "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "theme"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLTheme",
+            "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+          },
+          {
+            "kind": "text",
+            "spelling": " = .automatic, "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "limits"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLLimits",
+            "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+          },
+          {
+            "kind": "text",
+            "spelling": " = .init()) -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLRenderingOptions",
+            "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+          }
+        ],
+        "accessLevel": "public",
+        "location": {
+          "uri": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift"
+        }
+      }
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "symbol": {
+        "kind": {
+          "identifier": "swift.type.method",
+          "displayName": "Type Method"
+        },
+        "identifier": {
+          "precise": "s:8JSONHTML24JSONHTMLRenderingOptionsV21interactiveInspection5title5theme6limitsACSS_AA13JSONHTMLThemeOAA14JSONHTMLLimitsVtFZ",
+          "interfaceLanguage": "swift"
+        },
+        "pathComponents": [
+          "JSONHTMLRenderingOptions",
+          "interactiveInspection(title:theme:limits:)"
+        ],
+        "names": {
+          "title": "interactiveInspection(title:theme:limits:)",
+          "subHeading": [
+            {
+              "kind": "keyword",
+              "spelling": "static"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "func"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "identifier",
+              "spelling": "interactiveInspection"
+            },
+            {
+              "kind": "text",
+              "spelling": "("
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "title"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "String",
+              "preciseIdentifier": "s:SS"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "theme"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLTheme",
+              "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "limits"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLLimits",
+              "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+            },
+            {
+              "kind": "text",
+              "spelling": ") -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLRenderingOptions",
+              "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+            }
+          ]
+        },
+        "functionSignature": {
+          "parameters": [
+            {
+              "name": "title",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "title"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "String",
+                  "preciseIdentifier": "s:SS"
+                }
+              ]
+            },
+            {
+              "name": "theme",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "theme"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSONHTMLTheme",
+                  "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+                }
+              ]
+            },
+            {
+              "name": "limits",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "limits"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSONHTMLLimits",
+                  "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONHTMLRenderingOptions",
+              "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+            }
+          ]
+        },
+        "declarationFragments": [
+          {
+            "kind": "keyword",
+            "spelling": "static"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "func"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "identifier",
+            "spelling": "interactiveInspection"
+          },
+          {
+            "kind": "text",
+            "spelling": "("
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "title"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "String",
+            "preciseIdentifier": "s:SS"
+          },
+          {
+            "kind": "text",
+            "spelling": " = \"JSON document\", "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "theme"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLTheme",
+            "preciseIdentifier": "s:8JSONHTML13JSONHTMLThemeO"
+          },
+          {
+            "kind": "text",
+            "spelling": " = .automatic, "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "limits"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLLimits",
+            "preciseIdentifier": "s:8JSONHTML14JSONHTMLLimitsV"
+          },
+          {
+            "kind": "text",
+            "spelling": " = .init()) -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONHTMLRenderingOptions",
+            "preciseIdentifier": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+          }
+        ],
+        "accessLevel": "public",
+        "location": {
+          "uri": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift"
+        }
+      }
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "symbol": {
+        "kind": {
+          "identifier": "swift.method",
+          "displayName": "Instance Method"
+        },
+        "identifier": {
+          "precise": "s:13JSONStreaming19NDJSONValueSequenceV15collectComplete12maximumCount4JSON19JSONOperationReportVySayA2FOGGs6UInt64V_tYaKF",
+          "interfaceLanguage": "swift"
+        },
+        "pathComponents": [
+          "NDJSONValueSequence",
+          "collectComplete(maximumCount:)"
+        ],
+        "names": {
+          "title": "collectComplete(maximumCount:)",
+          "subHeading": [
+            {
+              "kind": "keyword",
+              "spelling": "func"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "identifier",
+              "spelling": "collectComplete"
+            },
+            {
+              "kind": "text",
+              "spelling": "("
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "maximumCount"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "UInt64",
+              "preciseIdentifier": "s:s6UInt64V"
+            },
+            {
+              "kind": "text",
+              "spelling": ") "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "async"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "throws"
+            },
+            {
+              "kind": "text",
+              "spelling": " -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "functionSignature": {
+          "parameters": [
+            {
+              "name": "maximumCount",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "maximumCount"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "UInt64",
+                  "preciseIdentifier": "s:s6UInt64V"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "swiftGenerics": {
+          "parameters": [
+            {
+              "name": "Source",
+              "index": 0,
+              "depth": 0
+            }
+          ],
+          "constraints": [
+            {
+              "kind": "conformance",
+              "lhs": "Source",
+              "rhs": "AsyncSequence",
+              "rhsPrecise": "s:Sci"
+            },
+            {
+              "kind": "sameType",
+              "lhs": "Source.Element",
+              "rhs": "JSONByteChunk",
+              "rhsPrecise": "s:13JSONStreaming13JSONByteChunkV"
+            }
+          ]
+        },
+        "declarationFragments": [
+          {
+            "kind": "keyword",
+            "spelling": "func"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "identifier",
+            "spelling": "collectComplete"
+          },
+          {
+            "kind": "text",
+            "spelling": "("
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "maximumCount"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "UInt64",
+            "preciseIdentifier": "s:s6UInt64V"
+          },
+          {
+            "kind": "text",
+            "spelling": ") "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "async"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "throws"
+          },
+          {
+            "kind": "text",
+            "spelling": " -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONOperationReport",
+            "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+          },
+          {
+            "kind": "text",
+            "spelling": "<["
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSON",
+            "preciseIdentifier": "s:4JSONAAO"
+          },
+          {
+            "kind": "text",
+            "spelling": "]>"
+          }
+        ],
+        "accessLevel": "public",
+        "location": {
+          "uri": "Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift"
+        }
+      }
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "symbol": {
+        "kind": {
+          "identifier": "swift.method",
+          "displayName": "Instance Method"
+        },
+        "identifier": {
+          "precise": "s:13JSONStreaming25JSONTopLevelArraySequenceV15collectComplete12maximumCount4JSON19JSONOperationReportVySayA2FOGGs6UInt64V_tYaKF",
+          "interfaceLanguage": "swift"
+        },
+        "pathComponents": [
+          "JSONTopLevelArraySequence",
+          "collectComplete(maximumCount:)"
+        ],
+        "names": {
+          "title": "collectComplete(maximumCount:)",
+          "subHeading": [
+            {
+              "kind": "keyword",
+              "spelling": "func"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "identifier",
+              "spelling": "collectComplete"
+            },
+            {
+              "kind": "text",
+              "spelling": "("
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "maximumCount"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "UInt64",
+              "preciseIdentifier": "s:s6UInt64V"
+            },
+            {
+              "kind": "text",
+              "spelling": ") "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "async"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "throws"
+            },
+            {
+              "kind": "text",
+              "spelling": " -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "functionSignature": {
+          "parameters": [
+            {
+              "name": "maximumCount",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "maximumCount"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "UInt64",
+                  "preciseIdentifier": "s:s6UInt64V"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "swiftGenerics": {
+          "parameters": [
+            {
+              "name": "Source",
+              "index": 0,
+              "depth": 0
+            }
+          ],
+          "constraints": [
+            {
+              "kind": "conformance",
+              "lhs": "Source",
+              "rhs": "AsyncSequence",
+              "rhsPrecise": "s:Sci"
+            },
+            {
+              "kind": "sameType",
+              "lhs": "Source.Element",
+              "rhs": "JSONByteChunk",
+              "rhsPrecise": "s:13JSONStreaming13JSONByteChunkV"
+            }
+          ]
+        },
+        "declarationFragments": [
+          {
+            "kind": "keyword",
+            "spelling": "func"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "identifier",
+            "spelling": "collectComplete"
+          },
+          {
+            "kind": "text",
+            "spelling": "("
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "maximumCount"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "UInt64",
+            "preciseIdentifier": "s:s6UInt64V"
+          },
+          {
+            "kind": "text",
+            "spelling": ") "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "async"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "throws"
+          },
+          {
+            "kind": "text",
+            "spelling": " -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONOperationReport",
+            "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+          },
+          {
+            "kind": "text",
+            "spelling": "<["
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSON",
+            "preciseIdentifier": "s:4JSONAAO"
+          },
+          {
+            "kind": "text",
+            "spelling": "]>"
+          }
+        ],
+        "accessLevel": "public",
+        "location": {
+          "uri": "Sources/JSONStreaming/JSONTopLevelArraySequence.swift"
+        }
+      }
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "symbol": {
+        "kind": {
+          "identifier": "swift.method",
+          "displayName": "Instance Method"
+        },
+        "identifier": {
+          "precise": "s:13JSONTransform0A7ProgramV15collectComplete5input8bindings6limits6source4JSON19JSONOperationReportVySayAA0A6OutputVGGA2IO_SDySSAPGAA0A6LimitsVAPSgyKcSgtKF",
+          "interfaceLanguage": "swift"
+        },
+        "pathComponents": [
+          "JSONTransformProgram",
+          "collectComplete(input:bindings:limits:source:)"
+        ],
+        "names": {
+          "title": "collectComplete(input:bindings:limits:source:)",
+          "subHeading": [
+            {
+              "kind": "keyword",
+              "spelling": "func"
+            },
+            {
+              "kind": "text",
+              "spelling": " "
+            },
+            {
+              "kind": "identifier",
+              "spelling": "collectComplete"
+            },
+            {
+              "kind": "text",
+              "spelling": "("
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "input"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "bindings"
+            },
+            {
+              "kind": "text",
+              "spelling": ": ["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "String",
+              "preciseIdentifier": "s:SS"
+            },
+            {
+              "kind": "text",
+              "spelling": " : "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "], "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "limits"
+            },
+            {
+              "kind": "text",
+              "spelling": ": "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONTransformLimits",
+              "preciseIdentifier": "s:13JSONTransform0A6LimitsV"
+            },
+            {
+              "kind": "text",
+              "spelling": ", "
+            },
+            {
+              "kind": "externalParam",
+              "spelling": "source"
+            },
+            {
+              "kind": "text",
+              "spelling": ": (() "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "throws"
+            },
+            {
+              "kind": "text",
+              "spelling": " -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSON",
+              "preciseIdentifier": "s:4JSONAAO"
+            },
+            {
+              "kind": "text",
+              "spelling": "?)?) "
+            },
+            {
+              "kind": "keyword",
+              "spelling": "throws"
+            },
+            {
+              "kind": "text",
+              "spelling": " -> "
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONTransformOutput",
+              "preciseIdentifier": "s:13JSONTransform0A6OutputV"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "functionSignature": {
+          "parameters": [
+            {
+              "name": "input",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "input"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSON",
+                  "preciseIdentifier": "s:4JSONAAO"
+                }
+              ]
+            },
+            {
+              "name": "bindings",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "bindings"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": ["
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "String",
+                  "preciseIdentifier": "s:SS"
+                },
+                {
+                  "kind": "text",
+                  "spelling": " : "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSON",
+                  "preciseIdentifier": "s:4JSONAAO"
+                },
+                {
+                  "kind": "text",
+                  "spelling": "]"
+                }
+              ]
+            },
+            {
+              "name": "limits",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "limits"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSONTransformLimits",
+                  "preciseIdentifier": "s:13JSONTransform0A6LimitsV"
+                }
+              ]
+            },
+            {
+              "name": "source",
+              "declarationFragments": [
+                {
+                  "kind": "identifier",
+                  "spelling": "source"
+                },
+                {
+                  "kind": "text",
+                  "spelling": ": (() "
+                },
+                {
+                  "kind": "keyword",
+                  "spelling": "throws"
+                },
+                {
+                  "kind": "text",
+                  "spelling": " -> "
+                },
+                {
+                  "kind": "typeIdentifier",
+                  "spelling": "JSON",
+                  "preciseIdentifier": "s:4JSONAAO"
+                },
+                {
+                  "kind": "text",
+                  "spelling": "?)?"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONOperationReport",
+              "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+            },
+            {
+              "kind": "text",
+              "spelling": "<["
+            },
+            {
+              "kind": "typeIdentifier",
+              "spelling": "JSONTransformOutput",
+              "preciseIdentifier": "s:13JSONTransform0A6OutputV"
+            },
+            {
+              "kind": "text",
+              "spelling": "]>"
+            }
+          ]
+        },
+        "declarationFragments": [
+          {
+            "kind": "keyword",
+            "spelling": "func"
+          },
+          {
+            "kind": "text",
+            "spelling": " "
+          },
+          {
+            "kind": "identifier",
+            "spelling": "collectComplete"
+          },
+          {
+            "kind": "text",
+            "spelling": "("
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "input"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSON",
+            "preciseIdentifier": "s:4JSONAAO"
+          },
+          {
+            "kind": "text",
+            "spelling": ", "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "bindings"
+          },
+          {
+            "kind": "text",
+            "spelling": ": ["
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "String",
+            "preciseIdentifier": "s:SS"
+          },
+          {
+            "kind": "text",
+            "spelling": " : "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSON",
+            "preciseIdentifier": "s:4JSONAAO"
+          },
+          {
+            "kind": "text",
+            "spelling": "] = [:], "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "limits"
+          },
+          {
+            "kind": "text",
+            "spelling": ": "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONTransformLimits",
+            "preciseIdentifier": "s:13JSONTransform0A6LimitsV"
+          },
+          {
+            "kind": "text",
+            "spelling": " = .init(), "
+          },
+          {
+            "kind": "externalParam",
+            "spelling": "source"
+          },
+          {
+            "kind": "text",
+            "spelling": ": (() "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "throws"
+          },
+          {
+            "kind": "text",
+            "spelling": " -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSON",
+            "preciseIdentifier": "s:4JSONAAO"
+          },
+          {
+            "kind": "text",
+            "spelling": "?)? = nil) "
+          },
+          {
+            "kind": "keyword",
+            "spelling": "throws"
+          },
+          {
+            "kind": "text",
+            "spelling": " -> "
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONOperationReport",
+            "preciseIdentifier": "s:4JSON19JSONOperationReportV"
+          },
+          {
+            "kind": "text",
+            "spelling": "<["
+          },
+          {
+            "kind": "typeIdentifier",
+            "spelling": "JSONTransformOutput",
+            "preciseIdentifier": "s:13JSONTransform0A6OutputV"
+          },
+          {
+            "kind": "text",
+            "spelling": "]>"
+          }
+        ],
+        "accessLevel": "public",
+        "location": {
+          "uri": "Sources/JSONTransform/JSONTransformProgram.swift"
+        }
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "graph": "JSONHTML.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONHTML24JSONHTMLRenderingOptionsV12staticSyntax5title5theme6limitsACSS_AA13JSONHTMLThemeOAA14JSONHTMLLimitsVtFZ",
+        "target": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+      }
+    },
+    {
+      "graph": "JSONHTML.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:8JSONHTML24JSONHTMLRenderingOptionsV21interactiveInspection5title5theme6limitsACSS_AA13JSONHTMLThemeOAA14JSONHTMLLimitsVtFZ",
+        "target": "s:8JSONHTML24JSONHTMLRenderingOptionsV"
+      }
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONStreaming25JSONTopLevelArraySequenceV15collectComplete12maximumCount4JSON19JSONOperationReportVySayA2FOGGs6UInt64V_tYaKF",
+        "target": "s:13JSONStreaming25JSONTopLevelArraySequenceV"
+      }
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONStreaming19NDJSONValueSequenceV15collectComplete12maximumCount4JSON19JSONOperationReportVySayA2FOGGs6UInt64V_tYaKF",
+        "target": "s:13JSONStreaming19NDJSONValueSequenceV"
+      }
+    },
+    {
+      "graph": "JSONTransform.symbols.json",
+      "relationship": {
+        "kind": "memberOf",
+        "source": "s:13JSONTransform0A7ProgramV15collectComplete5input8bindings6limits6source4JSON19JSONOperationReportVySayAA0A6OutputVGGA2IO_SDySSAPGAA0A6LimitsVAPSgyKcSgtKF",
+        "target": "s:13JSONTransform0A7ProgramV"
+      }
+    }
+  ]
+}

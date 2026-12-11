@@ -94,3 +94,5 @@ release's tested scope.
 - [Real-engine acceptance mapping](Qualification/DualDSL/README.md)
 - [Typed value guide](../Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md)
 - [Typed schema guide](../Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md)
+
+- [Complete operations and explicit policies (1.12 candidate)](DeveloperGuide/CompleteOperations.md)

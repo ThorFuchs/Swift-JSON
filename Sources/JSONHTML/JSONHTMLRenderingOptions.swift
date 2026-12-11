@@ -152,6 +152,40 @@ public struct JSONHTMLRenderingOptions: Sendable {
         self.title = title; self.theme = theme; self.indentation = indentation
         self.indentationUnit = indentationUnit; self.tabWidth = tabWidth; self.limits = limits
     }
+    /// A script-free syntax document with complete values and literal text.
+    /// Equivalent to explicitly selecting formatted syntax, complete screen/print
+    /// values, disabled inline formatting, previews and link activation. Limits
+    /// remain the caller's existing finite limits; this is not a new export backend.
+    /// - Parameters:
+    ///   - title: Escaped document title.
+    ///   - theme: Existing browser color policy.
+    ///   - limits: Existing finite core and HTML capacities.
+    /// - Returns: Options for a complete, literal syntax document.
+    public static func staticSyntax(title: String = "JSON document", theme: JSONHTMLTheme = .automatic,
+                                    limits: JSONHTMLLimits = .init()) -> Self {
+        var options = Self(layout: .syntax, presentation: .formatted, valueProfile: .complete,
+                           printValueProfile: .complete, title: title, theme: theme, limits: limits)
+        options.inlineFormatting = .off
+        options.colorPreviews = false
+        options.embeddedImagePreviews = false
+        options.linkActivation = .disabled
+        return options
+    }
+
+    /// The existing default interactive structured inspection policy.
+    /// This is byte-equivalent to the base initializer with the same arguments:
+    /// labelled inspection prefixes, complete print, existing bounded previews,
+    /// disabled link activation, no hints or annotations. No defaults change.
+    /// - Parameters:
+    ///   - title: Escaped document title.
+    ///   - theme: Existing browser color policy.
+    ///   - limits: Existing finite core and HTML capacities.
+    /// - Returns: The existing interactive inspection configuration.
+    public static func interactiveInspection(title: String = "JSON document", theme: JSONHTMLTheme = .automatic,
+                                             limits: JSONHTMLLimits = .init()) -> Self {
+        Self(title: title, theme: theme, limits: limits)
+    }
+
     /// Creates an explicitly selected presentation.
     ///
     /// Interactive copy/download uses the shared writer's exact preserved bytes.

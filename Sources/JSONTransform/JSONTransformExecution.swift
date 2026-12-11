@@ -162,6 +162,27 @@ public final class JSONTransformExecution {
             throw failed
         }
     }
+    // Owned staging is inside the execution, not a caller-owned unmetered callback.
+    func collectComplete() throws -> [JSONTransformOutput] {
+        var outputs: [JSONTransformOutput] = []
+        do {
+            while let output = try next() {
+                try context.charge(.collectionValues)
+                // One logical array slot plus one handle/lease slot, before append.
+                try context.meter.retain(JSONLogicalWeights.arraySlot + JSONLogicalWeights.frame)
+                try context.work()
+                outputs.append(output)
+            }
+            try checkCompletion()
+            return outputs
+        } catch {
+            let failure = JSONTransformFailure.classify(error)
+            health.latch(failure)
+            context.latch(failure)
+            throw failure
+        }
+    }
+
     private func admitOutput(_ value: JSON) throws {
         let before = context.meter.used(.retainedBytes)
         do {

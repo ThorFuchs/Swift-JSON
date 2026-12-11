@@ -35,3 +35,10 @@ def check_dxc(events, shared=False):
     expected = {name for name in DISCOVERY['dxc_function_ids'] if not shared or '.dxcShared' in name}
     actual = [name for name in events['function_names'] if '.dxc' in name]
     return len(actual) == len(expected) and set(actual) == expected
+
+
+def check_dxc0305(events, shared=False, cli_only=False):
+    expected = {name for name in DISCOVERY['dxc0305_function_ids']
+                if (not shared or '.dxWaveShared' in name) and (not cli_only or name.startswith('JSONCLITests.'))}
+    actual = [name for name in events['function_names'] if '.dxWave' in name or '.cliDXWave' in name]
+    return len(actual) == len(expected) and set(actual) == expected

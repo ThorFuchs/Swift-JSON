@@ -22,7 +22,22 @@ extension JSONPathEvaluator {
         try limits.validate()
         let meter = try JSONWorkMeter(limits: limits, domain: .core)
         var invocation = Invocation(meter: meter)
-        return try invocation.evaluate(root, plan: plan, evaluationCheckpointObserver: evaluationCheckpointObserver)
+        let matches = try invocation.evaluate(root, plan: plan, evaluationCheckpointObserver: evaluationCheckpointObserver)
+        return .init(result: matches, statistics: invocation.meter.statistics())
+    }
+
+    // Package-only CLI composition: the root is already admitted and owned by
+    // the strict document reader. Keep the existing evaluation-time plan checks;
+    // their conservative logical reservations are additional to the compiler's.
+    // No fresh meter, root re-admission, parser or query compiler invocation.
+    package static func evaluateAccounted(_ root: JSON, using plan: JSONPathPlan,
+                                          meter: inout JSONWorkMeter) throws -> [JSONPathMatch] {
+        var invocation = Invocation(meter: consume meter)
+        let matches: [JSONPathMatch]
+        do { matches = try invocation.evaluate(root, plan: plan, evaluationCheckpointObserver: nil, rootAlreadyAdmitted: true) }
+        catch { invocation.meter.recordFailure(error); meter = invocation.takeMeter(); throw error }
+        meter = invocation.takeMeter()
+        return matches
     }
 
     private struct Node {
@@ -43,6 +58,7 @@ extension JSONPathEvaluator {
     private struct Invocation: ~Copyable {
         var meter: JSONWorkMeter
         var activeFrames: UInt64 = 0
+        consuming func takeMeter() -> JSONWorkMeter { consume meter }
 
         mutating func enterFrame() throws {
             let next = try meter.adding(.evaluationFrames, activeFrames, 1)
@@ -448,9 +464,10 @@ extension JSONPathEvaluator {
         }
 
         mutating func evaluate(_ root: JSON, plan: JSONPathPlan,
-                               evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)?) throws -> JSONOperationReport<[JSONPathMatch]> {
+                               evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)?,
+                               rootAlreadyAdmitted: Bool = false) throws -> [JSONPathMatch] {
             try admit(plan)
-            try JSONAdmission.value(root, meter: &meter)
+            if !rootAlreadyAdmitted { try JSONAdmission.value(root, meter: &meter) }
             // Qualification-only observer: it sees checkpoints after both
             // admissions, on the same invocation ledger. Nil for ordinary use.
             meter.checkpointObserver = evaluationCheckpointObserver
@@ -473,7 +490,7 @@ extension JSONPathEvaluator {
                 try work(); try meter.release(JSONLogicalWeights.node + UInt64(retired.path.count))
             }
             try meter.checkpoint()
-            return .init(result: matches, statistics: meter.statistics())
+            return matches
         }
     }
 }

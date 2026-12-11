@@ -46,3 +46,7 @@ Use JSONPath for RFC 9535 occurrence selection rather than translating its synta
 - ``JSONTransformSelectionCompletion``
 - ``JSONTransformSelectionReport``
 - ``JSONTransformSelectionFailure``
+
+### Complete transform collection
+
+- <doc:CompleteCollection>

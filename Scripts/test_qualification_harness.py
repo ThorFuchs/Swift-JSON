@@ -494,8 +494,8 @@ class HarnessTests(unittest.TestCase):
             'JSONInspectionTests.snapshotV22ConcurrentLookupsUseIndependentAdmissionAndHealth()',
             'JSONInspectionTests.projectionP16SharedViewsHaveIndependentHealthAndLegacyStatistics()',
             'JSONInspectionTests.storeR06TerminalQuotasNeverPublishAndImmutableConcurrentHealth()', *sorted(P2_SHARED | PUBLIC_SHARED), 'JSONInspectionTests.graphG30ConcurrentViewsHaveIndependentHealth()', 'JSONInspectionTests.graphGP14ConcurrentQueries()']
-        for name in DISCOVERY['dxb_function_ids'] + DISCOVERY['dxc_function_ids']:
-            if '.dxbShared' in name or '.dxcShared' in name:
+        for name in DISCOVERY['dxb_function_ids'] + DISCOVERY['dxc_function_ids'] + DISCOVERY['dxc0305_function_ids']:
+            if '.dxbShared' in name or '.dxcShared' in name or '.dxWaveShared' in name:
                 module = name.split('.')[0]
                 placeholder = next(n for n in names if n.startswith(module+'.fixture'))
                 names.remove(placeholder)
