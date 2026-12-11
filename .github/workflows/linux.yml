@@ -40,7 +40,8 @@ jobs:
     needs: preflight
     name: Linux execution / ${{ matrix.architecture }} / ${{ matrix.lane }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # Full Linux includes a fresh extracted build after the normal execution.
+    timeout-minutes: ${{ matrix.lane == 'linux' && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix:
