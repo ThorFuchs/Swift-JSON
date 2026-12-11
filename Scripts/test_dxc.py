@@ -35,6 +35,40 @@ class GraphControls(unittest.TestCase):
     def test_exact_additions_and_retained_records(self):
         reduced,r=self.run_graph();self.assertEqual(len(r['additions']),40);self.assertEqual(r['relationships'],41)
         self.assertEqual(reduced['JSON.symbols.json']['symbols'],[self.old]);self.assertEqual(sum(len(g['symbols']) for g in reduced.values()),1)
+    def test_native_classifier_keyword_fragment_remains_exact(self):
+        symbol = next(s for s in self.graphs['JSON.symbols.json']['symbols']
+                      if s['pathComponents'] == ['JSONStructuredDiagnostic', 'classify(_:includeLocation:limits:)'])
+        symbol['functionSignature'] = copy.deepcopy(symbol['functionSignature'])
+        fragments = symbol['functionSignature']['parameters'][0]['declarationFragments']
+        self.assertEqual(fragments[1:4], [{'kind': 'text', 'spelling': ': '},
+                                        {'kind': 'keyword', 'spelling': 'any'},
+                                        {'kind': 'text', 'spelling': ' '}])
+        fragments[1:4] = [{'kind': 'text', 'spelling': ': any '}]
+        with self.assertRaisesRegex(ValueError, 'C signature metadata changed: JSONStructuredDiagnostic.classify'):
+            self.run_graph()
+
+    def test_raw_catalog_graphs_survive_red_guard_and_reject_corruption(self):
+        import build_documentation as doc
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            incoming, output = root / 'incoming', root / 'handoff'
+            incoming.mkdir()
+            self.first()['identifier']['precise'] = 'wrong'
+            for name, data in self.graphs.items():
+                (incoming / name).write_text(json.dumps(data, indent=2) + '\n')
+            records = doc.preserve_catalog_graphs(incoming, output)
+            with self.assertRaises(ValueError):
+                self.run_graph()
+            for name in self.graphs:
+                product = self.graphs[name]['module']['name']
+                saved = output / 'symbols' / product / name
+                self.assertEqual(saved.read_bytes(), (incoming / name).read_bytes())
+            graphs, selected, count = doc.verified_catalog_graphs(output, 'JSON', records['JSON'])
+            self.assertGreater(count, 0)
+            (graphs / selected[0]).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'Preserved symbol graph bytes differ'):
+                doc.verified_catalog_graphs(output, 'JSON', records['JSON'])
+
     def test_missing(self):
         self.graphs['JSON.symbols.json']['symbols'].remove(self.first())
         with self.assertRaises(ValueError):self.run_graph()

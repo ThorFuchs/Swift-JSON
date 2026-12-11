@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scope": "DX-C01/C02 additive candidate, not release-admitted",
-  "origin": "New declarations and relationships observed in a nonqualifying Swift 6.2.1 Linux compatibility build; exact Swift 6.4.2 candidate graph required. Existing baseline and DX-B spec remain authoritative for retained records.",
+  "origin": "New declarations and relationships observed in a nonqualifying Swift 6.2.1 Linux compatibility build; IQ-F05 native Swift 6.4.2 witness confirms all 40 declarations and 41 relationships, with exactly one functionSignature fragment correction for JSONStructuredDiagnostic.classify. Witness ZIP SHA-256 de1b469f77cdea6cbbe9297fccca9b1288205dc1774df9185fcb605678457f95. Existing baseline and DX-B spec remain authoritative for retained records; fresh exact candidate graph required.",
   "additions": [
     {
       "graph": "JSON.symbols.json",
@@ -457,7 +457,15 @@
               },
               {
                 "kind": "text",
-                "spelling": ": any "
+                "spelling": ": "
+              },
+              {
+                "kind": "keyword",
+                "spelling": "any"
+              },
+              {
+                "kind": "text",
+                "spelling": " "
               },
               {
                 "kind": "typeIdentifier",

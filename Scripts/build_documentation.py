@@ -66,6 +66,51 @@ def package_catalogs(output):
             'policy': f'{len(documentation_catalog.CATALOGS)} native DocC archives; exact internal filenames, sorted entries and normalized tar/gzip metadata.'}
 
 
+def preserve_catalog_graphs(graph_root, output):
+    """Preserve the exact compiler graph bytes before any semantic guard can fail."""
+    inventory = {product: {} for product in documentation_catalog.CATALOGS}
+    for product in inventory:
+        folder = output / 'symbols' / product
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+    for path in sorted(graph_root.glob('*.symbols.json')):
+        if path.is_symlink():
+            raise ValueError('Unexpected symbol graph symlink: ' + path.name)
+        raw = path.read_bytes()
+        data = json.loads(raw)
+        product = data['module']['name']
+        if product not in inventory:
+            continue
+        saved = output / 'symbols' / product / path.name
+        saved.write_bytes(raw)
+        if saved.read_bytes() != raw:
+            raise ValueError('Preserved symbol graph bytes differ: ' + path.name)
+        inventory[product][path.name] = {
+            'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
+            'symbols': len(data['symbols']), 'relationships': len(data['relationships'])}
+    return inventory
+
+
+def verified_catalog_graphs(output, product, records):
+    """DocC consumes the preserved graph population, not a later scratch extraction."""
+    graphs = output / 'symbols' / product
+    selected = sorted(records)
+    if {path.name for path in graphs.iterdir()} != set(selected):
+        raise ValueError('Preserved symbol graph inventory differs: ' + product)
+    for name in selected:
+        path = graphs / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Invalid preserved symbol graph: ' + name)
+        raw = path.read_bytes()
+        if len(raw) != records[name]['bytes'] or hashlib.sha256(raw).hexdigest() != records[name]['sha256']:
+            raise ValueError('Preserved symbol graph bytes differ: ' + name)
+    count = sum(record['symbols'] for record in records.values())
+    if not count:
+        raise ValueError('Zero public symbols: ' + product)
+    return graphs, selected, count
+
+
 def main():
     output = ROOT / '.build/handoff/docc'
     output.mkdir(parents=True, exist_ok=True)
@@ -98,6 +143,7 @@ def main():
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
+        receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
         receipt['dxc0305_additive_graph'] = dxc0305_graph.check(graph_root)
         receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']
         receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
@@ -145,19 +191,8 @@ def main():
         if receipt['dxc0305_execution']['exit_code'] or receipt['dxc0305_consumers']['status'] != 'PASS_DXC0305_CONSUMERS':
             raise ValueError('Independent DX-C03/C04 consumers failed')
         for product in documentation_catalog.CATALOGS:
-            graphs = output / 'symbols' / product
-            if graphs.exists():
-                shutil.rmtree(graphs)
-            graphs.mkdir(parents=True)
-            selected, count = [], 0
-            for path in sorted(graph_root.glob('*.symbols.json')):
-                data = json.loads(path.read_text())
-                if data['module']['name'] == product:
-                    shutil.copyfile(path, graphs / path.name)
-                    selected.append(path.name)
-                    count += len(data['symbols'])
-            if not count:
-                raise ValueError('Zero public symbols: ' + product)
+            graphs, selected, count = verified_catalog_graphs(
+                output, product, receipt['raw_catalog_graphs'][product])
             diagnostic = output / (product + '-diagnostics.json')
             diagnostic.unlink(missing_ok=True)
             command = ['xcrun', 'docc', 'convert', str(ROOT / 'Sources' / product / 'Documentation.docc'),
