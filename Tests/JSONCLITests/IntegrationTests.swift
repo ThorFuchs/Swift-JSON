@@ -144,9 +144,18 @@ private func integrationDirectory() throws -> URL {
     try await task.value
 }
 
+@Test func cliPatch121NumericDiagnostic() throws {
+    do { _ = try JSON.parse(#"{"a":01}"#); Issue.record("Accepted malformed number") }
+    catch let failure as JSONFailure {
+        let diagnostic = CLIDiagnostics.classify(failure)
+        #expect(diagnostic.category == .input && diagnostic.code == "invalidNumber" && diagnostic.byteOffset == 5)
+        #expect(diagnostic.metric == nil)
+    }
+}
+
 @Test func cliVersionIsDeterministicAndNeedsNoRepositoryOrInput() throws {
     let metadata = try JSONParser().parse(CLIHelp.versionJSON)
-    #expect(try metadata.requiredMember("version") == .string("1.12.0"))
+    #expect(try metadata.requiredMember("version") == .string("1.12.1"))
     #expect(try metadata.requiredMember("revisionKind") == .string("source-sha256"))
     let revision = try #require(try metadata.requiredMember("revision").stringValue)
     #expect(revision.hasPrefix("sha256:") && revision.utf8.count == 71)
