@@ -146,7 +146,13 @@ package struct JSONLexer {
         }
     }
     private mutating func finishNumber(end: UInt64, meter: inout JSONWorkMeter) throws -> JSONToken {
-        let number = try JSONNumber.parse(bytes, meter: &meter)
+        let number: JSONNumber
+        do {
+            number = try JSONNumber.parse(bytes, meter: &meter)
+        } catch let failure as JSONFailure where failure.code == .invalidNumber && failure.location == nil {
+            // JSONNumber parses the token alone; locate the failure at the token's first byte.
+            throw JSONFailure(failure.category, code: failure.code, location: .init(byteOffset: start), resource: failure.resource)
+        }
         try meter.release(UInt64(bytes.count)); bytes = []; mode = .idle
         return .init(kind: .number(number), start: start, end: end)
     }

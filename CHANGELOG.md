@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Locate `invalidNumber` parse failures: `JSONFailure.location` now carries
+  the byte offset of the number token's first byte, like other syntax
+  failures. `JSONNumber(parsing:)` alone still reports no location.
+
 ## 1.11.0 — queries and diagnostics (release candidate; not published)
 
 - Add the opt-in JSONPath library: bounded RFC 9535 query compilation,
