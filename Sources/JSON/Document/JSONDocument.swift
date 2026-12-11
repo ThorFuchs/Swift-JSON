@@ -38,6 +38,20 @@ extension JSONParser {
     ///   - source: An optional diagnostic source label; no resource is fetched.
     public func parseDocument(_ data: Data, source: String? = nil) throws -> JSONDocument {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .parsing)
+        return try copyAndParseDocument(data, source: source, meter: &meter)
+    }
+    /// Parses one strict document with coherent owned source mapping and accounting.
+    /// - Parameters:
+    ///   - data: The input bytes supplied by the caller.
+    ///   - source: An optional diagnostic label; no resource is fetched.
+    /// - Returns: The document and cumulative parsing statistics, including label, map and copies.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
+    public func parseDocumentWithReport(_ data: Data, source: String? = nil) throws -> JSONOperationReport<JSONDocument> {
+        var meter = try JSONWorkMeter(limits: options.limits, domain: .parsing)
+        let result = try copyAndParseDocument(data, source: source, meter: &meter)
+        return .init(result: result, statistics: meter.statistics())
+    }
+    private func copyAndParseDocument(_ data: Data, source: String?, meter: inout JSONWorkMeter) throws -> JSONDocument {
         if let source { try JSONAdmission.text(source, meter: &meter, owned: true) }
         var bytes: [UInt8] = []
         for byte in data { try meter.work(); try meter.require(.inputBytes, UInt64(bytes.count) + 1); try meter.retain(1); bytes.append(byte) }

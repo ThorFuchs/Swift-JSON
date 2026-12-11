@@ -12,7 +12,7 @@ import sys
 import tarfile
 
 import documentation_catalog
-import developer_guide_graph
+import dxb_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -80,12 +80,16 @@ def main():
         receipt['developer_guide_regressions'] = run(command, output / 'developer-guide-regressions.log', 60)
         if receipt['developer_guide_regressions']['exit_code']:
             raise ValueError('Developer guide source/route regressions failed')
+        command = ['python3', '-B', 'Scripts/test_dxb.py']
+        receipt['dxb_regressions'] = run(command, output / 'dxb-regressions.log', 60)
+        if receipt['dxb_regressions']['exit_code']:
+            raise ValueError('DX-B regression controls failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
-        receipt['dx_a_semantic_graph'] = developer_guide_graph.check(graph_root)
+        receipt['dxb_additive_graph'] = dxb_graph.check(graph_root)
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')
@@ -111,6 +115,12 @@ def main():
         receipt['developer_guide'] = json.loads((guide_output / 'receipt.json').read_text())
         if receipt['developer_guide_execution']['exit_code'] or receipt['developer_guide']['status'] != 'PASS_DEVELOPER_GUIDE':
             raise ValueError('Executable Developer Guide qualification failed')
+        dxb_output = output / 'dxb-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxb.py', '--output', str(dxb_output.relative_to(ROOT))]
+        receipt['dxb_execution'] = run(command, output / 'dxb-consumers.log', 1500)
+        receipt['dxb_consumers'] = json.loads((dxb_output / 'receipt.json').read_text())
+        if receipt['dxb_execution']['exit_code'] or receipt['dxb_consumers']['status'] != 'PASS_DXB_CONSUMERS':
+            raise ValueError('Independent DX-B consumers failed')
         for product in documentation_catalog.CATALOGS:
             graphs = output / 'symbols' / product
             if graphs.exists():

@@ -30,6 +30,7 @@ CONSUMER_MARKERS = (
     'JSONHTML_INTERACTIVE_PUBLIC_CONSUMER passed exact_metadata=1 cumulative_refusal=1',
     'JSONHTML_ANNOTATION_PUBLIC_CONSUMER passed typed_targets=2 coherent_spans=2 replaced_spans=0',
     'ERGONOMICS_PUBLIC_CONSUMER passed guides=3',
+    'DXB_PUBLIC_CONSUMER passed additions=11 legacy_references=3',
 )
 
 

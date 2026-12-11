@@ -30,6 +30,18 @@ public struct JSONWriter: Sendable {
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
     public func writeString(_ value: JSON) throws -> String {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+        return try writeString(value, meter: &meter)
+    }
+    /// Writes strict JSON text and reports the same operation, including the owned String copy.
+    /// - Parameter value: The exact root to admit and write.
+    /// - Returns: Complete UTF-8 JSON text and cumulative writing statistics.
+    /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
+    public func writeStringWithReport(_ value: JSON) throws -> JSONOperationReport<String> {
+        var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+        let result = try writeString(value, meter: &meter)
+        return .init(result: result, statistics: meter.statistics())
+    }
+    private func writeString(_ value: JSON, meter: inout JSONWorkMeter) throws -> String {
         let bytes = try write(value, meter: &meter)
         for _ in bytes { try meter.work(); try meter.retain(1) }
         return String(decoding: bytes, as: UTF8.self)

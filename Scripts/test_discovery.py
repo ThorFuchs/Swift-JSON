@@ -23,3 +23,9 @@ if len(RESTORED_FUNCTIONS) != 126:
 
 def check_restored(events):
     return RESTORED_FUNCTIONS.issubset(events['function_names'])
+
+
+def check_dxb(events, shared=False):
+    expected = {name for name in DISCOVERY['dxb_function_ids'] if not shared or '.dxbShared' in name}
+    actual = [name for name in events['function_names'] if '.dxb' in name]
+    return len(actual) == len(expected) and set(actual) == expected

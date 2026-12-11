@@ -59,6 +59,16 @@ public struct JSONSchemaCompiler: Sendable {
         let result = try state.compile(document, registry: registry, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
     }
+    /// Compiles a raw schema and admits its document on the compilation ledger.
+    /// - Parameters:
+    ///   - raw: The exact raw object or Boolean schema.
+    ///   - retrievalURI: An optional absolute retrieval identity; no resource is fetched.
+    ///   - registry: The immutable explicitly supplied offline resources.
+    /// - Returns: The immutable compiled plan; no separate document construction is required.
+    /// - Throws: Compilation errors, resource failure or cancellation.
+    public func compileRaw(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema {
+        try compileWithReport(raw, retrievalURI: retrievalURI, registry: registry).result
+    }
     /// Package composition borrows the enclosing ledger, including document admission.
     package func compile(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil,
                          registry: JSONSchemaRegistry = .empty, meter: inout JSONWorkMeter) throws -> CompiledJSONSchema {

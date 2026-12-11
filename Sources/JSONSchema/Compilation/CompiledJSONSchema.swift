@@ -13,7 +13,7 @@ public struct CompiledJSONSchema: Sendable {
     /// Evaluates an instance using this immutable offline plan without recompiling it.
     ///
     /// Delegates to `JSONSchemaValidator.validate(_:against:)`; each call owns its
-    /// state and one cumulative evaluation budget. Use the validator's report API
+    /// state and one cumulative evaluation budget. Use `validateWithReport(_:options:)`
     /// for successful accounting. Compilation options are not evaluation defaults.
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
@@ -22,6 +22,34 @@ public struct CompiledJSONSchema: Sendable {
     /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
     public func validate(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONValidationResult {
         try JSONSchemaValidator(options: options).validate(instance, against: self)
+    }
+    /// Evaluates with the existing validation options and reports cumulative work.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - options: Evaluation, diagnostic and format policies forwarded unchanged.
+    /// - Returns: A completed verdict and evaluation statistics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    public func validateWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult> {
+        try JSONSchemaValidator(options: options).validateWithReport(instance, against: self)
+    }
+    /// Evaluates once with explicit Detailed capture, regardless of the legacy output choice.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - options: Evaluation and diagnostic policies; Detailed selects its own capture format.
+    /// - Returns: A completed verdict with immutable captured diagnostics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    public func validateDetailed(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONDetailedValidationResult {
+        try JSONSchemaValidator(options: options).validateDetailed(instance, against: self)
+    }
+    /// Captures Detailed diagnostics and reports the one evaluation's cumulative work.
+    /// Output materialization remains a separate bounded operation.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - options: Evaluation and diagnostic policies; Detailed selects its own capture format.
+    /// - Returns: A completed verdict, captured diagnostics and successful evaluation statistics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    public func validateDetailedWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult> {
+        try JSONSchemaValidator(options: options).validateDetailedWithReport(instance, against: self)
     }
     /// Inspects one raw object or boolean declaration, optionally at a document Pointer.
     ///

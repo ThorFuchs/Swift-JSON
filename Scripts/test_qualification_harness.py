@@ -494,6 +494,11 @@ class HarnessTests(unittest.TestCase):
             'JSONInspectionTests.snapshotV22ConcurrentLookupsUseIndependentAdmissionAndHealth()',
             'JSONInspectionTests.projectionP16SharedViewsHaveIndependentHealthAndLegacyStatistics()',
             'JSONInspectionTests.storeR06TerminalQuotasNeverPublishAndImmutableConcurrentHealth()', *sorted(P2_SHARED | PUBLIC_SHARED), 'JSONInspectionTests.graphG30ConcurrentViewsHaveIndependentHealth()', 'JSONInspectionTests.graphGP14ConcurrentQueries()']
+        for name in DISCOVERY['dxb_function_ids']:
+            if '.dxbShared' in name:
+                module = name.split('.')[0]
+                names.remove(module+'.fixture0()')
+                names.append(name)
         events=dict(function_names=names,module_function_counts=SHARED_COUNTS,
             bundle_counts=sorted(SHARED_COUNTS.values()),parameter_case_invocations=0,parameterized_functions={})
         command=['swift','test','--sanitize','thread','--filter',SHARED_TESTS]

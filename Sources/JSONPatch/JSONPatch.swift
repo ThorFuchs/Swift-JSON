@@ -81,6 +81,15 @@ public struct JSONPatch: Sendable {
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
     public func applying(to value: JSONPatchResult, options: JSONPatchOptions = .init()) throws -> JSONPatchResult { try applyingWithReport(to: value, options: options).result }
+    /// Applies a patch to a present JSON document, with cumulative stage accounting.
+    /// - Parameters:
+    ///   - value: The present root, including JSON null.
+    ///   - options: The finite patch policy forwarded unchanged.
+    /// - Returns: The complete result and statistics; root removal remains distinct from null.
+    /// - Throws: Patch/navigation/test errors, resource failure or cancellation; no partial result.
+    public func applyingDocumentWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult> {
+        try applyingWithReport(to: JSONPatchResult.document(value), options: options)
+    }
     /// Applies a patch with cumulative work and intermediate-stage admission.
     ///
     /// - Returns: The complete result and charged counts; no partial result escapes on failure.

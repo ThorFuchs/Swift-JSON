@@ -25,6 +25,25 @@ public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
 /// its own finite limits. No AST, mutable state, or executable closure is exposed.
 public struct CompiledJSONPath: Sendable {
     fileprivate let plan: JSONPathPlan
+
+    /// Evaluates this plan once, re-admitting the root and plan under finite limits.
+    /// - Parameters:
+    ///   - root: The immutable exact JSON root.
+    ///   - limits: Finite policy for this independent evaluation.
+    /// - Returns: Complete ordered occurrences, including repeats.
+    /// - Throws: Resource or configuration failure, or cancellation; no partial successful result.
+    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch] {
+        try JSONPathEvaluator(limits: limits).evaluate(root, using: self)
+    }
+    /// Evaluates this plan and returns the successful evaluation's accounting.
+    /// - Parameters:
+    ///   - root: The immutable exact JSON root.
+    ///   - limits: Finite policy for this independent evaluation.
+    /// - Returns: Complete ordered occurrences and statistics; output bytes count normalized paths.
+    /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
+    public func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]> {
+        try JSONPathEvaluator(limits: limits).evaluateWithReport(root, using: self)
+    }
 }
 
 /// A synchronous, bounded JSONPath compiler with immutable configuration.

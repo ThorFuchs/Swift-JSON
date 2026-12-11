@@ -29,8 +29,30 @@ public struct JSONParser: Sendable {
     /// - Parameters:
     ///   - data: The owned input bytes supplied by the caller.
     public func parse(_ data: Data) throws -> JSON { try copyAndParse(data) }
+    /// Parses text and reports the successful operation, including the UTF-8 copy.
+    /// - Parameter text: The encoded input text to admit.
+    /// - Returns: The complete strict root and cumulative parsing statistics.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
+    public func parseTextWithReport(_ text: String) throws -> JSONOperationReport<JSON> {
+        try copyAndParseWithReport(text.utf8)
+    }
+    /// Parses owned Data and reports the successful operation, including its byte copy.
+    /// - Parameter data: The input bytes supplied by the caller.
+    /// - Returns: The complete strict root and cumulative parsing statistics.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
+    public func parseDataWithReport(_ data: Data) throws -> JSONOperationReport<JSON> {
+        try copyAndParseWithReport(data)
+    }
     private func copyAndParse<C: Collection>(_ input: C) throws -> JSON where C.Element == UInt8 {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .parsing)
+        return try copyAndParse(input, meter: &meter)
+    }
+    private func copyAndParseWithReport<C: Collection>(_ input: C) throws -> JSONOperationReport<JSON> where C.Element == UInt8 {
+        var meter = try JSONWorkMeter(limits: options.limits, domain: .parsing)
+        let result = try copyAndParse(input, meter: &meter)
+        return .init(result: result, statistics: meter.statistics())
+    }
+    private func copyAndParse<C: Collection>(_ input: C, meter: inout JSONWorkMeter) throws -> JSON where C.Element == UInt8 {
         var bytes: [UInt8] = []
         for byte in input {
             try meter.work(); try meter.require(.inputBytes, UInt64(bytes.count) + 1)

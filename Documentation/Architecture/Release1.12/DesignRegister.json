@@ -14,14 +14,21 @@
       "error_contract": "JSONFailure syntax/config/resource precedence and cancellation; no report on failure",
       "compatibility_checks": "String vs Data vs [UInt8], string literals and existing type inference",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSON/Codec/JSONParser.swift": "9cf5f49d6902d4b837249415a8981f1d9da16f9c6f1dc56e8f68821e1788fee9"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func parseTextWithReport(_ text: String) throws -> JSONOperationReport<JSON>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Distinct basename preserves legacy untyped member reference; owner review required"
     },
     {
       "id": "B01.2",
@@ -33,14 +40,21 @@
       "error_contract": "Same failure/EOF as Data parse",
       "compatibility_checks": "Data slices and empty/malformed bytes; preserve String/[UInt8] overloads",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSON/Codec/JSONParser.swift": "9cf5f49d6902d4b837249415a8981f1d9da16f9c6f1dc56e8f68821e1788fee9"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func parseDataWithReport(_ data: Data) throws -> JSONOperationReport<JSON>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Distinct basename preserves legacy untyped member reference; owner review required"
     },
     {
       "id": "B01.3",
@@ -52,14 +66,21 @@
       "error_contract": "Same source label precedence, syntax, EOF and span/retention errors",
       "compatibility_checks": "nil and non-nil source, Unicode labels, exact spans/bytes, no new source authority",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSON/Document/JSONDocument.swift": "a6d76885249dce45cc9a005b3c5ac0ae962e29593a806804c832a8f7df8542f3"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func parseDocumentWithReport(_ data: Data, source: String? = nil) throws -> JSONOperationReport<JSONDocument>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B02.1",
@@ -71,14 +92,21 @@
       "error_contract": "Same invalid indentation/admission/output/cancel precedence",
       "compatibility_checks": "Preserve String/NSData representation; canonical vs preserved and bounded integer policy unchanged",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSON/Codec/JSONWriter.swift": "d8fe79df904b88c1eeb0a8e6f8c0b2e6917728f28110cbde4b8da95faa4b52e8"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func writeStringWithReport(_ value: JSON) throws -> JSONOperationReport<String>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B03.1",
@@ -90,14 +118,21 @@
       "error_contract": "Preserve URI, schema, offline registry and resource errors",
       "compatibility_checks": "JSON vs JSONSchemaDocument overloads; Boolean/literals/nil and registry labels",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift": "35e778b77a0d19605720aaade9ebcbba50d19820bc71f5d24f977cfd7f4a6271"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func compileRaw(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Distinct basename preserves legacy untyped member reference; owner review required"
     },
     {
       "id": "B03.2",
@@ -109,15 +144,22 @@
       "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
       "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
         "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func validateWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B03.3",
@@ -129,15 +171,22 @@
       "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
       "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
         "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func validateDetailed(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONDetailedValidationResult",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B03.4",
@@ -149,15 +198,22 @@
       "error_contract": "Ordinary invalid verdict vs operational failure; preserve specialized error/cancel",
       "compatibility_checks": "Default options exactly .init(); no output-mode/default change; plan immutable and shareable",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift": "2639c72c7b42cd4a0816dab710d0d7c6921cf009e91846eac933af8c83669fcd",
         "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift": "701e933cedd3b6dda3a257909d4153cf983ca3ff36998b284004537d883305e9"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func validateDetailedWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B04.1",
@@ -169,14 +225,21 @@
       "error_contract": "Same resource/config/cancellation; duplicate occurrences retained",
       "compatibility_checks": "Default .balanced, typed locations/order, minimal imports and immutable plan reuse",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONPath/PublicJSONPath.swift": "6f3f8b482cc1bf968339a81cc4bfcd22b552c478e81a1e550f4e9afd85ad84b2"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch]",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B04.2",
@@ -188,14 +251,21 @@
       "error_contract": "Same resource/config/cancellation; duplicate occurrences retained",
       "compatibility_checks": "Default .balanced, typed locations/order, minimal imports and immutable plan reuse",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONPath/PublicJSONPath.swift": "6f3f8b482cc1bf968339a81cc4bfcd22b552c478e81a1e550f4e9afd85ad84b2"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Original candidate shape preserved; owner review required"
     },
     {
       "id": "B05.1",
@@ -207,14 +277,21 @@
       "error_contract": "Preserve operation order, atomic result and removed vs null, errors/cancel",
       "compatibility_checks": "Existing JSONPatchResult overload and .document/.removed/literal resolution; explicit typed forwarding",
       "required_evidence": "Preserve prior overload binding; compare existing public consumer; exact new report/result, errors, stats; N/N-1; active cancellation; Debug/Release",
-      "status": "DESIGN_CANDIDATE_NOT_ADMITTED",
+      "status": "IMPLEMENTED_CANDIDATE_NOT_ADMITTED",
       "implementation_branch": null,
       "implementation_commit": null,
       "authority_source_sha256": {
         "Sources/JSONPatch/JSONPatch.swift": "32fd877d902264be2ea83acd89d1b68f1f2320b66e525e3ca1426a9a2707172e"
       },
-      "decision": "OPEN",
-      "evidence_ids": []
+      "decision": "REVIEW_REQUIRED",
+      "evidence_ids": [
+        "DXBAdditions.json",
+        "DXBPowerWave.md"
+      ],
+      "candidate_signature": "func applyingDocumentWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult>",
+      "implementation_base_commit": "87977bccdde1a6742e5f4acd4fef71ae00a8708e",
+      "implementation_base_tree": "d62c4da7240a4141650befcb35345b789d0f6bd9",
+      "candidate_signature_decision": "Distinct basename preserves legacy untyped member reference; owner review required"
     },
     {
       "id": "B-OPT-01",
