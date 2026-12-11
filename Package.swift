@@ -48,7 +48,7 @@ let package = Package(
         .target(name: "JSONFilterRuntime", dependencies: ["JSON"]),
         .target(name: "JSONTransform", dependencies: ["JSON", "JSONFilterRuntime"]),
         .testTarget(name: "JSONTransformTests", dependencies: ["JSON", "JSONTransform", "JSONFilterRuntime"]),
-        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONHTML", "JSONFilterRuntime", "JSONTransform"]),
+        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONHTML", "JSONFilterRuntime", "JSONTransform", "JSONPath"]),
         .executableTarget(name: "JSONCLI", dependencies: ["JSONCLIEngine"]),
         .testTarget(name: "JSONCLITests", dependencies: ["JSONCLIEngine", "JSONFilterRuntime", "JSON", "JSONPatch", "JSONSchema", "JSONHTML"]),
         .testTarget(name: "JSONHTMLTests", dependencies: ["JSONHTML", "JSON"], resources: [.copy("Fixtures")]),

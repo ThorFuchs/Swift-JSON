@@ -8,6 +8,8 @@ final class JSONStreamInput<Upstream: AsyncIteratorProtocol> where Upstream.Elem
     var index = 0
     var eof = false
     var failed = false
+    // Nonzero only for the fresh, private complete-collection operation.
+    private var collectedBytes: UInt64 = 0
     init(upstream: Upstream, limits: JSONLimits) throws {
         self.upstream = upstream; meter = try JSONWorkMeter(limits: limits, domain: .streaming)
     }
@@ -25,7 +27,34 @@ final class JSONStreamInput<Upstream: AsyncIteratorProtocol> where Upstream.Elem
         }
         return false
     }
+    // Transfer the entire conservative record reservation (including charged
+    // parser residue), plus one new logical array slot, into lifetime ownership.
+    // Never re-admit the value or refund its storage at the next record boundary.
+    func stageCollectedValue(count: Int, maximumCount: UInt64, outerFrames: UInt64 = 0) throws {
+        try meter.checkpoint()
+        let next = UInt64(count) + 1
+        let maximum = min(maximumCount, meter.limits[.arrayItems])
+        guard next <= maximum else {
+            let failure = JSONFailure(.resource, code: .limitExceeded,
+                resource: .init(domain: .streaming, metric: .arrayItems, limit: maximum, attemptedUsage: next))
+            meter.recordFailure(failure)
+            throw failure
+        }
+        try meter.require(.arrayItems, next)
+        try meter.work()
+        try meter.retain(JSONLogicalWeights.arraySlot)
+        let ordinary = liveChunkBytes + outerFrames * JSONLogicalWeights.frame
+        let retained = meter.used(.retainedBytes)
+        guard retained >= ordinary, retained - ordinary >= collectedBytes else {
+            throw JSONFailure(.configuration, code: .invalidOperation)
+        }
+        collectedBytes = retained - ordinary
+    }
+
     func resetRecord(outerFrames: UInt64 = 0) throws {
-        try meter.resetRecord(liveBytes: liveChunkBytes + outerFrames * JSONLogicalWeights.frame)
+        let ordinary = liveChunkBytes + outerFrames * JSONLogicalWeights.frame
+        if collectedBytes == 0 { try meter.resetRecord(liveBytes: ordinary); return }
+        let live = try meter.adding(.retainedBytes, ordinary, collectedBytes)
+        try meter.resetRecord(liveBytes: live)
     }
 }

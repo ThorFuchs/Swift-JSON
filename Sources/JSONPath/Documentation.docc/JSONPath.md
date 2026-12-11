@@ -13,6 +13,7 @@ Use Pointer for one known path, Navigation for typed traversal and JSONTransform
 ### Developer tasks
 
 - <doc:DeveloperTasks>
+- <doc:LocationInterop>
 
 ### Compile and evaluate
 

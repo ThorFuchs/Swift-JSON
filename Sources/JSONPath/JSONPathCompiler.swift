@@ -28,6 +28,13 @@ extension JSONPathCompiler {
         try Task.checkCancellation()
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
+        let plan = try compileAccounted(query, meter: &meter)
+        return .init(result: plan, statistics: meter.statistics())
+    }
+
+    // CLI-owned invocation: use the same noncopyable ledger on every exit.
+    package static func compileAccounted(_ query: String, meter: inout JSONWorkMeter) throws -> JSONPathPlan {
+        try meter.checkpoint()
         var source: [UInt8] = []
         for byte in query.utf8 {
             try meter.work(subsystem: .compileWorkUnits)
@@ -35,8 +42,12 @@ extension JSONPathCompiler {
             try meter.retain(1)
             source.append(byte)
         }
-        var parser = Parser(source: source, meter: meter)
-        return try parser.compile()
+        var parser = Parser(source: source, meter: consume meter)
+        let plan: JSONPathPlan
+        do { plan = try parser.compile() }
+        catch { parser.meter.recordFailure(error); meter = parser.takeMeter(); throw error }
+        meter = parser.takeMeter()
+        return plan
     }
 
     private struct Parser: ~Copyable {
@@ -79,7 +90,9 @@ extension JSONPathCompiler {
             try meter.retain(bytes)
         }
 
-        mutating func compile() throws -> JSONOperationReport<JSONPathPlan> {
+        consuming func takeMeter() -> JSONWorkMeter { consume meter }
+
+        mutating func compile() throws -> JSONPathPlan {
             try expect(36) // $
             var segments: [JSONPathSegment] = []
             try retainPlan(JSONLogicalWeights.frame)
@@ -89,7 +102,7 @@ extension JSONPathCompiler {
             }
             try meter.checkpoint()
             try meter.release(UInt64(source.count))
-            return .init(result: .init(segments: segments), statistics: meter.statistics())
+            return .init(segments: segments)
         }
 
         // Suspended grammar calls are ordinary invocation-owned continuations,

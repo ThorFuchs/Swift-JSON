@@ -16,6 +16,30 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
     ///   - source: The caller-owned asynchronous source of owned UTF-8 chunks.
     ///   - options: The value configuration used by this facade or operation.
     public init(_ source: Source, options: JSONStreamingOptions = .init()) { self.source = source; self.options = options }
+    /// Collects a fresh root array only after the closing syntax and EOF are certified.
+    /// A finite explicit count and the existing array-item ceiling bound staging;
+    /// retained record reservations survive every reset on the one stream ledger.
+    /// An error never returns a successful prefix, but cannot undo upstream pulls.
+    /// - Parameter maximumCount: Inclusive staged element ceiling below `Int.max`; zero permits an empty array.
+    /// - Returns: Complete ordered elements and cumulative iterator statistics.
+    /// - Throws: Source, syntax, configuration, resource failure or cancellation.
+    public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
+        try Task.checkCancellation()
+        guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
+        let driver = try JSONArrayStreamDriver(upstream: source.makeAsyncIterator(), limits: options.limits)
+        var values: [JSON] = []
+        while let event = try await driver.next() {
+            switch event {
+            case .element(_, let value):
+                try driver.input.stageCollectedValue(count: values.count, maximumCount: maximumCount, outerFrames: 1)
+                values.append(value)
+            case .documentCompleted:
+                try driver.input.meter.checkpoint()
+                return .init(result: values, statistics: driver.input.meter.statistics())
+            }
+        }
+        throw JSONFailure(.syntax, code: .unexpectedEOF)
+    }
     /// Creates an independent iterator with exclusive mutable state and no prefetch task.
     public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), limits: options.limits) }
     /// Exclusive pull iterator; never call next concurrently.

@@ -13,6 +13,8 @@ and executable examples. This index links the behavioral contracts and qualifica
 For the published 1.11.0 source, see [release notes](ReleaseNotes/1.11.0.md)
 and the [release qualification checklist](Qualification/Release1.11.md).
 
+The 1.12 development candidate has an additional [typed locations and structured diagnostics guide](DeveloperGuide/LocationsAndDiagnostics.md). These APIs are not in the published 1.11.0 tag. See [complete operations](DeveloperGuide/CompleteOperations.md), [1.12.0 candidate notes](ReleaseNotes/1.12.0.md) and [integration qualification](Qualification/Release1.12.md).
+
 ## API references and guided reading
 
 Release 1.11.0 contains fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference:
@@ -92,3 +94,5 @@ release's tested scope.
 - [Real-engine acceptance mapping](Qualification/DualDSL/README.md)
 - [Typed value guide](../Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md)
 - [Typed schema guide](../Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md)
+
+- [Complete operations and explicit policies (1.12 candidate)](DeveloperGuide/CompleteOperations.md)

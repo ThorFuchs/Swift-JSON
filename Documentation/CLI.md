@@ -49,8 +49,9 @@ source, compiler and architecture; library WASI results are a separate boundary.
 Development main and a versioned release candidate are distinct sources. Read
 `--version` and `--version --json` from the selected checkout. Published stable
 1.11.0 reports `1.11.0` with
-a separate generated source identity. Neither a source version nor passing CI
-establishes publication.
+a separate generated source identity. The integrated 1.12.0 candidate reports
+`1.12.0`; its new `jsonpath` command is not in the published 1.11.0 tag.
+Neither a source version nor passing CI establishes publication.
 
 The [source-line matrix](Qualification/ReleaseLines.md) and
 [1.11 qualification checklist](Qualification/Release1.11.md) distinguish the
@@ -95,3 +96,31 @@ provider; the CLI retains process/file ownership and closing-syntax/EOF checks.
 See the [public API](Architecture/API.md#provisional-jsontransform-extraction-17-feature-branch)
 and [runnable consumer](../Tools/TransformQualification). This product is not in
 stable 1.6.1 and this note does not publish 1.7.0.
+
+## RFC 9535 JSONPath (1.12 development candidate)
+
+`jsonpath` selects occurrences from one strict document; it is not an alias for
+`query`, whose Transform dialect and behavior remain unchanged.
+
+```sh
+printf '%s' '[null,9007199254740993]' | swift-json jsonpath '$[1,0,1]'
+```
+
+```json
+{"path":"$[1]","value":9007199254740993}
+{"path":"$[0]","value":null}
+{"path":"$[1]","value":9007199254740993}
+```
+
+The query is compiled before opening the input. Evaluation follows strict EOF
+validation, and each occurrence is represented by its RFC 9535 normalized path
+and original exact value. Empty selection is successful with no output. Repeated
+occurrences and nulls are retained. The input defaults to stdin.
+`--output PATH` uses the existing atomic staging/installation policy; stdout can
+retain a prefix if a later output operation fails. `--overwrite` is explicit.
+JSON/CLI work and retention share the original invocation ledger, including query
+compile, input parsing, evaluation and serialization. A conservative additional
+plan reservation is charged by the existing evaluator. The evaluator bounds
+intermediate and final matches before the CLI result-count check and output.
+Syntax of the query exits 3; malformed input exits 5; resource refusal exits 6.
+Existing diagnostics and `--report=json` apply.

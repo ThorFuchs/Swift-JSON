@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.11.0 — queries and diagnostics (release candidate; not published)
+## 1.12.0 — Developer Experience & API consolidation (candidate, not published)
+
+- Organize existing capabilities in a task-oriented Developer Guide with 24 runnable examples and progressive disclosure.
+- Prepare eleven additive codec, document, schema, query and Patch conveniences, preserving existing entry points.
+- Prepare explicit typed location/Pointer interoperability and bounded structured error projections; keep specialized errors authoritative.
+- Prepare bounded complete Transform/NDJSON/root-array collection, two rendering policy factories and a distinct RFC 9535 `jsonpath` CLI.
+- Repair validation-before-initialization ownership in the private work meter, preserving cancellation and limits precedence.
+- Qualify cumulative source and API identity, complete tests, public consumers and supported platforms before admission.
+
+See [candidate notes](Documentation/ReleaseNotes/1.12.0.md) and [qualification gates](Documentation/Qualification/Release1.12.md).
+
+## 1.11.0 — queries and diagnostics (2026-12-10)
 
 - Add the opt-in JSONPath library: bounded RFC 9535 query compilation,
   immutable Sendable plans, ordered exact matches and normalized paths.

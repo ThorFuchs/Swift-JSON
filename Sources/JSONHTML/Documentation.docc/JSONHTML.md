@@ -98,3 +98,7 @@ transfer and PDF availability are not implied by portable HTML support.
 - ``JSONPDFPreparationReport``
 - ``JSONPDFResourceMetric``
 - ``JSONPDFFailure``
+
+### Explicit rendering presets
+
+- <doc:RenderingPresets>

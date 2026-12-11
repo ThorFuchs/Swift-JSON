@@ -62,6 +62,7 @@ belongs exclusively to each invocation.
 ### Developer tasks
 
 - <doc:DeveloperTasks>
+- <doc:LocationInterop>
 
 ### Guides
 
@@ -100,6 +101,7 @@ belongs exclusively to each invocation.
 - ``JSONDocument``
 - ``JSONPreview``
 - ``JSONDiagnostic``
+- ``JSONStructuredDiagnostic``
 - ``JSONFailure``
 
 ### Resource policy

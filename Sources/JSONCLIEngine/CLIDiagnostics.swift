@@ -2,6 +2,7 @@
 import JSON
 import JSONHTML
 import JSONSchema
+import JSONPath
 import JSONFilterRuntime
 #if canImport(Darwin)
 import Darwin
@@ -24,6 +25,9 @@ package struct CLIDiagnostics {
     }
     package static func classify(_ error: any Error) -> CLIError {
         if let error = error as? CLIError { return error }
+        if let failure = error as? JSONPathCompilationFailure {
+            return .init(.compile, "jsonpath." + failure.reason.rawValue, byteOffset: failure.byteOffset)
+        }
         if let failure = error as? FilterCompileFailure { return .init(.compile, failure.code, byteOffset: UInt64(failure.offset)) }
         if let failure = error as? FilterLanguageFailure { return .init(.language, failure.code) }
         if error is CancellationError { return .init(.cancelled, "cancelled") }

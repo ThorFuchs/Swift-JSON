@@ -100,6 +100,26 @@ public struct JSONTransformProgram: Sendable {
         }
     }
 
+    /// Collects every output in order and returns only after evaluation reaches EOF.
+    /// Existing result, collection-slot, retained-byte and work limits apply to all
+    /// staged handles on the same invocation ledger. A failed operation returns no
+    /// successful prefix. Returned handles preserve their source leases; JSON copied
+    /// out of them is caller-owned. Provider side effects are not rolled back.
+    /// - Parameters:
+    ///   - input: Exact root admitted once in this invocation.
+    ///   - bindings: Values for the declared variable names.
+    ///   - limits: Finite policy, including `results`, `collectionValues` and `retainedBytes`.
+    ///   - source: Optional synchronous caller-owned input provider.
+    /// - Returns: Complete ordered output handles and cumulative statistics.
+    /// - Throws: Typed transform failure, including resource exhaustion or cancellation.
+    public func collectComplete(input: JSON, bindings: [String: JSON] = [:],
+                                limits: JSONTransformLimits = .init(),
+                                source: (() throws -> JSON?)? = nil) throws -> JSONOperationReport<[JSONTransformOutput]> {
+        try withExecution(input: input, bindings: bindings, limits: limits, source: source) {
+            try $0.collectComplete()
+        }
+    }
+
     /// Compiles on the CLI host's existing cumulative context; no fresh meter.
     package static func compileAccounted(_ source: String, variables: Set<String>,
                                          context: inout TransformRuntimeContext) throws -> Self {

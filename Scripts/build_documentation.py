@@ -12,7 +12,8 @@ import sys
 import tarfile
 
 import documentation_catalog
-import developer_guide_graph
+import dxc_graph
+import dxc0305_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -65,6 +66,51 @@ def package_catalogs(output):
             'policy': f'{len(documentation_catalog.CATALOGS)} native DocC archives; exact internal filenames, sorted entries and normalized tar/gzip metadata.'}
 
 
+def preserve_catalog_graphs(graph_root, output):
+    """Preserve the exact compiler graph bytes before any semantic guard can fail."""
+    inventory = {product: {} for product in documentation_catalog.CATALOGS}
+    for product in inventory:
+        folder = output / 'symbols' / product
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+    for path in sorted(graph_root.glob('*.symbols.json')):
+        if path.is_symlink():
+            raise ValueError('Unexpected symbol graph symlink: ' + path.name)
+        raw = path.read_bytes()
+        data = json.loads(raw)
+        product = data['module']['name']
+        if product not in inventory:
+            continue
+        saved = output / 'symbols' / product / path.name
+        saved.write_bytes(raw)
+        if saved.read_bytes() != raw:
+            raise ValueError('Preserved symbol graph bytes differ: ' + path.name)
+        inventory[product][path.name] = {
+            'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
+            'symbols': len(data['symbols']), 'relationships': len(data['relationships'])}
+    return inventory
+
+
+def verified_catalog_graphs(output, product, records):
+    """DocC consumes the preserved graph population, not a later scratch extraction."""
+    graphs = output / 'symbols' / product
+    selected = sorted(records)
+    if {path.name for path in graphs.iterdir()} != set(selected):
+        raise ValueError('Preserved symbol graph inventory differs: ' + product)
+    for name in selected:
+        path = graphs / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Invalid preserved symbol graph: ' + name)
+        raw = path.read_bytes()
+        if len(raw) != records[name]['bytes'] or hashlib.sha256(raw).hexdigest() != records[name]['sha256']:
+            raise ValueError('Preserved symbol graph bytes differ: ' + name)
+    count = sum(record['symbols'] for record in records.values())
+    if not count:
+        raise ValueError('Zero public symbols: ' + product)
+    return graphs, selected, count
+
+
 def main():
     output = ROOT / '.build/handoff/docc'
     output.mkdir(parents=True, exist_ok=True)
@@ -80,12 +126,27 @@ def main():
         receipt['developer_guide_regressions'] = run(command, output / 'developer-guide-regressions.log', 60)
         if receipt['developer_guide_regressions']['exit_code']:
             raise ValueError('Developer guide source/route regressions failed')
+        command = ['python3', '-B', 'Scripts/test_dxb.py']
+        receipt['dxb_regressions'] = run(command, output / 'dxb-regressions.log', 60)
+        if receipt['dxb_regressions']['exit_code']:
+            raise ValueError('DX-B regression controls failed')
+        command = ['python3', '-B', 'Scripts/test_dxc.py']
+        receipt['dxc_regressions'] = run(command, output / 'dxc-regressions.log', 60)
+        if receipt['dxc_regressions']['exit_code']:
+            raise ValueError('DX-C01/C02 regression controls failed')
+        command = ['python3', '-B', 'Scripts/test_dxc0305.py']
+        receipt['dxc0305_regressions'] = run(command, output / 'dxc0305-regressions.log', 60)
+        if receipt['dxc0305_regressions']['exit_code']:
+            raise ValueError('DX-C03/C05 regression controls failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
-        receipt['dx_a_semantic_graph'] = developer_guide_graph.check(graph_root)
+        receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
+        receipt['dxc0305_additive_graph'] = dxc0305_graph.check(graph_root)
+        receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']
+        receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')
@@ -111,20 +172,27 @@ def main():
         receipt['developer_guide'] = json.loads((guide_output / 'receipt.json').read_text())
         if receipt['developer_guide_execution']['exit_code'] or receipt['developer_guide']['status'] != 'PASS_DEVELOPER_GUIDE':
             raise ValueError('Executable Developer Guide qualification failed')
+        dxb_output = output / 'dxb-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxb.py', '--output', str(dxb_output.relative_to(ROOT))]
+        receipt['dxb_execution'] = run(command, output / 'dxb-consumers.log', 1500)
+        receipt['dxb_consumers'] = json.loads((dxb_output / 'receipt.json').read_text())
+        if receipt['dxb_execution']['exit_code'] or receipt['dxb_consumers']['status'] != 'PASS_DXB_CONSUMERS':
+            raise ValueError('Independent DX-B consumers failed')
+        dxc_output = output / 'dxc-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxc.py', '--output', str(dxc_output.relative_to(ROOT))]
+        receipt['dxc_execution'] = run(command, output / 'dxc-consumers.log', 1500)
+        receipt['dxc_consumers'] = json.loads((dxc_output / 'receipt.json').read_text())
+        if receipt['dxc_execution']['exit_code'] or receipt['dxc_consumers']['status'] != 'PASS_DXC_CONSUMERS':
+            raise ValueError('Independent DX-C01/C02 consumers failed')
+        wave_output = output / 'dxc0305-consumers'
+        command = ['python3', '-B', 'Scripts/qualify_dxc0305.py', '--output', str(wave_output.relative_to(ROOT))]
+        receipt['dxc0305_execution'] = run(command, output / 'dxc0305-consumers.log', 1500)
+        receipt['dxc0305_consumers'] = json.loads((wave_output / 'receipt.json').read_text())
+        if receipt['dxc0305_execution']['exit_code'] or receipt['dxc0305_consumers']['status'] != 'PASS_DXC0305_CONSUMERS':
+            raise ValueError('Independent DX-C03/C04 consumers failed')
         for product in documentation_catalog.CATALOGS:
-            graphs = output / 'symbols' / product
-            if graphs.exists():
-                shutil.rmtree(graphs)
-            graphs.mkdir(parents=True)
-            selected, count = [], 0
-            for path in sorted(graph_root.glob('*.symbols.json')):
-                data = json.loads(path.read_text())
-                if data['module']['name'] == product:
-                    shutil.copyfile(path, graphs / path.name)
-                    selected.append(path.name)
-                    count += len(data['symbols'])
-            if not count:
-                raise ValueError('Zero public symbols: ' + product)
+            graphs, selected, count = verified_catalog_graphs(
+                output, product, receipt['raw_catalog_graphs'][product])
             diagnostic = output / (product + '-diagnostics.json')
             diagnostic.unlink(missing_ok=True)
             command = ['xcrun', 'docc', 'convert', str(ROOT / 'Sources' / product / 'Documentation.docc'),

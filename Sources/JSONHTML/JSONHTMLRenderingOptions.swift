@@ -152,6 +152,40 @@ public struct JSONHTMLRenderingOptions: Sendable {
         self.title = title; self.theme = theme; self.indentation = indentation
         self.indentationUnit = indentationUnit; self.tabWidth = tabWidth; self.limits = limits
     }
+    /// A script-free syntax document with complete values and literal text.
+    /// Equivalent to explicitly selecting formatted syntax, complete screen/print
+    /// values, disabled inline formatting, previews and link activation. Limits
+    /// remain the caller's existing finite limits; this is not a new export backend.
+    /// - Parameters:
+    ///   - title: Escaped document title.
+    ///   - theme: Existing browser color policy.
+    ///   - limits: Existing finite core and HTML capacities.
+    /// - Returns: Options for a complete, literal syntax document.
+    public static func staticSyntax(title: String = "JSON document", theme: JSONHTMLTheme = .automatic,
+                                    limits: JSONHTMLLimits = .init()) -> Self {
+        var options = Self(layout: .syntax, presentation: .formatted, valueProfile: .complete,
+                           printValueProfile: .complete, title: title, theme: theme, limits: limits)
+        options.inlineFormatting = .off
+        options.colorPreviews = false
+        options.embeddedImagePreviews = false
+        options.linkActivation = .disabled
+        return options
+    }
+
+    /// The existing default interactive structured inspection policy.
+    /// This is byte-equivalent to the base initializer with the same arguments:
+    /// labelled inspection prefixes, complete print, existing bounded previews,
+    /// disabled link activation, no hints or annotations. No defaults change.
+    /// - Parameters:
+    ///   - title: Escaped document title.
+    ///   - theme: Existing browser color policy.
+    ///   - limits: Existing finite core and HTML capacities.
+    /// - Returns: The existing interactive inspection configuration.
+    public static func interactiveInspection(title: String = "JSON document", theme: JSONHTMLTheme = .automatic,
+                                             limits: JSONHTMLLimits = .init()) -> Self {
+        Self(title: title, theme: theme, limits: limits)
+    }
+
     /// Creates an explicitly selected presentation.
     ///
     /// Interactive copy/download uses the shared writer's exact preserved bytes.
@@ -218,4 +252,18 @@ public enum JSONHTMLFailure: Error, Sendable, Equatable {
     case limitExceeded(JSONHTMLResourceMetric, limit: UInt64, attempted: UInt64)
     /// Checked HTML counter addition overflowed.
     case counterOverflow(JSONHTMLResourceMetric)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONHTMLFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
+        case .limitExceeded(let metric, let limit, let attempted): return try JSONStructuredDiagnostic.make(family: "JSONHTMLFailure", category: "resource", code: "limitExceeded", metric: metric.rawValue, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)
+        case .counterOverflow(let metric): return try JSONStructuredDiagnostic.make(family: "JSONHTMLFailure", category: "resource", code: "counterOverflow", metric: metric.rawValue, overflow: true, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

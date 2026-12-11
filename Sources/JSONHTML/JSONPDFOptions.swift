@@ -131,6 +131,26 @@ public enum JSONPDFFailure: Error, Sendable, Equatable {
     case limitExceeded(JSONPDFResourceMetric, limit: UInt64, attempted: UInt64)
     /// Checked PDF counter addition overflowed.
     case counterOverflow(JSONPDFResourceMetric)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
+        case .missingHTML: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "missingHTML", includeLocation: includeLocation, limits: limits)
+        case .backendUnavailable: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "backendUnavailable", includeLocation: includeLocation, limits: limits)
+        case .navigationFailed: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "navigationFailed", includeLocation: includeLocation, limits: limits)
+        case .layoutFailed: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "layoutFailed", includeLocation: includeLocation, limits: limits)
+        case .captureFailed: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "captureFailed", includeLocation: includeLocation, limits: limits)
+        case .timedOut: return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "operation", code: "timedOut", includeLocation: includeLocation, limits: limits)
+        case .limitExceeded(let metric, let limit, let attempted): return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "resource", code: "limitExceeded", metric: metric.rawValue, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)
+        case .counterOverflow(let metric): return try JSONStructuredDiagnostic.make(family: "JSONPDFFailure", category: "resource", code: "counterOverflow", metric: metric.rawValue, overflow: true, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }
 
 /// Successful explicit PDF operation and accounting, distinct from the first preparation.

@@ -18,7 +18,7 @@ package struct JSONWorkMeter: ~Copyable {
     }
     package var continuation: Continuation { Continuation(health: health) }
     package private(set) var limits: JSONLimits
-    private let health = JSONMeterHealth()
+    private let health: JSONMeterHealth
     private let trackAcceptedCapacities: Bool
     package private(set) var domain: JSONOperationDomain
     private var counters: [UInt64]
@@ -40,6 +40,12 @@ package struct JSONWorkMeter: ~Copyable {
     package init(limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool = false) throws {
         try Task.checkCancellation()
         try limits.validate()
+        // Validate before allocating the fixed ledger. Delegate only after both
+        // throwing checks, so failure never destroys a partially initialized meter.
+        self.init(validatedLimits: limits, domain: domain, trackAcceptedCapacities: trackAcceptedCapacities)
+    }
+    private init(validatedLimits limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool) {
+        health = JSONMeterHealth()
         self.limits = limits; self.domain = domain
         self.trackAcceptedCapacities = trackAcceptedCapacities || domain == .coding
         counters = Array(repeating: 0, count: JSONResourceMetric.allCases.count)

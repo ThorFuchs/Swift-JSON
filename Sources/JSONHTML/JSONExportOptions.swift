@@ -170,4 +170,21 @@ public enum JSONExportFailure: Error, Sendable, Equatable {
     case limitExceeded(JSONExportResourceMetric, limit: UInt64, attempted: UInt64)
     /// Checked export counter addition overflowed.
     case counterOverflow(JSONExportResourceMetric)
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        switch self {
+        case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
+        case .unsupportedFormat: return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "operation", code: "unsupportedFormat", includeLocation: includeLocation, limits: limits)
+        case .preparationRequired: return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "operation", code: "preparationRequired", includeLocation: includeLocation, limits: limits)
+        case .unavailableFormat: return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "operation", code: "unavailableFormat", includeLocation: includeLocation, limits: limits)
+        case .limitExceeded(let metric, let limit, let attempted): return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "resource", code: "limitExceeded", metric: metric.rawValue, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)
+        case .counterOverflow(let metric): return try JSONStructuredDiagnostic.make(family: "JSONExportFailure", category: "resource", code: "counterOverflow", metric: metric.rawValue, overflow: true, includeLocation: includeLocation, limits: limits)
+        }
+    }
 }

@@ -20,7 +20,7 @@ package enum CLIHelp {
         #else
         let architecture = "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"query\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\"],\"dialect\":\"swift-json-filter/1\"}\n"
+        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\"],\"dialect\":\"swift-json-filter/1\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -44,6 +44,7 @@ package enum CLIHelp {
             pointer      Select an RFC 6901 Pointer; null differs from absence.
             patch        Apply a staged RFC 6902 patch from --patch PATH.
             query FILTER Pull exact filter results with complete input validation.
+            jsonpath QUERY Select ordered RFC 9535 occurrences from one strict document.
             stream       Check, copy records, or pull root-array elements.
             schema check Compile an explicit offline Draft 2020-12 schema.
             render       Produce static/interactive HTML, text or Markdown.
@@ -110,6 +111,18 @@ package enum CLIHelp {
             --html PATH is shorthand for HTML --output PATH.
             Static HTML is expanded and script-free. Text/Markdown use real tabs;
             Markdown wraps exact JSON in a JSON code fence.
+
+            """
+        case "jsonpath": body = """
+            Usage: swift-json jsonpath QUERY [INPUT] [OPTIONS]
+            RFC 9535, not the Transform filter dialect. Exactly one strict JSON document;
+            stdin by default. Compile before document input, evaluate after EOF.
+            Emits compact JSON records {path,value}, LF-delimited, in occurrence order.
+            Paths are RFC 9535 normalized paths. Repeated matches remain repeated.
+            Empty selection succeeds with no output. JSON null is an ordinary match.
+            --output PATH uses the existing atomic installation; stdout can contain a
+            prefix if a later output fails. Query syntax exits 3; input 5, resources 6.
+            JSON and CLI limits share one cumulative work/retention ledger.
 
             """
         case "query": body = """

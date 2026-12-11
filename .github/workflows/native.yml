@@ -93,6 +93,9 @@ jobs:
             .build/handoff/docc/*-diagnostics.json
             .build/handoff/docc/*.log
             .build/handoff/docc/developer-guide/
+            .build/handoff/docc/dxb-consumers/
+            .build/handoff/docc/dxc-consumers/
+            .build/handoff/docc/dxc0305-consumers/
             .build/handoff/pages/receipt.json
             .build/handoff/pages/latest-release.json
             .build/handoff/pages/site.MANIFEST.sha256

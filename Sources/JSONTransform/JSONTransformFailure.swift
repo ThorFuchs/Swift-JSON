@@ -66,4 +66,14 @@ public struct JSONTransformFailure: Error, Sendable, Equatable {
         }
         return .init(.configuration, "operationFailed")
     }
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONTransformFailure", category: category.rawValue, code: code, offset: byteOffset, metric: metric, limit: limit, attempted: attemptedUsage, overflow: overflow, includeLocation: includeLocation, limits: limits)
+    }
 }

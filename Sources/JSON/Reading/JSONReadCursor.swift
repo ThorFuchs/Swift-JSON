@@ -40,6 +40,23 @@ public struct JSONReadCursor {
     public subscript(_ index: Int) -> Self {
         get throws { try scope.run(path) { try child(.index(index), state: $0) } }
     }
+    /// Selects a typed location relative to this cursor, using the existing read scope.
+    /// Each hop has the same access/error semantics as an explicit typed subscript.
+    /// An empty path returns this cursor only while the scope is valid. The result
+    /// is still scope-bound, and the complete failing prefix is preserved.
+    /// - Parameter location: Relative typed key/index components, without coercion.
+    /// - Throws: Access, resource or configuration failure, or cancellation.
+    public func selecting(location: [JSONLocationComponent]) throws -> JSONReadCursor {
+        try scope.run(path) { _ in () }
+        var cursor = self
+        for part in location {
+            switch part {
+            case .key(let key): cursor = try cursor[key]
+            case .index(let index): cursor = try cursor[index]
+            }
+        }
+        return cursor
+    }
     private func child(_ part: JSONLocationComponent, state: JSONCodingState) throws -> Self {
         let attempted = try scope.append(part, to: path, state: state)
         return try scope.run(attempted.components) { state in

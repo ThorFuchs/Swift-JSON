@@ -34,7 +34,7 @@ def main():
         counts = [int(n) for n in re.findall(r'Test run with (\d+) tests? in[^\n]*passed', text)]
         passed = code == 0
         if command[:2] == ['swift', 'test']: passed &= sorted(counts) == [2, 4]
-        if 'Consumer' in command: passed &= 'Consumer passed:' in text
+        if 'Consumer' in command: passed &= 'Consumer passed:' in text and text.splitlines().count('DXB_PUBLIC_CONSUMER passed additions=11 legacy_references=3') == 1
         receipt['commands'].append({'command': command, 'exit_code': code, 'passed': passed,
             'swift_testing_function_counts': counts, 'log': log.relative_to(ROOT).as_posix(),
             'log_sha256': hashlib.sha256(log.read_bytes()).hexdigest()})

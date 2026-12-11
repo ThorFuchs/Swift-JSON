@@ -18,6 +18,16 @@ public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
     public let reason: Reason
     /// Zero-based UTF-8 position of the parser at refusal, or start of a rejected numeric literal.
     public let byteOffset: UInt64
+
+    /// Projects this error into fixed family/code metadata under a separate finite budget.
+    /// The original error remains the authority for specialized associated values.
+    /// - Parameters:
+    ///   - includeLocation: Opt in to available location metadata; no source is inferred.
+    ///   - limits: Finite budget for this projection.
+    /// - Throws: Projection resource or configuration failure, or task cancellation.
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
+        try JSONStructuredDiagnostic.make(family: "JSONPathCompilationFailure", category: "compilation", code: reason.rawValue, offset: byteOffset, includeLocation: includeLocation, limits: limits)
+    }
 }
 
 /// An opaque immutable compiled RFC 9535 query, shareable across tasks.
@@ -25,6 +35,25 @@ public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
 /// its own finite limits. No AST, mutable state, or executable closure is exposed.
 public struct CompiledJSONPath: Sendable {
     fileprivate let plan: JSONPathPlan
+
+    /// Evaluates this plan once, re-admitting the root and plan under finite limits.
+    /// - Parameters:
+    ///   - root: The immutable exact JSON root.
+    ///   - limits: Finite policy for this independent evaluation.
+    /// - Returns: Complete ordered occurrences, including repeats.
+    /// - Throws: Resource or configuration failure, or cancellation; no partial successful result.
+    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch] {
+        try JSONPathEvaluator(limits: limits).evaluate(root, using: self)
+    }
+    /// Evaluates this plan and returns the successful evaluation's accounting.
+    /// - Parameters:
+    ///   - root: The immutable exact JSON root.
+    ///   - limits: Finite policy for this independent evaluation.
+    /// - Returns: Complete ordered occurrences and statistics; output bytes count normalized paths.
+    /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
+    public func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]> {
+        try JSONPathEvaluator(limits: limits).evaluateWithReport(root, using: self)
+    }
 }
 
 /// A synchronous, bounded JSONPath compiler with immutable configuration.

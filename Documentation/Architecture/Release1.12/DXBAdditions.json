@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "scope": "DX-B additive candidate, not release-admitted",
+  "baseline": "DXASemanticGraph.json",
+  "additions": [
+    {
+      "id": "B01.1",
+      "graph": "JSON.symbols.json",
+      "owner": "JSONParser",
+      "owner_id": "s:4JSON10JSONParserV",
+      "method": "parseTextWithReport(_:)",
+      "source": "Sources/JSON/Codec/JSONParser.swift",
+      "declaration": "func parseTextWithReport(_ text: String) throws -> JSONOperationReport<JSON>",
+      "type_ids": [
+        "s:SS",
+        "s:4JSON19JSONOperationReportV",
+        "s:4JSONAAO"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B01.2",
+      "graph": "JSON.symbols.json",
+      "owner": "JSONParser",
+      "owner_id": "s:4JSON10JSONParserV",
+      "method": "parseDataWithReport(_:)",
+      "source": "Sources/JSON/Codec/JSONParser.swift",
+      "declaration": "func parseDataWithReport(_ data: Data) throws -> JSONOperationReport<JSON>",
+      "type_ids": [
+        "s:10Foundation4DataV",
+        "s:4JSON19JSONOperationReportV",
+        "s:4JSONAAO"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B01.3",
+      "graph": "JSON.symbols.json",
+      "owner": "JSONParser",
+      "owner_id": "s:4JSON10JSONParserV",
+      "method": "parseDocumentWithReport(_:source:)",
+      "source": "Sources/JSON/Document/JSONDocument.swift",
+      "declaration": "func parseDocumentWithReport(_ data: Data, source: String? = nil) throws -> JSONOperationReport<JSONDocument>",
+      "type_ids": [
+        "s:10Foundation4DataV",
+        "s:SS",
+        "s:4JSON19JSONOperationReportV",
+        "s:4JSON12JSONDocumentV"
+      ],
+      "swift_extension": {
+        "extendedModule": "JSON",
+        "typeKind": "swift.struct"
+      }
+    },
+    {
+      "id": "B02.1",
+      "graph": "JSON.symbols.json",
+      "owner": "JSONWriter",
+      "owner_id": "s:4JSON10JSONWriterV",
+      "method": "writeStringWithReport(_:)",
+      "source": "Sources/JSON/Codec/JSONWriter.swift",
+      "declaration": "func writeStringWithReport(_ value: JSON) throws -> JSONOperationReport<String>",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:4JSON19JSONOperationReportV",
+        "s:SS"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B03.1",
+      "graph": "JSONSchema.symbols.json",
+      "owner": "JSONSchemaCompiler",
+      "owner_id": "s:10JSONSchema0A8CompilerV",
+      "method": "compileRaw(_:retrievalURI:registry:)",
+      "source": "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
+      "declaration": "func compileRaw(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:10JSONSchema0A3URIV",
+        "s:10JSONSchema0A8RegistryV",
+        "s:10JSONSchema08CompiledA0V"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B03.2",
+      "graph": "JSONSchema.symbols.json",
+      "owner": "CompiledJSONSchema",
+      "owner_id": "s:10JSONSchema08CompiledA0V",
+      "method": "validateWithReport(_:options:)",
+      "source": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+      "declaration": "func validateWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult>",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:10JSONSchema0A7OptionsV",
+        "s:4JSON19JSONOperationReportV",
+        "s:10JSONSchema20JSONValidationResultV"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B03.3",
+      "graph": "JSONSchema.symbols.json",
+      "owner": "CompiledJSONSchema",
+      "owner_id": "s:10JSONSchema08CompiledA0V",
+      "method": "validateDetailed(_:options:)",
+      "source": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+      "declaration": "func validateDetailed(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONDetailedValidationResult",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:10JSONSchema0A7OptionsV",
+        "s:10JSONSchema28JSONDetailedValidationResultV"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B03.4",
+      "graph": "JSONSchema.symbols.json",
+      "owner": "CompiledJSONSchema",
+      "owner_id": "s:10JSONSchema08CompiledA0V",
+      "method": "validateDetailedWithReport(_:options:)",
+      "source": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+      "declaration": "func validateDetailedWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult>",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:10JSONSchema0A7OptionsV",
+        "s:4JSON19JSONOperationReportV",
+        "s:10JSONSchema28JSONDetailedValidationResultV"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B04.1",
+      "graph": "JSONPath.symbols.json",
+      "owner": "CompiledJSONPath",
+      "owner_id": "s:8JSONPath08CompiledA0V",
+      "method": "evaluate(_:limits:)",
+      "source": "Sources/JSONPath/PublicJSONPath.swift",
+      "declaration": "func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch]",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:4JSON10JSONLimitsV",
+        "s:8JSONPath0A5MatchV"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B04.2",
+      "graph": "JSONPath.symbols.json",
+      "owner": "CompiledJSONPath",
+      "owner_id": "s:8JSONPath08CompiledA0V",
+      "method": "evaluateWithReport(_:limits:)",
+      "source": "Sources/JSONPath/PublicJSONPath.swift",
+      "declaration": "func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]>",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:4JSON10JSONLimitsV",
+        "s:4JSON19JSONOperationReportV",
+        "s:8JSONPath0A5MatchV"
+      ],
+      "swift_extension": null
+    },
+    {
+      "id": "B05.1",
+      "graph": "JSONPatch.symbols.json",
+      "owner": "JSONPatch",
+      "owner_id": "s:9JSONPatchAAV",
+      "method": "applyingDocumentWithReport(to:options:)",
+      "source": "Sources/JSONPatch/JSONPatch.swift",
+      "declaration": "func applyingDocumentWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult>",
+      "type_ids": [
+        "s:4JSONAAO",
+        "s:9JSONPatch0A7OptionsV",
+        "s:4JSON19JSONOperationReportV",
+        "s:9JSONPatch0A6ResultO"
+      ],
+      "swift_extension": null
+    }
+  ]
+}

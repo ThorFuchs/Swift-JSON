@@ -86,6 +86,7 @@ package enum CLIEngine {
             return try text(version, arguments: arguments, context: &context)
         }
         if arguments.command == "query" { return try CLIQueryCommand.run(arguments, context: &context) }
+        if arguments.command == "jsonpath" { return try CLIJSONPathCommand.run(arguments, context: &context) }
         if arguments.command == "stream" { return try CLIStreamCommand.run(arguments, context: &context) }
         if arguments.command == "schema" { return try CLISchemaCommand.run(arguments, context: &context) }
         let inputPath: String
