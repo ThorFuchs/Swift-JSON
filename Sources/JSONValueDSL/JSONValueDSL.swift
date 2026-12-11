@@ -7,6 +7,7 @@ import JSONDSLCore
 /// - Parameters:
 ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
 ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
+/// - Throws: Invalid or duplicate authored members, resource/configuration failure or cancellation.
 public func object<Content: JSONValueFieldsContent>(
     limits: JSONLimits = .balanced,
     @JSONContentBuilder _ content: () -> Content
@@ -22,6 +23,7 @@ public func object<Content: JSONValueFieldsContent>(
 /// - Parameters:
 ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
 ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
+/// - Throws: Duplicate keys in nested objects, resource or configuration failure, or cancellation.
 public func array<Content: JSONValueElementsContent>(
     limits: JSONLimits = .balanced,
     @JSONContentBuilder _ content: () -> Content

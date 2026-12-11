@@ -21,7 +21,13 @@ Authored callbacks and staging are trusted and unmetered. One finite finalizatio
 ledger continues through JSONSchemaDocument admission; it is not a staging/RSS or
 whole-pipeline cumulative-accounting promise.
 
+Use the DSL to author declarations, then compile and validate with JSONSchema. It does not infer schema semantics or change reference policy.
+
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Authoring and evaluation
 - <doc:AuthoredSchemas>

@@ -9,7 +9,13 @@ and VM with `swift-json query`; it does not introduce a new interpreter or numer
 authority. Plans are immutable and Sendable. Each synchronous invocation has one
 finite cumulative meter and a guarded, non-Sendable execution handle.
 
+Use JSONPath for RFC 9535 occurrence selection rather than translating its syntax into this dialect. Pull output through the guarded scope; nil at EOF and a present JSON null are different. Caller result assembly is not a bounded library collection.
+
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Start an invocation
 

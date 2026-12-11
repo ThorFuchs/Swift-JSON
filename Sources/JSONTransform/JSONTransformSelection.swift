@@ -254,6 +254,7 @@ public final class JSONTransformSelectionScope {
     /// Pulls the next valid original-population position, or nil at explicit EOF.
     /// Invalid outputs, resource/provider failures, cancellation and reentry latch;
     /// query catches and later caller catches cannot restore successful completion.
+    /// - Throws: Invalid selection output or typed language, configuration, resource, provider or cancellation failure.
     public func next() throws -> JSONTransformSelectionPosition? {
         guard !health.pulling else {
             health.latch(JSONTransformFailure(.configuration, "reentrantSelection"))

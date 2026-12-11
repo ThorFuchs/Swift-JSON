@@ -125,6 +125,7 @@ public struct JSONDetailedValidationResult: Sendable {
     /// Rendering exhaustion always throws rather than silently truncating JSON.
     /// - Parameter limits: Finite independent output-construction budgets.
     /// - Returns: Exact JSON in the Draft 2020-12 Detailed output shape.
+    /// - Throws: Resource or configuration failure, cancellation, or internal invariant failure.
     public func output(limits: JSONLimits = .balanced) throws -> JSON {
         try outputWithReport(limits: limits).result
     }

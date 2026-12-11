@@ -1,0 +1,62 @@
+// swift-tools-version: 6.4
+// SPDX-License-Identifier: Apache-2.0
+// Generated from Documentation/DeveloperGuide/Tasks.json.
+import PackageDescription
+let package = Package(
+    name: "SwiftJSONDeveloperGuide",
+    platforms: [.macOS(.v15)],
+    products: [
+        .executable(name: "GuideExactReadWrite", targets: ["GuideExactReadWrite"]),
+        .executable(name: "GuideNativeCodable", targets: ["GuideNativeCodable"]),
+        .executable(name: "GuidePointerAndScalars", targets: ["GuidePointerAndScalars"]),
+        .executable(name: "GuideSchemaPlan", targets: ["GuideSchemaPlan"]),
+        .executable(name: "GuideQueryOccurrences", targets: ["GuideQueryOccurrences"]),
+        .executable(name: "GuidePatchRoot", targets: ["GuidePatchRoot"]),
+        .executable(name: "GuideNdjson", targets: ["GuideNdjson"]),
+        .executable(name: "GuideRenderInspection", targets: ["GuideRenderInspection"]),
+        .executable(name: "GuideTrustedValues", targets: ["GuideTrustedValues"]),
+        .executable(name: "GuideTypedTraversal", targets: ["GuideTypedTraversal"]),
+        .executable(name: "GuideTransformOutput", targets: ["GuideTransformOutput"]),
+        .executable(name: "GuideSchemaDetails", targets: ["GuideSchemaDetails"]),
+        .executable(name: "GuideCertifiedExample", targets: ["GuideCertifiedExample"]),
+        .executable(name: "GuideTextSequences", targets: ["GuideTextSequences"]),
+        .executable(name: "GuideRootArrayCompletion", targets: ["GuideRootArrayCompletion"]),
+        .executable(name: "GuideExactBridge", targets: ["GuideExactBridge"]),
+        .executable(name: "GuideAuthoredSchema", targets: ["GuideAuthoredSchema"]),
+        .executable(name: "GuideInspectionBatch", targets: ["GuideInspectionBatch"]),
+        .executable(name: "GuideInspectionShape", targets: ["GuideInspectionShape"]),
+        .executable(name: "GuideInspectionProjection", targets: ["GuideInspectionProjection"]),
+        .executable(name: "GuideInspectionGraph", targets: ["GuideInspectionGraph"]),
+        .executable(name: "GuideInspectionStore", targets: ["GuideInspectionStore"]),
+        .executable(name: "GuideRenderStatic", targets: ["GuideRenderStatic"]),
+        .executable(name: "GuideBoundedErrors", targets: ["GuideBoundedErrors"])
+    ],
+    dependencies: [.package(name: "Swift-JSON", path: "../..")],
+    targets: [
+        .executableTarget(name: "GuideExactReadWrite", dependencies: [.product(name: "JSON", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideNativeCodable", dependencies: [.product(name: "JSON", package: "Swift-JSON")]),
+        .executableTarget(name: "GuidePointerAndScalars", dependencies: [.product(name: "JSON", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideSchemaPlan", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideQueryOccurrences", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONPath", package: "Swift-JSON")]),
+        .executableTarget(name: "GuidePatchRoot", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONPatch", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideNdjson", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideRenderInspection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideTrustedValues", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONValueDSL", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideTypedTraversal", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONNavigation", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideTransformOutput", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONTransform", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideSchemaDetails", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideCertifiedExample", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONSchemaExamples", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideTextSequences", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideRootArrayCompletion", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideExactBridge", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONBridges", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideAuthoredSchema", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONSchemaDSL", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideInspectionBatch", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideInspectionShape", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideInspectionProjection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideInspectionGraph", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideInspectionStore", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideRenderStatic", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideBoundedErrors", dependencies: [.product(name: "JSON", package: "Swift-JSON")])
+    ],
+    swiftLanguageModes: [.v6]
+)

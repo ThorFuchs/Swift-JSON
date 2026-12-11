@@ -34,6 +34,10 @@ earlier oversized stage. Reports expose logical accounting, not process RSS.
 
 ## Topics
 
+### Developer tasks
+
+- <doc:DeveloperTasks>
+
 ### Guides
 
 - <doc:ApplyingPatches>

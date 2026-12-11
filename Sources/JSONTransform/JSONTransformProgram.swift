@@ -16,6 +16,7 @@ public struct JSONTransformProgram: Sendable {
     ///   - source: Query source in the documented jq-inspired subset.
     ///   - variables: ASCII identifiers supplied by each invocation, without `$` prefixes.
     ///   - limits: Finite compilation policy; execution has its own bounded scope.
+    /// - Throws: Typed compilation, configuration, resource or cancellation failure.
     public static func compile(_ source: String, variables: Set<String> = [],
                                limits: JSONTransformLimits = .init()) throws -> Self {
         do {
@@ -74,6 +75,7 @@ public struct JSONTransformProgram: Sendable {
     ///   - limits: Finite cumulative invocation policy.
     ///   - source: Optional host callback for `input`/`inputs`; no ambient I/O.
     ///   - body: Synchronous caller work pulling ordered zero/one/many outputs.
+    /// - Throws: Typed operational or uncaught language failure, or the unchanged caller body error.
     public func withExecution<Result>(input: JSON, bindings: [String: JSON] = [:],
                                       limits: JSONTransformLimits = .init(),
                                       source: (() throws -> JSON?)? = nil,

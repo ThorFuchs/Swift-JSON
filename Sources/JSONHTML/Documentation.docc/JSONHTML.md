@@ -31,7 +31,27 @@ formatting, escaping, fixed assets and metadata emission and final Data or Strin
 HTML-specific capacities are additional inclusive ceilings. They do not promise
 browser heap, browser instruction quotas, process RSS or printing behavior.
 
+## Choose the output intent
+
+| Intent | Existing authority |
+| --- | --- |
+| Explore and copy exact values | <doc:StructuredPreviews> / <doc:InteractiveRendering> |
+| Script-free formatted output | <doc:FormattedRendering> |
+| Compare two exact values | <doc:DifferenceRendering> |
+| Locate diagnostics on a source | <doc:DiagnosticAnnotations> |
+| Transfer immutable native artifacts | <doc:PreparedExport> |
+| Prepare PDF on a supported Apple host | <doc:PDFPreparation> |
+
+The base initializer is interactive. Choose formatted explicitly; screen preview
+and complete print policies are separate. A rendering report measures owned work,
+not browser execution, browser memory or a PDF receiver's behavior. Native Apple
+transfer and PDF availability are not implied by portable HTML support.
+
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Guide
 

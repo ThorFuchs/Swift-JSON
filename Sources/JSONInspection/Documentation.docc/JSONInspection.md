@@ -1,15 +1,30 @@
 # ``JSONInspection``
 
-Observe exact array evidence with explicit row coverage and one finite budget.
+Choose exact observations, complete structural views or an explicitly configured read-only store.
 
 ## Overview
 
-Import JSONInspection separately from JSON. ``JSONShapeInspector`` inspects one
-existing array in an immutable JSONDocument. It preserves exact keys and numbers,
-and reports facts about examined rows. It does not infer a schema or admit a table
-or numeric matrix. Sampling does not exempt any source from admission.
+Import JSONInspection separately from JSON. Choose the smallest operation:
+
+| Task | Owner | Evidence |
+| --- | --- | --- |
+| Observe array rows | ``JSONShapeInspector`` | Explicit row coverage; no inferred schema |
+| Capture source structure | ``JSONStructuralSnapshotBuilder`` | Complete snapshot, source-local ordinals |
+| Select a tree, table, set or matrix | Checked projection types | Distinct structural admission; not numeric inference from shape |
+| Build and query a directed graph | ``JSONGraphProjection`` | Complete validated graph, source-edge order |
+| Read ordered paths or follow declared references | ``JSONInspectionBatch`` / ``JSONConfiguredStore`` | Bounded results, explicit source/owner binding |
+
+Every operation retains exact keys and numbers. Sampling does not exempt any
+source from admission. A replacement root drops obsolete spans; earlier views
+retain their original immutable source. Later queries use independent budgets;
+logical retention is not process RSS. Use Navigation for traversal without a
+structural overlay, or Pointer for one known value.
 
 ## Topics
+
+### Developer tasks
+
+- <doc:DeveloperTasks>
 
 ### Inspect an array
 

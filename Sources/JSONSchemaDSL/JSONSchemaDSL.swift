@@ -8,6 +8,7 @@ import JSONSchema
 /// - Parameters:
 ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
 ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
+/// - Throws: Invalid declarations (including duplicate keywords), resource/configuration failure or cancellation.
 public func document<Content: JSONSchemaClausesContent>(
     limits: JSONLimits = .balanced,
     @JSONContentBuilder _ content: () -> Content
@@ -26,6 +27,7 @@ public func document<Content: JSONSchemaClausesContent>(
 /// - Parameters:
 ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
 ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
+/// - Throws: Resource or configuration failure, or cancellation.
 public func boolean(_ allowsAll: Bool, limits: JSONLimits = .balanced) throws -> JSONSchemaDocument
 {
     try JSONSchemaDocument(.boolean(allowsAll), limits: limits)

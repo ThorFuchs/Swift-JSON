@@ -46,6 +46,10 @@ publication must stage bytes in its own sink.
 
 ## Topics
 
+### Developer tasks
+
+- <doc:DeveloperTasks>
+
 ### Guides
 
 - <doc:CompletionAndBackpressure>

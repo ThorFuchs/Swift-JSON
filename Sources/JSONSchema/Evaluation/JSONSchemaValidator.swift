@@ -58,6 +58,7 @@ public struct JSONSchemaValidator: Sendable {
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
     ///   - schema: The immutable compiled offline plan.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
     public func validateDetailedWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedValidationResult> {
         let report = try validateDetailedCaptureWithReport(instance,against: schema)
         return .init(result: .init(fragment: report.result),statistics: report.statistics)

@@ -2,7 +2,8 @@
 
 Start with the JSON value type for common tasks, then use the owning facade for
 reports, source documents, writing, coding strategies or a reusable configuration.
-These additive E2 methods are in development until their feature branch merges.
+These entry points are available in the published 1.11.0 package; select the owning
+facade when you need explicit options or an operation report.
 
 ```swift
 let source = #"{"n":9007199254740993,"label":null}"#

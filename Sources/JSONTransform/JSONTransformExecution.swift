@@ -130,6 +130,7 @@ public final class JSONTransformExecution {
     /// catches. Later pulls cannot create a fresh successful execution.
     /// Native value bounds apply at every handoff, including literals compiled
     /// under a broader policy; that admission uses the same cumulative meter.
+    /// - Throws: Typed transform failures, including language, resource, provider, configuration and cancellation failures.
     public func next() throws -> JSONTransformOutput? {
         // Check before touching the exclusively borrowed context. Caller callbacks
         // can reach this handle; same-thread re-entry must throw, never trap.

@@ -1,0 +1,460 @@
+{
+  "schema_version": 1,
+  "library_version": "1.11.0",
+  "tasks": [
+    {
+      "id": "exact-read-write",
+      "owner": "JSON",
+      "tier": "Everyday",
+      "title": "Parse, read and write exact JSON",
+      "description": "Parse one complete JSON value, read an integer larger than binary64 precision, distinguish explicit null from absence, and round-trip the value.",
+      "boundary": "Strict syntax, duplicate decoded keys, invalid UTF-8 and trailing data are errors. Each separate parse, scoped read and write has its own finite budget. The report measures the read, not the entire example.",
+      "guide": "ExactValuesAndCoding",
+      "target": "GuideExactReadWrite",
+      "imports": [
+        "JSON"
+      ],
+      "products": [
+        "JSON"
+      ],
+      "marker": "DX-A exact-read-write PASS"
+    },
+    {
+      "id": "native-codable",
+      "owner": "JSON",
+      "tier": "Everyday",
+      "title": "Encode and decode a Swift model",
+      "description": "Use the native writer and parser for Codable rather than projecting through Foundation JSON serialization.",
+      "boundary": "Caller Codable work is outside the owned instruction budget. Native integer projection is checked; Float/Double and foreign coders have their own fidelity contracts.",
+      "guide": "ExactValuesAndCoding",
+      "target": "GuideNativeCodable",
+      "imports": [
+        "JSON"
+      ],
+      "products": [
+        "JSON"
+      ],
+      "marker": "DX-A native-codable PASS"
+    },
+    {
+      "id": "pointer-and-scalars",
+      "owner": "JSON",
+      "tier": "Everyday",
+      "title": "Resolve one value by Pointer",
+      "description": "Use a separate RFC 6901 Pointer for a known path; escaped slash and tilde are literal key characters.",
+      "boundary": "Numeric tokens are keys on objects and strict indices on arrays. Pointer parsing and resolving are separate bounded operations. Swift String equality and JSON scalar identity are not interchangeable.",
+      "guide": "QuickEntryPoints",
+      "target": "GuidePointerAndScalars",
+      "imports": [
+        "JSON"
+      ],
+      "products": [
+        "JSON"
+      ],
+      "marker": "DX-A pointer-and-scalars PASS"
+    },
+    {
+      "id": "schema-plan",
+      "owner": "JSONSchema",
+      "tier": "Everyday",
+      "title": "Compile a schema and validate instances",
+      "description": "Compile an explicit schema document once and reuse the immutable plan for valid and invalid instances.",
+      "boundary": "An ordinary invalid verdict is not a thrown error. Bad schema, unresolved references, limits and cancellation are operational failures; no ambient network fetch.",
+      "guide": "OfflineValidation",
+      "target": "GuideSchemaPlan",
+      "imports": [
+        "JSON",
+        "JSONSchema"
+      ],
+      "products": [
+        "JSON",
+        "JSONSchema"
+      ],
+      "marker": "DX-A schema-plan PASS"
+    },
+    {
+      "id": "query-occurrences",
+      "owner": "JSONPath",
+      "tier": "Everyday",
+      "title": "Find RFC 9535 query occurrences",
+      "description": "Use the JSONPath compiler and evaluator for ordered matches with typed locations; repeated selectors can repeat a match.",
+      "boundary": "JSONPath is not a transformation language or a unique-key dictionary. A zero-match list is not JSON null. Compilation and evaluation have independent finite reports.",
+      "guide": "BoundedQueries",
+      "target": "GuideQueryOccurrences",
+      "imports": [
+        "JSON",
+        "JSONPath"
+      ],
+      "products": [
+        "JSON",
+        "JSONPath"
+      ],
+      "marker": "DX-A query-occurrences PASS"
+    },
+    {
+      "id": "patch-root",
+      "owner": "JSONPatch",
+      "tier": "Everyday",
+      "title": "Apply a transactional patch",
+      "description": "Apply an RFC 6902 replacement and observe the distinct removed-root result.",
+      "boundary": "A removed root is not a document containing JSON null. A failed operation does not publish an intermediate patched value. Merge Patch has its own RFC 7396 semantics.",
+      "guide": "ApplyingPatches",
+      "target": "GuidePatchRoot",
+      "imports": [
+        "JSON",
+        "JSONPatch"
+      ],
+      "products": [
+        "JSON",
+        "JSONPatch"
+      ],
+      "marker": "DX-A patch-root PASS"
+    },
+    {
+      "id": "ndjson",
+      "owner": "JSONStreaming",
+      "tier": "Everyday",
+      "title": "Read strict line-framed records",
+      "description": "Read two short NDJSON records using a caller-owned chunk sequence; accept the valid final record at EOF without LF.",
+      "boundary": "Blank or malformed records fail. Keep the mutable async iterator local to one invocation; no concurrent next calls. Arrays collected by the caller are caller-owned retention; this fixed two-record example is not an unlimited collection API.",
+      "guide": "CompletionAndBackpressure",
+      "target": "GuideNdjson",
+      "imports": [
+        "JSON",
+        "JSONStreaming"
+      ],
+      "products": [
+        "JSON",
+        "JSONStreaming"
+      ],
+      "marker": "DX-A ndjson PASS"
+    },
+    {
+      "id": "render-inspection",
+      "owner": "JSONHTML",
+      "tier": "Everyday",
+      "title": "Render standalone inspection HTML",
+      "description": "Render an exact value as standalone HTML and verify that a script-shaped string is escaped as data.",
+      "boundary": "The default is interactive structured inspection, not script-free output. Preview, print, link and CSP policies are explicit; use complete/static output when required. Never treat arbitrary JSON as executable markup.",
+      "guide": "StructuredPreviews",
+      "target": "GuideRenderInspection",
+      "imports": [
+        "JSON",
+        "JSONHTML"
+      ],
+      "products": [
+        "JSON",
+        "JSONHTML"
+      ],
+      "marker": "DX-A render-inspection PASS"
+    },
+    {
+      "id": "trusted-values",
+      "owner": "JSONValueDSL",
+      "tier": "Everyday",
+      "title": "Author a typed JSON value",
+      "description": "Use the opt-in value DSL for trusted application-authored content and retain a large exact integer.",
+      "boundary": "The builder callback and staging are trusted caller work. Only finalization has the finite checked library ledger. Parse untrusted JSON through the strict codec instead.",
+      "guide": "AuthoredValues",
+      "target": "GuideTrustedValues",
+      "imports": [
+        "JSON",
+        "JSONValueDSL"
+      ],
+      "products": [
+        "JSON",
+        "JSONValueDSL"
+      ],
+      "marker": "DX-A trusted-values PASS"
+    },
+    {
+      "id": "typed-traversal",
+      "owner": "JSONNavigation",
+      "tier": "Control",
+      "title": "Traverse one typed subtree",
+      "description": "Collect a small subtree with a finite record cap and explicitly check complete traversal.",
+      "boundary": "Use typed keys/indices, not dotted strings. A selected subtree, restricted traversal and whole-source admission are different coverage claims. Keep the report when completeness matters.",
+      "guide": "Traversal",
+      "target": "GuideTypedTraversal",
+      "imports": [
+        "JSON",
+        "JSONNavigation"
+      ],
+      "products": [
+        "JSON",
+        "JSONNavigation"
+      ],
+      "marker": "DX-A typed-traversal PASS"
+    },
+    {
+      "id": "transform-output",
+      "owner": "JSONTransform",
+      "tier": "Control",
+      "title": "Transform values into ordered output",
+      "description": "Compile the Transform dialect and pull the fixed two-value result in a guarded scope.",
+      "boundary": "The CLI query command uses Transform, not RFC 9535. JSON null is a value; nil marks EOF. Caller collection is not an owned retained-result bound. Drain to EOF when complete output is required; operational failures stay terminal.",
+      "guide": "ScopedTransforms",
+      "target": "GuideTransformOutput",
+      "imports": [
+        "JSON",
+        "JSONTransform"
+      ],
+      "products": [
+        "JSON",
+        "JSONTransform"
+      ],
+      "marker": "DX-A transform-output PASS"
+    },
+    {
+      "id": "schema-details",
+      "owner": "JSONSchema",
+      "tier": "Control",
+      "title": "Compare Basic and Detailed diagnostics",
+      "description": "Evaluate the same fixed instance in Basic and Detailed modes and separately materialize the captured outputs. Compare the verdict and compact Detailed byte count.",
+      "boundary": "These are two independent evaluations for comparison, not a combined one-meter operation. Materialization never revalidates the instance. Best-effort capture may mark diagnostics incomplete without changing the verdict.",
+      "guide": "OfflineValidation",
+      "target": "GuideSchemaDetails",
+      "imports": [
+        "JSON",
+        "JSONSchema"
+      ],
+      "products": [
+        "JSON",
+        "JSONSchema"
+      ],
+      "marker": "DX-A schema-details PASS"
+    },
+    {
+      "id": "certified-example",
+      "owner": "JSONSchemaExamples",
+      "tier": "Control",
+      "title": "Generate a certified schema example",
+      "description": "Generate a deterministic candidate from an explicit schema and inspect the native certification result.",
+      "boundary": "The generator may refuse an unsupported or exhausted construction. A certified example is not a proof of schema satisfiability in general. Inspect completeness and retain explicit seed/profile.",
+      "guide": "VerifiedCandidates",
+      "target": "GuideCertifiedExample",
+      "imports": [
+        "JSON",
+        "JSONSchema",
+        "JSONSchemaExamples"
+      ],
+      "products": [
+        "JSON",
+        "JSONSchema",
+        "JSONSchemaExamples"
+      ],
+      "marker": "DX-A certified-example PASS"
+    },
+    {
+      "id": "text-sequences",
+      "owner": "JSONStreaming",
+      "tier": "Control",
+      "title": "Read and write RFC 7464 text sequences",
+      "description": "Encode two exact values with leading RS and trailing LF, then pull the exact texts back.",
+      "boundary": "Choose RFC 7464 when a stream explicitly uses record separators; do not treat it as NDJSON. Malformed texts fail by default. Opt-in skip only recovers syntax, never quotas, cancellation or upstream failures.",
+      "guide": "TextSequences",
+      "target": "GuideTextSequences",
+      "imports": [
+        "Foundation",
+        "JSON",
+        "JSONStreaming"
+      ],
+      "products": [
+        "JSON",
+        "JSONStreaming"
+      ],
+      "marker": "DX-A text-sequences PASS"
+    },
+    {
+      "id": "root-array-completion",
+      "owner": "JSONStreaming",
+      "tier": "Expert",
+      "title": "Certify the complete root array",
+      "description": "Keep root-array element values provisional until the explicit document-completed event.",
+      "boundary": "Whole-document acceptance requires closing syntax, trailing whitespace and EOF. For atomic external publication stage provisional data in caller-owned storage with its own capacity. A prefix is not a completed document.",
+      "guide": "CompletionAndBackpressure",
+      "target": "GuideRootArrayCompletion",
+      "imports": [
+        "JSON",
+        "JSONStreaming"
+      ],
+      "products": [
+        "JSON",
+        "JSONStreaming"
+      ],
+      "marker": "DX-A root-array-completion PASS"
+    },
+    {
+      "id": "exact-bridge",
+      "owner": "JSONBridges",
+      "tier": "Control",
+      "title": "Bridge a trusted exact integer",
+      "description": "Opt in to native integer conversion without a binary floating-point detour.",
+      "boundary": "Trusted integer construction is unmetered; bounded parsing/admission is separate. Use explicit exact/rounded policies for floating projection, and treat Foundation Decimal as a separate representability boundary.",
+      "guide": "NumericFidelity",
+      "target": "GuideExactBridge",
+      "imports": [
+        "JSON",
+        "JSONBridges"
+      ],
+      "products": [
+        "JSON",
+        "JSONBridges"
+      ],
+      "marker": "DX-A exact-bridge PASS"
+    },
+    {
+      "id": "authored-schema",
+      "owner": "JSONSchemaDSL",
+      "tier": "Control",
+      "title": "Author and validate an explicit schema",
+      "description": "Use the typed schema DSL to author a declaration and the normal compiler and validator to evaluate it.",
+      "boundary": "DSL staging is trusted caller work; a declaration is not a compiled plan. Finalization, compilation and evaluation retain their own finite authority and offline registry policy.",
+      "guide": "AuthoredSchemas",
+      "target": "GuideAuthoredSchema",
+      "imports": [
+        "JSON",
+        "JSONSchema",
+        "JSONSchemaDSL"
+      ],
+      "products": [
+        "JSON",
+        "JSONSchema",
+        "JSONSchemaDSL"
+      ],
+      "marker": "DX-A authored-schema PASS"
+    },
+    {
+      "id": "inspection-batch",
+      "owner": "JSONInspection",
+      "tier": "Control",
+      "title": "Read a bounded batch of typed paths",
+      "description": "Read two paths in one checked batch, distinguishing explicit null from absence.",
+      "boundary": "A batch admits its whole captured source once. Other selection errors still throw. Requests and results are ordered; repeated requests remain repeated outputs.",
+      "guide": "BoundedWorkflows",
+      "target": "GuideInspectionBatch",
+      "imports": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "products": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "marker": "DX-A inspection-batch PASS"
+    },
+    {
+      "id": "inspection-shape",
+      "owner": "JSONInspection",
+      "tier": "Control",
+      "title": "Observe rows without inferring a schema",
+      "description": "Inspect exact row/column evidence and check both row coverage and restricted descendant traversal.",
+      "boundary": "A complete row population does not imply a complete traversal of descendants, schema validity or admission of a rectangular numeric matrix. Prefix sampling never certifies the suffix.",
+      "guide": "ArrayEvidence",
+      "target": "GuideInspectionShape",
+      "imports": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "products": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "marker": "DX-A inspection-shape PASS"
+    },
+    {
+      "id": "inspection-projection",
+      "owner": "JSONInspection",
+      "tier": "Expert",
+      "title": "Capture a snapshot and project a physical tree",
+      "description": "Build complete source-attached structural metadata and select one checked physical tree interval.",
+      "boundary": "Ordinals are local to the immutable captured snapshot. Projection and later value/location reads are separate reported operations. Replacement roots do not inherit stale source maps; use the exact set/matrix guides for those distinct admissions.",
+      "guide": "StructuralProjections",
+      "target": "GuideInspectionProjection",
+      "imports": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "products": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "marker": "DX-A inspection-projection PASS"
+    },
+    {
+      "id": "inspection-graph",
+      "owner": "JSONInspection",
+      "tier": "Expert",
+      "title": "Build a directed graph and traverse reachability",
+      "description": "Declare the node/edge arrays and field roles explicitly and query a complete reachable component.",
+      "boundary": "Duplicate IDs, dangling endpoints and duplicate directed pairs fail construction. BFS includes the start, not a proof of global connectivity. Later queries independently admit the complete source and use finite frontiers/results.",
+      "guide": "SourceBoundGraphs",
+      "target": "GuideInspectionGraph",
+      "imports": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "products": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "marker": "DX-A inspection-graph PASS"
+    },
+    {
+      "id": "inspection-store",
+      "owner": "JSONInspection",
+      "tier": "Expert",
+      "title": "Build and follow an immutable configured store",
+      "description": "Explicitly describe a record collection and reference field; look up the initial record and follow its complete reference closure.",
+      "boundary": "No inferred IDs, persistence or network resolution. Store positions belong to one store instance. Construction, lookup, follow and batch are separate reports; rebuild after patch and obtain new positions.",
+      "guide": "BoundedWorkflows",
+      "target": "GuideInspectionStore",
+      "imports": [
+        "Foundation",
+        "JSON",
+        "JSONInspection"
+      ],
+      "products": [
+        "JSON",
+        "JSONInspection"
+      ],
+      "marker": "DX-A inspection-store PASS"
+    },
+    {
+      "id": "render-static",
+      "owner": "JSONHTML",
+      "tier": "Control",
+      "title": "Choose script-free static output",
+      "description": "Select the existing formatted presentation explicitly instead of depending on interactive defaults.",
+      "boundary": "Rendering policies are not changed by this guide. Use the export/difference/annotation guides for native prepared data, source spans and comparison; PDF requires its separate explicit Apple backend and availability.",
+      "guide": "FormattedRendering",
+      "target": "GuideRenderStatic",
+      "imports": [
+        "JSON",
+        "JSONHTML"
+      ],
+      "products": [
+        "JSON",
+        "JSONHTML"
+      ],
+      "marker": "DX-A render-static PASS"
+    },
+    {
+      "id": "bounded-errors",
+      "owner": "JSON",
+      "tier": "Control",
+      "title": "Distinguish syntax, resource and access failures",
+      "description": "Use an explicit finite input-byte ceiling and classify a strict syntax failure without retaining rejected payloads.",
+      "boundary": "JSONDiagnostic recognizes core failures, access causes and CancellationError; other product-specific errors retain their own typed contracts. The diagnostic is not a universal error adapter.",
+      "guide": "QuickEntryPoints",
+      "target": "GuideBoundedErrors",
+      "imports": [
+        "JSON"
+      ],
+      "products": [
+        "JSON"
+      ],
+      "marker": "DX-A bounded-errors PASS"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ Choose framing, consume through its certified boundary and await output acceptan
 | JSONEventSequence | Provisional syntax plus completion events | Record boundary or single-document EOF |
 | JSONValueSequence | Complete values | Configured single-document or whitespace boundary |
 | NDJSONValueSequence | Complete physical records | LF/CRLF or valid final record at EOF |
+| JSONTextSequence | Complete RFC 7464 texts | Next RS or EOF; scalars require trailing whitespace |
 | JSONTopLevelArraySequence | Provisional indexed elements, then completion | Outer closing array, trailing whitespace and EOF |
 | JSONLocatedTopLevelArraySequence | Provisional indexed elements with source spans, then completion | Outer closing array, trailing whitespace and EOF |
 
@@ -18,8 +19,9 @@ producer or prefetch queue starts. Oversized chunks fail admission after the
 source delivers them; prior source allocation is caller-owned.
 
 NDJSON rejects blank/malformed records and never skips them. Whitespace-separated
-roots require actual separation. The root-array reader always expects one root
-array, regardless of the general framing option.
+roots require actual separation. RFC 7464 uses an RS before every text and
+allows explicit malformed-text recovery; see <doc:TextSequences>. The root-array
+reader always expects one root array, regardless of the general framing option.
 
 ## Treat early elements as provisional
 

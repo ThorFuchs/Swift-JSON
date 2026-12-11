@@ -7,7 +7,8 @@ Swift 6.4+. See the [release notes](ReleaseNotes/1.11.0.md),
 [source-line matrix](Qualification/ReleaseLines.md). The site tracks main;
 matching release assets provide the frozen reference.
 
-Start with the [package README](../README.md) for installation, product selection
+Start with the [Developer guide](DeveloperGuide/README.md) for task selection,
+standalone examples and operation boundaries, then the [package README](../README.md) for installation, product selection
 and executable examples. This index links the behavioral contracts and qualification.
 For the published 1.11.0 source, see [release notes](ReleaseNotes/1.11.0.md)
 and the [release qualification checklist](Qualification/Release1.11.md).
