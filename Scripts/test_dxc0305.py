@@ -13,7 +13,8 @@ from unittest import mock
 import dxc0305_graph as graph
 import qualify_dxc0305 as runner
 import qualify_jsonpath_cli as cli
-from test_discovery import DISCOVERY, check_dxc0305
+from test_discovery import DISCOVERY, check_dxc0305, check_wasi_dx_functions
+from wasm_support import module_identity, verify_modules
 
 
 class GraphControls(unittest.TestCase):
@@ -80,6 +81,29 @@ class DiscoveryControls(unittest.TestCase):
     def test_cli(self):self.assertTrue(check_dxc0305({'function_names':[x for x in DISCOVERY['dxc0305_function_ids'] if x.startswith('JSONCLITests.')]},cli_only=True))
 
 
+class WASIControls(unittest.TestCase):
+    def test_exact_identity_inventory(self):
+        for module in DISCOVERY['wasi_root_functions']:
+            names=[n.split('.',1)[1] for key in ('dxb_function_ids','dxc_function_ids','dxc0305_function_ids') for n in DISCOVERY[key] if n.startswith(module+'.')]
+            text=''.join('✔ Test '+n+' passed after 0.1 seconds.\n' for n in names)
+            self.assertTrue(check_wasi_dx_functions(module,text))
+            if names:
+                self.assertFalse(check_wasi_dx_functions(module,text.split('\n',1)[1]))
+                self.assertFalse(check_wasi_dx_functions(module,text+text.split('\n',1)[0]+'\n'))
+            self.assertFalse(check_wasi_dx_functions(module,text+'✔ Test dxWaveUnexpected() passed after 0.1 seconds.\n'))
+    def test_module_reverification(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);path=root/'probe.wasm';path.write_bytes(b'\x00asm\x01\x00\x00\x00')
+            records=[{'path':'probe.wasm',**module_identity(path)}]
+            self.assertEqual(verify_modules(root,records),1)
+            path.write_bytes(path.read_bytes()+b'changed')
+            with self.assertRaises(ValueError):verify_modules(root,records)
+    def test_module_invalid_header(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=pathlib.Path(d)/'probe.wasm';path.write_bytes(b'\x00'*8)
+            with self.assertRaises(ValueError):module_identity(path)
+
+
 class ConsumerControls(unittest.TestCase):
     def trial(self,mode):
         with tempfile.TemporaryDirectory() as d:
@@ -89,7 +113,7 @@ class ConsumerControls(unittest.TestCase):
             with mock.patch.object(runner,'collect',return_value={'status':'blocked' if mode=='unsupported' else 'passed'}),mock.patch.object(runner,'snapshot',return_value={'fixed':'bytes'}),mock.patch.object(runner.subprocess,'run',side_effect=fake),contextlib.redirect_stdout(io.StringIO()):code=runner.execute(out)
             return code,json.loads((out/'receipt.json').read_text())
     def test_exact(self):
-        code,r=self.trial('ok');self.assertEqual(code,0);self.assertEqual(len(r['commands']),8);self.assertEqual(len(r['markers']),6)
+        code,r=self.trial('ok');self.assertEqual(code,0);self.assertEqual(len(r['commands']),10);self.assertEqual(len(r['markers']),8)
     def test_failure(self):self.assertEqual(self.trial('failure')[0],1)
     def test_marker_failure(self):self.assertEqual(self.trial('marker')[0],1)
     def test_unsupported(self):

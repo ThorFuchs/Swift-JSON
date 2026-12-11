@@ -6,9 +6,34 @@ from archive_candidate import files
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SDK = 'swift-6.4.2-RELEASE_wasm'
-from test_discovery import DISCOVERY
+from test_discovery import DISCOVERY, check_wasi_dx_functions, wasi_dx_function_names
 COUNTS = DISCOVERY['wasi_root_functions']
 GROUPS = {'core': 6, 'resources': 1, 'schema': 2, 'streaming': 3, 'html': 6}
+
+def module_identity(path):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Missing or nonregular WASM module: ' + str(path))
+    digest = hashlib.sha256()
+    size = 0
+    with path.open('rb') as stream:
+        header = stream.read(8)
+        if header != b'\x00asm\x01\x00\x00\x00':
+            raise ValueError('Invalid WASM header: ' + str(path))
+        digest.update(header); size += len(header)
+        while block := stream.read(1024 * 1024):
+            digest.update(block); size += len(block)
+    if size != path.stat().st_size:
+        raise ValueError('WASM size changed during hashing: ' + str(path))
+    return {'bytes': size, 'sha256': digest.hexdigest()}
+
+
+def verify_modules(root, modules):
+    for module in modules:
+        current = module_identity(root / module['path'])
+        if any(current[k] != module[k] for k in current):
+            raise ValueError('WASM module changed after execution: ' + module['path'])
+    return len(modules)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -51,7 +76,7 @@ def main():
         if len(found) != 1: raise ValueError('Ambiguous/missing module: ' + name)
         path = found[0]
         result['modules'].append({'name': name, 'configuration': config, 'path': path.relative_to(ROOT).as_posix(),
-            'bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+            **module_identity(path)})
         return path
     try:
         swift, wasmkit, node = [shutil.which(x) for x in ['swift', 'wasmkit', 'node']]
@@ -76,6 +101,7 @@ def main():
                 return [node, 'Tools/WasmAudit/run-node.mjs', str(path), mode] + (['--resources'] if resources else []) + (['--repo'] if repo else []) + (['--', *arguments] if arguments else [])
             return [wasmkit, 'run'] + (['--dir', str(path.parent)] if resources else []) + (['--dir', str(ROOT)] if repo else []) + [str(path)] + (['--testing-library', 'swift-testing', *arguments] if mode == 'tests' else list(arguments) if mode == 'command' else [mode])
         modules = {}
+        result['dx_function_ids'] = {}
         for config in ['debug', 'release']:
             build = [swift, 'build', '-c', config, '--swift-sdk', SDK]
             scratch = '.build/wasm-audit-root'
@@ -84,7 +110,10 @@ def main():
             roots = {name: binary(scratch, config, name + '-test-runner') for name in COUNTS}
             invocations = 0
             for name, count in COUNTS.items():
-                text = run('node-' + config + '-' + name, invoke('node', roots[name], 'tests'), tests(count), timeout=120 if name in ('JSONStreamingTests', 'JSONIntegrationTests') else 1800)
+                text = run('node-' + config + '-' + name, invoke('node', roots[name], 'tests'),
+                           lambda c, t: tests(count)(c, t) and check_wasi_dx_functions(name, t),
+                           timeout=120 if name in ('JSONStreamingTests', 'JSONIntegrationTests') else 1800)
+                result['dx_function_ids'][config + '-' + name] = [name + '.' + n for n in wasi_dx_function_names(text)]
                 invocations += sum(int(n) for n in re.findall(r'with (\d+) test cases passed', text))
             if invocations != DISCOVERY['wasi_parameterized_invocations']: raise ValueError('Changed root parameterized discovery: ' + str(invocations))
             if args.scope == 'root-qa':
@@ -133,6 +162,7 @@ def main():
                     if authored[name]['observed'] != count or authored[name]['failed']: raise ValueError('Changed authored outcomes')
         run('strict-memory', [swift,'build','--swift-sdk',SDK,'--scratch-path','.build/wasm-strict','-Xswiftc','-strict-memory-safety','-Xswiftc','-warnings-as-errors'])
         if args.scope == 'root-qa':
+            result['modules_reverified'] = verify_modules(ROOT, result['modules'])
             result['status'] = 'passed'; save(); return 0
         path = modules['release','WasmAudit']
         for engine in ['node','wasmkit']:
@@ -148,6 +178,7 @@ def main():
                 measurements.append(json.loads(re.search(r'^WASI_HOST_MEASURE (.+)$',text,re.MULTILINE).group(1)))
             result['measurements'] = measurements
             result['measurement_policy'] = 'Module-run time and allocated linear-memory pages; host process RSS is separate, not owned logical retention, workload allocation count or a hard bound.'
+        result['modules_reverified'] = verify_modules(ROOT, result['modules'])
         result['materialized_outcomes'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in output.glob('*.json') if p.name != 'wasi.json'}
         result['status'] = 'passed'; save(); return 0
     except (OSError,ValueError,KeyError,AttributeError) as error:

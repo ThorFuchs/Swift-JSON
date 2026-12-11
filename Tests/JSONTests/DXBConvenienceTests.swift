@@ -77,7 +77,8 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     #expect(actual.entries.map(\.path) == expected.entries.map(\.path))
     #expect(actual.entries.map(\.span) == expected.entries.map(\.span))
     for (a,b) in zip(actual.entries, expected.entries) { #expect(a.kind == b.kind) }
-    let child = try #require(actual.span(at: [.key("0"), .index(0)]))
+    let childSpan = try actual.span(at: [.key("0"), .index(0)])
+    let child = try #require(childSpan)
     #expect(Data(bytes[Int(child.start)..<Int(child.end)]) == Data("null".utf8))
     #expect(try parser.parseDocumentWithReport(bytes, source: nil).result.source == nil)
     for (metric, amount) in [(JSONResourceMetric.workUnits, report.statistics[.workUnits]),
@@ -138,9 +139,14 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     let text = #"{"a":[null,42]}"#, data = Data(text.utf8)
     let baseline = try parser.parseTextWithReport(text)
     let output = try writer.writeStringWithReport(baseline.result)
+    var invalid = JSONLimits.balanced
+    invalid[.cancellationQuantum] = 0
+    let invalidParser = JSONParser(options: .init(limits: invalid))
+    #expect(try dxbCoreFailure { try invalidParser.parseTextWithReport(text) }?.code == .invalidLimits)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
         #expect(throws: CancellationError.self) { try parser.parseTextWithReport(text) }
+        #expect(throws: CancellationError.self) { try invalidParser.parseTextWithReport(text) }
         #expect(throws: CancellationError.self) { try parser.parseDataWithReport(data) }
         #expect(throws: CancellationError.self) { try parser.parseDocumentWithReport(data) }
         #expect(throws: CancellationError.self) { try writer.writeStringWithReport(baseline.result) }

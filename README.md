@@ -20,6 +20,8 @@ Detailed schema diagnostics. These new APIs are not in the 1.10.0 tag.
 
 [Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
+The [1.12.0 integration candidate](Documentation/ReleaseNotes/1.12.0.md) is in qualification; it is not the published stable release. See the [open gates](Documentation/Qualification/Release1.12.md).
+
 ## What's new in 1.11.0 — Queries and Diagnostics
 
 Released **10 December 2026**. This release adds a fourteenth public product (thirteen libraries

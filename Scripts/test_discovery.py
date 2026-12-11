@@ -42,3 +42,15 @@ def check_dxc0305(events, shared=False, cli_only=False):
                 if (not shared or '.dxWaveShared' in name) and (not cli_only or name.startswith('JSONCLITests.'))}
     actual = [name for name in events['function_names'] if '.dxWave' in name or '.cliDXWave' in name]
     return len(actual) == len(expected) and set(actual) == expected
+
+
+def wasi_dx_function_names(log):
+    """The WASI runner prints completed non-parameterized DX functions."""
+    return re.findall(r'(?m)^.*?Test ((?:dxb|dxc|dxWave|cliDXWave)[A-Za-z0-9_]+\(\)) passed after [^\n]+$', log)
+
+
+def check_wasi_dx_functions(module, log):
+    expected = [n.split('.', 1)[1]
+                for key in ('dxb_function_ids', 'dxc_function_ids', 'dxc0305_function_ids')
+                for n in DISCOVERY[key] if n.startswith(module + '.')]
+    return sorted(wasi_dx_function_names(log)) == sorted(expected)

@@ -14,7 +14,7 @@ from dxc0305_graph import require
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 PACKAGE=ROOT/'Examples/DXC0305Consumer'
-TARGETS={'DXCCompleteTransform':'DXC03 Transform PASS','DXCCompleteStreaming':'DXC03 Streaming PASS','DXCRenderingPresets':'DXC04 HTML PASS'}
+TARGETS={'DXCCompleteTransform':'DXC03 Transform PASS','DXCCompleteStreaming':'DXC03 Streaming PASS','DXCRenderingPresets':'DXC04 HTML PASS','DXIQIntegration':'DXIQ integrated workflow PASS'}
 
 
 def digest(data): return hashlib.sha256(data).hexdigest()
@@ -51,8 +51,8 @@ def execute(output):
                 for name,marker in TARGETS.items(): run(config+'-'+name,['swift','run','--skip-build',*args,name],60,marker)
                 require(snapshot()==before,'Public source inputs changed')
             names=[c+'-'+n for c in ('debug','release') for n in TARGETS]
-            require([m['name'] for m in receipt['markers']]==names and len(receipt['commands'])==8,'Unexpected execution population')
-        receipt.update(status='PASS_DXC0305_CONSUMERS',runtime_witnesses=6,source_inputs_unchanged=True)
+            require([m['name'] for m in receipt['markers']]==names and len(receipt['commands'])==10,'Unexpected execution population')
+        receipt.update(status='PASS_DXC0305_CONSUMERS',runtime_witnesses=8,source_inputs_unchanged=True)
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
         receipt['error']=str(error)
     finally:

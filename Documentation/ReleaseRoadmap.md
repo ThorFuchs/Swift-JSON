@@ -1,3 +1,7 @@
+# Integration update — 11 December 2026
+
+DX00 and DX-A are integrated via #135. The B and C01–C05 implementation layers are consolidated in a versioned **1.12.0 candidate**, tracked by #133. Individual API/release admission and the full qualification gates remain open. See [integration qualification](Qualification/Release1.12.md). The published stable release remains 1.11.0.
+
 # Execution update — 10 December 2026
 
 [1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) is published at `0ae4bd6cecc8760c93e21b956847abe547c75cd6` (see [publication record](Qualification/Release1.11Publication.md)). The separately qualified Developer Kit refresh and post-release documentation are follow-ups. The next development direction is the approved [1.12 Developer Experience programme](Architecture/Release1.12/DeveloperExperience.md), tracked in #133. No 1.12 API implementation or admission is implied.

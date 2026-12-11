@@ -9,6 +9,7 @@ let package = Package(
         .executableTarget(name: "DXCCompleteTransform", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONTransform", package: "Swift-JSON")]),
         .executableTarget(name: "DXCCompleteStreaming", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")]),
         .executableTarget(name: "DXCRenderingPresets", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "DXIQIntegration", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONPath", package: "Swift-JSON"), .product(name: "JSONPatch", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONTransform", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
     ],
     swiftLanguageModes: [.v6]
 )

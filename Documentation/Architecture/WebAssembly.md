@@ -1,3 +1,12 @@
+# 1.12 candidate scope — qualification pending
+
+The full candidate lane expects 1,131 root functions and the unchanged 371
+parameter invocations per configuration. New portable DX completion identities
+are checked per module; all materialized WASM binaries must retain their exact
+magic, size and SHA-256 after execution. This is a gate, not a runtime pass.
+The compiler/SDK pin, Node/WasmKit scopes and standard-stack policy below are
+unchanged. See [1.12 qualification](../Qualification/Release1.12.md).
+
 # Current WASI scope — 1.11 release
 
 Use the full-language Swift.org 6.4.2 toolchain and matching

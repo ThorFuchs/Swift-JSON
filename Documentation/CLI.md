@@ -49,8 +49,9 @@ source, compiler and architecture; library WASI results are a separate boundary.
 Development main and a versioned release candidate are distinct sources. Read
 `--version` and `--version --json` from the selected checkout. Published stable
 1.11.0 reports `1.11.0` with
-a separate generated source identity. Neither a source version nor passing CI
-establishes publication.
+a separate generated source identity. The integrated 1.12.0 candidate reports
+`1.12.0`; its new `jsonpath` command is not in the published 1.11.0 tag.
+Neither a source version nor passing CI establishes publication.
 
 The [source-line matrix](Qualification/ReleaseLines.md) and
 [1.11 qualification checklist](Qualification/Release1.11.md) distinguish the
