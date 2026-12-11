@@ -1,0 +1,642 @@
+{
+  "all_exits_zero": true,
+  "annotated_tag": "bbac8cc1ce0114b13b4f4ce3dcbab43527323875",
+  "command_count": 56,
+  "command_receipts": [
+    {
+      "exit": 0,
+      "name": "swift-path",
+      "seconds": 0.016,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "61282ac0b52d5cc453e4e3ca66457a6dcfad2d726fa60800bbf74209a1b30e72"
+    },
+    {
+      "exit": 0,
+      "name": "swift-version",
+      "seconds": 0.153,
+      "stderr_sha256": "bbc8b176d3c74d4c5a7fd00b40280f98168e116d5272273bfe8e71407625540e",
+      "stdout_sha256": "366bd8a1ed713899a0fd0ed37400054158e3da0ba8733628aba15349c688857a"
+    },
+    {
+      "exit": 0,
+      "name": "xcode-version",
+      "seconds": 0.107,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "893703cedf5755a8699db2277173926fa6535b960888939d8e131e91161f506a"
+    },
+    {
+      "exit": 0,
+      "name": "sdk-version",
+      "seconds": 0.013,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "53e1ae253beb3b8a3b99dd2d4ec1eb641d392378329fcdccb560779fdf46de0b"
+    },
+    {
+      "exit": 0,
+      "name": "macos-version",
+      "seconds": 0.016,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5b211159f50da2d11d62231cbbff4962173e7b16166526ebd43d0405ee40f1bc"
+    },
+    {
+      "exit": 0,
+      "name": "architecture",
+      "seconds": 0.009,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "c1669e1d8edca98769c37d494b76442a1d6e5ffffd7b4da1fb63aef8ebaf6f01"
+    },
+    {
+      "exit": 0,
+      "name": "clone",
+      "seconds": 3.979,
+      "stderr_sha256": "592afe16ae970ce304b69985716f9433cbdfdb2e5c89082fa8adb3bb1fc9af4d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit": 0,
+      "name": "tag-commit",
+      "seconds": 0.011,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "75a30ab6c7aeeab38782c276f9f3b8d1e3152be7d8ee2fdb68d939fac71da995"
+    },
+    {
+      "exit": 0,
+      "name": "tag-tree",
+      "seconds": 0.011,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f93dd710ac5c9074f7203cb75ebb52359adf01162b8baf5768c00cc726e7df24"
+    },
+    {
+      "exit": 0,
+      "name": "tag-annotated-tag",
+      "seconds": 0.011,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ffc20274a3c8d6f5f36eb4c08458d6303aa1fa25bd1fd10a46511fe0b5dd975f"
+    },
+    {
+      "exit": 0,
+      "name": "tag-tracked",
+      "seconds": 0.01,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "02837e2e60642fdb291b1b5d03e8764f4265f9dbeba608a2548722171304a0a3"
+    },
+    {
+      "exit": 0,
+      "name": "tag-clean",
+      "seconds": 0.156,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit": 0,
+      "name": "source-preflight",
+      "seconds": 0.119,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "123108c9e4fac41a32dd6dcea65d7a1e4cb672497fafe6b0f468f10fe2d07bde"
+    },
+    {
+      "exit": 0,
+      "name": "dump-package",
+      "seconds": 1.055,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e020bf324bc3fa3e6dd8caeb3f243c4e98fa85b9fb88dda4d7d7d6a0075b325"
+    },
+    {
+      "exit": 0,
+      "name": "symbol-graph",
+      "seconds": 42.699,
+      "stderr_sha256": "fadb6e1dc62f90377b60882a38a9a2be6831fc7bf4326d0a92e5904c55ba3850",
+      "stdout_sha256": "1bb974b6792f9e718d48fd5b3af7a62dcb0758c7522f48256cb9b7a48e67e0ad"
+    },
+    {
+      "exit": 0,
+      "name": "tag-post-commit",
+      "seconds": 0.028,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "75a30ab6c7aeeab38782c276f9f3b8d1e3152be7d8ee2fdb68d939fac71da995"
+    },
+    {
+      "exit": 0,
+      "name": "tag-post-tree",
+      "seconds": 0.024,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f93dd710ac5c9074f7203cb75ebb52359adf01162b8baf5768c00cc726e7df24"
+    },
+    {
+      "exit": 0,
+      "name": "tag-post-tracked",
+      "seconds": 0.017,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "02837e2e60642fdb291b1b5d03e8764f4265f9dbeba608a2548722171304a0a3"
+    },
+    {
+      "exit": 0,
+      "name": "tag-post-clean",
+      "seconds": 0.025,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-resolve",
+      "seconds": 7.717,
+      "stderr_sha256": "19659aac962318031c4553fac1d10df22c4c2fb57e73417a3669353a4c1e2d9d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-source-commit",
+      "seconds": 0.01,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "75a30ab6c7aeeab38782c276f9f3b8d1e3152be7d8ee2fdb68d939fac71da995"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-source-tree",
+      "seconds": 0.014,
+      "stderr_sha256": "770d2a0c9088e7127bcc6aec75f84515c0138d2724a8988d8c26fae221ad6504",
+      "stdout_sha256": "f93dd710ac5c9074f7203cb75ebb52359adf01162b8baf5768c00cc726e7df24"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-source-tracked",
+      "seconds": 0.011,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "02837e2e60642fdb291b1b5d03e8764f4265f9dbeba608a2548722171304a0a3"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-source-clean",
+      "seconds": 0.033,
+      "stderr_sha256": "8593605181ec8d714d9da3b0f2694a9b41d8b445f974e1c728f1a0480f72392e",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-build-debug",
+      "seconds": 47.265,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "74cfb339a3c4e984e1625d52421be2aada52c548350821bece08bfdef911de9b"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSON",
+      "seconds": 1.253,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "16c325cb1adefbea7288816e7e592ac0402892a21753f876acdadb362088743a"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONSchema",
+      "seconds": 1.499,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "99c67b9dfe0b6db1742eb279fa8d4dbb8e86fbb49a99e0cef75f18f7236694f3"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONSchemaExamples",
+      "seconds": 1.439,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "fd8585e71e867a84072a43c7529c37ea234b027fa624a378b48edd29d6810668"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONStreaming",
+      "seconds": 1.072,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2c5575e95ce63d8eeaba50bcbc6100f10ded9573b205d7fd62af56624df03327"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONPatch",
+      "seconds": 1.105,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f60e68b0ba6207ec972f72e9d274097a1aab88fe51d10cb385e4134b54599691"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONHTML",
+      "seconds": 1.1,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a93e70e8da8204bf2b26e989367f7aeb9d235c9472981d62ca2d35e8376f8995"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONBridges",
+      "seconds": 1.129,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ce05bf1c151e8cd7829479322a5769765185d63ed84aec06b15cd3799068c5f3"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONNavigation",
+      "seconds": 1.076,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "934edfc748a3d9cb29e7f1fe06536b1def9df017fbc9d1b2a54e2b2a7d396b83"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONPath",
+      "seconds": 1.113,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "88bbaf165a734607e73dad2cbb803e701d0fa89e0b5c4ecf37c57298a9a50783"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONInspection",
+      "seconds": 1.121,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1347826c5b5d78154c101adc7221963533793982b8ffaa1d66e17a23ee9c3114"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONTransform",
+      "seconds": 1.084,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "4edd92356b6db85afde6b296e984854e546e2d537a9c92a29d4dc82c32287034"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONValueDSL",
+      "seconds": 1.088,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e74dd771e841ab2e67c035c156888c58aacdc87ce99cf0bfe144a094b84f5c3"
+    },
+    {
+      "exit": 0,
+      "name": "debug-JSONSchemaDSL",
+      "seconds": 1.59,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "0ee5c4e0a011bfaf474b19e6c457a3af121a6572779291d14108f0e9d22ece58"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-build-release",
+      "seconds": 49.021,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e307f5e0e3defa7512c63ff24d0ac194909fc1c4b52425dfb7844dfff117ec56"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSON",
+      "seconds": 1.165,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "16c325cb1adefbea7288816e7e592ac0402892a21753f876acdadb362088743a"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONSchema",
+      "seconds": 1.299,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "99c67b9dfe0b6db1742eb279fa8d4dbb8e86fbb49a99e0cef75f18f7236694f3"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONSchemaExamples",
+      "seconds": 1.302,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "fd8585e71e867a84072a43c7529c37ea234b027fa624a378b48edd29d6810668"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONStreaming",
+      "seconds": 1.122,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2c5575e95ce63d8eeaba50bcbc6100f10ded9573b205d7fd62af56624df03327"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONPatch",
+      "seconds": 1.112,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f60e68b0ba6207ec972f72e9d274097a1aab88fe51d10cb385e4134b54599691"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONHTML",
+      "seconds": 1.11,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a93e70e8da8204bf2b26e989367f7aeb9d235c9472981d62ca2d35e8376f8995"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONBridges",
+      "seconds": 1.064,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ce05bf1c151e8cd7829479322a5769765185d63ed84aec06b15cd3799068c5f3"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONNavigation",
+      "seconds": 1.101,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "934edfc748a3d9cb29e7f1fe06536b1def9df017fbc9d1b2a54e2b2a7d396b83"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONPath",
+      "seconds": 1.099,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "88bbaf165a734607e73dad2cbb803e701d0fa89e0b5c4ecf37c57298a9a50783"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONInspection",
+      "seconds": 1.116,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1347826c5b5d78154c101adc7221963533793982b8ffaa1d66e17a23ee9c3114"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONTransform",
+      "seconds": 1.122,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "4edd92356b6db85afde6b296e984854e546e2d537a9c92a29d4dc82c32287034"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONValueDSL",
+      "seconds": 1.111,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e74dd771e841ab2e67c035c156888c58aacdc87ce99cf0bfe144a094b84f5c3"
+    },
+    {
+      "exit": 0,
+      "name": "release-JSONSchemaDSL",
+      "seconds": 1.108,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "0ee5c4e0a011bfaf474b19e6c457a3af121a6572779291d14108f0e9d22ece58"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-post-commit",
+      "seconds": 0.025,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "75a30ab6c7aeeab38782c276f9f3b8d1e3152be7d8ee2fdb68d939fac71da995"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-post-tree",
+      "seconds": 0.029,
+      "stderr_sha256": "770d2a0c9088e7127bcc6aec75f84515c0138d2724a8988d8c26fae221ad6504",
+      "stdout_sha256": "f93dd710ac5c9074f7203cb75ebb52359adf01162b8baf5768c00cc726e7df24"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-post-tracked",
+      "seconds": 0.017,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "02837e2e60642fdb291b1b5d03e8764f4265f9dbeba608a2548722171304a0a3"
+    },
+    {
+      "exit": 0,
+      "name": "consumer-post-clean",
+      "seconds": 0.037,
+      "stderr_sha256": "8593605181ec8d714d9da3b0f2694a9b41d8b445f974e1c728f1a0480f72392e",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "consumer_markers": [
+    {
+      "config": "debug",
+      "marker": "DX00 JSON PASS",
+      "module": "JSON"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONSchema PASS",
+      "module": "JSONSchema"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONSchemaExamples PASS",
+      "module": "JSONSchemaExamples"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONStreaming PASS",
+      "module": "JSONStreaming"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONPatch PASS",
+      "module": "JSONPatch"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONHTML PASS",
+      "module": "JSONHTML"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONBridges PASS",
+      "module": "JSONBridges"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONNavigation PASS",
+      "module": "JSONNavigation"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONPath PASS",
+      "module": "JSONPath"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONInspection PASS",
+      "module": "JSONInspection"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONTransform PASS",
+      "module": "JSONTransform"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONValueDSL PASS",
+      "module": "JSONValueDSL"
+    },
+    {
+      "config": "debug",
+      "marker": "DX00 JSONSchemaDSL PASS",
+      "module": "JSONSchemaDSL"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSON PASS",
+      "module": "JSON"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONSchema PASS",
+      "module": "JSONSchema"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONSchemaExamples PASS",
+      "module": "JSONSchemaExamples"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONStreaming PASS",
+      "module": "JSONStreaming"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONPatch PASS",
+      "module": "JSONPatch"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONHTML PASS",
+      "module": "JSONHTML"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONBridges PASS",
+      "module": "JSONBridges"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONNavigation PASS",
+      "module": "JSONNavigation"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONPath PASS",
+      "module": "JSONPath"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONInspection PASS",
+      "module": "JSONInspection"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONTransform PASS",
+      "module": "JSONTransform"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONValueDSL PASS",
+      "module": "JSONValueDSL"
+    },
+    {
+      "config": "release",
+      "marker": "DX00 JSONSchemaDSL PASS",
+      "module": "JSONSchemaDSL"
+    }
+  ],
+  "debug_release_marker_pairs_equal": 13,
+  "empty_consumer_stderr_hash_matches": 26,
+  "expected_marker_stdout_hash_matches": 26,
+  "fixture_checks": {
+    "fixture_after_resolve": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_before_debug": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_before_release": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_before_resolve": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_materialized": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_source_after": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    },
+    "fixture_source_before": {
+      "changed": [],
+      "files": 14,
+      "invalid": [],
+      "missing": [],
+      "missing_directories": [],
+      "sha256": "b0728bd3942843b0c828d96e842e49b8c886302fe8ebe92b0f09e153389ddece",
+      "status": "PASS",
+      "unexpected": []
+    }
+  },
+  "graph": {
+    "files": 19,
+    "relationships": 3037,
+    "sha256": "40bd1c032bd293c80c001b23c7cd6741687deb4fb12abffaa873b6910c387070",
+    "status": "PASS",
+    "symbols": 2369
+  },
+  "operator_scope": "fresh exact 1.11.0 tag compiler graph and 13 isolated minimal-import executable targets in Debug and Release",
+  "pin": {
+    "identity": "swift-json",
+    "kind": "remoteSourceControl",
+    "location": "https://github.com/ThorFuchs/Swift-JSON.git",
+    "state": {
+      "revision": "0ae4bd6cecc8760c93e21b956847abe547c75cd6",
+      "version": "1.11.0"
+    }
+  },
+  "schema_version": 1,
+  "scope_limit": "Not a new native/Linux/WASI run, performance qualification, or G0 integration. Hash preimages for marker stdout, empty stderr, Git identity, tracked inventory and toolchain values were reconstructed; other log digests are recorded only.",
+  "source_evidence": "Pasted operator receipt (not raw receipt bytes); raw command logs not received or independently replayed",
+  "source_file_counts": {
+    "consumer_files_reverified": 1622,
+    "consumer_files_verified": 1622,
+    "tag_files_reverified": 1622,
+    "tag_files_verified": 1622
+  },
+  "status": "PASS_REPORTED_RECEIPT_CONSISTENCY",
+  "tag": "0ae4bd6cecc8760c93e21b956847abe547c75cd6",
+  "toolchain": {
+    "arch": "arm64",
+    "os": "27.3",
+    "sdk": "27.2",
+    "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.3.0\n",
+    "xcode": "Xcode 27.2\nBuild version 27B48\n"
+  },
+  "tree": "6f57b2b5885e6170228e6b2a72c2b83c2c68fcfc"
+}
