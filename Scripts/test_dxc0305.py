@@ -13,7 +13,7 @@ from unittest import mock
 import dxc0305_graph as graph
 import qualify_dxc0305 as runner
 import qualify_jsonpath_cli as cli
-from test_discovery import DISCOVERY, check_dxc0305, check_wasi_dx_functions
+from test_discovery import DISCOVERY, check_dxc0305, check_wasi_dx_functions, check_patch121, check_wasi_patch121_functions
 from wasm_support import module_identity, verify_modules
 
 
@@ -79,6 +79,24 @@ class DiscoveryControls(unittest.TestCase):
         for bad in (ids[:-1],ids+ids[:1],ids[:-1]+['JSONTests.dxWaveUnexpected()']):self.assertFalse(check_dxc0305({'function_names':bad}))
     def test_shared(self):self.assertTrue(check_dxc0305({'function_names':[x for x in DISCOVERY['dxc0305_function_ids'] if '.dxWaveShared' in x]},shared=True))
     def test_cli(self):self.assertTrue(check_dxc0305({'function_names':[x for x in DISCOVERY['dxc0305_function_ids'] if x.startswith('JSONCLITests.')]},cli_only=True))
+
+
+class Patch121Controls(unittest.TestCase):
+    def test_exact_native_and_cli_population(self):
+        ids = DISCOVERY['patch121_function_ids']
+        self.assertTrue(check_patch121({'function_names': ids}))
+        self.assertTrue(check_patch121({'function_names': [x for x in ids if x.startswith('JSONCLITests.')]}, cli_only=True))
+        for bad in (ids[:-1], ids + ids[:1], ids[:-1] + ['JSONTests.patch121Unexpected()']):
+            self.assertFalse(check_patch121({'function_names': bad}))
+
+    def test_exact_wasi_population(self):
+        for module in DISCOVERY['wasi_root_functions']:
+            names = [n.split('.', 1)[1] for n in DISCOVERY['patch121_function_ids'] if n.startswith(module + '.')]
+            log = ''.join('✔ Test ' + n + ' passed after 0.1 seconds.\n' for n in names)
+            self.assertTrue(check_wasi_patch121_functions(module, log))
+            if names:
+                self.assertFalse(check_wasi_patch121_functions(module, log.split('\n', 1)[1]))
+            self.assertFalse(check_wasi_patch121_functions(module, log + '✔ Test patch121Unexpected() passed after 0.1 seconds.\n'))
 
 
 class WASIControls(unittest.TestCase):

@@ -44,6 +44,19 @@ def check_dxc0305(events, shared=False, cli_only=False):
     return len(actual) == len(expected) and set(actual) == expected
 
 
+def check_patch121(events, cli_only=False):
+    expected = {name for name in DISCOVERY['patch121_function_ids']
+                if not cli_only or name.startswith('JSONCLITests.')}
+    actual = [name for name in events['function_names'] if '.patch121' in name or '.cliPatch121' in name]
+    return len(actual) == len(expected) and set(actual) == expected
+
+
+def check_wasi_patch121_functions(module, log):
+    expected = [n.split('.', 1)[1] for n in DISCOVERY['patch121_function_ids'] if n.startswith(module + '.')]
+    actual = re.findall(r'(?m)^.*?Test (patch121[A-Za-z0-9_]+\(\)) passed after [^\n]+$', log)
+    return sorted(actual) == sorted(expected)
+
+
 def wasi_dx_function_names(log):
     """The WASI runner prints completed non-parameterized DX functions."""
     return re.findall(r'(?m)^.*?Test ((?:dxb|dxc|dxWave|cliDXWave)[A-Za-z0-9_]+\(\)) passed after [^\n]+$', log)

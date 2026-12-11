@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.1 — Consumer integration and diagnostic hardening (candidate, not published)
+
+- Locate malformed number tokens in document parsing and downstream diagnostics (#138); standalone number parsing and resource policies are unchanged.
+- Finish pending scalar tokens at EOF in whitespace-separated streams; do not silently discard the final value or a truncated token.
+- Document explicit finite numeric-work tuning and add a separate reproducible numeric workload calibration tool (#139). Default limits and accounting weights are unchanged.
+
 ## 1.12.0 — Developer Experience & API consolidation (candidate, not published)
 
 - Organize existing capabilities in a task-oriented Developer Guide with 24 runnable examples and progressive disclosure.

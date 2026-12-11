@@ -50,6 +50,14 @@ cumulative work quotas are inclusive; overflow and exhaustion produce a
 structured ``JSONFailure``. Cancellation is checked at entry, before growth and
 within bounded work intervals. Caller Codable callbacks remain caller work.
 
+The input-byte ceiling is not a promised admitted document size. Number-heavy
+inputs may reach the independent `numericWorkUnits` quota first, and that work
+also counts against `workUnits`. For trusted larger chart data, explicitly set
+only those two ceilings on a copy of the balanced ``JSONLimits`` profile (for
+example to the existing offline values). All other capacities still apply; never
+automatically escalate budgets on untrusted input. Inspect the resource metric
+on ``JSONFailure`` or successful report statistics.
+
 ``JSONOperationReport`` exposes charged counts and peak logical retention.
 Accounting version 1 uses published logical weights, not heap size, allocation
 count, elapsed time or RSS. Metrics checked only as capacity predicates have no

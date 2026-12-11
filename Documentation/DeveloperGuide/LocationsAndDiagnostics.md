@@ -44,6 +44,18 @@ do {
 print("DXC Core PASS")
 ```
 
+## Malformed numeric tokens (1.12.1 candidate)
+
+When document parsing rejects a number with `invalidNumber`, the lexer supplies
+the zero-based original UTF-8 byte offset of the token's first byte. Standalone
+`JSONNumber(parsing:)` still has no source location. The existing streaming
+framing adapters retain their absolute-byte and record coordinate conventions.
+In whitespace-separated streams, a final pending scalar now reaches the same
+EOF validation as the initial document. A whitespace-only tail stays valid;
+truncated scalar tokens are not silently discarded.
+Resource and cancellation failures retain their original semantics. The
+structured diagnostic includes this source location only when explicitly opted in.
+
 ## Queries and original source spans
 
 Keep the original `JSONDocument` for source mapping. A query result can contain repeated

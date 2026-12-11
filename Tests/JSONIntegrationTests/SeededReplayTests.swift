@@ -58,6 +58,7 @@ private func decimal(_ value: Int64) -> String {
         do { _ = try JSONParser().parse(bytes); Issue.record("Accepted seeded leading-zero mutation \(index)") }
         catch let failure as JSONFailure {
             #expect(failure.category == .syntax && failure.code == .invalidNumber && failure.resource == nil)
+            #expect(failure.location?.byteOffset == 1)
         }
     }
     for (id, bytes, code) in cases {
@@ -65,7 +66,7 @@ private func decimal(_ value: Int64) -> String {
         catch let failure as JSONFailure {
             #expect(failure.category == .syntax && failure.code == code, "\(id)")
             #expect(failure.resource == nil, "\(id)")
-            #expect((failure.location != nil) == (id != "leading-zero"), "\(id)")
+            #expect(failure.location != nil, "\(id)")
         }
     }
 }
