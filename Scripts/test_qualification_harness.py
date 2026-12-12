@@ -284,7 +284,7 @@ class HarnessTests(unittest.TestCase):
         for filename in ['native.yml','linux.yml']:
             text, jobs = self.workflow_jobs(filename)
             if filename == 'linux.yml':
-                self.assertIn('timeout-minutes: 60', jobs['qualification'])
+                self.assertIn("timeout-minutes: ${{ matrix.lane == 'linux' && 90 || 60 }}", jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
                 for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:

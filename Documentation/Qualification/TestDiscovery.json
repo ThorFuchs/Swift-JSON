@@ -1,15 +1,15 @@
 {
   "schema_version": 2,
   "root_functions": {
-    "JSONTests": 218,
+    "JSONTests": 221,
     "JSONSchemaTests": 116,
     "JSONRegexRuntimeTests": 23,
-    "JSONStreamingTests": 49,
+    "JSONStreamingTests": 51,
     "JSONPatchTests": 25,
     "JSONIntegrationTests": 45,
     "JSONHTMLTests": 107,
     "JSONBridgesTests": 10,
-    "JSONCLITests": 92,
+    "JSONCLITests": 93,
     "JSONNavigationTests": 58,
     "JSONPathTests": 60,
     "JSONSchemaExamplesTests": 99,
@@ -77,15 +77,15 @@
     "JSONSchemaDSL"
   ],
   "portable_root_functions": {
-    "JSONTests": 218,
+    "JSONTests": 221,
     "JSONSchemaTests": 116,
     "JSONRegexRuntimeTests": 23,
-    "JSONStreamingTests": 49,
+    "JSONStreamingTests": 51,
     "JSONPatchTests": 25,
     "JSONIntegrationTests": 45,
     "JSONHTMLTests": 91,
     "JSONBridgesTests": 10,
-    "JSONCLITests": 92,
+    "JSONCLITests": 93,
     "JSONNavigationTests": 58,
     "JSONPathTests": 60,
     "JSONSchemaExamplesTests": 99,
@@ -94,10 +94,10 @@
     "JSONDSLTests": 47
   },
   "wasi_root_functions": {
-    "JSONTests": 218,
+    "JSONTests": 221,
     "JSONSchemaTests": 116,
     "JSONRegexRuntimeTests": 23,
-    "JSONStreamingTests": 49,
+    "JSONStreamingTests": 51,
     "JSONPatchTests": 25,
     "JSONIntegrationTests": 45,
     "JSONHTMLTests": 91,
@@ -368,5 +368,13 @@
     "JSONTransformTests.dxWaveTransformProviderAndLateFailure()",
     "JSONTransformTests.dxWaveTransformCollectionSlots()",
     "JSONTransformTests.dxWaveSharedTransformCollectors()"
+  ],
+  "patch121_function_ids": [
+    "JSONTests.patch121NumberFailureLocations()",
+    "JSONTests.patch121StandaloneAndResourceFailureIdentity()",
+    "JSONTests.patch121NumericBudgetBoundaries()",
+    "JSONStreamingTests.patch121StreamingNumberLocations()",
+    "JSONStreamingTests.patch121SeparatedScalarEOFCompletion()",
+    "JSONCLITests.cliPatch121NumericDiagnostic()"
   ]
 }

@@ -13,7 +13,7 @@ from store_acceptance import check_store_tests, check_store_consumer
 from qualify_structural_workflows import check_receipt as check_workflow_consumer
 from qualify_structural_acceptance import check_receipt as check_structural_acceptance
 from projection_acceptance import check_projection_cases, check_public_projection_receipt
-from test_discovery import DISCOVERY, ROOT_COUNTS, SHARED_COUNTS, PARAMETER_INVOCATIONS, check_restored, check_dxb, check_dxc, check_dxc0305
+from test_discovery import DISCOVERY, ROOT_COUNTS, SHARED_COUNTS, PARAMETER_INVOCATIONS, check_restored, check_dxb, check_dxc, check_dxc0305, check_patch121
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ARCHIVE_COMMAND_TIMEOUT_SECONDS = 5200
@@ -439,10 +439,10 @@ def check_result(command, code, log, events=None):
             passed = passed and events['module_function_counts'] == SHARED_COUNTS and check_projection_cases(events, shared=True) and check_p2_cases(events, shared=True) and check_exact_cases(events, shared=True) and check_graph_cases(events, shared=True) and events['parameter_case_invocations'] == 0 and check_store_tests(events, log, shared=True) and check_dxb(events, shared=True) and check_dxc(events, shared=True) and check_dxc0305(events, shared=True)
         if '--filter' not in command and '--test-product' not in command and not any(x.startswith('Tools/') for x in command):
             if events is not None:
-                passed = passed and events['module_function_counts'] == ROOT_COUNTS and check_restored(events) and check_projection_cases(events) and check_p2_cases(events) and check_exact_cases(events) and check_graph_cases(events) and check_store_tests(events, log) and check_dxb(events) and check_dxc(events) and check_dxc0305(events)
+                passed = passed and events['module_function_counts'] == ROOT_COUNTS and check_restored(events) and check_projection_cases(events) and check_p2_cases(events) and check_exact_cases(events) and check_graph_cases(events) and check_store_tests(events, log) and check_dxb(events) and check_dxc(events) and check_dxc0305(events) and check_patch121(events)
             passed = passed and (events['parameterized_functions'] == ROOT_PARAMETER_CASES if events is not None else sum(int(n) for n in re.findall(r'with (\d+) test cases passed', log)) == PARAMETER_INVOCATIONS)
         if 'cli|sharedFilterPlan' in command and events is not None:
-            passed = passed and check_dxc0305(events, cli_only=True)
+            passed = passed and check_dxc0305(events, cli_only=True) and check_patch121(events, cli_only=True)
         if 'Tools/Qualification' in command:
             probes = re.findall(r'^CAP_PROBE (\w+) (\S+)$', log, re.MULTILINE)
             matrix = json.loads((ROOT / 'Documentation/Qualification/LimitsMatrix.json').read_text())

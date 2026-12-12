@@ -23,6 +23,8 @@ package struct JSONTokenMachine {
     package private(set) var offset: UInt64 = 0
     package private(set) var state: State = .ready
     package var hasCompleteRoot: Bool { rootComplete && lexer.idle }
+    // An unfinished scalar can exist before the first grammar event.
+    package var hasStartedRoot: Bool { rootStarted || !lexer.idle }
     private var expectingKey: Bool {
         guard let expectation = frames.last?.expectation else { return false }
         return expectation == .objectFirstKey || expectation == .objectKey

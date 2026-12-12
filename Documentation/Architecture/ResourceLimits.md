@@ -42,6 +42,31 @@ Logical retainedBytes is a reproducible package accounting quantity, not heap al
 
 For preallocated caller Data/String/JSON input, bytes and traversal charge admission/work, but already-owned caller allocations do not become library allocations. An opt-in source copy, decoded model, resized index, stream buffer, output Data and source map do. If an output buffer is handed off, its quota is not refunded until the ownership contract relinquishes it; waiting on a slow sink cannot accumulate another uncharged buffer.
 
+### Tuning numeric data workloads (#139)
+
+The input-byte ceiling is not a guaranteed admissible document size. Number-heavy
+arrays may exhaust the numeric work quota first: token copying, digit scans,
+normalization and lexeme retention all charge it. Numeric work also consumes
+`workUnits` and any applicable operation-domain work ceiling. The issue's
+approximately 300 KB balanced observations were measured on earlier source and
+specific generated inputs, not a general document limit. Keep the published
+finite profiles unchanged. For trusted larger chart or time-series data, tune only
+the two relevant work ceilings while preserving every other balanced capacity:
+
+```swift
+var limits = JSONLimits.balanced
+limits[.numericWorkUnits] = JSONLimits.offline[.numericWorkUnits]
+limits[.workUnits] = JSONLimits.offline[.workUnits]
+let parser = JSONParser(options: .init(limits: limits))
+let report = try parser.parseDataWithReport(data)
+```
+
+Inspect successful `report.statistics[.numericWorkUnits]` and `.workUnits`, or
+`JSONFailure.resource` on refusal. Do not retry untrusted input automatically with
+increased quotas. Other capacities may still refuse the operation. Use
+[the separate numeric calibration tool](../../Tools/NumericCalibration/README.md)
+for reproducible generated prefix boundaries; it does not change policy.
+
 ### Schema limits
 
 | Metric | Unit | Conservative | Balanced default | Offline |

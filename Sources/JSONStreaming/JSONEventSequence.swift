@@ -76,7 +76,9 @@ final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Elem
                 if try await input.ensureBytes() {
                     if let event = try machine.next(in: input.bytes, index: &input.index, meter: &input.meter) { betweenRecords = false; return JSONEvent(event) }
                 } else {
-                    if betweenRecords { terminal = true; return nil }
+                    // Only a genuinely empty inter-record tail may end without
+                    // finishing the lexer. A pending scalar still needs EOF validation.
+                    if betweenRecords && !machine.hasStartedRoot { terminal = true; return nil }
                     if let event = try machine.finish(meter: &input.meter) { return JSONEvent(event) }
                     try input.meter.charge(.totalRecords); terminal = true
                     return options.framing == .singleDocument ? .documentCompleted(summary()) : .recordCompleted(summary())

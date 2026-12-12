@@ -6,7 +6,7 @@ from archive_candidate import files
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SDK = 'swift-6.4.2-RELEASE_wasm'
-from test_discovery import DISCOVERY, check_wasi_dx_functions, wasi_dx_function_names
+from test_discovery import DISCOVERY, check_wasi_dx_functions, wasi_dx_function_names, check_wasi_patch121_functions
 COUNTS = DISCOVERY['wasi_root_functions']
 GROUPS = {'core': 6, 'resources': 1, 'schema': 2, 'streaming': 3, 'html': 6}
 
@@ -111,7 +111,7 @@ def main():
             invocations = 0
             for name, count in COUNTS.items():
                 text = run('node-' + config + '-' + name, invoke('node', roots[name], 'tests'),
-                           lambda c, t: tests(count)(c, t) and check_wasi_dx_functions(name, t),
+                           lambda c, t: tests(count)(c, t) and check_wasi_dx_functions(name, t) and check_wasi_patch121_functions(name, t),
                            timeout=120 if name in ('JSONStreamingTests', 'JSONIntegrationTests') else 1800)
                 result['dx_function_ids'][config + '-' + name] = [name + '.' + n for n in wasi_dx_function_names(text)]
                 invocations += sum(int(n) for n in re.findall(r'with (\d+) test cases passed', text))
