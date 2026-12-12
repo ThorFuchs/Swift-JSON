@@ -1,6 +1,6 @@
 # Complete operations and explicit policies
 
-These examples describe the 1.12 development candidate, not APIs available in published 1.11.0.
+These APIs shipped in 1.12.0 and are available in 1.12.1; they are not in published 1.11.0.
 
 ## Complete transform collection
 

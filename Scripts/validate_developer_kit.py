@@ -17,10 +17,10 @@ import stat
 import subprocess
 import zipfile
 
-KIT_VERSION = "0.4.0"
-LIBRARY_VERSION = "1.11.0"
-STABLE = "0ae4bd6cecc8760c93e21b956847abe547c75cd6"
-TREE = "6f57b2b5885e6170228e6b2a72c2b83c2c68fcfc"
+KIT_VERSION = "0.5.0"
+LIBRARY_VERSION = "1.12.1"
+STABLE = "1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de"
+TREE = "963a2a1da796b5ef8f035f764de7b8aca94a4ce5"
 REPOSITORY = "https://github.com/ThorFuchs/Swift-JSON"
 PRODUCTS = {"JSON", "JSONSchema", "JSONSchemaExamples", "JSONStreaming", "JSONPatch", "JSONHTML", "JSONBridges",
             "JSONNavigation", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL", "JSONPath"}
@@ -82,7 +82,33 @@ RECIPES = {
     "jsonpath": ["Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPath/JSONPathEvaluator.swift", "Sources/JSONPath/Documentation.docc/BoundedQueries.md"],
     "detailed-diagnostics": ["Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift", "Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift", "Sources/JSONSchema/Documentation.docc/JSONSchema.md"],
     "plain-integers": ["Sources/JSON/Codec/JSONWritingOptions.swift", "Sources/JSON/Codec/JSONWriter.swift", "Sources/JSON/Documentation.docc/ExactValuesAndCoding.md"],
+    "codec-reports": ["Sources/JSON/Codec/JSONParser.swift", "Sources/JSON/Codec/JSONWriter.swift", "Sources/JSON/Document/JSONDocument.swift", "Examples/DXBConsumer/Sources/DXBCore/main.swift"],
+    "schema-plan-reports": ["Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift", "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift", "Examples/DXBConsumer/Sources/DXBSchema/main.swift"],
+    "query-patch-reports": ["Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPatch/JSONPatch.swift", "Examples/DXBConsumer/Sources/DXBPath/main.swift", "Examples/DXBConsumer/Sources/DXBPatch/main.swift"],
+    "typed-location-diagnostic": ["Sources/JSON/Pointer/JSONPointer.swift", "Sources/JSON/Reading/JSONReadCursor.swift", "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift", "Sources/JSON/Documentation.docc/LocationInterop.md", "Examples/DXCConsumer/Sources/DXCCore/main.swift", "Examples/DXCConsumer/Sources/DXCNavigation/main.swift"],
+    "complete-collections": ["Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift", "Sources/JSONStreaming/JSONTopLevelArraySequence.swift", "Sources/JSONTransform/JSONTransformProgram.swift", "Sources/JSONStreaming/Documentation.docc/CompleteCollection.md", "Sources/JSONTransform/Documentation.docc/CompleteCollection.md", "Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift", "Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift"],
+    "rendering-presets": ["Sources/JSONHTML/JSONHTMLRenderingOptions.swift", "Sources/JSONHTML/JSONHTMLRenderer.swift", "Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift"],
+    "numeric-error-location": ["Sources/JSON/Codec/JSONLexer.swift", "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift", "Tests/JSONTests/Patch121NumericTests.swift"],
+    "separated-scalar-eof": ["Sources/JSON/Codec/JSONTokenMachine.swift", "Sources/JSONStreaming/JSONEventSequence.swift", "Sources/JSONStreaming/JSONStreamingOptions.swift", "Tests/JSONStreamingTests/Patch121NumericTests.swift"],
+    "numeric-budget-tuning": ["Documentation/Architecture/ResourceLimits.md", "Sources/JSON/Documentation.docc/JSON.md", "Tools/NumericCalibration/README.md", "Tests/JSONTests/Patch121NumericTests.swift"],
 }
+# Frozen runtime acceptance inventory, independent of dynamic runner output.
+CHECK_SITES = ('exact-integer', 'read-work', 'exact-write', 'strict-roundtrip', 'null', 'absent', 'scalar-keys', 'duplicate-rejected', 'integer-bridge', 'exact-rejected', 'finite-rounding', 'roundtrip-text', 'schema-valid', 'schema-invalid', 'schema-work', 'schema-operational', 'diagnostic-incomplete', 'packaged-registry', 'example-certified', 'example-repeatable', 'example-independent-verdict', 'example-exact', 'ndjson-final-no-newline', 'ndjson-terminal-eof', 'ndjson-provisional-record', 'ndjson-truncated', 'ndjson-terminal-error', 'ndjson-cumulative-limit', 'ndjson-terminal-limit', 'physical', 'virtual', 'coverage-restricted', 'coverage-stopped', 'navigation-cumulative-limit', 'patch-success', 'patch-failed-test', 'patch-caller-preserved', 'root-removal', 'merge-patch', 'html-escaped-value', 'html-escaped-key', 'html-inert-data', 'located-byte-spans', 'located-completed', 'located-truncated', 'shape-complete', 'shape-observed-kinds', 'shape-null-vs-missing', 'shape-prefix-not-complete', 'snapshot-root', 'snapshot-value', 'batch-ordered-repeats', 'batch-one-ledger', 'optional-null-is-value', 'optional-missing-is-nil', 'batch-missing-throws', 'optional-wrong-kind-throws', 'batch-request-limit', 'store-built', 'store-integer-exact', 'store-no-kind-conversion', 'store-scalar-ids', 'store-follow-complete', 'store-batch', 'store-follow-capacity', 'store-owner-bound', 'store-dangling-refused', 'transform-exact', 'transform-terminal-limit', 'select-indices', 'selection-incomplete', 'dsl-exact-keys', 'dsl-valid', 'dsl-invalid', 'dsl-offline-missing-resource', 'jcs-equal', 'jcs-utf16', 'jcs-preserving', 'jcs-rounding', 'envelope-pinned-digest-\\(version)', 'envelope-roundtrip-\\(version)', 'envelope-version-\\(version)', 'envelope-corruption', 'diff-exact-equality', 'diff-application', 'diff-deterministic', 'diff-budget', 'visual-static', 'visual-escaped', 'visual-markers', 'visual-download', 'seq-framing', 'seq-roundtrip', 'seq-truncated', 'seq-recovery', 'seq-budget', 'path-ordered', 'path-values', 'path-typed', 'path-repeats', 'path-syntax', 'path-budget', 'detailed-verdict', 'detailed-basic-parity', 'detailed-output', 'detailed-output-bytes', 'detailed-budget', 'detailed-reuse', 'plain-default', 'plain-decimal', 'plain-parsed-lexeme', 'plain-boundary', 'plain-beyond', 'plain-budget', 'codec-report-parity', 'codec-copy-accounting', 'codec-source-custody', 'codec-writer-report', 'plan-basic-report', 'plan-detailed-report', 'plan-valid-reuse', 'plan-occurrences', 'plan-query-accounting', 'patch-report-removal', 'patch-report-null', 'typed-location-recovery', 'typed-source-coherence', 'diagnostic-location-opt-in', 'diagnostic-original-authority', 'diagnostic-typed-adapter', 'complete-stream-values', 'complete-count-refusal', 'complete-truncated-refusal', 'complete-transform-order', 'preset-static-exact', 'preset-interactive-default', 'numeric-token-start', 'numeric-location-opt-in', 'numeric-standalone-unlocated', 'numeric-resource-identity', 'scalar-eof-preserved', 'scalar-empty-tail', 'scalar-prefix', 'scalar-malformed-refusal', 'scalar-malformed-terminal', 'scalar-truncated-prefix', 'scalar-truncated-refusal', 'scalar-truncated-terminal', 'tuned-other-caps-preserved', 'tuned-accounting-preserved', 'tuned-numeric-work', 'numeric-inclusive-boundary', 'numeric-adjacent-refusal')
+# The three envelope assertion sites execute in two bounded loops. The runtime
+# contract is the explicit version population in the public recipe, not a count
+# inferred from the runner's output.
+_ENVELOPE_SITE = CHECK_SITES.index(r"envelope-pinned-digest-\(version)")
+_ENVELOPE_VALID = (1, 2147483647, 2147483648, 4294967295, 4294967296, 9007199254740991)
+_ENVELOPE_INVALID = (0, 9007199254740992)
+assert CHECK_SITES[_ENVELOPE_SITE:_ENVELOPE_SITE + 3] == (
+    r"envelope-pinned-digest-\(version)", r"envelope-roundtrip-\(version)",
+    r"envelope-version-\(version)")
+CHECK_IDS = (CHECK_SITES[:_ENVELOPE_SITE]
+             + tuple(name for v in _ENVELOPE_VALID for name in
+                     (f"envelope-pinned-digest-{v}", f"envelope-roundtrip-{v}"))
+             + tuple(f"envelope-version-{v}" for v in _ENVELOPE_INVALID)
+             + CHECK_SITES[_ENVELOPE_SITE + 3:])
+
 CONSUMER = "assets/consumer/Sources/Consumer/Consumer.swift"
 AUTHORING_SOURCES = [
     {"url": "https://developers.openai.com/plugins/build/plugins", "observed": "2026-10-18"},
@@ -261,10 +287,11 @@ def validate_plugin(root, schema=None):
     recipes = compatibility["recipes"]
     require([r["id"] for r in recipes] == list(RECIPES), "recipe coverage mismatch")
     code = sf[CONSUMER].decode()
-    require(set(re.findall(r"^import (\w+)$", code, re.M)) == PRODUCTS, "consumer imports mismatch")
+    require(set(re.findall(r"^import (\w+)$", code, re.M)) == PRODUCTS | {"Foundation"}, "consumer imports mismatch")
     require(set(re.findall(r'\.product\(name: "(\w+)"', sf["assets/consumer/Package.swift"].decode())) == PRODUCTS, "consumer products mismatch")
     require('exact: "' + LIBRARY_VERSION + '"' in sf["assets/consumer/Package.swift"].decode(), "consumer pin mismatch")
-    require(len(re.findall(r"^// RECIPE ", code, re.M)) == len(RECIPES), "unmapped recipe marker")
+    require(re.findall(r"^// RECIPE ([a-z0-9-]+)$", code, re.M) == list(RECIPES), "unmapped recipe marker")
+    require(tuple(re.findall(r'check\("([^"]+)"', code)) == CHECK_SITES and len(set(CHECK_IDS)) == len(CHECK_IDS), "recipe assertion identity drift")
     require("KIT_RECIPES passed recipes=%d libraries=%d" % (len(RECIPES), len(PRODUCTS)) in code, "consumer completion line mismatch")
     for recipe in recipes:
         require(recipe["marker"] == "// RECIPE " + recipe["id"] and recipe["marker"] in code, "missing executable recipe: " + recipe["id"])
@@ -290,6 +317,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--plugin", type=Path)
     parser.add_argument("--schema", type=Path)
+    parser.add_argument("--require-git", action="store_true", help="Refuse missing pinned commit evidence (kit release gate).")
     parser.add_argument("--plugin-zip", type=Path)
     parser.add_argument("--skill-zip", type=Path)
     parser.add_argument("--write-compatibility", action="store_true",
@@ -302,6 +330,8 @@ def main():
         path.write_text(json.dumps(compatibility_document(root / "skills/swift-json", repo), indent=2) + "\n")
     result = validate_plugin(root, args.schema)
     result["recipe_sources"] = verify_sources(root, repo)
+    if args.require_git:
+        require(result["recipe_sources"].startswith("passed:"), "pinned commit required for kit acceptance")
     result.update(validate_marketplace(repo))
     if args.plugin_zip or args.skill_zip:
         require(args.plugin_zip and args.skill_zip, "both archives required")

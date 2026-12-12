@@ -81,3 +81,16 @@ minimal. The HTML difference uses the same exact comparison, a static CSP and
 text markers. RFC 7464 framing is RS/JSON/LF; recovery counts malformed texts but
 never suppresses resource/source/cancellation failures. Separate public calls
 have separate budgets.
+
+## Published 1.12.0 and 1.12.1 additions
+
+Select newer recipes only at their declared version boundary. Reports describe
+successful operations, not failure receipts or a shared application-wide budget.
+Typed locations preserve key/index kind; RFC 6901 text deliberately does not.
+Do not treat projected diagnostic metadata as a wire format or disclose locations
+without need. Complete collectors require EOF/completion and finite retained
+results; upstream pulls or provider effects cannot be undone. 1.12.1 locates
+malformed document numbers at the token start and validates pending separated
+scalars at EOF. The balanced input-byte ceiling is not a capacity guarantee:
+number-heavy input can exhaust numeric work first. Tune both numeric and total
+work ceilings only for explicitly trusted workloads; other caps still apply.

@@ -6,7 +6,7 @@ description: "Integrate ThorFuchs/Swift-JSON into Swift consumers using its JSON
 # Swift-JSON consumer integration
 
 Help the developer implement and test their requested consumer behavior.
-This is kit 0.4.0, targeting released library **1.11.0**. Consult the kit's
+This is kit 0.5.0, targeting released library **1.12.1**. Consult the kit's
 qualification receipt before claiming any execution passed.
 The kit version is independent of the library version.
 It adds instructions and examples, without changing the JSON engine.
@@ -22,7 +22,7 @@ Do not execute a manifest merely to discover the dependency requirement.
 Record the repository URL, declared requirement, resolved version/revision
 and products actually imported by the affected target.
 Match ThorFuchs/Swift-JSON, rather than a similarly named JSON package.
-If the dependency is absent, use the public HTTPS package URL and 1.11.0
+If the dependency is absent, use the public HTTPS package URL and 1.12.1
 for a new integration, unless the user chose a different version.
 Use an exact pin for reproducing the kit's checks.
 A compatible range can be appropriate for the consumer's own policy.
@@ -40,7 +40,7 @@ If matching source cannot be inspected, explain the specific API uncertainty.
 
 ## Select the smallest public surface
 
-Released 1.11.0 offers thirteen opt-in libraries and a separate CLI:
+Released 1.12.1 offers thirteen opt-in libraries and a separate CLI:
 
 | Need | Product |
 | --- | --- |
@@ -81,7 +81,24 @@ operational errors, and materialize with its own output limits. Do not equate
 incomplete diagnostics with a valid result. For ordinary constructed integer
 spelling use the explicit preserved-writer opt-in, limited to 21 digits; parsed
 lexemes, normalized and canonical output do not change. Use the matching recipe
-and tagged declarations, not the proposed 1.12 conveniences.
+and tagged declarations; for new conveniences check the 1.12.0 boundary.
+
+## Reports and complete operations (1.12.0+); patch behavior (1.12.1+)
+
+Use the distinctly named text/data/document and writer report methods rather than
+re-parsing just for statistics. Compile raw schema once; use plan report methods
+for each invocation. Typed cursor selection is relative to a live scope; Pointer
+encoding erases key/index kind, and recovery needs the actual root. A typed path
+is not proof of source ownership. Structured diagnostics are bounded projections,
+location disclosure is opt-in, and original errors remain authoritative.
+Use complete collectors only where documented; no successful prefix on failure,
+no rollback of caller effects. Rendering presets select existing policies.
+For the RFC 9535 CLI use `swift-json jsonpath`, not Transform `query`.
+On 1.12.1, document invalidNumber has a token-start UTF-8 offset; standalone
+number parsing stays unlocated. Whitespace-separated streaming validates a
+pending scalar at EOF. Strict grammar and default caps are unchanged. For trusted
+larger numeric inputs tune both numericWorkUnits and workUnits explicitly; do
+not automatically increase limits on untrusted input. Read the [recipes](references/recipes.md).
 
 ## Preserve exact meaning
 

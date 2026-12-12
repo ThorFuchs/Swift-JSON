@@ -1,12 +1,12 @@
 # Contributor instructions
 
-Latest published stable is 1.11.0 at 0ae4bd6cecc8760c93e21b956847abe547c75cd6.
+Latest published stable is 1.12.1 at 1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de.
 Stable 1.6.1 remains a separate maintenance line. Preserve every source-bound
 qualification record and the immutable release tag/assets. The publication record
-is Documentation/Qualification/Release1.11Publication.md. The 1.12 Developer
-Experience roadmap is tracked by issue #133 and
-Documentation/Architecture/Release1.12/DeveloperExperience.md; individual new
-public APIs require separate design admission.
+is Documentation/Qualification/Release1.12.1Publication.md. The 1.12 Developer
+Experience roadmap #133 is released; post-release obligations are tracked by #142.
+The successor CLI roadmap #137 and JSONC proposal #140 require separate admission.
+Individual new public APIs require separate design admission.
 No new tag/publication follows from passing tests alone.
 
 Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
