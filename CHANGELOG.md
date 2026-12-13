@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 — Public content digest (candidate, not published)
+
+- Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
+- Share one streaming SHA-256 core between the public API, `JSONEnvelope`, schema builtins and example determinism. Existing digests are byte-for-byte unchanged.
+
 ## 1.12.1 — Consumer integration and diagnostic hardening (candidate, not published)
 
 - Locate malformed number tokens in document parsing and downstream diagnostics (#138); standalone number parsing and resource policies are unchanged.

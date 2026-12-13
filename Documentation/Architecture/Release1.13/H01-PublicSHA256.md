@@ -1,10 +1,9 @@
 # H01 — Public SHA-256: architecture admission proposal
 
-**Status: PROPOSED / AWAITING MAINTAINER RATIFICATION.** 2026-12-13, on
-`main` at `1b3202a` (1.12.1). Published stable remains 1.12.1. This is a
-documentation-only PR: no source, product, dependency, CLI identity, test
-inventory, release or branch-protection change. Implementation starts only
-after the maintainer ratifies H01-A1–A7 below.
+**Status: H01-A1–A7 RATIFIED BY MAINTAINER / IMPLEMENTED IN THE SAME PR /
+RELEASE ADMISSION HOLD.** 2026-12-13, on `main` at `1b3202a` (1.12.1).
+Proposed documentation-only first; the maintainer ratified it on 2026-12-13
+and asked for implementation (section 7). No tag or publication follows.
 
 ## 1. Mission and scope
 
@@ -105,4 +104,4 @@ both compute plain SHA-256 over the same framed bytes.
 
 | Item | Decision | By | Date |
 |---|---|---|---|
-| H01-A1–A7 | pending | | |
+| H01-A1–A7 | ratified, implement | Thorsten Fuchs (maintainer) | 2026-12-13 |

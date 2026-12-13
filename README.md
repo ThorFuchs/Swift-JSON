@@ -46,6 +46,7 @@ Released **26 November 2026**. Five additions make exact interchange easier:
 | --- | --- |
 | Canonical JSON (RFC 8785) | Deterministic JCS bytes for hashing and signing; explicit preserving vs rounding policy |
 | Versioned envelopes | Canonical records with SHA-256 payload integrity and portable Int64 schema versions |
+| Content digests | Bounded streaming SHA-256 (`JSONSHA256`) for content addressing and identities; not a security primitive |
 | Structural differences | Deterministic RFC 6902 patches that transform the source into the target; not necessarily minimal |
 | Visual differences | Script-free HTML comparison with accessible change markers and patch downloads |
 | JSON text sequences (RFC 7464) | Bounded reading and writing, explicit truncation detection and opt-in malformed-text recovery |
