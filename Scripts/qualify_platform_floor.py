@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Compile-time evidence for the declared Apple deployment minimums (macOS 15, iOS 18).
+"""Compile-time evidence for the declared Apple deployment minimums
+(macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2).
 
-Checks the manifest minimums, cross-compiles every library product for iOS devices and
-the iOS simulator at iOS 18, and builds and runs an external consumer that declares the
-same minimums. It does not run anything on an older OS; that remains outside CI.
+Checks the manifest minimums, cross-compiles every library product for the device and
+simulator of each non-macOS platform at its minimum (watchOS devices as arm64_32), builds
+the external consumer that declares the same minimums for each of them, and runs it on macOS. It does not run anything on an older OS; that remains outside CI.
 """
 import argparse, hashlib, json, os, pathlib, subprocess, sys
 
@@ -13,14 +14,27 @@ CONSUMER = 'Tools/PlatformFloorConsumer'
 LIBRARIES = ['JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONHTML', 'JSONBridges',
              'JSONNavigation', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL']
 EXPECTED_PLATFORMS = [{'options': [], 'platformName': 'macos', 'version': '15.0'},
-                      {'options': [], 'platformName': 'ios', 'version': '18.0'}]
+                      {'options': [], 'platformName': 'ios', 'version': '18.0'},
+                      {'options': [], 'platformName': 'tvos', 'version': '18.0'},
+                      {'options': [], 'platformName': 'watchos', 'version': '11.0'},
+                      {'options': [], 'platformName': 'visionos', 'version': '2.0'}]
+# (SDK, target triple, scratch/receipt prefix) for every cross-compiled destination.
+DESTINATIONS = [('iphoneos', 'arm64-apple-ios18.0', 'ios'),
+                ('iphonesimulator', 'arm64-apple-ios18.0-simulator', 'ios-simulator'),
+                ('appletvos', 'arm64-apple-tvos18.0', 'tvos'),
+                ('appletvsimulator', 'arm64-apple-tvos18.0-simulator', 'tvos-simulator'),
+                ('watchos', 'arm64_32-apple-watchos11.0', 'watchos'),
+                ('watchsimulator', 'arm64-apple-watchos11.0-simulator', 'watchos-simulator'),
+                ('xros', 'arm64-apple-xros2.0', 'visionos'),
+                ('xrsimulator', 'arm64-apple-xros2.0-simulator', 'visionos-simulator')]
 WITNESS = 'PLATFORM_FLOOR passed witnesses=9'
 
 
 def check_receipt(receipt):
-    expected = {'manifest', 'ios-consumer', 'ios-simulator-consumer',
-                'macos-consumer-debug', 'macos-consumer-release'}
-    expected.update(prefix + '-' + library for prefix in ('ios', 'ios-simulator') for library in LIBRARIES)
+    prefixes = [prefix for _, _, prefix in DESTINATIONS]
+    expected = {'manifest', 'macos-consumer-debug', 'macos-consumer-release'}
+    expected.update(prefix + '-consumer' for prefix in prefixes)
+    expected.update(prefix + '-' + library for prefix in prefixes for library in LIBRARIES)
     commands = receipt.get('commands', [])
     names = [entry.get('name') for entry in commands]
     return (receipt.get('status') == 'passed' and receipt.get('libraries') == LIBRARIES
@@ -53,9 +67,8 @@ def main():
         manifest = json.loads(run('manifest', ['swift', 'package', 'dump-package']))
         if manifest['platforms'] != EXPECTED_PLATFORMS:
             raise RuntimeError('manifest platforms ' + json.dumps(manifest['platforms']))
-        for sdk, triple, scratch in [('iphoneos', 'arm64-apple-ios18.0', 'ios'),
-                                     ('iphonesimulator', 'arm64-apple-ios18.0-simulator', 'ios-simulator')]:
-            # SwiftPM compiles Package.swift for the host. An iOS SDKROOT
+        for sdk, triple, scratch in DESTINATIONS:
+            # SwiftPM compiles Package.swift for the host. A device SDKROOT
             # contaminates that host manifest compilation, so pass the target
             # SDK only through SwiftPM's destination option.
             env = dict(os.environ)

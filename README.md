@@ -126,7 +126,7 @@ familiar route from Swift models to the exact value model.
 | --- | --- |
 | Swift tools and compiler | 6.4 or later |
 | Swift language mode | 6 |
-| Deployment target | macOS 15, iOS 18 or iPadOS 18 and later; Linux; WASI |
+| Deployment target | macOS 15, iOS/iPadOS 18, tvOS 18, watchOS 11, visionOS 2 and later; Linux; WASI |
 | Development SDK | macOS/SDK 27 (Xcode 27) for Swift 6.4 |
 | Runtime dependencies | None outside the package and platform SDK |
 | License | Apache-2.0 original code, with retained upstream notices |

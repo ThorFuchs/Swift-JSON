@@ -3,6 +3,7 @@
 ## 1.13.0 — Public content digest (candidate, not published)
 
 - Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
+- Declare tvOS 18, watchOS 11 and visionOS 2 next to macOS 15 and iOS 18 (requested by Swift-Liquid 4.0, WP0). The `platform-floor` lane cross-compiles every library and the floor consumer for the device (watchOS as arm64_32) and simulator of each non-macOS platform. Compile-time evidence only; nothing runs on those systems in CI.
 - Share one streaming SHA-256 core between the public API, `JSONEnvelope`, schema builtins and example determinism. Existing digests are byte-for-byte unchanged.
 
 ## 1.12.1 — Consumer integration and diagnostic hardening (2026-12-12)
