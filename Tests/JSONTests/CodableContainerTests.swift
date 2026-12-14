@@ -411,3 +411,12 @@ private struct ThrowCaller: Encodable { func encode(to encoder: any Encoder) thr
     guard case DecodingError.dataCorrupted(let context) = error else { Issue.record("Expected finite-range dataCorrupted"); return }
     path(context, ["0"], [0]); #expect(context.underlyingError == nil)
 }
+
+@Test func unkeyedEncodingWorkIsLinearInElementCount() throws {
+    // Each append once copied and re-charged every earlier element (quadratic work and time).
+    func work(_ count: Int) throws -> UInt64 {
+        try JSONValueEncoder(options: .init(limits: .offline)).encodeWithReport(Array(repeating: 1, count: count)).statistics[.workUnits]
+    }
+    let small = try work(1_000), large = try work(4_000)
+    #expect(large < small * 5)
+}
