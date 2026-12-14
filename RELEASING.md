@@ -4,7 +4,7 @@ Use the [release roadmap](Documentation/ReleaseRoadmap.md) for the proposed 1.7â
 sequence. All SwiftPM products in a repository tag share that version; a roadmap
 is not tag, publication or new public API approval.
 
-Keep the [stable/development matrix](Documentation/Qualification/ReleaseLines.md)
+Keep the [stable/development matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md)
 source-bound. Prepare 1.6 maintenance releases from the pre-N2 line, not current
 main. Preserve published tags/assets and map applicable maintenance changes to
 1.7.0-dev explicitly. Squash/rebase settings do not preserve maintenance-tip
@@ -13,7 +13,7 @@ is preparation evidence only: independently resolve the actual version tag after
 publication. Metadata-only maintenance reuses unchanged-workload performance
 dispositions; this does not close any held controlled-performance gate.
 
-See the [maintenance CI procedure](Documentation/Qualification/MaintenanceCI.md)
+See the [maintenance CI procedure](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/MaintenanceCI.md)
 for branch coverage, source-bound checks and build-incident handling.
 
 Maintainer: @ThorFuchs. Version tags use semantic versions such as `1.0.0`.
@@ -49,8 +49,8 @@ or releases. Published version tags are protected against updates and deletion.
    explicit scope mapping and final-source disposition; do not infer blanket
    acceptance from the version number. Preserve Navigation G4 HOLD, the unchanged
    10% review trigger and historical streaming disposition. Logical retention is
-   not RSS/heap allocation. See [current preparation](Documentation/Qualification/Release1.7Preparation.md)
-   and the [historical contract](Documentation/Qualification/Release1.7.0.md).
+   not RSS/heap allocation. See [current preparation](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.7Preparation.md)
+   and the [historical contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.7.0.md).
 5. Update CHANGELOG.md and compatibility notes, then run
    `python3 Scripts/archive_candidate.py --output Artifacts/Swift-JSON-public-candidate.tar.gz`.
    Verify embedded hashes, byte-equal rebuild and a clean extracted build/test with

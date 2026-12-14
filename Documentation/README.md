@@ -3,16 +3,16 @@
 Latest published stable: [1.12.1 — Consumer integration and diagnostic hardening](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1).
 Thirteen libraries plus CLI, fourteen catalogs, macOS 15 / iOS 18 deployment minima,
 Swift 6.4+. See the [release notes](ReleaseNotes/1.12.1.md),
-[publication record](Qualification/Release1.12.1Publication.md), and
-[source-line matrix](Qualification/ReleaseLines.md). The site tracks main;
+[publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md), and
+[source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md). The site tracks main;
 matching release assets provide the frozen reference.
 
 Start with the [Developer guide](DeveloperGuide/README.md) for task selection,
 standalone examples and operation boundaries, then the [package README](../README.md) for installation, product selection
 and executable examples. This index links the behavioral contracts and qualification.
-For exact 1.12.1 source, see the [published release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) and the [qualification record](Qualification/Release1.12.1Publication.md).
+For exact 1.12.1 source, see the [published release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) and the [qualification record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md).
 
-Published 1.12.0 introduced [typed locations and structured diagnostics](DeveloperGuide/LocationsAndDiagnostics.md) and [complete operations](DeveloperGuide/CompleteOperations.md). These APIs are absent from 1.11.0. See the [1.12.0 notes](ReleaseNotes/1.12.0.md) and [historical integration qualification](Qualification/Release1.12.md).
+Published 1.12.0 introduced [typed locations and structured diagnostics](DeveloperGuide/LocationsAndDiagnostics.md) and [complete operations](DeveloperGuide/CompleteOperations.md). These APIs are absent from 1.11.0. See the [1.12.0 notes](ReleaseNotes/1.12.0.md) and [historical integration qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.md).
 
 ## API references and guided reading
 
@@ -53,20 +53,20 @@ Online references track main; tagged releases include matching compiled catalogu
 - [Pointer, JSON Patch and Merge Patch](Architecture/Patch.md)
 - [Concurrency, cancellation and caller-work boundaries](Architecture/Concurrency.md)
 - [Linux platform and portable schema integrity](Architecture/Linux.md)
-- [Current WASI scope](Architecture/WebAssembly.md) and [historical WASI audit](Architecture/WebAssemblyAudit.md)
+- [Current WASI scope](Architecture/WebAssembly.md) and [historical WASI audit](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/WebAssemblyAudit.md)
 
-- [CLI implementation history](Architecture/Release1.4/Plan.md) and [foundation contract](Architecture/Release1.4/Foundation.md)
+- [CLI implementation history](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md) and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
 
 ## Consumers, qualification and maintenance
 
 - [Compiled external public consumer](../Examples/Consumer/README.md)
 - [Schema example public API](Architecture/Release1.6/API.md), [resource scope](Architecture/Release1.6/SchemaExamplesLimits.md) and [runnable guide examples](../Examples/SchemaExamplesConsumer/README.md)
-- [Published Navigation and historical N0/N1 source authority](Architecture/StructuralIntelligence/SOURCE-AUTHORITY.md), [original traversal decisions](Architecture/StructuralIntelligence/API-DECISIONS.md) and [N1 promotion history](Architecture/StructuralIntelligence/N1Promotion.md). JSONNavigation is released in 1.6.0; the original N0/N1 stage gates remain dated history.
-- [Inspection history](Architecture/StructuralIntelligence/Inspection.md) records the earlier N2 stage; Inspection, Transform and the authored DSLs shipped in 1.7.0. Historical admission records retain their original scope.
+- [Published Navigation and historical N0/N1 source authority](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/SOURCE-AUTHORITY.md), [original traversal decisions](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/API-DECISIONS.md) and [N1 promotion history](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/N1Promotion.md). JSONNavigation is released in 1.6.0; the original N0/N1 stage gates remain dated history.
+- [Inspection history](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/Inspection.md) records the earlier N2 stage; Inspection, Transform and the authored DSLs shipped in 1.7.0. Historical admission records retain their original scope.
 
 - [Downstream JSON/JSONSchema interface](ConsumerInterface.md) and [runnable public consumer](../Tools/MCPReadiness/README.md)
-- [Independent-suite policies and qualification](Qualification/README.md)
-- [Native CI lanes and receipts](CI/README.md)
+- [Independent-suite policies and qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/README.md)
+- [Native CI lanes and receipts](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/CI/README.md)
 - [Release performance and reviewed streaming comparison](Performance/README.md)
 - [Development scripts](../Scripts/README.md)
 - [Contribution workflow](../CONTRIBUTING.md), [security reporting](../SECURITY.md) and [support](../SUPPORT.md)
@@ -80,7 +80,7 @@ Original code is Apache-2.0. See the [license](../LICENSE), [notice](../NOTICE),
 [pinned inputs](Architecture/UpstreamPins.json). Qualification inputs are separate
 from the empty library dependency graph.
 
-- [Offline provider schemas and request fragments](Architecture/Release1.4/Providers.md), [frozen profile tables](Architecture/Release1.4/ProviderProfiles.json) and the [DocC guide](../Sources/JSONSchema/Documentation.docc/ProviderSchemas.md).
+- [Offline provider schemas and request fragments](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md), [frozen profile tables](Architecture/Release1.4/ProviderProfiles.json) and the [DocC guide](../Sources/JSONSchema/Documentation.docc/ProviderSchemas.md).
 
 The released Inspection and Transform catalogs link current guides. The earlier
 1.6.1 maintenance line lacks these products; source-bound receipts define each
@@ -88,9 +88,9 @@ release's tested scope.
 
 ## Optional authored DSLs (historical design and current guides)
 
-- [Integration plan and source boundary](Architecture/DualDSL/Plan.md)
-- [Resource, naming and compiler decisions](Architecture/DualDSL/Decisions.md)
-- [Real-engine acceptance mapping](Qualification/DualDSL/README.md)
+- [Integration plan and source boundary](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/DualDSL/Plan.md)
+- [Resource, naming and compiler decisions](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/DualDSL/Decisions.md)
+- [Real-engine acceptance mapping](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/DualDSL/README.md)
 - [Typed value guide](../Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md)
 - [Typed schema guide](../Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md)
 

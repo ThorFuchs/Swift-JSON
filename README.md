@@ -29,7 +29,7 @@ streams validate pending final scalars at EOF. Numeric calibration and explicit
 finite work-quota tuning guidance ship without changing defaults or weights.
 See the [published release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1),
 [release notes](Documentation/ReleaseNotes/1.12.1.md) and
-[publication record](Documentation/Qualification/Release1.12.1Publication.md).
+[publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md).
 
 ## What's new in 1.12.0 — Developer Experience & API consolidation
 
@@ -50,10 +50,10 @@ opt-in through the existing validator; they retain actual application and
 reference coordinates and separately bounded output without changing Flag/Basic.
 
 See the [release notes](Documentation/ReleaseNotes/1.11.0.md),
-[qualification checklist](Documentation/Qualification/Release1.11.md),
+[qualification checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md),
 [bounded JSONPath guide](Sources/JSONPath/Documentation.docc/BoundedQueries.md)
 and [schema diagnostics guide](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
-See the [publication record](Documentation/Qualification/Release1.11Publication.md) and
+See the [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11Publication.md) and
 [versioned assets](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0).
 
 ## What's new in 1.10.0 — Exact Interchange
@@ -68,7 +68,7 @@ Released **26 November 2026**. Five additions make exact interchange easier:
 | Visual differences | Script-free HTML comparison with accessible change markers and patch downloads |
 | JSON text sequences (RFC 7464) | Bounded reading and writing, explicit truncation detection and opt-in malformed-text recovery |
 
-See the [release notes](Documentation/ReleaseNotes/1.10.0.md) and [publication record](Documentation/Qualification/Release1.10Publication.md).
+See the [release notes](Documentation/ReleaseNotes/1.10.0.md) and [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.10Publication.md).
 The tag is pinned to [`564ca8ce5ea057edc847666c4223da20084fc59c`](https://github.com/ThorFuchs/Swift-JSON/commit/564ca8ce5ea057edc847666c4223da20084fc59c).
 The [release assets](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) include the exact source archive, thirteen compiled
 DocC catalogs, checksums and the [qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-qualification.json).
@@ -88,7 +88,7 @@ tracks development.
 maintenance release with eight libraries plus CLI and its own eight-catalog
 documentation. Inspection, Transform and the authored DSLs require 1.7.0 or later.
 Historical qualification records retain their original source and platform scopes;
-see the [maintenance notes](Documentation/Qualification/Release1.6.1.md).
+see the [maintenance notes](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.6.1.md).
 
 ## Why Swift-JSON?
 
@@ -176,8 +176,8 @@ The separately qualified WASI core scope targets full-language Swift 6.4
 packaging, execution hosts, qualification scope and safety limitations. Browser
 and Embedded Swift hosting require separate qualification. JSONSchemaExamples has native
 source-bound G1–G7 and caller-lifetime repair evidence. The released combined-source
-qualification is recorded in [G8 integration](Documentation/Architecture/Release1.6/G8Integration.md)
-and the [1.6.0 qualification notes](Documentation/Qualification/Release1.6.0.md);
+qualification is recorded in [G8 integration](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G8Integration.md)
+and the [1.6.0 qualification notes](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.6.0.md);
 earlier stage receipts retain their original source and unfinished gates.
 
 ## Installation
@@ -296,7 +296,7 @@ Exact Double projection rejects decimal 0.1. A finite Double's round-trip decima
 text is distinct from its exact binary rational. Read the
 [entry-point guide](Sources/JSON/Documentation.docc/QuickEntryPoints.md),
 [numeric fidelity guide](Sources/JSONBridges/Documentation.docc/NumericFidelity.md)
-and [before/after crosswalk](Documentation/Ergonomics/README.md).
+and [before/after crosswalk](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Ergonomics/README.md).
 
 ## Typed authored DSLs (available since 1.7.0)
 
@@ -335,7 +335,7 @@ bridge, requiredness inference, default application or custom schema validator.
 
 See the [value guide](Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md),
 [schema guide](Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md),
-[public-only consumer](Examples/DualDSL) and [qualification scope](Documentation/Qualification/DualDSL).
+[public-only consumer](Examples/DualDSL) and [qualification scope](https://github.com/ThorFuchs/Swift-JSON/tree/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/DualDSL).
 The shared JSONDSLCore module has no standalone product; its typed composition contracts
 support the two optional APIs. Typed schema synonyms and an umbrella import remain deferred.
 
@@ -669,7 +669,7 @@ transport, receiver and opaque SDK work are separate.
 Read the [structured preview guide](Sources/JSONHTML/Documentation.docc/StructuredPreviews.md),
 [formatted syntax guide](Sources/JSONHTML/Documentation.docc/FormattedRendering.md),
 [prepared export guide](Sources/JSONHTML/Documentation.docc/PreparedExport.md) and
-[API/policy freeze](Documentation/Architecture/Release1.3/StructuredPreviews/APIAndPolicy.md).
+[API/policy freeze](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/StructuredPreviews/APIAndPolicy.md).
 The consolidated design revision is not a package release number. Version 1.6.0
 adds these structured previews; choose the explicit syntax layout when upgrading
 an application that requires the earlier syntax-first presentation.
@@ -726,7 +726,7 @@ checks manifest/dependency boundaries, debug/release behavior, public consumers,
 finite-cap probes, pinned independent suites, sanitizers, strict memory safety and
 documentation. Receipts record actual commands, toolchains, source hashes and case
 counts. Policy exclusions are reported separately from evaluated successes. See
-[qualification](Documentation/Qualification/README.md) and [CI](Documentation/CI/README.md).
+[qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/README.md) and [CI](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/CI/README.md).
 
 Performance is measured separately on native release builds. The released 1.0
 streaming comparison is approximately **11% slower**, exceeding the unchanged 10%
@@ -736,8 +736,8 @@ separate from process RSS. Scalar scanning and plan-local immutable regex sharin
 are the qualified choices. The separate E11 projection experiment remains historical; RFC 7464 JSON
 text-sequence framing shipped in 1.10.0.
 The 1.1 candidate's separate matched stream comparison is **15.76% slower**; its
-[integrated review](Documentation/Architecture/Release1.1/IntegratedPerformance.md)
-retains the accepted disposition. The [additional QA wave](Documentation/Architecture/Release1.1/QA.md)
+[integrated review](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/IntegratedPerformance.md)
+retains the accepted disposition. The [additional QA wave](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/QA.md)
 records conformance coverage and the Base64 accounting correction.
 
 For 1.11.0, the maintainer recorded an explicit release-specific exception for the
@@ -787,11 +787,11 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 `swift-json` accompanies the thirteen libraries in 1.12.1. It provides strict
 formatting, validation, Pointer selection, staged
-Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](Documentation/Architecture/Release1.4/Plan.md)
-and [foundation contract](Documentation/Architecture/Release1.4/Foundation.md)
+Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
+and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
 for command semantics, cumulative budgets and qualification boundaries. The pull
 query increment adds navigation, generators, control, bindings and exact decimal
-arithmetic; see the [query](Documentation/Architecture/Release1.4/QueryCore.md) and
+arithmetic; see the [query](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/QueryCore.md) and
 [arithmetic](Documentation/Architecture/Release1.4/Arithmetic.md) contracts. The [advanced filter increment](Documentation/Architecture/Release1.4/Advanced.md)
 adds lexical functions, reductions, bounded collections/strings, path mutation and
 interpolation. Apple and Linux qualification is recorded in the release assets. Full CLI/WASI
@@ -825,8 +825,8 @@ a specified filter dialect with documented exclusions, rather than a blanket jq
 compatibility claim. It never executes shell filters or fetches references.
 
 See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
-[integration contract](Documentation/Architecture/Release1.4/Integration.md) and
-[acceptance ledger](Documentation/Architecture/Release1.4/Acceptance.json).
+[integration contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Integration.md) and
+[acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
 deterministic source digest. The published 1.12.1 reports `1.12.1`
@@ -840,7 +840,7 @@ and `openai-tool`. The public JSONSchema facade `OpenAIJSONSchemaBridge` checks 
 Responses base-model subset and returns native request fragments, with exact values and finite
 cumulative reports. It makes no requests and never rewrites optional properties, keys or numbers.
 Incompatibility exits1; operational errors remain errors. Apple schema/model bridges are separate.
-See the [provider contract](Documentation/Architecture/Release1.4/Providers.md) and
+See the [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and
 [compiled public consumer](Tools/CLIQualification/Sources/ProviderConsumer/Main.swift).
 
 ## Exact structural navigation
@@ -879,7 +879,7 @@ precondition(shapeReport.statistics[.workUnits] > 0)
 Full source admission still includes the unobserved suffix. Complete row evidence
 can have restricted descendant traversal; structural rectangular width is not
 numeric matrix or schema admission. See the [compiled evidence guide](Sources/JSONInspection/Documentation.docc/ArrayEvidence.md),
-[public consumer](Tools/InspectionQualification) and [accounting contract](Documentation/Architecture/StructuralIntelligence/Inspection.md).
+[public consumer](Tools/InspectionQualification) and [accounting contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/Inspection.md).
 
 ## Complete source-attached structural views (available since 1.7.0)
 
@@ -891,7 +891,7 @@ meaning. Sparse cells distinguish missing, explicit null and values; positive
 prefix observations never certify the complete table.
 
 Read the [compiled structural guide](Sources/JSONInspection/Documentation.docc/StructuralProjections.md),
-[public consumer](Tools/ProjectionQualification) and [NAV8 source/API decision](Documentation/Architecture/StructuralIntelligence/NAV8Completion.md).
+[public consumer](Tools/ProjectionQualification) and [NAV8 source/API decision](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/NAV8Completion.md).
 Every construction has one cumulative finite ledger. Reported cell, location,
 value and span lookups are explicitly separate full-source-admitted operations;
 fixed metadata reads retain their documented trusted-memory semantics.
@@ -907,7 +907,7 @@ identity; matrices retain original JSONNumber values and zero-width transpose me
 Every later member/cell read independently admits the whole captured source with finite
 limits and an operation report. These are structural views; no set algebra, matrix
 arithmetic or performance claim is included. See the [compiled public guide](Sources/JSONInspection/Documentation.docc/ExactProjections.md),
-[independent consumer](Tools/ExactProjectionQualification) and [public boundary](Documentation/Architecture/StructuralIntelligence/NAV10/PublicAPI.md).
+[independent consumer](Tools/ExactProjectionQualification) and [public boundary](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/NAV10/PublicAPI.md).
 Batch access is outside the 1.7.0 API. Release 1.9.0 adds aggregate value
 reads; see [bounded structural workflows](#bounded-structural-workflows-available-since-190).
 Set/matrix algebra remains outside this wave.

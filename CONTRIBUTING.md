@@ -14,11 +14,11 @@ Do not infer a pass when storage or an actual supported runtime is unavailable.
 
 Choose the source line deliberately: maintenance changes use the 1.6 line;
 new capabilities target development. Consult the current source version and
-[release-line matrix](Documentation/Qualification/ReleaseLines.md); preserve the
+[release-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md); preserve the
 reviewed component APIs/algorithms and qualify every combined source. Keep the lines' API inventories
 separate and map applicable maintenance corrections forward by content/commit,
 without assuming a squashed maintenance tip is an ancestor of main. See the
-[release-line matrix](Documentation/Qualification/ReleaseLines.md).
+[release-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md).
 
 Open a focused pull request against the appropriate source line (`release/1.6`
 for maintenance, `main` for development) at

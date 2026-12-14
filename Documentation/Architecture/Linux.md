@@ -6,7 +6,7 @@ and x86_64 executions are required. The exact portable root inventory is 1,168
 functions and 408 parameter invocations in each configuration; safety includes
 full ASan, 73 shared-state TSan functions and strict-memory-safety compilation.
 Apple-only APIs and runtime probes retain their explicit platform boundary.
-See [qualification](../Qualification/Release1.11.md) and
+See [qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md) and
 [CI inventory](../Qualification/TestDiscovery.json).
 
 ## Historical N1 candidate platform scope

@@ -5,7 +5,7 @@ parameter invocations per configuration. New portable DX completion identities
 are checked per module; all materialized WASM binaries must retain their exact
 magic, size and SHA-256 after execution. This is a gate, not a runtime pass.
 The compiler/SDK pin, Node/WasmKit scopes and standard-stack policy below are
-unchanged. See [1.12 qualification](../Qualification/Release1.12.md).
+unchanged. See [1.12 qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.md).
 
 # Current WASI scope — 1.11 release
 
@@ -19,7 +19,7 @@ Node 26.14.0 on ARM64 macOS and standard stacks. JSONPath keeps its combined
 Actual final-source receipts, including post-run module hashes, establish
 qualification. CLI runtime remains a separate scope; no broad WASI host
 compatibility or performance claim follows. See the
-[1.11 qualification checklist](../Qualification/Release1.11.md).
+[1.11 qualification checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md).
 
 ## Historical N1 candidate WASI scope
 
@@ -53,7 +53,7 @@ python3 Scripts/ci.py --lane wasm
 
 A prepared lane is not a pass. Its receipts bind actual exits, module hashes,
 source inputs, host versions, discovered counts and materialized case outcomes.
-The [original audit](WebAssemblyAudit.md) remains the historical baseline at
+The [original audit](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/WebAssemblyAudit.md) remains the historical baseline at
 `5ca107923766081ef447943a069d3871861d1fe8`; its blockers are not claimed as successes.
 
 ## Finite capacities and UInt64 counters

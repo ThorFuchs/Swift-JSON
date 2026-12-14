@@ -33,4 +33,4 @@ capabilities in JSONInspection, plus package-only store construction/preparation
 Their source admission does not close G4 or establish a speed, allocation or RSS
 claim. Public store/follow, wider retrieval/persistence, NAV13 batches and JSON
 text-sequence framing remain separately gated, unadmitted work. See the
-[combined scope and holds](../Qualification/Consolidation2026.md).
+[combined scope and holds](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Consolidation2026.md).
