@@ -10,7 +10,7 @@ Individual new public APIs require separate design admission.
 No new tag/publication follows from passing tests alone.
 
 Swift-JSON requires Swift tools/compiler 6.4+, Swift language mode 6 and a
-macOS/SDK 27+ development host; deployment minimums are macOS 15 and iOS 18. Read README.md, CONTRIBUTING.md and the relevant contracts in
+macOS/SDK 27+ development host; deployment minimums are macOS 15, iOS 18, tvOS 18, watchOS 11 and visionOS 2. Read README.md, CONTRIBUTING.md and the relevant contracts in
 Documentation/Architecture before changing behavior.
 
 - Keep fourteen public products in this source: JSON, JSONSchema, JSONSchemaExamples,

@@ -14,6 +14,7 @@ import tarfile
 import documentation_catalog
 import dxc_graph
 import dxc0305_graph
+import h01_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -144,7 +145,8 @@ def main():
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
         receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
-        receipt['dxc0305_additive_graph'] = dxc0305_graph.check(graph_root)
+        receipt['h01_additive_graph'] = h01_graph.check(graph_root)
+        receipt['dxc0305_additive_graph'] = receipt['h01_additive_graph']['retained_dxc0305']
         receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']
         receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
         symbols = documentation_catalog.public_symbols(graph_root)

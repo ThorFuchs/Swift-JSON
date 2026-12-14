@@ -6,7 +6,7 @@ import PackageDescription
 // availability of every public API a consumer reaches at that floor.
 let package = Package(
     name: "PlatformFloorConsumer",
-    platforms: [.macOS(.v15), .iOS(.v18)],
+    platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
     products: [.executable(name: "PlatformFloorConsumer", targets: ["PlatformFloorConsumer"])],
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [
