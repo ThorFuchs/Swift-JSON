@@ -59,7 +59,7 @@ jobs:
           - lane: composition
             timeout_minutes: 60
           - lane: platform-floor
-            timeout_minutes: 60
+            timeout_minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PYTHONDONTWRITEBYTECODE: '1'

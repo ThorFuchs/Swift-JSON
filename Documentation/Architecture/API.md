@@ -428,3 +428,16 @@ No requiredness/default/format/reference/annotation policy is inferred. Invalid
 instances return false; malformed schemas, offline missing resources, nonproductive
 cycles, resource failures and cancellation remain operational errors. Factories
 never validate or publish a candidate schema as already compiled.
+
+## Public content digest (1.13 candidate, H01)
+
+`JSONSHA256` is a bounded streaming SHA-256 in `JSON`: `init(limits:)`,
+`update(_:)`, consuming `finalize()` and one-shot `digest(_:limits:)`. It owns one
+`JSONWorkMeter` in the `core` domain for its lifetime, so `inputBytes`,
+`workUnits` and retained scratch accumulate across updates; cancellation is
+checked inside the loop. `JSONSHA256Digest` holds 32 bytes, renders
+`hexadecimal` and `description` (`sha256:<hex>`, the `JSONEnvelope` spelling),
+and parses exact lowercase hex. It is a content digest, not a security primitive.
+The package-private streaming core is shared with envelopes, schema builtins and
+example determinism, whose digests are unchanged. See
+[H01](Release1.13/H01-PublicSHA256.md).
