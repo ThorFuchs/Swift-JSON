@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `JSONHTMLPreviewModel` to JSONHTML: the structured layout's preview classification (sRGB colors, admitted PNG/JPEG rasters, inline formatting and mini-math as typed trees) without HTML, in value preorder, for native viewers such as SwiftUI apps. It runs the renderer's own preview pipeline with the same options, hints, policy and one finite invocation budget, so HTML and native views agree. Rendering output is unchanged. See [the design note](Documentation/Architecture/PreviewModel.md).
+
 ## 1.12.1 — Consumer integration and diagnostic hardening (2026-12-12)
 
 - Locate malformed number tokens in document parsing and downstream diagnostics (#138); standalone number parsing and resource policies are unchanged.
