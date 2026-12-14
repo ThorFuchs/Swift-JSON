@@ -4,6 +4,8 @@
 in release mode with nine samples, three warmups and three iterations per sample.
 Compare equal inputs, profiles and configuration on an idle supported host.
 A 10% median or retention change is a review trigger, not an automatic veto.
+[Tools/ComparativeBenchmarks](../../Tools/ComparativeBenchmarks/README.md) compares
+Codable and parsing workloads with Foundation, swift-yyjson and IkigaJSON on Linux CI.
 
 The reviewed 100000-record stream median is 1.0749626803 seconds versus
 0.968493986 seconds previously: +10.9932%. Three current runs measured

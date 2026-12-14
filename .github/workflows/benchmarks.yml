@@ -1,0 +1,92 @@
+name: Benchmarks
+# Comparative benchmarks against Foundation, swift-yyjson and IkigaJSON
+# (Tools/ComparativeBenchmarks, ordo-one/benchmark). Linux only: no macOS minutes.
+# Pull requests: malloc counts of the PR versus its base; a regression fails this
+# (non-required) check. Main and manual runs add an informative wall-clock table.
+on:
+  pull_request:
+    paths:
+      - 'Sources/JSON/**'
+      - 'Package.swift'
+      - 'Tools/ComparativeBenchmarks/**'
+      - '.github/workflows/benchmarks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Sources/JSON/**'
+      - 'Package.swift'
+      - 'Tools/ComparativeBenchmarks/**'
+      - '.github/workflows/benchmarks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmarks:
+    name: Benchmarks / Linux x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      # Official Swift 6.4.0 Ubuntu 24.04 multi-architecture OCI index (same as Linux CI).
+      image: swift@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca
+    env:
+      PACKAGE: Tools/ComparativeBenchmarks
+      BASELINES: Tools/ComparativeBenchmarks/.benchmarkBaselines/JSONBenchmarks
+    steps:
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12.16'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Trust the container workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Malloc counts for this revision
+        run: |
+          swift package --package-path "$PACKAGE" --allow-writing-to-package-directory \
+            benchmark baseline update current --no-progress --quiet
+          {
+            echo '## Swift-JSON vs. other JSON libraries: allocations'
+            python3 -B "$PACKAGE/compare.py" "$BASELINES/current/results.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Malloc counts for the pull request base
+        if: github.event_name == 'pull_request'
+        id: base
+        run: |
+          git worktree add /tmp/base "${{ github.event.pull_request.base.sha }}"
+          if [ ! -f /tmp/base/$PACKAGE/Package.swift ]; then
+            echo "The base revision has no comparative benchmarks yet; nothing to compare."
+            exit 0
+          fi
+          swift package --package-path "/tmp/base/$PACKAGE" --allow-writing-to-package-directory \
+            benchmark baseline update base --no-progress --quiet
+          cp -R "/tmp/base/$BASELINES/base" "$BASELINES/base"
+          echo "compare=1" >> "$GITHUB_OUTPUT"
+      - name: Check for allocation regressions against the base
+        if: steps.base.outputs.compare == '1'
+        run: |
+          echo '## Allocation changes versus the base revision' >> "$GITHUB_STEP_SUMMARY"
+          swift package --package-path "$PACKAGE" benchmark baseline check base current \
+            --format markdown --no-progress >> "$GITHUB_STEP_SUMMARY"
+      - name: Wall clock (informative)
+        if: github.event_name != 'pull_request'
+        env:
+          BENCHMARK_MODE: time
+        run: |
+          swift package --package-path "$PACKAGE" --allow-writing-to-package-directory \
+            benchmark baseline update time --no-progress --quiet
+          {
+            echo '## Swift-JSON vs. other JSON libraries: wall clock (shared runner, informative)'
+            python3 -B "$PACKAGE/compare.py" "$BASELINES/time/results.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve baselines
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: benchmark-baselines
+          if-no-files-found: warn
+          retention-days: 30
+          path: ${{ env.BASELINES }}
