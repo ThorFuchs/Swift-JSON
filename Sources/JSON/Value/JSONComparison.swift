@@ -24,12 +24,10 @@ package enum JSONAdmission {
                 try meter.require(.absoluteExponent, c.exponent.magnitude)
                 try meter.work(UInt64(c.digits.count), subsystem: .numericWorkUnits); if owned { try meter.retain(UInt64(c.digits.count)) }
                 if let lexeme = number.originalLexeme {
-                    var bytes: UInt64 = 0
-                    for _ in lexeme.utf8 {
-                        try meter.work(subsystem: .numericWorkUnits); bytes += 1
-                        try meter.require(.numberTokenBytes, bytes)
-                        if owned { try meter.retain(1) }
-                    }
+                    let bytes = UInt64(lexeme.utf8.count)
+                    try meter.require(.numberTokenBytes, bytes)
+                    try meter.work(bytes, subsystem: .numericWorkUnits)
+                    if owned { try meter.retain(bytes) }
                 }
             case .array(let values):
                 let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)

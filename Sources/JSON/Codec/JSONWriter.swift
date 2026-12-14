@@ -59,9 +59,9 @@ public struct JSONWriter: Sendable {
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return .init(result: Data(bytes), statistics: meter.statistics())
     }
-    package func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
+    package func write(_ value: JSON, meter: inout JSONWorkMeter, admitted: Bool = false) throws -> [UInt8] {
         if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
-        try JSONAdmission.value(value, meter: &meter)
+        if !admitted { try JSONAdmission.value(value, meter: &meter) }
         var cursor = JSONWritingCursor(value: value, options: options)
         var bytes: [UInt8] = []
         while let byte = try cursor.next(meter: &meter) {
@@ -72,6 +72,56 @@ public struct JSONWriter: Sendable {
 }
 
 /// Syntax classification attached to bytes from the single strict writer.
+/// Exact byte length of compact (unindented, non-canonical) writer output,
+/// computed without producing bytes. Callers charge the result in bulk.
+package enum JSONCompactSize {
+    package struct Footprint { package var bytes: UInt64 = 0; package var nodes: UInt64 = 0 }
+    package static func of(_ value: JSON, options: JSONWritingOptions) -> Footprint {
+        var result = Footprint(), stack: [JSON] = [value]
+        while let value = stack.popLast() {
+            result.nodes &+= 1
+            switch value {
+            case .null: result.bytes &+= 4
+            case .boolean(let boolean): result.bytes &+= boolean ? 4 : 5
+            case .string(let text): result.bytes &+= quoted(text)
+            case .number(let number): result.bytes &+= self.number(number, options: options)
+            case .array(let values):
+                result.bytes &+= 2 &+ UInt64(Swift.max(values.count - 1, 0))
+                stack.append(contentsOf: values)
+            case .object(let object):
+                result.bytes &+= 2 &+ UInt64(Swift.max(object.count - 1, 0))
+                for member in object { result.bytes &+= quoted(member.key.string) &+ 1; stack.append(member.value) }
+            }
+        }
+        return result
+    }
+    @inline(__always)
+    private static func quoted(_ text: String) -> UInt64 {
+        var bytes: UInt64 = 2
+        for byte in text.utf8 {
+            switch byte {
+            case 34, 92: bytes &+= 2
+            case 0...31: bytes &+= 6
+            default: bytes &+= 1
+            }
+        }
+        return bytes
+    }
+    private static func number(_ number: JSONNumber, options: JSONWritingOptions) -> UInt64 {
+        if options.numberStyle == .preserved, let lexeme = number.originalLexeme { return UInt64(lexeme.utf8.count) }
+        let c = number.components
+        var bytes = UInt64(c.digits.count) &+ (c.negative ? 1 : 0)
+        if options.numberStyle == .preserved, options.writesPlainConstructedIntegers,
+           number.originalLexeme == nil, c.exponent > 0,
+           c.digits.count <= 21, c.exponent <= Int64(21 - c.digits.count) {
+            bytes &+= UInt64(c.exponent)
+        } else if c.exponent != 0 {
+            bytes &+= 1 &+ UInt64(String(c.exponent).utf8.count)
+        }
+        return bytes
+    }
+}
+
 package enum JSONWritingTokenKind: String, Sendable {
     case key, string, number, boolean, null, punctuation, whitespace
 }

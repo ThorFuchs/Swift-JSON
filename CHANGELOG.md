@@ -5,6 +5,8 @@
 - Make the private work meter cheap on its hot path: fixed raw ledgers instead of copy-on-write arrays, inlined fast paths for `work`, `charge`, `require` and `retain`, and no dynamic exclusivity tracking for invocation-confined state. Cancellation is observed once per `cancellationQuantum` of work and at each public builder append, no longer on every `retain`.
 - Charge byte runs in bulk instead of one meter call per byte (input copy, text admission, writer and payload copies, Base64, numeric digits, HTML, Schema URIs). Long text comparisons charge per cancellation quantum.
 - Reported `workUnits` and related counters change accordingly; limits, failure categories and verdicts are unchanged. Linux, release, 274 KB feed: Codable decode 123 ms -> 27 ms, encode 130 ms -> 29 ms, parse 44 ms -> 14 ms.
+- JSON Patch sizes each staged document exactly without serializing it (`JSONCompactSize`), instead of streaming the whole document through the writer after every operation. 50 replace operations on a 54 KB document: 380 ms -> 31 ms.
+- `JSONWriter.encode` no longer admits the freshly encoded tree a second time before writing; node and text ceilings are no longer charged twice for one encode.
 - Encode unkeyed Codable containers in linear time: appending an element no longer copies and re-charges every earlier element. Encoding 10,000 coordinate pairs drops from 2.2 s to 0.28 s on Linux; reported `workUnits` for arrays shrink accordingly.
 
 ## 1.13.0 — Public content digest (candidate, not published)

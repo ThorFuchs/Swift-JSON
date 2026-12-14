@@ -62,8 +62,11 @@ public struct JSONPatch: Sendable {
     }
     package static func checkStaged(_ value: JSON, meter: inout JSONWorkMeter) throws {
         try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter)
-        var cursor = JSONWritingCursor(value: value, options: .init(limits: meter.limits))
-        while try cursor.next(meter: &meter) != nil { try meter.charge(.outputBytes) }
+        // The staged document must stay writable within the output ceiling. Size it
+        // exactly without materializing bytes, then charge size and traversal in bulk.
+        let footprint = JSONCompactSize.of(value, options: .init(limits: meter.limits))
+        try meter.work(footprint.nodes)
+        try meter.charge(.outputBytes, footprint.bytes)
     }
     /// Applies the patch to exclusively owned staging and returns only a complete result.
     ///

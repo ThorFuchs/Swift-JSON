@@ -420,3 +420,20 @@ private struct ThrowCaller: Encodable { func encode(to encoder: any Encoder) thr
     let small = try work(1_000), large = try work(4_000)
     #expect(large < small * 5)
 }
+
+@Test func compactSizeMatchesWriterOutputExactly() throws {
+    let samples: [String] = [
+        #"null"#, #"true"#, #"false"#, #""""#, #""a\"b\\c\n\u0001\t""#, #""héllo 🦊 日本""#,
+        #"0"#, #"-0"#, #"12.50"#, #"1e300"#, #"-1.25E-7"#, #"123456789012345678901234567890"#,
+        #"[]"#, #"{}"#, #"[1,[2,[3,[]]],{"k":"v"}]"#,
+        #"{"a":1,"b\"q":[true,false,null],"c":{"d":-0.5e10,"e":"x\u001fy"}}"#
+    ]
+    for text in samples {
+        let value = try JSONParser().parse(Array(text.utf8))
+        for style in [JSONNumberTextStyle.normalized, .preserved] {
+            let options = JSONWritingOptions(numberStyle: style)
+            let written = try JSONWriter(options: options).write(value)
+            #expect(JSONCompactSize.of(value, options: options).bytes == UInt64(written.count), "\(text) \(style)")
+        }
+    }
+}

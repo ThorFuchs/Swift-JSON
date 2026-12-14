@@ -130,8 +130,12 @@ package struct JSONWorkMeter: ~Copyable {
     @inline(__always)
     package mutating func charge(_ metric: JSONResourceMetric, _ amount: UInt64 = 1) throws {
         let index = metric.index, current = counters[index], next = current &+ amount
-        if !trackAcceptedCapacities, domain != .schemaCompilation, metric != .retainedBytes,
+        if domain != .schemaCompilation, metric != .retainedBytes,
            next >= current, next <= ceilings[index], retired[index] <= UInt64.max &- next, health.failure == nil {
+            if trackAcceptedCapacities && metric.isAcceptedCapacity {
+                let observed = health.observed
+                if next > observed[index] { observed[index] = next }
+            }
             counters[index] = next; return
         }
         try chargeSlow(metric, amount)
