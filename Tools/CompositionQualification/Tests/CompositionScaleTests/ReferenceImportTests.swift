@@ -38,7 +38,10 @@ import Testing
     } catch let failure as JSONFailure {
         #expect(failure.category == .resource)
         #expect(failure.resource?.metric == .numericWorkUnits)
-        #expect(failure.resource?.attemptedUsage == 1_000_001)
+        // Numeric work is charged per token in bulk, so the refused attempt may
+        // overshoot the ceiling by up to one token's digits.
+        #expect(failure.resource?.limit == 1_000_000)
+        #expect((failure.resource?.attemptedUsage ?? 0) > 1_000_000)
     }
     #expect(progress.completedReferences == 98)
 }

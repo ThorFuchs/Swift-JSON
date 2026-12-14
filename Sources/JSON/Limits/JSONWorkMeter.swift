@@ -265,9 +265,9 @@ package struct JSONWorkMeter: ~Copyable {
         guard bytes <= used(.retainedBytes) else { throw JSONFailure(.configuration, code: .invalidLimits) }
         if domain == .schemaCompilation {
             guard bytes <= used(.compiledPlanBytes) else { throw JSONFailure(.configuration,code: .invalidLimits) }
-            counters[JSONResourceMetric.compiledPlanBytes.index] -= bytes
+            counters[JSONResourceMetric.compiledPlanBytes.index] = counters[JSONResourceMetric.compiledPlanBytes.index] - bytes
         }
-        counters[JSONResourceMetric.retainedBytes.index] -= bytes
+        counters[JSONResourceMetric.retainedBytes.index] = counters[JSONResourceMetric.retainedBytes.index] - bytes
     }
     /// Release a completed record's ownership and reset per-record ceilings only.
     /// The caller supplies live chunk/outer-frame ownership still held by the iterator.
@@ -292,11 +292,11 @@ package struct JSONWorkMeter: ~Copyable {
     package mutating func beginRegexSearch() throws { try retire(.regexSearchWorkUnits) }
     package mutating func releaseRegexState(_ bytes: UInt64) throws {
         guard bytes <= used(.regexRetainedBytes) else { throw JSONFailure(.configuration, code: .invalidLimits) }
-        counters[JSONResourceMetric.regexRetainedBytes.index] -= bytes
+        counters[JSONResourceMetric.regexRetainedBytes.index] = counters[JSONResourceMetric.regexRetainedBytes.index] - bytes
     }
     package mutating func releaseAnnotationState(_ bytes: UInt64) throws {
         guard bytes <= used(.annotationBytes) else { throw JSONFailure(.configuration, code: .invalidLimits) }
-        counters[JSONResourceMetric.annotationBytes.index] -= bytes
+        counters[JSONResourceMetric.annotationBytes.index] = counters[JSONResourceMetric.annotationBytes.index] - bytes
     }
     /// Input is a per-document capacity. Retire its charged count into the same
     /// cumulative report; never reset work, retention, accepted history or health.
