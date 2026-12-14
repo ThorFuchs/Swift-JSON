@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /// Noncopyable so a nested helper cannot accidentally fork an invocation's budget.
 private final class JSONMeterHealth {
-    var failure: (any Error)?
-    var observed = Array(repeating: UInt64(0), count: JSONResourceMetric.allCases.count)
+    @exclusivity(unchecked) var failure: (any Error)?
+    /// Highest accepted capacity per metric; raw storage shared with continuations.
+    let observed: UnsafeMutablePointer<UInt64> = {
+        let count = JSONResourceMetric.allCases.count
+        let storage = UnsafeMutablePointer<UInt64>.allocate(capacity: count)
+        storage.initialize(repeating: 0, count: count)
+        return storage
+    }()
+    deinit { observed.deallocate() }
 }
 package struct JSONWorkMeter: ~Copyable {
     /// Keeps the original health alive while a public inout callback borrows an
@@ -17,12 +24,15 @@ package struct JSONWorkMeter: ~Copyable {
         }
     }
     package var continuation: Continuation { Continuation(health: health) }
-    package private(set) var limits: JSONLimits
+    package private(set) var limits: JSONLimits { didSet { refreshLimitCache() } }
+    /// Fixed, invocation-owned ledgers. Raw storage avoids copy-on-write
+    /// uniqueness checks on every charge; the meter is noncopyable and frees it.
+    private let ceilings: UnsafeMutablePointer<UInt64>
     private let health: JSONMeterHealth
     private let trackAcceptedCapacities: Bool
     package private(set) var domain: JSONOperationDomain
-    private var counters: [UInt64]
-    private var retired: [UInt64]
+    private let counters: UnsafeMutablePointer<UInt64>
+    private let retired: UnsafeMutablePointer<UInt64>
     private var peak: UInt64 = 0
     private var sinceCancellationCheck: UInt64 = 0
     private var compilingEvaluation = false
@@ -48,8 +58,17 @@ package struct JSONWorkMeter: ~Copyable {
         health = JSONMeterHealth()
         self.limits = limits; self.domain = domain
         self.trackAcceptedCapacities = trackAcceptedCapacities || domain == .coding
-        counters = Array(repeating: 0, count: JSONResourceMetric.allCases.count)
-        retired = Array(repeating: 0, count: JSONResourceMetric.allCases.count)
+        let count = JSONResourceMetric.allCases.count
+        counters = .allocate(capacity: count); counters.initialize(repeating: 0, count: count)
+        retired = .allocate(capacity: count); retired.initialize(repeating: 0, count: count)
+        ceilings = .allocate(capacity: count); ceilings.initialize(repeating: 0, count: count)
+        refreshLimitCache()
+    }
+    deinit {
+        counters.deallocate(); retired.deallocate(); ceilings.deallocate()
+    }
+    private func refreshLimitCache() {
+        for metric in JSONResourceMetric.allCases { ceilings[metric.index] = limits[metric] }
     }
     /// Latch an owned subsystem failure before cleaning up its scratch.
     package func recordFailure(_ error: any Error) {
@@ -63,9 +82,21 @@ package struct JSONWorkMeter: ~Copyable {
         } catch { health.failure = error; throw error }
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }
+    @inline(__always)
     package func require(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
+        if attempted <= ceilings[metric.index], health.failure == nil {
+            if trackAcceptedCapacities && metric.isAcceptedCapacity {
+                let observed = health.observed
+                if attempted > observed[metric.index] { observed[metric.index] = attempted }
+            }
+            return
+        }
+        try requireSlow(metric, attempted)
+    }
+    @inline(never)
+    private func requireSlow(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
         if let failure = health.failure { throw failure }
-        guard attempted <= limits[metric] else {
+        guard attempted <= ceilings[metric.index] else {
             let failure = violation(metric, attempted); health.failure = failure; throw failure
         }
         // Fixed-policy operations never tighten after admission. Coding and read
@@ -96,7 +127,17 @@ package struct JSONWorkMeter: ~Copyable {
         try require(metric, next)
         return next
     }
+    @inline(__always)
     package mutating func charge(_ metric: JSONResourceMetric, _ amount: UInt64 = 1) throws {
+        let index = metric.index, current = counters[index], next = current &+ amount
+        if !trackAcceptedCapacities, domain != .schemaCompilation, metric != .retainedBytes,
+           next >= current, next <= ceilings[index], retired[index] <= UInt64.max &- next, health.failure == nil {
+            counters[index] = next; return
+        }
+        try chargeSlow(metric, amount)
+    }
+    @inline(never)
+    private mutating func chargeSlow(_ metric: JSONResourceMetric, _ amount: UInt64) throws {
         let next = try adding(metric, used(metric), amount)
         let (_, reportOverflow) = retired[metric.index].addingReportingOverflow(next)
         guard !reportOverflow else { throw violation(metric, nil, overflow: true) }
@@ -111,7 +152,36 @@ package struct JSONWorkMeter: ~Copyable {
     }
     /// Split owned execution into blocks no larger than cancellationQuantum.
     /// Subsystem work is inside both the core and the operation-domain work ceiling.
+    @inline(__always)
     package mutating func work(_ amount: UInt64 = 1, subsystem: JSONResourceMetric? = nil) throws {
+        // Fast path: core work plus the domain quota and an optional subsystem quota,
+        // inside the current cancellation quantum. Limits and cancellation take the slow path.
+        if !compilingEvaluation, health.failure == nil {
+            let quantum = ceilings[JSONResourceMetric.cancellationQuantum.index]
+            if amount < quantum, sinceCancellationCheck < quantum &- amount,
+               let core = admissible(JSONResourceMetric.workUnits.index, amount) {
+                let domainIndex = domain.workQuotaIndex
+                let domainNext = domainIndex < 0 ? 0 : admissible(domainIndex, amount)
+                let subsystemNext = subsystem.map { admissible($0.index, amount) } ?? 0
+                if let domainNext, let subsystemNext {
+                    counters[JSONResourceMetric.workUnits.index] = core
+                    if domainIndex >= 0 { counters[domainIndex] = domainNext }
+                    if let subsystem { counters[subsystem.index] = subsystemNext }
+                    sinceCancellationCheck &+= amount; return
+                }
+            }
+        }
+        try workSlow(amount, subsystem: subsystem)
+    }
+    /// The next ledger value if `amount` fits its ceiling and report sum, else nil.
+    @inline(__always)
+    private func admissible(_ index: Int, _ amount: UInt64) -> UInt64? {
+        let current = counters[index], next = current &+ amount
+        guard next >= current, next <= ceilings[index], retired[index] <= UInt64.max &- next else { return nil }
+        return next
+    }
+    @inline(never)
+    private mutating func workSlow(_ amount: UInt64, subsystem: JSONResourceMetric?) throws {
         let total = try adding(.workUnits, used(.workUnits), amount)
         let domainMetric: JSONResourceMetric?
         switch domain {
@@ -130,7 +200,8 @@ package struct JSONWorkMeter: ~Copyable {
         if let metric = domainMetric, let next = domainNext { try requireReportSum(metric, next) }
         if let metric = subsystem, let next = subsystemNext { try requireReportSum(metric, next) }
         if let next = stagedEvaluation { try requireReportSum(.evaluationWorkUnits, next) }
-        if amount >= limits[.cancellationQuantum] || sinceCancellationCheck >= limits[.cancellationQuantum] - amount {
+        let quantum = ceilings[JSONResourceMetric.cancellationQuantum.index]
+        if amount >= quantum || sinceCancellationCheck >= quantum - amount {
             try checkpoint(); sinceCancellationCheck = 0
         } else { sinceCancellationCheck += amount }
         counters[JSONResourceMetric.workUnits.index] = total
@@ -142,8 +213,18 @@ package struct JSONWorkMeter: ~Copyable {
         let (_, overflow) = retired[metric.index].addingReportingOverflow(next)
         guard !overflow else { throw violation(metric, nil, overflow: true) }
     }
+    /// Admission only: cancellation is observed by work() once per quantum.
+    @inline(__always)
     package mutating func retain(_ bytes: UInt64) throws {
-        try checkpoint()
+        let index = JSONResourceMetric.retainedBytes.index, current = counters[index], next = current &+ bytes
+        if domain != .schemaCompilation, next >= current, next <= ceilings[index], health.failure == nil {
+            counters[index] = next; if next > peak { peak = next }; return
+        }
+        try retainSlow(bytes)
+    }
+    @inline(never)
+    private mutating func retainSlow(_ bytes: UInt64) throws {
+        if let failure = health.failure { throw failure }
         let retained = try adding(.retainedBytes,used(.retainedBytes),bytes)
         let plan = try domain == .schemaCompilation ? adding(.compiledPlanBytes,used(.compiledPlanBytes),bytes) : nil
         // Admit both ceilings atomically before any compiler-owned allocation, including scratch.
@@ -242,8 +323,36 @@ package struct JSONWorkMeter: ~Copyable {
         return .init(domain: domain, counters: report, peak: peak)
     }
     package func statistics() -> JSONOperationStatistics {
-        var report = counters
+        var report = Array(UnsafeBufferPointer(start: counters, count: JSONResourceMetric.allCases.count))
         for metric in JSONResourceMetric.allCases { report[metric.index] += retired[metric.index] }
         return .init(domain: domain, counters: report, peak: peak)
+    }
+}
+
+extension JSONOperationDomain {
+    /// Ledger index of the operation-domain work quota charged with core work, or -1.
+    @inline(__always)
+    fileprivate var workQuotaIndex: Int {
+        switch self {
+        case .schemaCompilation: JSONResourceMetric.compileWorkUnits.index
+        case .schemaEvaluation: JSONResourceMetric.evaluationWorkUnits.index
+        case .patch: JSONResourceMetric.patchWorkUnits.index
+        case .streaming: JSONResourceMetric.totalWorkUnits.index
+        default: -1
+        }
+    }
+}
+
+extension JSONResourceMetric {
+    /// Capacities whose accepted maxima restrict() and configure() must replay.
+    @inline(__always)
+    fileprivate var isAcceptedCapacity: Bool {
+        switch self {
+        case .workUnits, .numericWorkUnits, .compileWorkUnits, .evaluationWorkUnits,
+             .patchWorkUnits, .totalWorkUnits, .regexCompileWorkUnits,
+             .regexSearchWorkUnits, .aggregateRegexWorkUnits, .retainedBytes,
+             .regexRetainedBytes, .annotationBytes, .compiledPlanBytes: false
+        default: true
+        }
     }
 }

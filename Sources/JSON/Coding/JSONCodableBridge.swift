@@ -177,7 +177,7 @@ extension JSONWriter {
         let state = JSONCodingState(options: coding, meter: meter)
         let json = try JSONValueEncoder.encode(value, state: state)
         let bytes = try write(json, meter: &state.meter)
-        for _ in bytes { try state.meter.work(); try state.meter.retain(1) }
+        try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         return Data(bytes)
     }
 }

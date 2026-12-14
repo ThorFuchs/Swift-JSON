@@ -176,7 +176,7 @@ extension JSONPathEvaluator {
             let parts = number.components
             try meter.require(.numberDigits, UInt64(parts.digits.count))
             try meter.require(.absoluteExponent, parts.exponent.magnitude)
-            for _ in parts.digits { try meter.work(subsystem: .numericWorkUnits) }
+            try meter.work(UInt64(parts.digits.count), subsystem: .numericWorkUnits)
             return .number(number)
         }
 

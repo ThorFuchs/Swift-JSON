@@ -52,7 +52,7 @@ extension JSONNumber {
                     remainder[index] = UInt8(result)
                 }
                 while remainder.count > 1 && remainder[0] == 0 {
-                    for _ in remainder { try meter.work(subsystem: .numericWorkUnits) }
+                    try meter.work(UInt64(remainder.count), subsystem: .numericWorkUnits)
                     remainder.removeFirst()
                 }
             }

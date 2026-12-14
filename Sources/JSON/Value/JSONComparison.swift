@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package enum JSONAdmission {
     package static func text(_ text: String, key: Bool = false, meter: inout JSONWorkMeter, owned: Bool = false) throws {
-        var count: UInt64 = 0
-        for _ in text.utf8 {
-            try meter.work(); count += 1
-            try meter.require(key ? .keyBytes : .stringBytes, count)
-            try meter.charge(.aggregateTextBytes)
-            if owned { try meter.retain(1) }
-        }
+        // One bulk charge per text: native UTF-8 count is O(1).
+        let count = UInt64(text.utf8.count)
+        try meter.require(key ? .keyBytes : .stringBytes, count)
+        try meter.work(count)
+        try meter.charge(.aggregateTextBytes, count)
+        if owned { try meter.retain(count) }
     }
     package static func value(_ value: JSON, meter: inout JSONWorkMeter, owned: Bool = false, depth: UInt64 = 0) throws {
         var stack: [(JSON, UInt64)] = []
@@ -23,7 +22,7 @@ package enum JSONAdmission {
                 let c = number.components
                 try meter.require(.numberDigits, UInt64(c.digits.count))
                 try meter.require(.absoluteExponent, c.exponent.magnitude)
-                for _ in c.digits { try meter.work(subsystem: .numericWorkUnits); if owned { try meter.retain(1) } }
+                try meter.work(UInt64(c.digits.count), subsystem: .numericWorkUnits); if owned { try meter.retain(UInt64(c.digits.count)) }
                 if let lexeme = number.originalLexeme {
                     var bytes: UInt64 = 0
                     for _ in lexeme.utf8 {
@@ -74,13 +73,20 @@ public enum JSONComparison {
         return try equals(lhs, rhs, meter: &meter)
     }
     package static func textEquals(_ lhs: String, _ rhs: String, meter: inout JSONWorkMeter) throws -> Bool {
-        var l = lhs.utf8.makeIterator(), r = rhs.utf8.makeIterator()
-        while true {
-            try meter.work()
-            let a = l.next(), b = r.next()
-            if a != b { return false }
-            if a == nil { return true }
+        // Compare in cancellation-quantum chunks: one charge and one bulk compare per
+        // chunk, so long comparisons still observe cancellation between chunks.
+        let l = lhs.utf8, r = rhs.utf8
+        if l.count != r.count { try meter.work(); return false }
+        let chunk = Swift.max(1, Int(Swift.min(meter.limits[.cancellationQuantum], UInt64(Int.max))))
+        var li = l.startIndex, ri = r.startIndex, remaining = l.count
+        while remaining > 0 {
+            let step = Swift.min(chunk, remaining)
+            try meter.work(UInt64(step))
+            let le = l.index(li, offsetBy: step), re = r.index(ri, offsetBy: step)
+            guard l[li..<le].elementsEqual(r[ri..<re]) else { return false }
+            li = le; ri = re; remaining -= step
         }
+        try meter.work(); return true
     }
     package static func equals(_ lhs: JSON, _ rhs: JSON, meter: inout JSONWorkMeter) throws -> Bool {
         var stack: [(JSON, JSON)] = []

@@ -439,7 +439,7 @@ extension JSONPathCompiler {
         mutating func key(_ bytes: [UInt8]) throws -> JSONKey {
             // Scratch and the decoded retained representation coexist here.
             try retainPlan(UInt64(bytes.count))
-            for _ in bytes { try meter.work(subsystem: .compileWorkUnits) }
+            try meter.work(UInt64(bytes.count), subsystem: .compileWorkUnits)
             // Input comes from a Swift String; raw UTF-8 is valid and escapes
             // below introduce only complete Unicode scalar encodings.
             let result = try JSONKey(String(decoding: bytes, as: UTF8.self),
@@ -561,7 +561,7 @@ extension JSONPathCompiler {
             if peek == 34 || peek == 39 {
                 let bytes = try quotedBytes(key: false)
                 try retainPlan(UInt64(bytes.count))
-                for _ in bytes { try meter.work(subsystem: .compileWorkUnits) }
+                try meter.work(UInt64(bytes.count), subsystem: .compileWorkUnits)
                 let value = String(decoding: bytes, as: UTF8.self)
                 try meter.release(UInt64(bytes.count))
                 return .value(.literal(.string(value)))

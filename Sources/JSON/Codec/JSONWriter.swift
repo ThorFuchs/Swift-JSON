@@ -43,7 +43,7 @@ public struct JSONWriter: Sendable {
     }
     private func writeString(_ value: JSON, meter: inout JSONWorkMeter) throws -> String {
         let bytes = try write(value, meter: &meter)
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return String(decoding: bytes, as: UTF8.self)
     }
     /// Writes strict JSON with successful operation accounting.
@@ -56,7 +56,7 @@ public struct JSONWriter: Sendable {
     public func writeWithReport(_ value: JSON) throws -> JSONOperationReport<Data> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
         let bytes = try write(value, meter: &meter)
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return .init(result: Data(bytes), statistics: meter.statistics())
     }
     package func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {

@@ -131,7 +131,7 @@ public struct JSONPreview: Sendable, Equatable {
             while String(bytes: bytes, encoding: .utf8) == nil { bytes.removeLast(); try meter.release(1) }
             for byte in "[...]".utf8 { try meter.work(); try meter.charge(.diagnosticBytes); try meter.retain(1); bytes.append(byte) }
         }
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return .init(result: .init(text: String(decoding: bytes, as: UTF8.self), complete: complete), statistics: meter.statistics())
     }
 }

@@ -53,11 +53,10 @@ public struct JSONParser: Sendable {
         return .init(result: result, statistics: meter.statistics())
     }
     private func copyAndParse<C: Collection>(_ input: C, meter: inout JSONWorkMeter) throws -> JSON where C.Element == UInt8 {
-        var bytes: [UInt8] = []
-        for byte in input {
-            try meter.work(); try meter.require(.inputBytes, UInt64(bytes.count) + 1)
-            try meter.retain(1); bytes.append(byte)
-        }
+        // Admit the whole input before copying it once in bulk.
+        let count = UInt64(input.count)
+        try meter.require(.inputBytes, count); try meter.work(count); try meter.retain(count)
+        let bytes = [UInt8](input)
         return try parse(bytes, meter: &meter)
     }
     /// Parses exactly one strict UTF-8 JSON document.

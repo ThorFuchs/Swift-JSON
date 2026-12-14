@@ -24,6 +24,8 @@ public struct JSONArrayAccumulator: ~Copyable {
     /// - Parameters:
     ///   - value: The payload to admit before appending at element depth.
     public mutating func append(_ value: JSON) throws {
+        // Each public append is a caller-visible boundary: observe cancellation here.
+        try meter.checkpoint()
         try meter.require(.arrayItems, UInt64(values.count) + 1)
         try JSONAdmission.value(value, meter: &meter, owned: true, depth: 1)
         try meter.retain(JSONLogicalWeights.arraySlot); values.append(value)

@@ -30,6 +30,8 @@ public struct JSONObjectAccumulator: ~Copyable {
     ///   - key: The exact decoded-scalar member key, without normalization.
     ///   - value: The payload to admit before appending at element depth.
     public mutating func append(_ key: String, value: JSON) throws {
+        // Each public append is a caller-visible boundary: observe cancellation here.
+        try meter.checkpoint()
         try meter.require(.objectMembers, UInt64(members.count) + 1)
         try JSONAdmission.text(key, key: true, meter: &meter, owned: true)
         let admittedKey = try JSONKey(key, meter: &meter)

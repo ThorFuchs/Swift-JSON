@@ -42,7 +42,9 @@ public struct JSONCodingOptions: Sendable {
     }
 }
 package final class JSONCodingState {
-    package var meter: JSONWorkMeter
+    /// Invocation-confined; every access is a short synchronous inout borrow,
+    /// so dynamic exclusivity tracking only adds per-call TLS traffic.
+    @exclusivity(unchecked) package var meter: JSONWorkMeter
     package private(set) var options: JSONCodingOptions
     package var failure: (any Error)?
     package private(set) var bridgedUserInfo: [CodingUserInfoKey: Any] = [:]
