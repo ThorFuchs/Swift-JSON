@@ -30,12 +30,21 @@ The compatibility map lists declaration/DocC hashes and recipe marker IDs.
 | jsonpath / boundedJSONPath | 1.11 | JSON, JSONPath | Ordered exact values, typed and normalized paths, duplicates, syntax refusal and evaluation budget failure |
 | detailed-diagnostics / detailedDiagnostics | 1.11 | JSON, JSONSchema | Invalid verdict, Basic parity, exact output bytes, independent materialization refusal and reuse |
 | plain-integers / plainConstructedIntegers | 1.11 | JSON | Opt-in ordinary decimal, preserved lexemes, 21-digit boundary and output budget failure |
+| codec-reports / codecReports | 1.12 | Foundation (Data only), JSON | Text/data/document and writer reports, source custody, legacy inferred reference |
+| schema-plan-reports / schemaPlanReports | 1.12 | JSON, JSONSchema | Raw compile, plan Basic/Detailed reports and valid/invalid parity |
+| query-patch-reports / queryPatchReports | 1.12 | JSON, JSONPath, JSONPatch | Ordered repeats, old/new accounting parity, removed versus present-null |
+| typed-location-diagnostic / typedLocationDiagnostic | 1.12 | Foundation (Data only), JSON, JSONNavigation | Relative selection, root-bound Pointer recovery, source coherence, typed adapter and location opt-in |
+| complete-collections / completeCollections | 1.12 | JSON, JSONStreaming, JSONTransform | Strict completion, inclusive count, truncation refusal, Transform order |
+| rendering-presets / renderingPresets | 1.12 | JSON, JSONHTML | Script-free syntax and interactive/default parity |
+| numeric-error-location / numericErrorLocation | 1.12.1 | JSON | Token-start UTF-8 byte offset, opt-in location, unchanged standalone and resource error identity |
+| separated-scalar-eof / separatedScalarEOF | 1.12.1 | JSON, JSONStreaming | Final number, whitespace tail, malformed and truncated final token, terminal failure |
+| numeric-budget-tuning / numericBudgetTuning | 1.12.1 | JSON | Explicit two-ceiling tuning, unchanged other caps and accounting, N/N-1 boundary |
 
 Snapshot records report `JSONTraversalKind`, which JSONNavigation declares;
 Inspection does not re-export it. Typed paths (`JSONLocationComponent`) are core.
 
 Copy the asset consumer into a fresh directory outside a library checkout before
-running it. It resolves public HTTPS exact 1.11.0 and writes Package.resolved,
+running it. It resolves public HTTPS exact 1.12.1 and writes Package.resolved,
 cache/config/security/scratch outputs chosen by the caller. Compile and run both
 configurations to verify its assertions. Failed checks throw and exit nonzero,
 including in Release; a printed success string is not the acceptance predicate.

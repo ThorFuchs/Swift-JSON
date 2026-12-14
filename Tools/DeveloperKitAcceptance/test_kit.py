@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Scripts"))
-from validate_developer_kit import files, read_archive, safe_name, validate_marketplace, validate_plugin, verify_sources
+from validate_developer_kit import files, read_archive, safe_name, validate_marketplace, validate_plugin, verify_sources, CHECK_IDS, CHECK_SITES, RECIPES
 from package_developer_kit import archive
 from archive_candidate import files as source_files, archive as source_archive, verify as verify_source_archive
 
@@ -33,8 +33,24 @@ class KitTests(unittest.TestCase):
 
     def test_canonical_manifest_and_links(self):
         result = validate_plugin(self.plugin)
-        self.assertEqual(result["recipes"], 22)
+        self.assertEqual(result["recipes"], 31)
         self.assertEqual(result["skill_files"], 10)
+
+    def test_exact_runtime_assertion_population(self):
+        from run_recipes import exact_checks
+        self.assertEqual(len(CHECK_SITES), 153)
+        self.assertEqual(len(CHECK_IDS), 164)
+        self.assertEqual(len(set(CHECK_IDS)), 164)
+        summary = "KIT_RECIPES passed recipes=31 libraries=13"
+        good = ["KIT_CHECK " + name + " passed" for name in CHECK_IDS] + [summary]
+        self.assertEqual(len(exact_checks("\n".join(good))), 164)
+        for bad in [good[1:], [good[0]] + good, good[:-1], [good[1], good[0]] + good[2:], good + [summary]]:
+            with self.subTest(length=len(bad)), self.assertRaisesRegex(ValueError, "identity/completion"):
+                exact_checks("\n".join(bad))
+
+    def test_frozen_recipe_assertion_inventory(self):
+        self.assertEqual(len(RECIPES), 31)
+        self.assertEqual(sum(map(len, RECIPES.values())), 110)
 
     def test_service_component_is_rejected(self):
         self.manifest(lambda x: x.update(hooks="./hooks.json"))

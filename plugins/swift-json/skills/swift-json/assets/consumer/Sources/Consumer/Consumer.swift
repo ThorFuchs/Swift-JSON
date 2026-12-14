@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Canonical executable recipes. No private APIs or serialized Foundation bridge.
+import Foundation
 import JSON
 import JSONBridges
 import JSONSchema
@@ -562,6 +563,196 @@ func plainConstructedIntegers() throws {
     }
 }
 
+// RECIPE codec-reports
+func codecReports() throws {
+    let parser = JSONParser()
+    let text = #"{"n":9007199254740993,"a":null}"#
+    let data = Data(text.utf8)
+    let legacy = parser.parseWithReport
+    let prior = try legacy(Array(data))
+    let textReport = try parser.parseTextWithReport(text)
+    let dataReport = try parser.parseDataWithReport(data)
+    let mapped = try parser.parseDocumentWithReport(data, source: "fixture")
+    try check("codec-report-parity", prior.result == textReport.result && dataReport.result == textReport.result)
+    try check("codec-copy-accounting", dataReport.statistics == textReport.statistics)
+    try check("codec-source-custody", mapped.result.root == prior.result && mapped.result.sourceBytes == data && mapped.result.source == "fixture" && mapped.result.sourceMap != nil)
+    let writer = JSONWriter(options: .init(numberStyle: .preserved))
+    let written = try writer.writeStringWithReport(mapped.result.root)
+    try check("codec-writer-report", written.result == writer.writeString(mapped.result.root) && written.result.contains("9007199254740993"))
+}
+
+// RECIPE schema-plan-reports
+func schemaPlanReports() throws {
+    let compiler = JSONSchemaCompiler()
+    let raw = try JSON.parse(#"{"type":"integer"}"#)
+    let legacy = compiler.compile
+    let oldPlan = try legacy(JSONSchemaDocument(raw), .empty)
+    let plan = try compiler.compileRaw(raw)
+    let basic = try plan.validateWithReport("not integer")
+    let detailed = try plan.validateDetailed("not integer")
+    let reported = try plan.validateDetailedWithReport("not integer")
+    try check("plan-basic-report", !basic.result.isValid && oldPlan.validate("not integer").output() == basic.result.output())
+    try check("plan-detailed-report", !detailed.isValid && detailed.output() == reported.result.output())
+    try check("plan-valid-reuse", plan.validateWithReport(42).result.isValid)
+}
+
+// RECIPE query-patch-reports
+func queryPatchReports() throws {
+    let root = try JSON.parse(#"{"a":[null,9007199254740993]}"#)
+    let plan = try JSONPathCompiler().compile("$.a[0,0,1]")
+    let matches = try plan.evaluate(root)
+    let report = try plan.evaluateWithReport(root)
+    let old = try JSONPathEvaluator().evaluateWithReport(root, using: plan)
+    try check("plan-occurrences", matches.map(\.normalizedPath) == ["$['a'][0]", "$['a'][0]", "$['a'][1]"])
+    try check("plan-query-accounting", report.statistics == old.statistics && report.result.map(\.value) == old.result.map(\.value))
+    let patch = try JSONPatch(operations: [.remove(path: JSONPointer(parsing: ""))])
+    let legacy = patch.applyingWithReport
+    let prior = try legacy(.document(.null), .init())
+    let removed = try patch.applyingDocumentWithReport(to: .null)
+    let present = try JSONPatch(operations: []).applyingDocumentWithReport(to: .null)
+    try check("patch-report-removal", removed.result == .removed && removed.statistics == prior.statistics)
+    try check("patch-report-null", present.result == .document(.null))
+}
+
+// RECIPE typed-location-diagnostic
+func typedLocationDiagnostic() throws {
+    let document = try JSONParser().parseDocument(Data(#"{"0":[null]}"#.utf8))
+    let location: [JSONLocationComponent] = [.key("0"), .index(0)]
+    let pointer = try JSONPointer.fromLocation(location)
+    let recovered = try pointer.typedLocation(in: document.root)
+    let selected = try document.read { try $0.selecting(location: recovered).requiredValue() }
+    try check("typed-location-recovery", pointer.string == "/0/0" && recovered == location && selected == .null)
+    try check("typed-source-coherence", document.sourceMap != nil && document.replacingRoot(document.root).sourceMap == nil)
+    do {
+        _ = try document.read { try $0.selecting(location: location + [.key("missing")]) }
+        throw RecipeFailure(id: "typed-wrong-kind-accepted")
+    } catch let error as JSONAccessFailure {
+        let brief = try JSONStructuredDiagnostic.classify(error)
+        let located = try error.structuredDiagnostic(includeLocation: true)
+        try check("diagnostic-location-opt-in", brief.typedLocation == nil && located.typedLocation == error.path)
+        try check("diagnostic-original-authority", located.family == "JSONAccessFailure" && located.code == "wrongKind" && JSONDiagnostic(error).failure == error.cause)
+    }
+    let navigation = try JSONTraversalFailure.collectionLimitExceeded(limit: 2).structuredDiagnostic()
+    try check("diagnostic-typed-adapter", navigation.family == "JSONTraversalFailure" && navigation.resourceLimit == 2)
+}
+
+// RECIPE complete-collections
+func completeCollections() async throws {
+    let records = try await NDJSONValueSequence(Chunks(bytes: Array("1\nnull".utf8))).collectComplete(maximumCount: 2)
+    let array = try await JSONTopLevelArraySequence(Chunks(bytes: Array("[1,null]".utf8))).collectComplete(maximumCount: 2)
+    try check("complete-stream-values", records.result == [1, .null] && array.result == records.result)
+    do {
+        _ = try await NDJSONValueSequence(Chunks(bytes: Array("1\n2".utf8))).collectComplete(maximumCount: 1)
+        throw RecipeFailure(id: "complete-count-accepted")
+    } catch let failure as JSONFailure {
+        try check("complete-count-refusal", failure.category == .resource && failure.resource?.metric == .arrayItems)
+    }
+    do {
+        _ = try await JSONTopLevelArraySequence(Chunks(bytes: Array("[1,2".utf8))).collectComplete(maximumCount: 2)
+        throw RecipeFailure(id: "complete-truncated-accepted")
+    } catch let failure as JSONFailure {
+        try check("complete-truncated-refusal", failure.code == .unexpectedEOF)
+    }
+    let plan = try JSONTransformProgram.compile(".[], .[0]")
+    let report = try plan.collectComplete(input: JSON.parse("[1,null]"))
+    try check("complete-transform-order", report.result.map(\.value) == [1, .null, 1])
+}
+
+// RECIPE rendering-presets
+func renderingPresets() throws {
+    let input = try JSON.parse("[9007199254740993,null]")
+    let staticHTML = try JSONHTMLRenderer(options: .staticSyntax()).renderStringWithReport(input)
+    let interactive = try JSONHTMLRenderer(options: .interactiveInspection()).renderStringWithReport(input)
+    let ordinary = try JSONHTMLRenderer(options: .init()).renderStringWithReport(input)
+    try check("preset-static-exact", staticHTML.result.contains("9007199254740993") && !staticHTML.result.contains("<script"))
+    try check("preset-interactive-default", interactive.result == ordinary.result && interactive.statistics == ordinary.statistics)
+}
+
+// RECIPE numeric-error-location
+func numericErrorLocation() throws {
+    let text = #"{"a":01}"#
+    do {
+        _ = try JSONParser().parseTextWithReport(text)
+        throw RecipeFailure(id: "numeric-invalid-accepted")
+    } catch let failure as JSONFailure {
+        try check("numeric-token-start", failure.category == .syntax && failure.code == .invalidNumber && failure.location?.byteOffset == 5 && failure.resource == nil)
+        try check("numeric-location-opt-in", failure.structuredDiagnostic().sourceLocation == nil && failure.structuredDiagnostic(includeLocation: true).sourceLocation == failure.location)
+    }
+    do {
+        _ = try JSONNumber(parsing: "01")
+        throw RecipeFailure(id: "numeric-standalone-accepted")
+    } catch let failure as JSONFailure {
+        try check("numeric-standalone-unlocated", failure.code == .invalidNumber && failure.location == nil)
+    }
+    var limits = JSONLimits.balanced
+    limits[.numericWorkUnits] = 1
+    do {
+        _ = try JSONParser(options: .init(limits: limits)).parse("01")
+        throw RecipeFailure(id: "numeric-resource-accepted")
+    } catch let failure as JSONFailure {
+        try check("numeric-resource-identity", failure.category == .resource && failure.code == .limitExceeded && failure.resource?.metric == .numericWorkUnits && failure.location == nil)
+    }
+}
+
+// RECIPE separated-scalar-eof
+func separatedScalarEOF() async throws {
+    let options = JSONStreamingOptions(framing: .whitespaceSeparatedValues)
+    var values: [JSON] = []
+    for try await value in JSONValueSequence(Chunks(bytes: Array("0 -2.5".utf8)), options: options) { values.append(value) }
+    let second = try JSON.parse("-2.5")
+    try check("scalar-eof-preserved", values == [0, second])
+    var emptyTail: [JSON] = []
+    for try await value in JSONValueSequence(Chunks(bytes: Array("0 \t\r\n".utf8)), options: options) { emptyTail.append(value) }
+    try check("scalar-empty-tail", emptyTail == [0])
+    var bad = JSONValueSequence(Chunks(bytes: Array("0 01".utf8)), options: options).makeAsyncIterator()
+    let prefix = try await bad.next()
+    try check("scalar-prefix", prefix == 0)
+    do {
+        _ = try await bad.next()
+        throw RecipeFailure(id: "scalar-malformed-discarded")
+    } catch let failure as JSONFailure {
+        try check("scalar-malformed-refusal", failure.code == .invalidNumber && failure.location?.byteOffset == 2)
+    }
+    let terminal = try await bad.next()
+    try check("scalar-malformed-terminal", terminal == nil)
+    var truncated = JSONValueSequence(Chunks(bytes: Array("0 nu".utf8)), options: options).makeAsyncIterator()
+    let initial = try await truncated.next()
+    try check("scalar-truncated-prefix", initial == 0)
+    do {
+        _ = try await truncated.next()
+        throw RecipeFailure(id: "scalar-truncated-discarded")
+    } catch let failure as JSONFailure {
+        try check("scalar-truncated-refusal", failure.code == .unexpectedEOF && failure.location?.byteOffset == 4)
+    }
+    let afterError = try await truncated.next()
+    try check("scalar-truncated-terminal", afterError == nil)
+}
+
+// RECIPE numeric-budget-tuning
+func numericBudgetTuning() throws {
+    let text = "[[0,0.123456],[1,1.623456]]"
+    let ordinary = try JSONParser().parseTextWithReport(text)
+    var tuned = JSONLimits.balanced
+    tuned[.numericWorkUnits] = JSONLimits.offline[.numericWorkUnits]
+    tuned[.workUnits] = JSONLimits.offline[.workUnits]
+    let otherMetrics = JSONResourceMetric.allCases.filter { $0 != .numericWorkUnits && $0 != .workUnits }
+    try check("tuned-other-caps-preserved", otherMetrics.allSatisfy { tuned[$0] == JSONLimits.balanced[$0] })
+    let report = try JSONParser(options: .init(limits: tuned)).parseTextWithReport(text)
+    try check("tuned-accounting-preserved", report.result == ordinary.result && report.statistics == ordinary.statistics)
+    let units = ordinary.statistics[.numericWorkUnits]
+    try check("tuned-numeric-work", units > 0 && ordinary.statistics[.workUnits] >= units)
+    var exact = JSONLimits.balanced
+    exact[.numericWorkUnits] = units
+    try check("numeric-inclusive-boundary", JSONParser(options: .init(limits: exact)).parseTextWithReport(text).statistics == ordinary.statistics)
+    exact[.numericWorkUnits] -= 1
+    do {
+        _ = try JSONParser(options: .init(limits: exact)).parseTextWithReport(text)
+        throw RecipeFailure(id: "numeric-boundary-accepted")
+    } catch let failure as JSONFailure {
+        try check("numeric-adjacent-refusal", failure.resource?.metric == .numericWorkUnits && failure.resource?.limit == units - 1 && failure.resource?.attemptedUsage == units)
+    }
+}
+
 @main struct Consumer {
     static func main() async throws {
         try exactPresence()
@@ -586,6 +777,15 @@ func plainConstructedIntegers() throws {
         try boundedJSONPath()
         try detailedDiagnostics()
         try plainConstructedIntegers()
-        print("KIT_RECIPES passed recipes=22 libraries=13")
+        try codecReports()
+        try schemaPlanReports()
+        try queryPatchReports()
+        try typedLocationDiagnostic()
+        try await completeCollections()
+        try renderingPresets()
+        try numericErrorLocation()
+        try await separatedScalarEOF()
+        try numericBudgetTuning()
+        print("KIT_RECIPES passed recipes=31 libraries=13")
     }
 }
