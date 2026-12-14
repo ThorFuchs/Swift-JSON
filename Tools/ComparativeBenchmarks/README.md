@@ -1,0 +1,64 @@
+# Comparative benchmarks
+
+Swift-JSON against [Foundation](https://github.com/swiftlang/swift-foundation)
+`JSONEncoder`/`JSONDecoder`/`JSONSerialization` (Vapor's default content coder),
+[swift-yyjson](https://github.com/mattt/swift-yyjson) and
+[IkigaJSON](https://github.com/orlandos-nl/IkigaJSON), measured with
+[ordo-one/benchmark](https://github.com/ordo-one/benchmark), the harness Vapor
+uses for its own benchmarks. This separate package keeps Swift-JSON's root
+dependencies empty. Competitor versions are pinned exactly.
+
+## Workloads
+
+Names follow `<operation>.<fixture>.<library>`.
+
+| Fixture | Shape |
+| --- | --- |
+| `item` | Vapor's `content.*` benchmark model: id, name, price, three tags |
+| `items100` | 100 of those, as in Vapor's `decode-JSON-array-of-100` |
+| `feed500` | REST-style feed: 500 posts, nested authors, optionals, non-ASCII text (~200 KB) |
+| `geo10k` | 10,000 coordinate pairs, number-heavy (~400 KB) |
+
+Operations: `encode` (Codable to bytes), `decode` (bytes to Codable model) and
+`parse` (bytes to each library's own untyped tree). Fixtures are generated
+deterministically; no third-party corpus is redistributed.
+
+Before timing, every library must round-trip the fixture exactly. A library that
+fails is reported as `EXCLUDED` and not measured. IkigaJSON 2.5.4 is excluded
+from `decode.geo10k` because it returns neighbouring doubles (for example
+`-99.54542000000001` for `-99.54542`).
+
+Swift-JSON runs with the `.offline` resource profile, because the default
+`.balanced` profile rejects `geo10k` (numeric work budget). Budget accounting
+stays enabled.
+
+## Running
+
+From the repository root, on Linux or macOS with Swift 6.4:
+
+```sh
+# Allocation counts (and instructions where the host exposes hardware counters):
+swift package --package-path Tools/ComparativeBenchmarks --allow-writing-to-package-directory \
+  benchmark baseline update counts
+# Wall clock:
+BENCHMARK_MODE=time swift package --package-path Tools/ComparativeBenchmarks \
+  --allow-writing-to-package-directory benchmark baseline update time
+# Cross-library table (p50, ratio to Swift-JSON):
+python3 Tools/ComparativeBenchmarks/compare.py \
+  Tools/ComparativeBenchmarks/.benchmarkBaselines/JSONBenchmarks/time/results.json
+```
+
+`BENCHMARK_MODE=smoke` runs each benchmark once. Use `--filter 'decode\..*'` to
+select benchmarks.
+
+## CI
+
+`.github/workflows/benchmarks.yml` runs on Linux only. For pull requests that
+touch `Sources/JSON`, it measures malloc counts for the PR and its base and fails
+on a regression beyond 2% at p90. Malloc counts are deterministic on shared
+runners. Wall-clock time is measured on `main` and on manual runs; it is
+informative only. Each run writes the comparison tables to the job summary.
+
+Results describe one host and one toolchain. They are not a published performance
+claim. The older `Tools/Benchmarks` runner stays the source for logical-retention
+receipts.
