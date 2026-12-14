@@ -18,6 +18,8 @@ public struct JSONSHA256Digest: Sendable, Hashable, CustomStringConvertible {
 
     /// Parses exactly 64 lowercase hexadecimal characters, optionally prefixed by `sha256:`.
     /// Uppercase digits, whitespace and other lengths are rejected.
+    ///
+    /// - Parameter text: The digest text, for example a `JSONEnvelope` digest.
     public init?(hexadecimal text: String) {
         var utf8 = Array(text.utf8)
         let prefix = Array("sha256:".utf8)
@@ -64,6 +66,9 @@ public struct JSONSHA256: ~Copyable {
     private var meter: JSONWorkMeter
     private var state: JSONSHA256Core.State
 
+    /// Starts a hash that charges all of its work to one meter built from `limits`.
+    ///
+    /// - Parameter limits: The finite budgets for the whole hash; `offline` by default.
     /// - Throws: `JSONFailure` if `limits` is invalid or below the fixed scratch and setup cost.
     public init(limits: JSONLimits = .offline) throws {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
@@ -72,11 +77,16 @@ public struct JSONSHA256: ~Copyable {
     }
 
     /// Absorbs `bytes`. Callers may split a message at any byte boundary.
+    ///
+    /// - Parameter bytes: The next part of the message.
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
     public mutating func update<C: Collection>(_ bytes: C) throws where C.Element == UInt8 {
         try JSONSHA256Core.absorb(bytes, into: &state, accounting: &meter)
     }
 
     /// Pads the message and returns its digest. Consumes the hasher.
+    ///
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
     public consuming func finalize() throws -> JSONSHA256Digest {
         let words = try JSONSHA256Core.finish(&state, accounting: &meter)
         try meter.hashWork(32)
@@ -85,6 +95,11 @@ public struct JSONSHA256: ~Copyable {
     }
 
     /// The digest of `bytes` in one call.
+    ///
+    /// - Parameters:
+    ///   - bytes: The complete message.
+    ///   - limits: The finite budgets for the hash; `offline` by default.
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
     public static func digest<C: Collection>(_ bytes: C, limits: JSONLimits = .offline) throws
         -> JSONSHA256Digest where C.Element == UInt8 {
         var hasher = try JSONSHA256(limits: limits)
