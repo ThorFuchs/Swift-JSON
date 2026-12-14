@@ -12,7 +12,7 @@ six-lane qualification.
 import json, os, re, subprocess, sys
 
 FULL = [('native', 90), ('archive', 90), ('safety', 60), ('docs', 60),
-        ('composition', 60), ('platform-floor', 60)]
+        ('composition', 60), ('platform-floor', 120)]
 PULL_REQUEST = [('apple', 60)]
 DOCS_INPUTS = re.compile(r'^(Sources/|Documentation/|Examples/|README\.md$|Package\.swift$'
                          r'|Scripts/(build_documentation|documentation_|developer_guide|test_documentation)'

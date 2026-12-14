@@ -261,7 +261,7 @@ class HarnessTests(unittest.TestCase):
     def test_native_lane_selection_scopes_pull_requests_and_keeps_full_qualification(self):
         from native_lanes import select
         full = ['native', 'archive', 'safety', 'docs', 'composition', 'platform-floor']
-        limits = {'native': 90, 'archive': 90, 'archive-pr': 90, 'apple': 60}
+        limits = {'native': 90, 'archive': 90, 'archive-pr': 90, 'platform-floor': 120, 'apple': 60}
         cases = [
             (('pull_request', 'refs/pull/1/merge', 'main', ['Tests/JSONTests/X.swift']), 'pull-request', ['apple']),
             (('pull_request', 'refs/pull/1/merge', 'main', ['Sources/JSON/X.swift']), 'pull-request', ['apple', 'docs']),
