@@ -160,7 +160,8 @@ package struct JSONWorkMeter: ~Copyable {
     package mutating func work(_ amount: UInt64 = 1, subsystem: JSONResourceMetric? = nil) throws {
         // Fast path: core work plus the domain quota and an optional subsystem quota,
         // inside the current cancellation quantum. Limits and cancellation take the slow path.
-        if !compilingEvaluation, health.failure == nil {
+        // Staged evaluation work only exists while compiling (see workSlow).
+        if !(compilingEvaluation && domain == .schemaCompilation), health.failure == nil {
             let quantum = ceilings[JSONResourceMetric.cancellationQuantum.index]
             if amount < quantum, sinceCancellationCheck < quantum &- amount,
                let core = admissible(JSONResourceMetric.workUnits.index, amount) {
