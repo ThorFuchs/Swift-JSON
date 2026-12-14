@@ -82,7 +82,8 @@ macOS runners are scarce, so automatic development CI (PRs to main and pushes
 to main) no longer repeats platform-independent qualification on macOS. The
 preflight job selects three native lanes: `apple`, `docs` and `platform-floor`.
 The `apple` lane builds the package with its tests and runs only evidence Linux
-cannot produce: the focused export tests and Apple export consumer, CLI
+cannot produce: the focused export tests, the two PDFKit/WebKit structured
+PDF tests, the Apple export consumer, CLI
 ownership, R0 ownership/reader probes, MobileQualification and the public
 consumer against Darwin Foundation. Root behavior, corpora, safety, composition
 and reproduction come from the Linux matrices on both architectures. Maintenance

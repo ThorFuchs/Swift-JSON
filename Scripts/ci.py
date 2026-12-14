@@ -39,6 +39,11 @@ SHARED_TESTS += '|dxbShared|dxcShared|dxWaveShared'
 SHARED_TESTS += '|pathCancelledAndConcurrentPlanReuse|pathFilterPlanHasIndependentConcurrentInvocations|nestedFilterCancellationAndConcurrentReuseAreIndependent|regexCancellationAndIndependentConcurrentPlans|pathActiveNestedEvaluationCancellationCannotPublish|pathPublicFacadeCancellationAndIndependentReuse|d01DetailedLeafCancellationAndConcurrentReuse|d02DetailedSharedPlanAndResultHaveIndependentInvocations|d02DetailedActiveMaterializationCancellationIsTerminalAndResultReusable'
 R0_TESTS = 'readerProbe|indexProbes|duplicateRecognitionPrecedesValueAndClosingSyntax'
 
+# PDFKit/WebKit structured PDF capture: Mac-only root functions outside the
+# focused export filter, run by the automatic apple lane.
+APPLE_STRUCTURED_PDF_TESTS = 'StructuredApplePDFTests'
+APPLE_STRUCTURED_PDF_FUNCTIONS = 2
+
 def snapshot():
     return [{'path': p.relative_to(ROOT).as_posix(), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in files()]
 
@@ -266,6 +271,7 @@ def commands(lane, output):
         return [
             ['swift', 'build', '--build-tests'],
             commands('export', ROOT / output)[2],
+            ['swift', 'test', '--filter', APPLE_STRUCTURED_PDF_TESTS],
             commands('export', ROOT / output)[4],
             ['python3', '-B', 'Scripts/qualify_cli_ownership.py', '--output', str(output / 'cli-ownership')],
             ['python3', '-B', 'Scripts/qualify_release_1_1.py', '--mode', 'ownership', '--output', str(output / 'ownership.json')],
@@ -388,7 +394,7 @@ def check_result(command, code, log, events=None):
     acceptance_test = selected_filter in ('acceptance18', 'acceptance18SharedPlansKeepIndependentCrossProductHealth')
     prepared_test = selected_filter in ('navigationPreparedD0', 'navigationPreparedD0IndependentConcurrentHealth')
     if command[:2] == ['swift', 'test']:
-        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [ROOT_COUNTS['JSONSchemaTests']] if 'JSONSchemaTests' in command else [DISCOVERY['shared_state_functions']['JSONSchemaExamplesTests'] if 'thread' in command else DISCOVERY['root_functions']['JSONSchemaExamplesTests']] if 'JSONSchemaExamplesTests' in command else [ROOT_COUNTS['JSONCLITests']] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
+        expected = [DISCOVERY['composition_external_functions']] if 'Tools/CompositionQualification' in command else [12] if 'composition|composed|caughtOperationalFailureCannotComplete' in command else [ROOT_COUNTS['JSONSchemaTests']] if 'JSONSchemaTests' in command else [DISCOVERY['shared_state_functions']['JSONSchemaExamplesTests'] if 'thread' in command else DISCOVERY['root_functions']['JSONSchemaExamplesTests']] if 'JSONSchemaExamplesTests' in command else [ROOT_COUNTS['JSONCLITests']] if 'cli|sharedFilterPlan' in command else sorted(DISCOVERY['export_functions'].values()) if 'export|Export|apple' in command else [14] if 'Tools/WasmAudit' in command else sorted(DISCOVERY['qa_functions'].values()) if 'qa' in command else [7] if R0_TESTS in command else [APPLE_STRUCTURED_PDF_FUNCTIONS] if APPLE_STRUCTURED_PDF_TESTS in command else [3] if 'Tools/MCPReadiness' in command or 'Tools/MobileQualification' in command else [1] if 'Tools/Qualification' in command else sorted(SHARED_COUNTS.values()) if 'thread' in command else sorted(ROOT_COUNTS.values())
         if 'JSONSchemaExamplesTests' in command and events is not None:
             passed = passed and events['module_function_counts'] == {'JSONSchemaExamplesTests': expected[0]} and events['parameter_case_invocations'] == 0
             if 'thread' not in command:
