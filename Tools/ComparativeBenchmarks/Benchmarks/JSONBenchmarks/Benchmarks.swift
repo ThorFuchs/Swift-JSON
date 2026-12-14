@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+import Benchmark
+import Foundation
+import IkigaJSON
+import JSON
+import YYJSON
+
+// Benchmark names follow "<operation>.<fixture>.<library>" so results group by workload.
+// BENCHMARK_MODE=counts (default): instructions + malloc calls; deterministic enough for PR gates.
+// BENCHMARK_MODE=time: wall clock + CPU; informative only, never gated on shared runners.
+
+private struct Library: Sendable {
+    let id: String
+    let encode: @Sendable (any Encodable) throws -> Data
+    let decode: @Sendable (any Decodable.Type, Data) throws -> any Decodable
+    let parseTree: @Sendable (Data) throws -> Any
+}
+
+// The default `.balanced` profile rejects the 10k-point geometry (numeric work budget);
+// `.offline` admits every fixture. Budget accounting stays on, as in production use.
+private let swiftJSONParser = JSONParser(options: .init(limits: .offline))
+private let swiftJSONWriter = JSONWriter(options: .init(limits: .offline))
+private let swiftJSONCoding = JSONCodingOptions(limits: .offline)
+
+private let libraries: [Library] = [
+    Library(id: "foundation",
+            encode: { try Foundation.JSONEncoder().encode($0) },
+            decode: { try Foundation.JSONDecoder().decode($0, from: $1) },
+            parseTree: { try JSONSerialization.jsonObject(with: $0) }),
+    Library(id: "swiftjson",
+            encode: { try swiftJSONWriter.encode($0, coding: swiftJSONCoding) },
+            decode: { try swiftJSONParser.decode($0, from: $1, coding: swiftJSONCoding) },
+            parseTree: { try swiftJSONParser.parse($0) }),
+    Library(id: "yyjson",
+            encode: { try YYJSONEncoder().encode($0) },
+            decode: { try YYJSONDecoder().decode($0, from: $1) },
+            parseTree: { try YYJSONValue(data: $0) }),
+    Library(id: "ikiga",
+            encode: { try IkigaJSONEncoder().encode($0) },
+            decode: { try IkigaJSONDecoder().decode($0, from: $1) },
+            parseTree: { try JSONObject(data: $0) })
+]
+
+private func configure() {
+    let mode = ProcessInfo.processInfo.environment["BENCHMARK_MODE"] ?? "counts"
+    switch mode {
+    case "counts":
+        Benchmark.defaultConfiguration = .init(
+            metrics: [.instructions, .mallocCountTotal],
+            warmupIterations: 3, scalingFactor: .one, maxDuration: .seconds(2), maxIterations: 200,
+            thresholds: [.instructions: .init(relative: [.p90: 5]), .mallocCountTotal: .init(relative: [.p90: 2])])
+    case "time":
+        Benchmark.defaultConfiguration = .init(
+            metrics: [.wallClock, .throughput],
+            warmupIterations: 5, scalingFactor: .one, maxDuration: .seconds(3), maxIterations: 2_000)
+    case "smoke":
+        Benchmark.defaultConfiguration = .init(
+            metrics: [.wallClock], warmupIterations: 0, scalingFactor: .one, maxDuration: .seconds(1), maxIterations: 1)
+    default:
+        preconditionFailure("Unknown BENCHMARK_MODE '\(mode)'; use counts, time or smoke.")
+    }
+}
+
+private func excluded(_ name: String, _ reason: String) {
+    // Unsupported is valid information; a wrong result is never timed.
+    FileHandle.standardError.write(Data("EXCLUDED \(name): \(reason)\n".utf8))
+}
+
+private func register<T: Codable & Equatable & Sendable>(_ fixture: String, _ value: T) {
+    let canonical = try! Foundation.JSONEncoder().encode(value)
+    for library in libraries {
+        // Correctness first: a library must round-trip the fixture exactly before it is timed.
+        let encodeName = "encode.\(fixture).\(library.id)"
+        if let encoded = try? library.encode(value), (try? Foundation.JSONDecoder().decode(T.self, from: encoded)) == value {
+            Benchmark(encodeName) { benchmark in
+                for _ in benchmark.scaledIterations { blackHole(try library.encode(value)) }
+            }
+        } else {
+            excluded(encodeName, "output does not decode back to the exact fixture")
+        }
+        let decodeName = "decode.\(fixture).\(library.id)"
+        if let decoded = try? library.decode(T.self, canonical) as? T, decoded == value {
+            Benchmark(decodeName) { benchmark in
+                for _ in benchmark.scaledIterations { blackHole(try library.decode(T.self, canonical)) }
+            }
+        } else {
+            excluded(decodeName, "decoded model differs from the fixture")
+        }
+    }
+}
+
+private func registerParse(_ fixture: String, _ data: Data) {
+    for library in libraries {
+        guard (try? library.parseTree(data)) != nil else { excluded("parse.\(fixture).\(library.id)", "rejected the document"); continue }
+        Benchmark("parse.\(fixture).\(library.id)") { benchmark in
+            for _ in benchmark.scaledIterations { blackHole(try library.parseTree(data)) }
+        }
+    }
+}
+
+let benchmarks: @Sendable () -> Void = {
+    configure()
+    register("item", Fixtures.item())
+    register("items100", Fixtures.items(100))
+    register("feed500", Fixtures.feed(posts: 500))
+    register("geo10k", Fixtures.geometry(points: 10_000))
+    registerParse("feed500", try! Foundation.JSONEncoder().encode(Fixtures.feed(posts: 500)))
+    registerParse("geo10k", try! Foundation.JSONEncoder().encode(Fixtures.geometry(points: 10_000)))
+}
