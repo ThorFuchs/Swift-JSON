@@ -30,9 +30,9 @@ jobs:
           AUTOMATIC: ${{ (github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         run: |
           if [ "$AUTOMATIC" = true ]; then
-            lanes='[{"lane":"apple","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60}]'
+            lanes='[{"lane":"apple","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":120}]'
           else
-            lanes='[{"lane":"native","timeout_minutes":90},{"lane":"archive","timeout_minutes":90},{"lane":"safety","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"composition","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60}]'
+            lanes='[{"lane":"native","timeout_minutes":90},{"lane":"archive","timeout_minutes":90},{"lane":"safety","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"composition","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":120}]'
           fi
           echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Original implementation of FIPS 180-4 SHA-256. No cryptography API is exported.
+// Original implementation of FIPS 180-4 SHA-256. The public content-digest API
+// (JSONSHA256, admission H01) is a thin metered wrapper over this streaming core.
 // This file is mirrored byte-for-byte by the trusted qualification executable;
 // Scripts/public_check.py checks that mirror. Production uses JSONWorkMeter.
 package protocol JSONHashAccounting: ~Copyable {
@@ -58,42 +59,69 @@ package enum JSONSHA256Core {
         state[4] = state[4] &+ e; state[5] = state[5] &+ f
         state[6] = state[6] &+ g; state[7] = state[7] &+ h
     }
+    /// Fixed scratch: 8 state words + 64 schedule words + 8 compression words + a fixed frame.
+    package static let scratchBytes: UInt64 = 336
+
+    /// Streaming state. `begin` retains `scratchBytes`; the owner releases them once,
+    /// after `finish` or on abandonment.
+    package struct State: Sendable {
+        fileprivate var state: [UInt32] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                                           0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+        fileprivate var words = Array(repeating: UInt32(0), count: 64)
+        fileprivate var used = 0
+        fileprivate var length: UInt64 = 0
+        fileprivate init() {}
+    }
+
+    package static func begin<B: JSONHashAccounting & ~Copyable>(accounting: inout B) throws -> State {
+        try accounting.hashRetain(scratchBytes)
+        do { try accounting.hashWork(72) } catch { try? accounting.hashRelease(scratchBytes); throw error }
+        return State()
+    }
+
+    package static func absorb<C: Collection, B: JSONHashAccounting & ~Copyable>(
+        _ bytes: C, into hash: inout State, accounting: inout B
+    ) throws where C.Element == UInt8 {
+        for byte in bytes {
+            guard hash.length < UInt64.max / 8 else { throw JSONHashFailure.lengthOverflow }
+            hash.length += 1
+            try accounting.hashInput(hash.length); try accounting.hashWork(8)
+            hash.words[hash.used / 4] |= UInt32(byte) << (24 - (hash.used % 4) * 8)
+            hash.used += 1
+            if hash.used == 64 {
+                try compress(&hash.words, state: &hash.state, accounting: &accounting)
+                for i in 0..<16 { try accounting.hashWork(2); hash.words[i] = 0 }
+                hash.used = 0
+            }
+        }
+    }
+
+    /// Applies padding and returns the eight final state words. Scratch stays retained.
+    package static func finish<B: JSONHashAccounting & ~Copyable>(
+        _ hash: inout State, accounting: inout B
+    ) throws -> [UInt32] {
+        try accounting.hashWork(8)
+        hash.words[hash.used / 4] |= UInt32(0x80) << (24 - (hash.used % 4) * 8)
+        if hash.used >= 56 {
+            try compress(&hash.words, state: &hash.state, accounting: &accounting)
+            for i in 0..<16 { try accounting.hashWork(2); hash.words[i] = 0 }
+        }
+        try accounting.hashWork(8)
+        let bits = hash.length * 8 // Length was checked before increment, no overflow.
+        hash.words[14] = UInt32(bits >> 32); hash.words[15] = UInt32(truncatingIfNeeded: bits)
+        try compress(&hash.words, state: &hash.state, accounting: &accounting)
+        return hash.state
+    }
+
     /// Returns 64 lowercase ASCII hex bytes, retaining that output in the caller's
     /// ledger. Scratch is released on success, rejection or cancellation.
     package static func hexadecimal<C: Collection, B: JSONHashAccounting & ~Copyable>(
         _ bytes: C, accounting: inout B
     ) throws -> String where C.Element == UInt8 {
-        // 8 state words + 64 schedule words + 8 compression words + a fixed frame.
-        let scratch: UInt64 = 336
-        try accounting.hashRetain(scratch)
-        defer { try? accounting.hashRelease(scratch) }
-        try accounting.hashWork(72)
-        var state: [UInt32] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                               0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
-        var words = Array(repeating: UInt32(0), count: 64)
-        var used = 0, length: UInt64 = 0
-        for byte in bytes {
-            guard length < UInt64.max / 8 else { throw JSONHashFailure.lengthOverflow }
-            length += 1
-            try accounting.hashInput(length); try accounting.hashWork(8)
-            words[used / 4] |= UInt32(byte) << (24 - (used % 4) * 8)
-            used += 1
-            if used == 64 {
-                try compress(&words, state: &state, accounting: &accounting)
-                for i in 0..<16 { try accounting.hashWork(2); words[i] = 0 }
-                used = 0
-            }
-        }
-        try accounting.hashWork(8)
-        words[used / 4] |= UInt32(0x80) << (24 - (used % 4) * 8)
-        if used >= 56 {
-            try compress(&words, state: &state, accounting: &accounting)
-            for i in 0..<16 { try accounting.hashWork(2); words[i] = 0 }
-        }
-        try accounting.hashWork(8)
-        let bits = length * 8 // Length was checked before increment, no overflow.
-        words[14] = UInt32(bits >> 32); words[15] = UInt32(truncatingIfNeeded: bits)
-        try compress(&words, state: &state, accounting: &accounting)
+        var hash = try begin(accounting: &accounting)
+        defer { try? accounting.hashRelease(scratchBytes) }
+        try absorb(bytes, into: &hash, accounting: &accounting)
+        let state = try finish(&hash, accounting: &accounting)
         try accounting.hashRetain(128) // Hex buffer and result are simultaneously live.
         var releaseOutput = true
         defer { if releaseOutput { try? accounting.hashRelease(128) } }

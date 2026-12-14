@@ -5,10 +5,10 @@ import Foundation
 import JSON
 import UniformTypeIdentifiers
 
-/// `UTType.markdown` is new in macOS/iOS 27; earlier systems resolve the same
+/// `UTType.markdown` is new in the 27 releases; earlier systems resolve the same
 /// system-declared identifier. Unknown identifiers fall back to UTF-8 text.
 private let jsonMarkdownContentType: UTType = {
-    if #available(macOS 27.0, iOS 27.0, *) { return .markdown }
+    if #available(macOS 27.0, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) { return .markdown }
     return UTType("net.daringfireball.markdown") ?? .utf8PlainText
 }()
 
