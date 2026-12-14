@@ -7,6 +7,12 @@
 - Reported `workUnits` and related counters change accordingly; limits, failure categories and verdicts are unchanged. Linux, release, 274 KB feed: Codable decode 123 ms -> 27 ms, encode 130 ms -> 29 ms, parse 44 ms -> 14 ms.
 - Encode unkeyed Codable containers in linear time: appending an element no longer copies and re-charges every earlier element. Encoding 10,000 coordinate pairs drops from 2.2 s to 0.28 s on Linux; reported `workUnits` for arrays shrink accordingly.
 
+## 1.13.0 — Public content digest (candidate, not published)
+
+- Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
+- Declare tvOS 18, watchOS 11 and visionOS 2 next to macOS 15 and iOS 18 (requested by Swift-Liquid 4.0, WP0). The `platform-floor` lane cross-compiles every library and the floor consumer for the device (watchOS as arm64_32) and simulator of each non-macOS platform. Compile-time evidence only; nothing runs on those systems in CI.
+- Share one streaming SHA-256 core between the public API, `JSONEnvelope`, schema builtins and example determinism. Existing digests are byte-for-byte unchanged.
+
 ## 1.12.1 — Consumer integration and diagnostic hardening (2026-12-12)
 
 - Locate malformed number tokens in document parsing and downstream diagnostics (#138); standalone number parsing and resource policies are unchanged.

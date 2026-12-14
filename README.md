@@ -64,6 +64,7 @@ Released **26 November 2026**. Five additions make exact interchange easier:
 | --- | --- |
 | Canonical JSON (RFC 8785) | Deterministic JCS bytes for hashing and signing; explicit preserving vs rounding policy |
 | Versioned envelopes | Canonical records with SHA-256 payload integrity and portable Int64 schema versions |
+| Content digests | Bounded streaming SHA-256 (`JSONSHA256`) for content addressing and identities; not a security primitive |
 | Structural differences | Deterministic RFC 6902 patches that transform the source into the target; not necessarily minimal |
 | Visual differences | Script-free HTML comparison with accessible change markers and patch downloads |
 | JSON text sequences (RFC 7464) | Bounded reading and writing, explicit truncation detection and opt-in malformed-text recovery |
@@ -125,7 +126,7 @@ familiar route from Swift models to the exact value model.
 | --- | --- |
 | Swift tools and compiler | 6.4 or later |
 | Swift language mode | 6 |
-| Deployment target | macOS 15, iOS 18 or iPadOS 18 and later; Linux; WASI |
+| Deployment target | macOS 15, iOS/iPadOS 18, tvOS 18, watchOS 11, visionOS 2 and later; Linux; WASI |
 | Development SDK | macOS/SDK 27 (Xcode 27) for Swift 6.4 |
 | Runtime dependencies | None outside the package and platform SDK |
 | License | Apache-2.0 original code, with retained upstream notices |

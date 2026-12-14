@@ -19,7 +19,7 @@ from coverage import executable_objects, shared_objects, validate_export, withou
 from test_discovery import DISCOVERY, ROOT_COUNTS, PARAMETER_INVOCATIONS, check_root, check_restored, RESTORED_FUNCTIONS
 from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, check_result, commands, SHARED_TESTS, SHARED_COUNTS
 from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS, CONSUMER_COMMANDS
-from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS
+from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS, DESTINATIONS as FLOOR_DESTINATIONS
 from p2_acceptance import PUBLIC_FUNCTIONS, PUBLIC_SHARED, check_exact_cases, check_exact_receipt
 from p2_acceptance import EXPECTED as P2_FUNCTIONS, SHARED as P2_SHARED, BORROW_CHECKS, check_p2_cases, check_borrow_receipt, check_private_receipt
 from graph_acceptance import EXPECTED as GRAPH_FUNCTIONS, check_graph_cases, check_graph_receipt, check_public_graph_receipt, PUBLIC_CHECKS as GRAPH_PUBLIC_CHECKS
@@ -193,9 +193,11 @@ class HarnessTests(unittest.TestCase):
                     verify_jsonpath_cts(fixture)
 
     def test_platform_floor_receipt_rejects_missing_duplicate_and_failed_commands(self):
-        names = ['manifest', 'ios-consumer', 'ios-simulator-consumer',
-                 'macos-consumer-debug', 'macos-consumer-release']
-        names += [prefix + '-' + library for prefix in ('ios', 'ios-simulator') for library in FLOOR_LIBRARIES]
+        prefixes = [prefix for _, _, prefix in FLOOR_DESTINATIONS]
+        self.assertEqual(prefixes, ['ios', 'ios-simulator', 'tvos', 'tvos-simulator', 'watchos', 'watchos-simulator',
+                                    'visionos', 'visionos-simulator'])
+        names = ['manifest', 'macos-consumer-debug', 'macos-consumer-release'] + [prefix + '-consumer' for prefix in prefixes]
+        names += [prefix + '-' + library for prefix in prefixes for library in FLOOR_LIBRARIES]
         receipt = dict(status='passed', libraries=FLOOR_LIBRARIES, platforms=FLOOR_PLATFORMS,
                        commands=[dict(name=name, exit=0) for name in names])
         self.assertTrue(check_floor_receipt(receipt))
@@ -203,6 +205,7 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(check_floor_receipt(dict(receipt, commands=receipt['commands'][:-1] + receipt['commands'][:1])))
         self.assertFalse(check_floor_receipt(dict(receipt, commands=[dict(name=name, exit=1 if name == 'ios-JSON' else 0) for name in names])))
         self.assertFalse(check_floor_receipt(dict(receipt, platforms=[])))
+        self.assertFalse(check_floor_receipt(dict(receipt, commands=[c for c in receipt['commands'] if c['name'] != 'watchos-consumer'])))
 
     def workflow_jobs(self, filename):
         text = (pathlib.Path(__file__).resolve().parents[1]/'.github/workflows'/filename).read_text()
@@ -287,7 +290,7 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn("timeout-minutes: ${{ matrix.lane == 'linux' && 90 || 60 }}", jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
-                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
+                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 120)]:
                     self.assertIn(f'- lane: {lane}\n            timeout_minutes: {limit}', jobs['qualification'])
             self.assertIn('fail-fast: false', jobs['qualification'])
             self.assertIn('persist-credentials: false', jobs['qualification'])
