@@ -45,21 +45,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Include-only matrix: exactly six execution jobs in either scope.
-        include:
-          - lane: native
-            timeout_minutes: 90
-          # Automatic development CI is scoped; maintenance and manual runs are full.
-          - lane: ${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}
-            timeout_minutes: 90
-          - lane: safety
-            timeout_minutes: 60
-          - lane: docs
-            timeout_minutes: 60
-          - lane: composition
-            timeout_minutes: 60
-          - lane: platform-floor
-            timeout_minutes: 60
+        # Development CI (pull requests to main, pushes to main) runs every portable
+        # gate on Linux x86_64 and arm64 (linux.yml: linux, linux-safety, composition,
+        # Linux source reproduction). The few xcode-27 runners then only run what is
+        # Apple-specific: the apple lane, DocC (Apple-only public API) and the
+        # platform floors. Maintenance (release/1.6), manual dispatch and any other
+        # event keep the complete native matrix, including the full archive replay.
+        include: ${{ fromJSON(((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && '[{"lane":"apple","timeout_minutes":90},{"lane":"docs","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60}]' || '[{"lane":"native","timeout_minutes":90},{"lane":"archive","timeout_minutes":90},{"lane":"safety","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"composition","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60},{"lane":"apple","timeout_minutes":90}]') }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PYTHONDONTWRITEBYTECODE: '1'

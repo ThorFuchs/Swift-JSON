@@ -55,6 +55,33 @@ confirmed may the remaining aliases be removed in a reviewed change. Do not
 merge through a missing or failed Linux qualification just because the old
 ruleset requires only Native aliases.
 
+### Linux-first development CI — stage C
+
+The `xcode-27` image has few runners, and development PRs queued for hours on
+six macOS jobs. Portable gates do not change with the host, so development CI
+(pull requests to main and pushes to main) runs them only on Linux x86_64 and
+arm64: `linux` (the native command list without the Apple-only probes, plus
+Linux source reproduction), `linux-safety` and `composition`. The Native matrix
+then has three jobs:
+
+- `apple`: complete macOS release build and debug build with tests, the whole
+  `JSONHTMLTests` product (107 functions on Apple hosts, of which 16 need PDFKit,
+  AppKit or CoreTransferable), the CLI tests and subprocess qualification on
+  Darwin I/O, the Apple SDK ownership/reader and CLI ownership probes, the Apple
+  export compiler/API qualification and the mobile consumer.
+- `docs`: DocC and the Pages site. The public API differs on Apple hosts, so
+  documentation stays native.
+- `platform-floor`: macOS 15 / iOS 18 minimums and the iOS cross-builds.
+
+Maintenance PRs and pushes for release/1.6, explicit workflow_dispatch and any
+other event keep the complete Native matrix (`native`, full `archive`, `safety`,
+`docs`, `composition`, `platform-floor`, `apple`). A release candidate still
+needs the manual full Native dispatch described below.
+
+Because the portable gates now live in Linux CI, the main ruleset must require
+`Linux / qualification` together with the Native contexts. The Native gate
+names are unchanged, so no protected context disappears.
+
 ### Archive qualification — migration stage B
 
 For automatic development PRs (including stacked development PRs) and pushes

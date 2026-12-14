@@ -213,8 +213,10 @@ by GitHub as macOS 27. It selects the installed Xcode 27.2 toolchain and runs
 preflight before any qualification. The actual OS, compiler, SDK and Xcode build
 are recorded; macOS/SDK 27 and Swift 6.4 remain minimums.
 
-Pushes to main and release/1.6, pull requests and manual dispatch run the source
-preflight and six Native execution lanes (including composition and platform-floor).
+Pull requests to main and pushes to main run the source preflight and three
+Native execution lanes (`apple`, `docs`, `platform-floor`); every portable gate
+runs on Linux. release/1.6 and manual dispatch run the complete Native matrix
+(see [stage C](../Qualification/MaintenanceCI.md#linux-first-development-ci--stage-c)).
 See the [current gate migration](../Qualification/MaintenanceCI.md) for the
 canonical final status contexts and the event-specific archive obligation.
 The historical lane descriptions below retain their original scope except where

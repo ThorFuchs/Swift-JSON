@@ -33,7 +33,17 @@ def store_markers():
         for x in VECTORS if x['execution_kind'] in ('native-build','strict-parser')]+[
         'STORE_RUNTIME R%02d passed' % n for n in range(1,11)])
 
-ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}"
+DEVELOPMENT_EVENT = "(github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+SCOPED_NATIVE = [('apple', 90), ('docs', 60), ('platform-floor', 60)]
+FULL_NATIVE = [('native', 90), ('archive', 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60), ('apple', 90)]
+
+
+def native_matrix(job):
+    """Return the development and the full Native include lists of the authored expression."""
+    found = re.findall(r"^        include: \$\{\{ fromJSON\(\((.+?)\) && '(\[.+?\])' \|\| '(\[.+?\])'\) \}\}$", job, re.M)
+    if len(found) != 1 or found[0][0] != DEVELOPMENT_EVENT:
+        raise ValueError('Native matrix must select exactly the development and full scopes')
+    return [[(x['lane'], x['timeout_minutes']) for x in json.loads(scope)] for scope in found[0][1:]]
 
 
 class HarnessTests(unittest.TestCase):
@@ -233,8 +243,13 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('path: .build/ci/source-preflight/', preflight)
                 self.assertIn('needs: preflight\n', jobs['qualification'])
                 if filename == 'native.yml':
-                    self.assertEqual(re.findall(r'^          - lane: (.+)$', jobs['qualification'], re.M),
-                                     ['native', ARCHIVE_MATRIX_LANE, 'safety', 'docs', 'composition', 'platform-floor'])
+                    # Development CI keeps only Apple-specific lanes; portable gates run on Linux.
+                    self.assertEqual(native_matrix(jobs['qualification']), [SCOPED_NATIVE, FULL_NATIVE])
+                    self.assertEqual(re.findall(r'^          - lane: (.+)$', jobs['qualification'], re.M), [])
+                    apple = commands('apple', output)
+                    self.assertEqual(apple[3], ['swift', 'test', '--test-product', 'JSONHTMLTests'])
+                    self.assertTrue(all(c in commands('native', output) or c in commands('cli', output) for c in apple
+                                        if c[:3] != ['python3', '-B', 'Scripts/qualify_json_export.py'] and c not in (['swift', 'build', '--build-tests'], apple[3])))
                     self.assertNotIn('lane: [', jobs['qualification'])
                     self.assertEqual(commands('archive-consumer', output), CONSUMER_COMMANDS)
                     full = commands('archive', output)
@@ -287,8 +302,7 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn("timeout-minutes: ${{ matrix.lane == 'linux' && 90 || 60 }}", jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
-                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
-                    self.assertIn(f'- lane: {lane}\n            timeout_minutes: {limit}', jobs['qualification'])
+                self.assertEqual(native_matrix(jobs['qualification']), [SCOPED_NATIVE, FULL_NATIVE])
             self.assertIn('fail-fast: false', jobs['qualification'])
             self.assertIn('persist-credentials: false', jobs['qualification'])
             self.assertIn('retention-days: 30', jobs['qualification'])
