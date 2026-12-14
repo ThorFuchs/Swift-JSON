@@ -52,6 +52,11 @@ def strip_wave(graphs, spec, root=ROOT):
 def check(graph_root, root=ROOT):
     graphs = {p.name:json.loads(p.read_bytes()) for p in sorted(graph_root.glob('*.symbols.json'))}
     graphs = {n:g for n,g in graphs.items() if g['module']['name'] in CATALOGS}
+    return check_reduced(graphs, root)
+
+
+def check_reduced(graphs, root=ROOT):
+    """Run this wave and every earlier guard on graphs a later wave already reduced."""
     reduced, result = strip_wave(graphs, json.loads(SPEC.read_text()), root)
     prior, c = dxc_graph.strip_c(reduced, json.loads(dxc_graph.SPEC.read_text()), root)
     b = dxb_graph.verify(prior, json.loads(dxb_graph.SPEC.read_text()), json.loads(BASELINE.read_text()), root)
