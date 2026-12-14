@@ -33,7 +33,6 @@ def store_markers():
         for x in VECTORS if x['execution_kind'] in ('native-build','strict-parser')]+[
         'STORE_RUNTIME R%02d passed' % n for n in range(1,11)])
 
-ARCHIVE_MATRIX_LANE = "${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}"
 
 
 class HarnessTests(unittest.TestCase):
@@ -233,8 +232,9 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('path: .build/ci/source-preflight/', preflight)
                 self.assertIn('needs: preflight\n', jobs['qualification'])
                 if filename == 'native.yml':
-                    self.assertEqual(re.findall(r'^          - lane: (.+)$', jobs['qualification'], re.M),
-                                     ['native', ARCHIVE_MATRIX_LANE, 'safety', 'docs', 'composition', 'platform-floor'])
+                    self.assertIn('include: ${{ fromJSON(needs.preflight.outputs.lanes) }}', jobs['qualification'])
+                    self.assertIn('lanes: ${{ steps.select.outputs.lanes }}', preflight)
+                    self.assertIn('run: python3 -B Scripts/native_lanes.py >> "$GITHUB_OUTPUT"', preflight)
                     self.assertNotIn('lane: [', jobs['qualification'])
                     self.assertEqual(commands('archive-consumer', output), CONSUMER_COMMANDS)
                     full = commands('archive', output)
@@ -257,6 +257,35 @@ class HarnessTests(unittest.TestCase):
                 else:
                     self.assertIn('architecture: [x86_64, arm64]', jobs['qualification'])
                     self.assertNotIn('matrix:', gate)
+
+    def test_native_lane_selection_scopes_pull_requests_and_keeps_full_qualification(self):
+        from native_lanes import select
+        full = ['native', 'archive', 'safety', 'docs', 'composition', 'platform-floor']
+        limits = {'native': 90, 'archive': 90, 'archive-pr': 90, 'apple': 60}
+        cases = [
+            (('pull_request', 'refs/pull/1/merge', 'main', ['Tests/JSONTests/X.swift']), 'pull-request', ['apple']),
+            (('pull_request', 'refs/pull/1/merge', 'main', ['Sources/JSON/X.swift']), 'pull-request', ['apple', 'docs']),
+            (('pull_request', 'refs/pull/1/merge', 'main', ['README.md']), 'pull-request', ['apple', 'docs']),
+            (('pull_request', 'refs/pull/1/merge', 'main', None), 'pull-request', ['apple', 'docs']),
+            (('pull_request', 'refs/pull/1/merge', 'release/1.6', []), 'full', full),
+            (('push', 'refs/heads/main', '', None), 'full', ['native', 'archive-pr'] + full[2:]),
+            (('push', 'refs/heads/release/1.6', '', None), 'full', full),
+            (('workflow_dispatch', 'refs/heads/topic', '', None), 'full', full),
+        ]
+        for arguments, scope, lanes in cases:
+            with self.subTest(arguments=arguments):
+                actual_scope, actual = select(*arguments)
+                self.assertEqual(actual_scope, scope)
+                self.assertEqual([lane for lane, _ in actual], lanes)
+                for lane, limit in actual:
+                    self.assertEqual(limit, limits.get(lane, 60))
+        output = pathlib.Path(__file__).resolve().parents[1] / '.build/ci/apple'
+        apple = commands('apple', output)
+        native = commands('native', output)
+        self.assertTrue(all(command in native for command in apple))
+        for required in (['swift', 'build', '-c', 'release'], ['swift', 'test'], ['swift', 'test', '-c', 'release'],
+                         ['swift', 'test', '--package-path', 'Tools/MobileQualification']):
+            self.assertIn(required, apple)
 
     def test_workflow_gates_reject_failed_cancelled_skipped_and_missing_results(self):
         for filename in ['native.yml', 'linux.yml']:
@@ -287,8 +316,6 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn("timeout-minutes: ${{ matrix.lane == 'linux' && 90 || 60 }}", jobs['qualification'])
             else:
                 self.assertIn('timeout-minutes: ${{ matrix.timeout_minutes }}', jobs['qualification'])
-                for lane, limit in [('native', 90), (ARCHIVE_MATRIX_LANE, 90), ('safety', 60), ('docs', 60), ('composition', 60), ('platform-floor', 60)]:
-                    self.assertIn(f'- lane: {lane}\n            timeout_minutes: {limit}', jobs['qualification'])
             self.assertIn('fail-fast: false', jobs['qualification'])
             self.assertIn('persist-credentials: false', jobs['qualification'])
             self.assertIn('retention-days: 30', jobs['qualification'])
@@ -754,10 +781,10 @@ class HarnessTests(unittest.TestCase):
         identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
         self.assertFalse(check_restored(identity))
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=41')[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=42')[0])
+        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=41')[0])
         self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=40')[0])
         self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=39')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=38')[0])
         for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
             self.assertFalse(check_result(harness, 0, stale)[0])
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']

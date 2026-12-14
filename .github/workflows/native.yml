@@ -3,7 +3,8 @@ on:
   push:
     branches: [main, 'release/1.6']
   pull_request:
-  # Explicit dispatch retains the complete release-candidate archive replay.
+  # Explicit dispatch (also on a PR branch) runs the complete qualification
+  # with the full archive replay.
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +16,8 @@ jobs:
     name: Native / source preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      lanes: ${{ steps.select.outputs.lanes }}
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -29,6 +32,13 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Check source inventory, identity and harness
         run: python3 -B Scripts/ci.py --lane source-preflight
+      - name: Select native lanes
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 -B Scripts/native_lanes.py >> "$GITHUB_OUTPUT"
       - name: Preserve source preflight receipts
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -45,21 +55,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Include-only matrix: exactly six execution jobs in either scope.
-        include:
-          - lane: native
-            timeout_minutes: 90
-          # Automatic development CI is scoped; maintenance and manual runs are full.
-          - lane: ${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}
-            timeout_minutes: 90
-          - lane: safety
-            timeout_minutes: 60
-          - lane: docs
-            timeout_minutes: 60
-          - lane: composition
-            timeout_minutes: 60
-          - lane: platform-floor
-            timeout_minutes: 60
+        # Pull requests: apple (+ docs when documentation inputs changed).
+        # main, release branches and dispatch: native, archive, safety,
+        # docs, composition and platform-floor. See Scripts/native_lanes.py.
+        include: ${{ fromJSON(needs.preflight.outputs.lanes) }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PYTHONDONTWRITEBYTECODE: '1'
