@@ -45,6 +45,7 @@ Online references track main; tagged releases include matching compiled catalogu
 
 ## Behavioral contracts
 
+- [Process decisions (ADRs)](Decisions/0001-lean-process.md)
 - [Actual public API and ownership](Architecture/API.md)
 - [Exact numbers, conversion and scalar identity](Architecture/NumbersAndUnicode.md)
 - [Finite resource accounting](Architecture/ResourceLimits.md), [49 metric policies](Architecture/ResourceProfiles.json) and [cap ownership](Qualification/LimitsMatrix.json)

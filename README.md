@@ -21,74 +21,9 @@ API graph and resource policy while hardening numeric diagnostics and streaming 
 
 [Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
-## What's new in 1.12.1 — Consumer integration and diagnostic hardening
+## What's new
 
-Released **12 December 2026**. Document numeric failures now report token-start
-UTF-8 offsets; standalone number errors stay unlocated. Whitespace-separated
-streams validate pending final scalars at EOF. Numeric calibration and explicit
-finite work-quota tuning guidance ship without changing defaults or weights.
-See the [published release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1),
-[release notes](Documentation/ReleaseNotes/1.12.1.md) and
-[publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md).
-
-## What's new in 1.12.0 — Developer Experience & API consolidation
-
-Released **11 December 2026**. Twenty-four runnable developer tasks, eleven
-additive report/plan conveniences, typed locations and structured diagnostics,
-complete collectors, rendering presets and a distinct RFC 9535 `jsonpath` CLI.
-See the [release notes](Documentation/ReleaseNotes/1.12.0.md),
-[typed locations and diagnostics](Documentation/DeveloperGuide/LocationsAndDiagnostics.md)
-and [complete operations](Documentation/DeveloperGuide/CompleteOperations.md).
-
-## What's new in 1.11.0 — Queries and Diagnostics
-
-Released **10 December 2026**. This release adds a fourteenth public product (thirteen libraries
-and the CLI), with zero external root dependencies. JSONPath is separate from
-JSON Pointer and JSONTransform; its immutable compiler/evaluator preserves exact
-occurrences and bounded resource semantics. Detailed schema diagnostics are
-opt-in through the existing validator; they retain actual application and
-reference coordinates and separately bounded output without changing Flag/Basic.
-
-See the [release notes](Documentation/ReleaseNotes/1.11.0.md),
-[qualification checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md),
-[bounded JSONPath guide](Sources/JSONPath/Documentation.docc/BoundedQueries.md)
-and [schema diagnostics guide](Sources/JSONSchema/Documentation.docc/JSONSchema.md).
-See the [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11Publication.md) and
-[versioned assets](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0).
-
-## What's new in 1.10.0 — Exact Interchange
-
-Released **26 November 2026**. Five additions make exact interchange easier:
-
-| Feature | What it enables |
-| --- | --- |
-| Canonical JSON (RFC 8785) | Deterministic JCS bytes for hashing and signing; explicit preserving vs rounding policy |
-| Versioned envelopes | Canonical records with SHA-256 payload integrity and portable Int64 schema versions |
-| Structural differences | Deterministic RFC 6902 patches that transform the source into the target; not necessarily minimal |
-| Visual differences | Script-free HTML comparison with accessible change markers and patch downloads |
-| JSON text sequences (RFC 7464) | Bounded reading and writing, explicit truncation detection and opt-in malformed-text recovery |
-
-See the [release notes](Documentation/ReleaseNotes/1.10.0.md) and [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.10Publication.md).
-The tag is pinned to [`564ca8ce5ea057edc847666c4223da20084fc59c`](https://github.com/ThorFuchs/Swift-JSON/commit/564ca8ce5ea057edc847666c4223da20084fc59c).
-The [release assets](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) include the exact source archive, thirteen compiled
-DocC catalogs, checksums and the [qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-qualification.json).
-All 21 hosted checks passed; controlled performance was explicitly excepted,
-not measured. Platform badges describe the supported deployment/qualification
-scope, not runtime testing on every OS version or WASI host.
-
-Earlier releases added [bounded structural workflows](#bounded-structural-workflows-available-since-190)
-and indexed selection (1.9.0), located root-array streaming (1.8.0), and
-source-attached Inspection, Transform and optional DSLs (1.7.0).
-
-Maintained by [Thorsten Fuchs](https://github.com/ThorFuchs). Swift-JSON follows
-semantic versioning. Retain `Package.resolved` for reproducible builds; `main`
-tracks development.
-
-[1.6.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.6.1) remains a separate
-maintenance release with eight libraries plus CLI and its own eight-catalog
-documentation. Inspection, Transform and the authored DSLs require 1.7.0 or later.
-Historical qualification records retain their original source and platform scopes;
-see the [maintenance notes](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.6.1.md).
+See the [changelog](CHANGELOG.md) and the [release notes](Documentation/ReleaseNotes/) for each version.
 
 ## Why Swift-JSON?
 
@@ -721,63 +656,28 @@ references describe observed interfaces; the source remains inspectable.
 
 ## Quality, performance and scope
 
-[Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml)
-checks manifest/dependency boundaries, debug/release behavior, public consumers,
+[Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml) and
+[Linux CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml) check
+manifest and dependency boundaries, debug and release behavior, public consumers,
 finite-cap probes, pinned independent suites, sanitizers, strict memory safety and
-documentation. Receipts record actual commands, toolchains, source hashes and case
-counts. Policy exclusions are reported separately from evaluated successes. See
-[qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/README.md) and [CI](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/CI/README.md).
+documentation. Each release attaches its qualification receipt to the
+[GitHub release](https://github.com/ThorFuchs/Swift-JSON/releases).
 
-Performance is measured separately on native release builds. The released 1.0
-streaming comparison is approximately **11% slower**, exceeding the unchanged 10%
-review trigger, with its accepted disposition and measurement limits documented in
-[performance notes](Documentation/Performance/README.md). Logical retention remains
-separate from process RSS. Scalar scanning and plan-local immutable regex sharing
-are the qualified choices. The separate E11 projection experiment remains historical; RFC 7464 JSON
-text-sequence framing shipped in 1.10.0.
-The 1.1 candidate's separate matched stream comparison is **15.76% slower**; its
-[integrated review](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/IntegratedPerformance.md)
-retains the accepted disposition. The [additional QA wave](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/QA.md)
-records conformance coverage and the Base64 accounting correction.
-
-For 1.11.0, the maintainer recorded an explicit release-specific exception for the
-controlled-performance gate; it is not a pass. The 1.10.0 and 1.9.0 exceptions remain historical. Controlled Navigation performance G4 remains **HOLD**, with zero
-accepted controlled timing samples. The original 1.7.0 Transform P4 exception and
-incomplete historical sampling remain recorded for unchanged workloads; neither is a
-new measured pass. No new speed, throughput, allocation-efficiency or RSS claim is made.
-See the [1.12.1 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.12.1/Swift-JSON-1.12.1-qualification.json),
-[1.12.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.12.0/Swift-JSON-1.12.0-qualification.json),
-[1.11.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.11.0/Swift-JSON-1.11.0-qualification.json),
-[1.10.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.10.0/Swift-JSON-1.10.0-qualification.json),
-[1.9.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.9.0/Swift-JSON-1.9.0-qualification.json),
-[1.8.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.8.0/Swift-JSON-1.8.0-qualification.json),
-[1.7.1 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.7.1/Swift-JSON-1.7.1-qualification.json)
-and [1.7.0 qualification receipt](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.7.0/Swift-JSON-1.7.0-qualification.json).
+Performance is measured separately on native release builds; see the
+[performance notes](Documentation/Performance/README.md). No speed, throughput,
+allocation or RSS claim is made beyond what those notes record.
 
 ## Contributing, support and licensing
 
-For optional agent assistance in an application using this package, see the
-[developer kit](Documentation/AgentDeveloperKit.md). Kit 0.5.0 is a source candidate targeting exact
-library 1.12.1 with 31 public recipes across thirteen libraries. Consult its
-actual exact-tag execution and isolated agent qualification receipts before use; packaging alone is not runtime or publication qualification. In Claude Code, run `/plugin marketplace add ThorFuchs/Swift-JSON`
-and then `/plugin install swift-json@swift-json`; Codex can use the same skill
-folder. The earlier [0.1.0 preview downloads](https://github.com/ThorFuchs/Swift-JSON/releases/tag/developer-kit-v0.1.0)
-remain pinned to 1.6.1. Public directory availability retains the limits
-described in the kit guide.
-
-Focused improvements, reproducible issues and documentation corrections are welcome.
-Read [CONTRIBUTING](CONTRIBUTING.md) for the native development workflow:
-
-```sh
-python3 Scripts/ci.py --lane native
-python3 Scripts/ci.py --lane safety
-python3 Scripts/ci.py --lane docs
-```
-
-Use [GitHub Issues](https://github.com/ThorFuchs/Swift-JSON/issues) for public bugs
-and feature discussion. Report vulnerabilities through
+Focused improvements, reproducible issues and documentation corrections are
+welcome; see [CONTRIBUTING](CONTRIBUTING.md). Use
+[GitHub Issues](https://github.com/ThorFuchs/Swift-JSON/issues) for bugs and
+feature discussion. Report vulnerabilities through
 [GitHub private vulnerability reporting](https://github.com/ThorFuchs/Swift-JSON/security/advisories/new),
 following [SECURITY](SECURITY.md); see [SUPPORT](SUPPORT.md) for maintenance and help.
+
+For optional agent assistance in an application using this package, see the
+[developer kit](Documentation/AgentDeveloperKit.md).
 
 Original code is licensed under [Apache-2.0](LICENSE). Adapted code and qualification
 inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md),
