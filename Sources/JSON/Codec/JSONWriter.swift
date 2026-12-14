@@ -96,7 +96,7 @@ package enum JSONCompactSize {
         return result
     }
     @inline(__always)
-    private static func quoted(_ text: String) -> UInt64 {
+    package static func quoted(_ text: String) -> UInt64 {
         var bytes: UInt64 = 2
         for byte in text.utf8 {
             switch byte {
@@ -107,7 +107,7 @@ package enum JSONCompactSize {
         }
         return bytes
     }
-    private static func number(_ number: JSONNumber, options: JSONWritingOptions) -> UInt64 {
+    package static func number(_ number: JSONNumber, options: JSONWritingOptions) -> UInt64 {
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme { return UInt64(lexeme.utf8.count) }
         let c = number.components
         var bytes = UInt64(c.digits.count) &+ (c.negative ? 1 : 0)
