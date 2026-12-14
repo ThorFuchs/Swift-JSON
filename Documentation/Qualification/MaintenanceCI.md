@@ -76,6 +76,20 @@ the consumer scope. A scoped archive is **not** a full native reproduction or
 release approval. The normal native lane, safety, docs, composition, platform-floor
 and both Linux architecture matrices (including Linux reproduction) are unchanged.
 
+### Apple-only automatic native CI — stage C
+
+macOS runners are scarce, so automatic development CI (PRs to main and pushes
+to main) no longer repeats platform-independent qualification on macOS. The
+preflight job selects three native lanes: `apple`, `docs` and `platform-floor`.
+The `apple` lane builds the package with its tests and runs only evidence Linux
+cannot produce: the focused export tests and Apple export consumer, CLI
+ownership, R0 ownership/reader probes, MobileQualification and the public
+consumer against Darwin Foundation. Root behavior, corpora, safety, composition
+and reproduction come from the Linux matrices on both architectures. Maintenance
+PRs targeting release/1.6, maintenance pushes and explicit workflow_dispatch
+runs keep all six native lanes with the full `archive`. The `archive-pr` lane
+stays available locally. Required check names are unchanged.
+
 For an exact release candidate, manually dispatch Native CI on its selected
 candidate branch/ref. Verify the actual checkout/receipt commit is the candidate,
 the `Native execution / archive` job succeeded, and its artifact contains

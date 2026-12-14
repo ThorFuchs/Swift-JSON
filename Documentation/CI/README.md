@@ -11,7 +11,10 @@ These are required inventories, not automatically inherited passes. Consult
 Native and Linux workflows start with a source-only preflight, then execute
 their independent behavior, safety and composition lanes. Native additionally
 requires docs, platform floor and archive reproduction. Automatic development
-CI uses archive-pr; the manual dispatch uses full archive. Canonical and legacy
+CI (pull requests and pushes to main) runs only the Apple lanes `apple`, docs
+and platform floor on macOS, because Linux already qualifies behavior, safety,
+composition and reproduction; manual dispatch and release/1.6 run the full
+native matrix with the full archive. Canonical and legacy
 protected check aliases require the complete execution matrix. WASI is an
 explicit full-language SDK/host lane; a scoped wasm-qa run is not a full pass.
 Publication and performance disposition remain maintainer-gated.

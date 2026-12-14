@@ -23,8 +23,9 @@ or releases. Published version tags are protected against updates and deletion.
 1. Require passed native, safety, documentation and Git-free archive lanes for
    the exact candidate commit on macOS/SDK 27+ and Swift 6.4+ with language mode 6.
    Retain both ARM64 and x86_64 Linux behavior/safety receipts for portable changes.
-   Automatic development CI uses the scoped archive-consumer witness; it does not
-   fulfill the full release archive requirement. Explicitly dispatch Native CI on
+   Automatic development CI runs only the Apple lanes (apple, docs, platform
+   floor) on macOS; it fulfills neither the native, safety and composition lanes
+   nor the full release archive requirement. Explicitly dispatch Native CI on
    the exact candidate branch/ref (or execute `Scripts/ci.py --lane archive` on
    its supported host). Require the actual candidate commit and
    `scope_id: full-native` in the archive reproduction receipt, with the full

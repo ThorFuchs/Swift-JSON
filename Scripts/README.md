@@ -20,6 +20,7 @@ separate from the dependency-free library. Native lanes fail on unsupported host
 | `python3 -B Scripts/developer_guide.py --write` | Explicitly regenerate guide artifacts after editing reviewed tasks and sources |
 | `python3 -B Scripts/qualify_developer_guide.py --output PATH` | Native Debug/Release execution of every guide; output directory must be new |
 | `python3 Scripts/ci.py --lane source-preflight` | Exact public source inventory, generated CLI identity, qualification and event harnesses |
+| `python3 Scripts/ci.py --lane apple` | Automatic macOS CI: build with tests, focused export tests and Apple export consumer, CLI ownership, R0 ownership/reader probes, MobileQualification and the public consumer |
 | `python3 Scripts/ci.py --lane archive-pr` | Git-free independent consumer reproduction; not the full release archive gate |
 | `python3 Scripts/ci.py --lane archive` | Git-free full native reproduction and byte-equal source archives; required for release admission |
 | `python3 Scripts/ci.py --lane schema-examples` | G1 focused native tests, exact optional-product graph and actual public consumer/access-control probes |
