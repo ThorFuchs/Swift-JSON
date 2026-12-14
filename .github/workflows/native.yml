@@ -15,9 +15,26 @@ jobs:
     name: Native / source preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      lanes: ${{ steps.lanes.outputs.lanes }}
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
+      # macOS runners are scarce. Automatic development CI runs only the lanes
+      # that need Apple platforms; Linux CI qualifies root behavior, corpora,
+      # safety, composition and reproduction. Maintenance (release/1.6) and
+      # explicit dispatch keep the complete native matrix for release admission.
+      - name: Select native lanes
+        id: lanes
+        env:
+          AUTOMATIC: ${{ (github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        run: |
+          if [ "$AUTOMATIC" = true ]; then
+            lanes='[{"lane":"apple","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60}]'
+          else
+            lanes='[{"lane":"native","timeout_minutes":90},{"lane":"archive","timeout_minutes":90},{"lane":"safety","timeout_minutes":60},{"lane":"docs","timeout_minutes":60},{"lane":"composition","timeout_minutes":60},{"lane":"platform-floor","timeout_minutes":60}]'
+          fi
+          echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -45,21 +62,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Include-only matrix: exactly six execution jobs in either scope.
-        include:
-          - lane: native
-            timeout_minutes: 90
-          # Automatic development CI is scoped; maintenance and manual runs are full.
-          - lane: ${{ ((github.event_name == 'pull_request' && github.base_ref != 'release/1.6') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'archive-pr' || 'archive' }}
-            timeout_minutes: 90
-          - lane: safety
-            timeout_minutes: 60
-          - lane: docs
-            timeout_minutes: 60
-          - lane: composition
-            timeout_minutes: 60
-          - lane: platform-floor
-            timeout_minutes: 60
+        # Three Apple lanes for automatic development CI, six for maintenance
+        # and manual runs; the preflight job selects them.
+        include: ${{ fromJSON(needs.preflight.outputs.lanes) }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PYTHONDONTWRITEBYTECODE: '1'
