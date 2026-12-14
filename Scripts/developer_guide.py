@@ -115,20 +115,23 @@ def task_block(t, include_reference):
     return '\n'.join(text)
 
 
-INTRO = '''The examples use the public Swift-JSON 1.11.0 surface. Swift tools/compiler 6.4+
+INTRO = '''The original 24 task examples use the public Swift-JSON 1.11.0 surface and shipped with 1.12.0. Swift tools/compiler 6.4+
 with Swift language mode 6 are required. Apple deployment minima are macOS 15 and
 iOS/iPadOS 18; the native development SDK is 27+. Linux and WASI have separate
 qualified scopes. This guide adds no public APIs or products. Documentation on
 main is development documentation; use the published tag for frozen source.
 
-Install the exact published package with `.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", exact: "1.11.0")`
+Install the exact published package with `.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", exact: "1.12.1")`
 in your SwiftPM manifest and select only the products named by each task. For
 example, choose `.product(name: "JSON", package: "Swift-JSON")` for core parsing.
 Paste one complete example into a separate executable target. Each example is
 standalone, including its imports and a small throwing assertion helper. Do not
 combine the top-level examples into one file. The repository qualification builds
 and runs these same sources against the current checkout; DX00 separately
-qualified the exact 1.11.0 tag. The new guide examples need their own execution.
+qualified the exact 1.11.0 tag; the 1.12.0 release exact-tag consumer wave
+verified the 24 tasks and 16 additional canonical consumers. Exact 1.12.1
+consumer qualification is tracked separately in #142. See the [1.12.0+ location
+and diagnostic guide](LocationsAndDiagnostics.md) and [complete operations](CompleteOperations.md).
 
 Everyday, Control and Expert are reading paths, not different APIs or privileges.
 Choose the smallest operation that supplies the evidence your application needs.
@@ -266,8 +269,8 @@ def site_html(base_path,tasks,source_url):
 <title>Developer guide · Swift-JSON</title><style>
 :root {{color-scheme:light dark; font:16px/1.6 system-ui,sans-serif}} body {{max-width:70rem;margin:auto;padding:1.5rem}} a {{text-underline-offset:.18em}} a:focus-visible,summary:focus-visible {{outline:3px solid currentColor;outline-offset:3px}} nav {{display:flex;gap:1.2rem;flex-wrap:wrap}} article {{border-top:1px solid #8886;padding:1rem 0}} .products {{font-size:.92rem}} pre {{overflow:auto;padding:1rem;border:1px solid #8886;border-radius:.5rem}} summary {{cursor:pointer;font-weight:600}} section {{margin-top:2rem}} h1 {{font-size:clamp(2rem,4vw,3rem);line-height:1.1}} h3 {{margin-bottom:.4rem}}
 </style></head><body><header><nav aria-label="Guide navigation"><a href="{esc(base_path)}/">All product references</a>{nav}</nav></header>
-<main><h1>Developer guide</h1><p>Start with a task. Learn the existing public 1.11.0 surface through standalone examples, explicit products and clear operation boundaries. This site tracks development source; the released library is independently versioned.</p>
-<p>Swift 6.4+ · macOS 15 / iOS 18 deployment · select only the products named by each task. For a published dependency, pin <code>1.11.0</code> from the Swift-JSON repository. Each code sample is a complete executable.</p>
+<main><h1>Developer guide</h1><p>Start with a task. Learn the public API through the original 1.11.0-surface tasks released in 1.12.0 through standalone examples, explicit products and clear operation boundaries. This site tracks development source; the released library is independently versioned.</p>
+<p>Swift 6.4+ · macOS 15 / iOS 18 deployment · select only the products named by each task. For a published dependency, pin <code>1.12.1</code> from the Swift-JSON repository. Each code sample is a complete executable.</p>
 <p><a href="{esc(source_url)}">Full installation instructions, framing and selection choosers</a></p>
 <h2>Choose a task</h2><nav aria-label="Task chooser">{''.join(chooser)}</nav>{''.join(sections)}</main></body></html>'''
 

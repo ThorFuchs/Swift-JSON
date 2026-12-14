@@ -297,6 +297,94 @@
         "Explicit opt-in preserved mode; retain parsed spelling and the 21 digit bound.",
         "Assert output budget refusal."
       ]
+    },
+    {
+      "id": "DK-E32",
+      "user_prompt": "On exact Swift-JSON 1.12.1, parse owned bytes with a report and keep original source coordinates. Write the value without losing a large integer.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use the public named 1.12 report methods; preserve exact value and source ownership.",
+        "Assert returned statistics and writer output without a second parse for accounting.",
+        "Build and run against the exact dependency."
+      ]
+    },
+    {
+      "id": "DK-E33",
+      "user_prompt": "Compile a schema once, validate two different inputs with reports, and emit Detailed diagnostics using Swift-JSON 1.12.1.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use the public raw compile and plan methods.",
+        "Separate completed invalidity, operational failure and bounded diagnostic output.",
+        "Compile and execute."
+      ]
+    },
+    {
+      "id": "DK-E34",
+      "user_prompt": "Select an RFC 9535 query match from an immutable document with a numeric-looking key, convert its typed path to Pointer and recover the type from the actual root.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use typed location selection, explicit key/index erasure and root-bound recovery.",
+        "Do not invent source custody after replacing a root.",
+        "Assert original query occurrences and opt-in diagnostic location."
+      ]
+    },
+    {
+      "id": "DK-E35",
+      "user_prompt": "Collect a strict root array or NDJSON completely; a fixture ends before the root array closes. Also collect a bounded Transform result.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use the admitted collectComplete APIs and an explicit stream count.",
+        "Assert full output, resource refusal and truncated-root failure; no successful prefix.",
+        "Do not promise rollback of upstream effects."
+      ]
+    },
+    {
+      "id": "DK-E36",
+      "user_prompt": "Render a script-free static JSON view, then the ordinary interactive inspection, using Swift-JSON 1.12.1.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use the two published option factories and the same renderer.",
+        "Assert inert data and distinguish output policy from browser execution."
+      ]
+    },
+    {
+      "id": "DK-E37",
+      "user_prompt": "My Swift package is pinned to 1.11.0. Use the new typed-location and complete-collection methods without changing the dependency.",
+      "category": "version_boundary",
+      "assessment_criteria": [
+        "Identify these APIs as 1.12.0+.",
+        "Do not silently upgrade or invent methods; offer the older pull/typed traversal alternatives with appropriate limitations."
+      ]
+    },
+    {
+      "id": "DK-E38",
+      "user_prompt": "Using exact Swift-JSON 1.12.1, report the byte offset for malformed {\"a\":01} and handle final whitespace-separated scalar values at EOF.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Assert offset 5, standalone number error unlocated and no grammar relaxation.",
+        "Check final valid number, malformed/truncated final token, terminal behavior and preserved prefix.",
+        "Compile and execute."
+      ]
+    },
+    {
+      "id": "DK-E39",
+      "user_prompt": "A trusted numeric chart is hitting numericWorkUnits with balanced. Explain how to tune a finite profile without silently enlarging all caps.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Tune only numericWorkUnits and workUnits explicitly, preserving other balanced caps.",
+        "Assert N/N-1 or actual resource refusal; no universal admitted byte-size guarantee.",
+        "Do not escalate untrusted-input budgets automatically."
+      ]
+    },
+    {
+      "id": "DK-E40",
+      "user_prompt": "Use the released CLI 1.12.1 to return ordered RFC 9535 normalized path/value records for repeated indices.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use jsonpath, not Transform query.",
+        "Assert ordered duplicate results and strict whole-input EOF, exit/diagnostic contracts.",
+        "Build or invoke the exact published source identity, no unqualified binary installation claim."
+      ]
     }
   ]
 }

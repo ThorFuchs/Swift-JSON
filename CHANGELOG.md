@@ -1,21 +1,21 @@
 # Changelog
 
-## 1.12.1 — Consumer integration and diagnostic hardening (candidate, not published)
+## 1.12.1 — Consumer integration and diagnostic hardening (2026-12-12)
 
 - Locate malformed number tokens in document parsing and downstream diagnostics (#138); standalone number parsing and resource policies are unchanged.
 - Finish pending scalar tokens at EOF in whitespace-separated streams; do not silently discard the final value or a truncated token.
 - Document explicit finite numeric-work tuning and add a separate reproducible numeric workload calibration tool (#139). Default limits and accounting weights are unchanged.
 
-## 1.12.0 — Developer Experience & API consolidation (candidate, not published)
+## 1.12.0 — Developer Experience & API consolidation (2026-12-11)
 
 - Organize existing capabilities in a task-oriented Developer Guide with 24 runnable examples and progressive disclosure.
-- Prepare eleven additive codec, document, schema, query and Patch conveniences, preserving existing entry points.
-- Prepare explicit typed location/Pointer interoperability and bounded structured error projections; keep specialized errors authoritative.
-- Prepare bounded complete Transform/NDJSON/root-array collection, two rendering policy factories and a distinct RFC 9535 `jsonpath` CLI.
+- Add eleven additive codec, document, schema, query and Patch conveniences, preserving existing entry points.
+- Add explicit typed location/Pointer interoperability and bounded structured error projections; keep specialized errors authoritative.
+- Add bounded complete Transform/NDJSON/root-array collection, two rendering policy factories and a distinct RFC 9535 `jsonpath` CLI.
 - Repair validation-before-initialization ownership in the private work meter, preserving cancellation and limits precedence.
 - Qualify cumulative source and API identity, complete tests, public consumers and supported platforms before admission.
 
-See [candidate notes](Documentation/ReleaseNotes/1.12.0.md) and [qualification gates](Documentation/Qualification/Release1.12.md).
+See [release notes](Documentation/ReleaseNotes/1.12.0.md), [historical qualification gates](Documentation/Qualification/Release1.12.md) and the [publication record](Documentation/Qualification/Release1.12.1Publication.md).
 
 ## 1.11.0 — queries and diagnostics (2026-12-10)
 

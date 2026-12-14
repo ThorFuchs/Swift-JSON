@@ -1,23 +1,22 @@
 # Swift-JSON documentation
 
-Latest published stable: [1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0).
+Latest published stable: [1.12.1 — Consumer integration and diagnostic hardening](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1).
 Thirteen libraries plus CLI, fourteen catalogs, macOS 15 / iOS 18 deployment minima,
-Swift 6.4+. See the [release notes](ReleaseNotes/1.11.0.md),
-[publication record](Qualification/Release1.11Publication.md), and
+Swift 6.4+. See the [release notes](ReleaseNotes/1.12.1.md),
+[publication record](Qualification/Release1.12.1Publication.md), and
 [source-line matrix](Qualification/ReleaseLines.md). The site tracks main;
 matching release assets provide the frozen reference.
 
 Start with the [Developer guide](DeveloperGuide/README.md) for task selection,
 standalone examples and operation boundaries, then the [package README](../README.md) for installation, product selection
 and executable examples. This index links the behavioral contracts and qualification.
-For the published 1.11.0 source, see [release notes](ReleaseNotes/1.11.0.md)
-and the [release qualification checklist](Qualification/Release1.11.md).
+For exact 1.12.1 source, see the [published release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) and the [qualification record](Qualification/Release1.12.1Publication.md).
 
-The 1.12 development candidate has an additional [typed locations and structured diagnostics guide](DeveloperGuide/LocationsAndDiagnostics.md). These APIs are not in the published 1.11.0 tag. See [complete operations](DeveloperGuide/CompleteOperations.md), [1.12.0 candidate notes](ReleaseNotes/1.12.0.md) and [integration qualification](Qualification/Release1.12.md).
+Published 1.12.0 introduced [typed locations and structured diagnostics](DeveloperGuide/LocationsAndDiagnostics.md) and [complete operations](DeveloperGuide/CompleteOperations.md). These APIs are absent from 1.11.0. See the [1.12.0 notes](ReleaseNotes/1.12.0.md) and [historical integration qualification](Qualification/Release1.12.md).
 
 ## API references and guided reading
 
-Release 1.11.0 contains fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference:
+Release 1.12.1 contains fourteen DocC catalogs: thirteen product references and the shared non-product JSONDSLCore reference:
 
 | Product | Catalog source | Guide |
 | --- | --- | --- |

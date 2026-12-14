@@ -1,6 +1,6 @@
 # Typed locations and structured diagnostics
 
-**1.12 development candidate — not in the published 1.11.0 tag.**
+**Available since the published 1.12.0 release; use 1.12.1 for new integrations. Not in 1.11.0.**
 
 Choose a typed path when the difference between a key and an array index matters.
 `JSONLocationComponent` remains the shared authority. `JSONReadCursor.selecting(location:)`

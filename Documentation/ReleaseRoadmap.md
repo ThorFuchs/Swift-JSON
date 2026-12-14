@@ -1,3 +1,14 @@
+# Publication update — 12 December 2026
+
+[1.12.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.0) and
+[1.12.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) are published.
+The admitted library scope #133 is complete, with 1.12.1 Latest Stable. See
+[release provenance](Qualification/Release1.12.1Publication.md). The remaining
+post-release documentation, exact-tag consumer and kit obligations are #142.
+The approved 1.13 CLI Developer Surface is #137; opt-in JSONC #140 and older
+Apple deployment floor #80 are distinct unadmitted work. The historical
+preparation records below retain their original scope.
+
 # Integration update — 11 December 2026
 
 DX00 and DX-A are integrated via #135. The B and C01–C05 implementation layers are consolidated in a versioned **1.12.0 candidate**, tracked by #133. Individual API/release admission and the full qualification gates remain open. See [integration qualification](Qualification/Release1.12.md). The published stable release remains 1.11.0.
