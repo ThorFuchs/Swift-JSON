@@ -29,7 +29,7 @@ values: `JSONHTMLValuePreview`, `JSONHTMLPreviewColor`, `JSONHTMLPreviewImage`,
 `Scripts/preview_model_graph.py` pins the exact added symbol and relationship
 population (`Documentation/Architecture/PreviewModelAdditions.json`, from the macOS
 and Linux extractions, which agree) and then runs the retained DX-C03/C05, DX-C,
-DX-B and DX-A chain on the rest of the graph, as the H01 candidate does.
+DX-B and DX-A chain on the rest of the graph, as the H01 candidate does; it runs before the H01 guard.
 
 ## Not included
 

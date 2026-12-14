@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Require exactly the JSONHTMLPreviewModel declarations, then every earlier additive guard."""
+"""Require exactly the JSONHTMLPreviewModel declarations, then H01 and every earlier additive guard."""
 import copy
 import hashlib
 import json
 from developer_guide_graph import ROOT, CATALOGS, inventory
 import dxc0305_graph
+import h01_graph
 
 SPEC = ROOT / 'Documentation/Architecture/PreviewModelAdditions.json'
 OWNERS = ('JSONHTMLInlineNode', 'JSONHTMLMathExpression', 'JSONHTMLPreviewColor', 'JSONHTMLPreviewDiagnostic',
@@ -50,6 +51,6 @@ def check(graph_root, root=ROOT):
     graphs = {p.name: json.loads(p.read_bytes()) for p in sorted(graph_root.glob('*.symbols.json'))}
     graphs = {n: g for n, g in graphs.items() if g['module']['name'] in CATALOGS}
     reduced, result = strip_preview_model(graphs, json.loads(SPEC.read_text()), root)
-    prior = dxc0305_graph.check_reduced(reduced, root)
-    result.update(status='PASS_PREVIEW_MODEL_ADDITIVE_GRAPH', retained_dxc0305=prior, spec_sha256=hashlib.sha256(SPEC.read_bytes()).hexdigest())
+    prior = h01_graph.check_reduced(reduced, root)
+    result.update(status='PASS_PREVIEW_MODEL_ADDITIVE_GRAPH', retained_h01=prior, spec_sha256=hashlib.sha256(SPEC.read_bytes()).hexdigest())
     return result

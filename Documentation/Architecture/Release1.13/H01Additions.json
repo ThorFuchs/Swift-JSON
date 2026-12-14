@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "scope": "H01 public SHA-256 additive candidate, not release-admitted",
+  "origin": "Actual Swift 6.4.2 Linux extraction of JSON.symbols.json; owner types JSONSHA256 and JSONSHA256Digest only. Every other graph record must equal the retained DX-C/DX-B/DX-A chain.",
+  "graph": "JSON.symbols.json",
+  "owners": [
+    "JSONSHA256",
+    "JSONSHA256Digest"
+  ],
+  "symbols": [
+    {
+      "precise": "s:4JSON10JSONSHA256V",
+      "pathComponents": [
+        "JSONSHA256"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:4JSON10JSONSHA256V6digest_6limitsAA0B6DigestVx_AA10JSONLimitsVtKSlRzs5UInt8V7ElementRtzlFZ",
+      "pathComponents": [
+        "JSONSHA256",
+        "digest(_:limits:)"
+      ],
+      "kind": "swift.type.method"
+    },
+    {
+      "precise": "s:4JSON10JSONSHA256V6limitsAcA10JSONLimitsV_tKcfc",
+      "pathComponents": [
+        "JSONSHA256",
+        "init(limits:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "precise": "s:4JSON10JSONSHA256V6updateyyxKSlRzs5UInt8V7ElementRtzlF",
+      "pathComponents": [
+        "JSONSHA256",
+        "update(_:)"
+      ],
+      "kind": "swift.method"
+    },
+    {
+      "precise": "s:4JSON10JSONSHA256V8finalizeAA0B6DigestVyKF",
+      "pathComponents": [
+        "JSONSHA256",
+        "finalize()"
+      ],
+      "kind": "swift.method"
+    },
+    {
+      "precise": "s:4JSON16JSONSHA256DigestV",
+      "pathComponents": [
+        "JSONSHA256Digest"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:4JSON16JSONSHA256DigestV11descriptionSSvp",
+      "pathComponents": [
+        "JSONSHA256Digest",
+        "description"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:4JSON16JSONSHA256DigestV11hexadecimalACSgSS_tcfc",
+      "pathComponents": [
+        "JSONSHA256Digest",
+        "init(hexadecimal:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "precise": "s:4JSON16JSONSHA256DigestV11hexadecimalSSvp",
+      "pathComponents": [
+        "JSONSHA256Digest",
+        "hexadecimal"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:4JSON16JSONSHA256DigestV5bytesSays5UInt8VGvp",
+      "pathComponents": [
+        "JSONSHA256Digest",
+        "bytes"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:4JSON16JSONSHA256DigestV",
+      "pathComponents": [
+        "JSONSHA256Digest",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    }
+  ],
+  "relationships": [
+    {
+      "kind": "conformsTo",
+      "source": "s:4JSON16JSONSHA256DigestV",
+      "target": "s:SH"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:4JSON16JSONSHA256DigestV",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:4JSON16JSONSHA256DigestV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:4JSON16JSONSHA256DigestV",
+      "target": "s:s23CustomStringConvertibleP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:4JSON16JSONSHA256DigestV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSHA256V6digest_6limitsAA0B6DigestVx_AA10JSONLimitsVtKSlRzs5UInt8V7ElementRtzlFZ",
+      "target": "s:4JSON10JSONSHA256V"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSHA256V6limitsAcA10JSONLimitsV_tKcfc",
+      "target": "s:4JSON10JSONSHA256V"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSHA256V6updateyyxKSlRzs5UInt8V7ElementRtzlF",
+      "target": "s:4JSON10JSONSHA256V"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSHA256V8finalizeAA0B6DigestVyKF",
+      "target": "s:4JSON10JSONSHA256V"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON16JSONSHA256DigestV11descriptionSSvp",
+      "target": "s:4JSON16JSONSHA256DigestV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON16JSONSHA256DigestV11hexadecimalACSgSS_tcfc",
+      "target": "s:4JSON16JSONSHA256DigestV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON16JSONSHA256DigestV11hexadecimalSSvp",
+      "target": "s:4JSON16JSONSHA256DigestV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:4JSON16JSONSHA256DigestV5bytesSays5UInt8VGvp",
+      "target": "s:4JSON16JSONSHA256DigestV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:4JSON16JSONSHA256DigestV",
+      "target": "s:4JSON16JSONSHA256DigestV"
+    }
+  ]
+}
