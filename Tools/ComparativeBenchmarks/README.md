@@ -37,7 +37,7 @@ stays enabled.
 From the repository root, on Linux or macOS with Swift 6.4:
 
 ```sh
-# Allocation counts (and instructions where the host exposes hardware counters):
+# Allocation counts:
 swift package --package-path Tools/ComparativeBenchmarks --allow-writing-to-package-directory \
   benchmark baseline update counts
 # Wall clock:
@@ -55,7 +55,7 @@ select benchmarks.
 
 `.github/workflows/benchmarks.yml` runs on Linux only. For pull requests that
 touch `Sources/JSON`, it measures malloc counts for the PR and its base and fails
-on a regression beyond 2% at p90. Malloc counts are deterministic on shared
+on a regression beyond 2% at p90; an improvement passes and is reported. Malloc counts are deterministic on shared
 runners. Wall-clock time is measured on `main` and on manual runs; it is
 informative only. Each run writes the comparison tables to the job summary.
 
