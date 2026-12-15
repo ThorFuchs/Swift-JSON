@@ -6,7 +6,8 @@ import JSON
 import YYJSON
 
 // Benchmark names follow "<operation>.<fixture>.<library>" so results group by workload.
-// BENCHMARK_MODE=counts (default): instructions + malloc calls; deterministic enough for PR gates.
+// BENCHMARK_MODE=counts (default): malloc calls only; deterministic enough for PR gates
+// (instruction counts vary on shared runners and their collection adds mallocs).
 // BENCHMARK_MODE=time: wall clock + CPU; informative only, never gated on shared runners.
 
 private struct Library: Sendable {
@@ -46,9 +47,9 @@ private func configure() {
     switch mode {
     case "counts":
         Benchmark.defaultConfiguration = .init(
-            metrics: [.instructions, .mallocCountTotal],
+            metrics: [.mallocCountTotal],
             warmupIterations: 3, scalingFactor: .one, maxDuration: .seconds(2), maxIterations: 200,
-            thresholds: [.instructions: .init(relative: [.p90: 5]), .mallocCountTotal: .init(relative: [.p90: 2])])
+            thresholds: [.mallocCountTotal: .init(relative: [.p90: 2])])
     case "time":
         Benchmark.defaultConfiguration = .init(
             metrics: [.wallClock, .throughput],
