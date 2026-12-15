@@ -124,7 +124,7 @@ nor paper policy is inferred from the historical T0 result. An external
 probe watchdog is not a production timeout guarantee.
 
 The initial receiving/device milestones above are historical. The
-[qualification closure](Release1.3/ReviewAndQualification.md) records their actual
+[qualification closure](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/ReviewAndQualification.md) records their actual
 source-bound completion, including corrected PDF filenames, delivered drag events
 and the approved physical-iPad deferral. SDK builds, automated device outcomes and
 manual receiving observations remain separately attributed. Final PR-head checks
@@ -167,11 +167,11 @@ and selected, with a guarded `.rtf` transfer closure and `.rtf` filename.
 The initial finite policies are boundary-tested rather than hard RSS/throughput
 claims. Small exact fixtures and generated deep/wide/cancellation inputs support
 this increment; maximum-workload calibration and receiving-app qualification
-remain distinct release evidence. See [RTF increment](Release1.3/RTFIncrement.md).
+remain distinct release evidence. See [RTF increment](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/RTFIncrement.md).
 
 ## Explicit PDF increment
 
-See the [PDF decisions and acceptance map](Release1.3/PDFIncrement.md) and
+See the [PDF decisions and acceptance map](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/PDFIncrement.md) and
 [DocC guide](../../Sources/JSONHTML/Documentation.docc/PDFPreparation.md).
 The new public async MainActor methods use only the document-owned static HTML.
 Paginated CoreText visible ranges avoid duplicated text from clipped WebPage regions;

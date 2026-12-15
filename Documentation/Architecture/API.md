@@ -6,13 +6,13 @@ No product or dependency is added. JSONInspection now includes
 `JSONInspectionBatch`, snapshot ordinal batches, public `JSONStoreBuilder`/
 `JSONConfiguredStore` and typed profile/metadata/error declarations, exact-ID
 lookup, position value batches and finite complete BFS follow.
-See [the exact behavior/ownership boundary](StructuralIntelligence/BoundedWorkflows1.8.md)
-and [qualification](../Qualification/Release1.8.md).
+See [the exact behavior/ownership boundary](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/StructuralIntelligence/BoundedWorkflows1.8.md)
+and [qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.8.md).
 The optional JSONTransform candidate also adds immutable versioned source definitions,
 a bounded native codec and successful compilation reports. Finite public selection
 scopes produce owner-bound positions and private-constructor EOF completion reports
-through the same compiler/VM. See the [binding contract](Release1.8/TransformBindings.md)
-and [selection qualification](../Qualification/TransformSelection1.8.md). No released
+through the same compiler/VM. See the [binding contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.8/TransformBindings.md)
+and [selection qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/TransformSelection1.8.md). No released
 1.7 signature or ordinary execution/CLI semantics change.
 Navigation public signatures stay unchanged; its new selection capability is
 package-only and uses the original admitted scope. Earlier inventories below
@@ -24,12 +24,12 @@ Release 1.11.0 adds JSONPath to the twelve libraries and CLI
 published in 1.10.0, for thirteen libraries plus swift-json and fourteen DocC
 catalogs including the non-product JSONDSLCore reference. The native compiler
 graphs define the complete authored inventory. JSONPath is not a released
-1.10.0 API; the [1.11 contract](Release1.11/QueriesAndDiagnostics.md) retains
+1.10.0 API; the [1.11 contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.11/QueriesAndDiagnostics.md) retains
 its explicit public-admission hold. JSONTransform and the
 trusted-authored DSLs are opt-in; the core products retain their semantic authority.
 The stable 1.6 inventory and chronological component records below retain their
 original scope, not the current combined product count. See
-[combined qualification](../Qualification/Consolidation2026.md).
+[combined qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Consolidation2026.md).
 
 # Public API contract
 
@@ -80,7 +80,7 @@ actual stored state and result types. See [concurrency](Concurrency.md).
 ## Exact values and construction
 
 The ergonomic surface released through the 1.4.0 tag and 1.5.0 release is documented in the
-[ergonomics crosswalk](../Ergonomics/README.md). JSON.parse forwards String, Data
+[ergonomics crosswalk](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Ergonomics/README.md). JSON.parse forwards String, Data
 and byte arrays to their respective parser overloads; buildObject, number(parsing:)
 and value(at:) wrap one existing authority each. JSONObject.containsKey is an
 unmetered exact-key lookup; JSONPresence.map/fold preserve all three cases and
@@ -249,13 +249,13 @@ required kind/integer access, explicit Double/Decimal policies, raw/scalar/model
 presence and native projection share one active meter. Paths are typed and bounded;
 JSONAccessFailure carries the complete path and structured cause. Scope exit
 invalidates handles and releases root/source ownership. Resource/cancellation
-failures remain terminal when caught by a caller. See [reading](Release1.1/Reading.md).
+failures remain terminal when caught by a caller. See [reading](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/Reading.md).
 
 JSON `init(encoding:coding:)`, `decode(_:coding:)` and `decodeWithReport(_:coding:)`
 delegate to existing native facades. JSONCodablePayload provides
 `init(preserving:limits:)`, `preservingWithReport(_:limits:)`, `value(limits:)`
 and `valueWithReport(limits:)`. Its explicit Codable Version 1 stores validated
-UTF-8 only and shares native parent budgets. See [persistence](Release1.1/Persistence.md).
+UTF-8 only and shares native parent budgets. See [persistence](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/Persistence.md).
 
 The native ISO-8601 Date strategy now includes calendar fields as well as fractional
 UTC time. Prior time-only stored values cannot recover their original calendar
@@ -272,14 +272,14 @@ receiving-app qualification boundaries.
 JSONHTMLRenderer also accepts JSONDocument in its four rendering/report methods.
 Caller annotations use exact typed paths, explicit missing-parent attachment and
 coherent value byte spans without schema execution or source-byte archival.
-See [diagnostic rendering](Release1.3/DiagnosticAnnotations.md).
+See [diagnostic rendering](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/DiagnosticAnnotations.md).
 
 ## Structured HTML and previews
 
 Layout and presentation are orthogonal. Direct defaults are structured interactive
 inspection; prepared/transfer defaults are structured static complete values. Typed
 preview hints, the closed inline/MathML dialect and finite eligibility counters are
-defined in [the additive contract](Release1.3/StructuredPreviews/APIAndPolicy.md).
+defined in [the additive contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/StructuredPreviews/APIAndPolicy.md).
 Core exact values, native writer defaults and all 49 metrics retain their meanings.
 
 ## Provider-specific schema fragments (1.4 development)
@@ -289,7 +289,7 @@ Core exact values, native writer defaults and all 49 metrics retain their meanin
 Profiles are `.openAIResponsesFormatV1` and `.openAIResponsesFunctionV1`; native JSON schemas,
 offline registries and exact typed issue paths stay authoritative. A compatible local check
 is neither native validation of an instance nor a service-acceptance guarantee. Finite limits
-and all phase accounting are specified in [Providers](Release1.4/Providers.md) and the frozen
+and all phase accounting are specified in [Providers](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and the frozen
 [profile table](Release1.4/ProviderProfiles.json). No new product, SDK client or Apple type is added.
 
 ## Schema examples (1.6 G4 development)
@@ -317,10 +317,10 @@ retention is not process RSS.
 The result binds the versioned snapshot, ordered corpus, all generation/compiler/
 evaluator caps and flags, and complete abstract trace with SHA-256 digests. Trace
 bytes share diagnosticBytes with native diagnostics; exhaustion never truncates a
-success. See [the G3 constructive subset](Release1.6/G3Construction.md),
-[the G4 advanced boundary](Release1.6/G4Construction.md),
-[the capability ledger](Release1.6/Capabilities.json), [the G2 byte transports](Release1.6/G2Determinism.md), the historical
-[G1 API decision](Release1.6/G1API.md), and the
+success. See [the G3 constructive subset](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G3Construction.md),
+[the G4 advanced boundary](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G4Construction.md),
+[the capability ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/Capabilities.json), [the G2 byte transports](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G2Determinism.md), the historical
+[G1 API decision](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G1API.md), and the
 [compiled public consumer](../../Examples/SchemaExamplesConsumer/README.md).
 
 ## Optional verified schema examples (1.6 development)
@@ -337,7 +337,7 @@ See the [current public declarations and failures](Release1.6/API.md),
 Preparation and generation use separate finite ledgers. All attempts within a generation
 share one ledger; false verdicts consume work, operational errors/cancellation terminate
 without a candidate or successful report, and search exhaustion is not a proof.
-The [combined-source G8 record](Release1.6/G8Qualification.md) describes qualification,
+The [combined-source G8 record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G8Qualification.md) describes qualification,
 review and platform limits. Merge and release approval remain separate.
 The CLI's human version reports the candidate/release source version. JSON metadata
 includes `revisionKind: "source-sha256"` and `revision: "sha256:<hex>"`. This is the
@@ -381,7 +381,7 @@ The CLI retains one ledger across parsing, transformation, writing and diagnosti
 its sixteen existing metric names and its own completion/EOF duties. Public
 compilation and execution are separate finite scopes, not one combined claim.
 
-See the [actual API/ownership decision](Release1.7/JSONTransform.md),
+See the [actual API/ownership decision](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.7/JSONTransform.md),
 [DocC guide](../../Sources/JSONTransform/Documentation.docc/ScopedTransforms.md)
 and [standalone public SwiftPM consumer](../../Tools/TransformQualification).
 This is an unreleased candidate, absent from published 1.6.1. No merge, tag,
@@ -394,12 +394,12 @@ The current consolidated 1.7 source has twelve library products plus the CLI and
 thirteen DocC catalogs, including shared non-product JSONDSLCore. Its qualified
 compiler graphs contain 1,500 authored declarations: Transform 42, Inspection 162
 and Navigation 56, with the remaining declarations in the other catalogs.
-The [combined qualification contract](../Qualification/Consolidation2026.md) and
-[source-line matrix](../Qualification/ReleaseLines.md) define this source boundary.
+The [combined qualification contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Consolidation2026.md) and
+[source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md) define this source boundary.
 A final versioned candidate must bind its own inventory, checks and assets.
 
 Historical provisional headings above remain stable link targets. The earlier
-[frozen RC contract](../Qualification/Release1.7.0.md) belongs to `6fe8067`: ten
+[frozen RC contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.7.0.md) belongs to `6fe8067`: ten
 libraries plus CLI, 1,214 authored declarations and Inspection 95. It is retained
 history, not the current consolidated inventory or a later-source pass.
 
@@ -411,7 +411,7 @@ unobserved platform execution.
 
 The two DSL products do not change or re-export the existing core entry points.
 JSONDSLCore has no standalone product; its public structural builder types occur
-in the optional generic signatures. See the [decisions](DualDSL/Decisions.md).
+in the optional generic signatures. See the [decisions](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/DualDSL/Decisions.md).
 Callbacks, content emission and staging are trusted and unmetered. Finalization
 uses one finite invocation ledger through iterative construction and, for schemas,
 document admission. This does not imply whole-pipeline cumulative billing, staging

@@ -52,6 +52,9 @@ jobs:
             ${{ runner.temp }}/kit-a/
   post-release:
     name: Post-release / published 1.12.1 exact-tag consumers
+    # Verifies an already published tag; run it on demand after a release
+    # instead of on every pull request that touches the kit.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 120
     env:
