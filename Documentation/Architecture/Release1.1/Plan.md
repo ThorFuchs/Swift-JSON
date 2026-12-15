@@ -26,7 +26,7 @@ measurements justify inclusion. E11 projection and E12 text sequences stay defer
 The existing approximately 11% streaming regression retains its accepted disposition
 and unchanged 10% review trigger. This milestone supplies no causal attribution.
 
-[Decisions](Decisions.md) records the executable prototype boundaries. Run:
+[Decisions](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/Decisions.md) records the executable prototype boundaries. Run:
 
 ```sh
 python3 Scripts/ci.py --lane r0
