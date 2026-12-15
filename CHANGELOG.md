@@ -21,7 +21,7 @@
 - Repair validation-before-initialization ownership in the private work meter, preserving cancellation and limits precedence.
 - Qualify cumulative source and API identity, complete tests, public consumers and supported platforms before admission.
 
-See [release notes](Documentation/ReleaseNotes/1.12.0.md), [historical qualification gates](Documentation/Qualification/Release1.12.md) and the [publication record](Documentation/Qualification/Release1.12.1Publication.md).
+See [release notes](Documentation/ReleaseNotes/1.12.0.md), [historical qualification gates](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.md) and the [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md).
 
 ## 1.11.0 — queries and diagnostics (2026-12-10)
 
@@ -44,18 +44,18 @@ See [release notes](Documentation/ReleaseNotes/1.12.0.md), [historical qualifica
   explicitly control stdin in CLI limits report probes.
 - Prepare CLI version `1.11.0` and regenerate its deterministic source
   identity. See [release notes](Documentation/ReleaseNotes/1.11.0.md) and
-  [qualification checklist](Documentation/Qualification/Release1.11.md).
+  [qualification checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md).
   The pinned developer kit remains on its validated published version
   until a separate exact-tag qualification refresh.
 
 ## 1.10.0 — exact interchange (2026-11-26)
 
 Published as [Swift-JSON 1.10.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0); see the
-[publication record](Documentation/Qualification/Release1.10Publication.md).
+[publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.10Publication.md).
 
 - Report CLI source version `1.10.0` with a regenerated deterministic source
   identity. See the [minor release notes](Documentation/ReleaseNotes/1.10.0.md)
-  and the [1.10 qualification record](Documentation/Qualification/Release1.10.md).
+  and the [1.10 qualification record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.10.md).
 - Add `JSONCanonicalWriter`, which writes RFC 8785 JSON Canonicalization Scheme
   (JCS) bytes: compact output, keys ordered by UTF-16 code units, short string
   escapes and ECMAScript spelling of binary64 numbers. Equal values produce equal
@@ -121,7 +121,7 @@ Published as [Swift-JSON 1.10.0](https://github.com/ThorFuchs/Swift-JSON/release
 
 - Report CLI source version `1.9.0` with a regenerated deterministic source
   identity. See the [minor release notes](Documentation/ReleaseNotes/1.9.0.md)
-  and the [1.9 qualification record](Documentation/Qualification/Release1.9.md).
+  and the [1.9 qualification record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.9.md).
 
 - Add exact versioned Transform source definitions, a bounded native codec and
   successful compilation reports through the existing compiler.
@@ -227,9 +227,9 @@ The preparation records below retain their original historical wording.
   is development integration and does not publish a version.
 - Prepare the combined source with CLI version1.7.0 and a regenerated deterministic
   source digest. Record exact final-source outcomes in the
-  [release checklist](Documentation/Qualification/Release1.7Preparation.md) and
+  [release checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.7Preparation.md) and
   [release notes](Documentation/ReleaseNotes/1.7.0.md).
-- Preserve [consolidation qualification](Documentation/Qualification/Consolidation2026.md)
+- Preserve [consolidation qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Consolidation2026.md)
   and every historical failed attempt; neither preparation nor CI creates a release.
 
 ### Historical JTX10 release-candidate checkpoint (unpublished)
@@ -245,7 +245,7 @@ The preparation records below retain their original historical wording.
 - Preserve loaded-host timing limits, original 8M refusal and separately approved
   private 100k16M profile. Record the explicit one-time allocation-instrumentation
   waiver; events, allocated bytes and profiler overhead remain unknown.
-- See [candidate qualification](Documentation/Qualification/Release1.7.0.md) for
+- See [candidate qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.7.0.md) for
   source-bound gates, Apple/Linux/scoped WASI claims and historical holds.
 
 ### Historical authored-DSL prototype checkpoint (unpublished)
@@ -275,7 +275,7 @@ semantics and finite iterative finalization; staging/callbacks remain caller wor
 ## 1.6.1
 
 - Publish the eight-library maintenance source with matching source, DocC and
-  qualification assets; see [1.6.1 qualification](Documentation/Qualification/Release1.6.1.md).
+  qualification assets; see [1.6.1 qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.6.1.md).
 - Run the existing full Native/Linux matrices automatically on release/1.6
   pushes and document bounded build-incident handling; main retains its Pages guard.
 

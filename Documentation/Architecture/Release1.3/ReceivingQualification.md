@@ -1,7 +1,7 @@
 # Receiving-app and physical export qualification
 
 The observations below retain the earlier receiving candidates and failures. The
-[final qualification closure](ReviewAndQualification.md) records the subsequent
+[final qualification closure](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/ReviewAndQualification.md) records the subsequent
 65-case source, successful delivered drag events, corrected PDF save/reopen and
 annotation Safari/VoiceOver checks. Historical open states below do not describe
 the current reviewed candidate.
@@ -105,6 +105,6 @@ observations are not an owned-instruction or responsiveness guarantee.
 ## Diagnostic successor
 
 The parent receiving snapshot above remains historical. The subsequent
-[diagnostic increment](DiagnosticAnnotations.md) implements JH20/JH21 with 12
+[diagnostic increment](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/DiagnosticAnnotations.md) implements JH20/JH21 with 12
 behavior functions and an expanded 46-case browser harness. Receiver filename,
 actual drag/drop and final source qualification are separate remaining gates.

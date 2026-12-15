@@ -54,7 +54,7 @@ Array order is semantic. Discovery follows qualified alternatives/static edges;
 typed construction then offers bounded variations. Defaults and examples can be
 invalid; nothing is inserted or repaired. Complete original-root validation alone
 establishes success. See [supported subset](../../../Sources/JSONSchemaExamples/Documentation.docc/TypedConstruction.md)
-and [all 59 keyword classifications](Capabilities.json). General satisfiability,
+and [all 59 keyword classifications](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/Capabilities.json). General satisfiability,
 regex inversion, triggered dependency/key synthesis and constructive dynamic scope
 are incomplete. No boundary profile, AI, online resolver or interop converter is added.
 
@@ -76,8 +76,8 @@ JSONSchemaExampleResult exposes immutable `value`, actual native `validation`,
 Transports exclude source maps, unavailable original source bytes and caller time.
 They are not RFC8785/JCS. Registry order contributes to source identity. Seed alone
 cannot bind a result; retain implementation commit, versions and all input identities.
-[G2 transports](G2Determinism.md), [G3 trace additions](G3Construction.md) and the
-[G5 accounting correction](G5Resources.md) preserve historical versions separately.
+[G2 transports](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G2Determinism.md), [G3 trace additions](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G3Construction.md) and the
+[G5 accounting correction](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G5Resources.md) preserve historical versions separately.
 Statistics snapshot certification and conservative staging ownership, before transfer;
 logical retained bytes/peaks are not heap size or RSS. WorkUnits includes subsystem work.
 

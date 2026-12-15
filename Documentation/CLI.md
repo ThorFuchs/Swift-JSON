@@ -55,8 +55,8 @@ Use `swift-json jsonpath QUERY [INPUT]` for ordered normalized path/value NDJSON
 records after complete strict input; Transform `query` remains a separate dialect.
 Neither a source version nor passing CI establishes publication.
 
-The [source-line matrix](Qualification/ReleaseLines.md) and
-[1.12.1 publication record](Qualification/Release1.12.1Publication.md) distinguish the
+The [source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md) and
+[1.12.1 publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md) distinguish the
 published thirteen-library release from earlier source lines.
 Historical consolidation and RC records retain their original scope.
 
@@ -83,10 +83,10 @@ timestamp or environment-derived version. Public subprocess acceptance runs both
 version forms from an owned temporary directory outside the checkout.
 
 The [CLI reference](Architecture/Release1.4/CLIReference.md),
-[filter dialect](Architecture/Release1.4/QueryCore.md),
+[filter dialect](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/QueryCore.md),
 [arithmetic](Architecture/Release1.4/Arithmetic.md),
 [advanced filters](Architecture/Release1.4/Advanced.md) and
-[provider contract](Architecture/Release1.4/Providers.md) define exact semantics.
+[provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) define exact semantics.
 
 ## Provisional programmatic transformations
 

@@ -3,7 +3,7 @@
 [1.12.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.0) and
 [1.12.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1) are published.
 The admitted library scope #133 is complete, with 1.12.1 Latest Stable. See
-[release provenance](Qualification/Release1.12.1Publication.md). The remaining
+[release provenance](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md). The remaining
 post-release documentation, exact-tag consumer and kit obligations are #142.
 The approved 1.13 CLI Developer Surface is #137; opt-in JSONC #140 and older
 Apple deployment floor #80 are distinct unadmitted work. The historical
@@ -11,24 +11,24 @@ preparation records below retain their original scope.
 
 # Integration update — 11 December 2026
 
-DX00 and DX-A are integrated via #135. The B and C01–C05 implementation layers are consolidated in a versioned **1.12.0 candidate**, tracked by #133. Individual API/release admission and the full qualification gates remain open. See [integration qualification](Qualification/Release1.12.md). The published stable release remains 1.11.0.
+DX00 and DX-A are integrated via #135. The B and C01–C05 implementation layers are consolidated in a versioned **1.12.0 candidate**, tracked by #133. Individual API/release admission and the full qualification gates remain open. See [integration qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.md). The published stable release remains 1.11.0.
 
 # Execution update — 10 December 2026
 
-[1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) is published at `0ae4bd6cecc8760c93e21b956847abe547c75cd6` (see [publication record](Qualification/Release1.11Publication.md)). The separately qualified Developer Kit refresh and post-release documentation are follow-ups. The next development direction is the approved [1.12 Developer Experience programme](Architecture/Release1.12/DeveloperExperience.md), tracked in #133. No 1.12 API implementation or admission is implied.
+[1.11.0 — Queries and Diagnostics](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.11.0) is published at `0ae4bd6cecc8760c93e21b956847abe547c75cd6` (see [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11Publication.md)). The separately qualified Developer Kit refresh and post-release documentation are follow-ups. The next development direction is the approved [1.12 Developer Experience programme](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.12/DeveloperExperience.md), tracked in #133. No 1.12 API implementation or admission is implied.
 
 # Execution update — 26 November 2026
 
 [1.10.0 — Exact Interchange](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.10.0) is published at `564ca8ce5ea057edc847666c4223da20084fc59c`.
 Post-publication documentation and the next Developer Kit refresh are separate follow-ups.
-See the [publication record](Qualification/Release1.10Publication.md).
+See the [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.10Publication.md).
 
 ## Approved train — 12 November 2026
 
 1.9.0 is published at `f2a0d12da7028edfbcb0cb307f19a921a3a12d03`. It delivered the
 bounded structural wave, including the public read-only store, and lowered the Apple
 deployment minimums to macOS 15 and iOS 18 (see the
-[1.9 qualification record](Qualification/Release1.9.md)). 1.8.0 delivered located
+[1.9 qualification record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.9.md)). 1.8.0 delivered located
 root-array streaming.
 
 On 12 November 2026 the maintainer approved the revised train below, from 1.9.1
@@ -52,8 +52,8 @@ to 2.0.0. It replaces the earlier 1.10 persistence wave:
 | --- | --- |
 | **1.9.1 — hygiene** | Already on main: the `platform-floor` CI lane, the CLI source identity without DocC catalogs, branch housekeeping and developer kit 0.2.0. Included in 1.10.0; no separate 1.9.1 publication. |
 | **1.10.0 — exact interchange (published)** | RFC 8785 JSON Canonicalization Scheme (canonical bytes for hashing, signing and content addressing); a versioned envelope built on it; structural diff producing an RFC 6902 patch, also rendered as a static JSONHTML page; RFC 7464 JSON text sequences in JSONStreaming. Integrated through PRs #95–#99; see the [release notes](ReleaseNotes/1.10.0.md). Published 26 November 2026. |
-| **1.11.0 — queries and diagnostics (published)** | RFC 9535 JSONPath with finite budgets, kept separate from Transform semantics; additive Detailed JSON Schema output and Basic output accounting correction. See the [release notes](ReleaseNotes/1.11.0.md) and [qualification checklist](Qualification/Release1.11.md). |
-| **1.12.0 — Developer Experience & API consolidation** | Maintainer-approved direction, 10 December 2026: progressive disclosure, task-oriented Developer Guide, additive report/plan convenience, and separately admitted cross-product consistency. See the [Developer Experience programme](Architecture/Release1.12/DeveloperExperience.md). No breaking changes, new root dependencies or weakened accounting. |
+| **1.11.0 — queries and diagnostics (published)** | RFC 9535 JSONPath with finite budgets, kept separate from Transform semantics; additive Detailed JSON Schema output and Basic output accounting correction. See the [release notes](ReleaseNotes/1.11.0.md) and [qualification checklist](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.11.md). |
+| **1.12.0 — Developer Experience & API consolidation** | Maintainer-approved direction, 10 December 2026: progressive disclosure, task-oriented Developer Guide, additive report/plan convenience, and separately admitted cross-product consistency. See the [Developer Experience programme](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.12/DeveloperExperience.md). No breaking changes, new root dependencies or weakened accounting. |
 | **2.0.0 — compatibility contract** | Unchanged from the gate below: one documented compatibility, resource and platform contract for the accepted family, with migration guidance for every recorded break. |
 
 The historical proposal and inventories below remain source-bound. Where they
@@ -79,8 +79,8 @@ products and the CLI, thirteen reference catalogs including the non-product
 JSONDSLCore module, and 1,500 compiler-derived authored declarations. The latest
 published stable version is 1.6.1. The frozen historical Transform RC at 6fe8067
 is a different source and must not replace current main during release preparation.
-See [source lines](Qualification/ReleaseLines.md) and
-[combined qualification](Qualification/Consolidation2026.md).
+See [source lines](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md) and
+[combined qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Consolidation2026.md).
 
 ## Product and capability inventory
 
