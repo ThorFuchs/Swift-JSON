@@ -204,4 +204,4 @@ claim. This is an authoring exception, not a new untrusted-input operation.
 The iterative finalizer shares one existing ledger through schema-document
 admission, without nested resets. Returned values satisfy their finite profile.
 These additional operations do not change the 49 metrics, weights or defaults.
-See [decisions and qualification](DualDSL/Decisions.md).
+See [decisions and qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/DualDSL/Decisions.md).

@@ -46,7 +46,7 @@ negative or overflowing maxima fail. Ordinary caps may be zero to forbid use;
 required positive native configuration fields retain their constraints. Config,
 argv, query, bindings, resources, codec, filter, diagnostics and sinks belong to
 one cumulative job. All sixteen CLI caps and all49 native caps remain finite.
-See [the job contract](Foundation.md) and [exact arithmetic](Arithmetic.md).
+See [the job contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md) and [exact arithmetic](Arithmetic.md).
 
 Format/query accept `--compact` (`-c`), `--indent 0...8` or `--tab`; conflicts fail.
 `--sort-keys` (`-S`) uses decoded scalar ordering. `--number-style preserved|normalized`
@@ -72,7 +72,7 @@ swift-json query -n --arg name Ada '$ARGS.named'
 The dialect includes generators, constructors, exact comparisons/arithmetic,
 conditions, typed catches, reductions/foreach, lexical filter functions,
 explicit-stack loops/traversal, path assignment/deletion, scalar string helpers,
-stable bounded collections and format encoders. See [core](QueryCore.md) and
+stable bounded collections and format encoders. See [core](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/QueryCore.md) and
 [advanced semantics](Advanced.md). Approximate math, regex, environment/modules,
 networking, shell execution and daemon/server features are deliberately excluded.
 This is a specified dialect, not an unrestricted jq-compatibility claim. Numbers
@@ -132,5 +132,5 @@ bundling policy. No network request, credential, model session or schema lowerin
 occurs. Incompatibility/unverified declarations exit1 with bounded typed issues,
 while malformed schema/missing refs5, finite resource6, IO7 and cancellation130 remain
 errors. `apple-check` stays unavailable and is omitted from help. See
-[the actual helper/profile/consumer contract](Providers.md). Earlier unavailable
+[the actual helper/profile/consumer contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md). Earlier unavailable
 provider observations in this file are preserved history, superseded by this increment.

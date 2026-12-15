@@ -3,7 +3,7 @@
 The current API uses the existing 49 finite metrics and version 1 logical weights.
 Defaults in [ResourceProfiles.json](../ResourceProfiles.json) are unchanged. This
 mapping describes when metrics apply, rather than claiming each metric charges
-work in every generation. [G5 resources](G5Resources.md) defines ownership and
+work in every generation. [G5 resources](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.6/G5Resources.md) defines ownership and
 terminal behavior; [the compiled guide](../../../Sources/JSONSchemaExamples/Documentation.docc/PoliciesAndLimits.md)
 demonstrates policy and checked remaining work using public APIs.
 
