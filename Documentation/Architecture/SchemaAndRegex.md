@@ -49,7 +49,7 @@ invocation-owned frames. Its reference/adaptation inputs and licenses are record
 in [ExtractionManifest.json](ExtractionManifest.json) and [UpstreamPins.json](UpstreamPins.json).
 There is no production upstream schema package, Rust binary or external engine
 dependency. Independent suites and policy exceptions are documented in
-[qualification](../Qualification/README.md).
+[qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/README.md).
 
 The package-private regex VM targets ECMA-262 11th edition (2020), fixed Unicode
 13.0.0, case-sensitive u-equivalent processing and unanchored scalar searches.

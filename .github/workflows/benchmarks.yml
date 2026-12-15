@@ -69,8 +69,17 @@ jobs:
         if: steps.base.outputs.compare == '1'
         run: |
           echo '## Allocation changes versus the base revision' >> "$GITHUB_STEP_SUMMARY"
+          # The plugin exits 1 for every outcome; its stderr names it. A regression
+          # fails; an improvement beyond the threshold is reported and passes.
+          status=0
           swift package --package-path "$PACKAGE" benchmark baseline check base current \
-            --format markdown --no-progress >> "$GITHUB_STEP_SUMMARY"
+            --format markdown --no-progress >> "$GITHUB_STEP_SUMMARY" 2> /tmp/check.err || status=$?
+          cat /tmp/check.err >&2
+          if [ "$status" -ne 0 ] && grep -q 'error: benchmarkThresholdImprovement' /tmp/check.err; then
+            echo "Allocations improved beyond the threshold; not a failure." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$status"
       - name: Wall clock (informative)
         if: github.event_name != 'pull_request'
         env:
