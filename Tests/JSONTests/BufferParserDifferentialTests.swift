@@ -393,6 +393,21 @@ private func randomNumberText(_ rng: inout SplitMix) -> String {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
         #expect(try number.numericText(limits: limits) == number.canonicalText(policy: .preserving, meter: &meter), "\(double)")
     }
+    // The inline spelling (register digits) matches the array layout for every layout case.
+    let exponents: [ClosedRange<Int64>] = [-30...30, -400...400, Int64.min...(Int64.min + 40), (Int64.max - 60)...(Int64.max - 20)]
+    for round in 0..<40_000 {
+        let magnitude = round < 64 ? UInt64(1) << (round % 64) : rng.next() % SmallDecimal.coefficientLimit >> rng.below(64)
+        let range = rng.pick(exponents)
+        let small = SmallDecimal(negative: rng.below(2) == 0, magnitude: magnitude,
+                                 exponent: range.lowerBound + Int64(rng.below(Int(range.upperBound - range.lowerBound) + 1)))
+        var digits: [UInt8] = []
+        small.appendDigits(to: &digits)
+        var expected: [UInt8] = [], actual: [UInt8] = []
+        JSONNumber.layout(negative: small.negative, asciiDigits: digits, exponent: small.exponent, into: &expected)
+        JSONNumber(small: small).appendNormalized(to: &actual)
+        #expect(actual == expected, "\(small)")
+        if actual != expected { break }
+    }
     for _ in 0..<5_000 {
         let number = try JSONNumber(parsing: randomNumberText(&rng), limits: limits)
         let text = try number.numericText(limits: limits)
@@ -814,4 +829,13 @@ private func wideObject(_ rng: inout SplitMix) -> String {
     }
     #expect(checked > 250_000)
     #expect(SmallDecimal(shortest: .nan) == nil && SmallDecimal(shortest: -.infinity) == nil)
+    // digitCount estimates from the bit length; check it at every power-of-ten boundary.
+    var coefficients: [UInt64] = [0, SmallDecimal.coefficientLimit - 1]
+    var power: UInt64 = 1
+    for _ in 0..<19 { coefficients += [power - 1, power, power + 1, power * 2 - 1, power * 9 + 1]; power *= 10 }
+    for _ in 0..<10_000 { coefficients.append(rng.next() % SmallDecimal.coefficientLimit) }
+    for coefficient in coefficients where coefficient < SmallDecimal.coefficientLimit {
+        let digits = SmallDecimal(negative: false, coefficient: coefficient, exponent: 0).digitCount
+        #expect(digits == String(coefficient).count, "\(coefficient)")
+    }
 }

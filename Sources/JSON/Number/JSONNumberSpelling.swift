@@ -28,51 +28,36 @@ extension JSONNumber {
         Self.layout(negative: negative, asciiDigits: digits, exponent: exponent, into: &bytes)
     }
     /// The layout of `layout(negative:asciiDigits:exponent:into:)` for an inline decimal,
-    /// written without a digit array: the spelling's length is reserved with zeros and
-    /// the coefficient's digits are stored into it from the low end.
+    /// written without a digit array: the coefficient's ASCII digits are computed in
+    /// registers and appended as runs.
     private static func appendNormalized(_ s: SmallDecimal, to bytes: inout [UInt8]) {
         if s.coefficient == 0 { bytes.append(48); return }
         if s.negative { bytes.append(45) }
-        let k = s.digitCount, e = s.exponent
+        let digits = JSONASCIIDigits(s.coefficient)
+        let k = digits.count, e = s.exponent
         let (n64, overflow) = e.addingReportingOverflow(Int64(k))
-        let start = bytes.count
-        var c = s.coefficient
-        /// Stores the k digits ending at `last`, skipping the point position `point`.
-        @inline(__always) func fill(last: Int, point: Int) {
-            var index = last
-            for _ in 0..<k {
-                if index == point { index -= 1 }
-                bytes[index] = UInt8(truncatingIfNeeded: c % 10) &+ 48; c /= 10; index -= 1
-            }
-        }
-        @inline(__always) func reserve(_ count: Int) { for _ in 0..<count { bytes.append(48) } }
         if !overflow && -6 < n64 && n64 <= 21 {
             let n = Int(n64)
             if k <= n {                       // 100, 1230
-                reserve(n); fill(last: start + k - 1, point: -1)
+                digits.append(to: &bytes)
+                if n > k { bytes.append(contentsOf: repeatElement(48, count: n - k)) }
             } else if n > 0 {                 // 2.5
-                reserve(k + 1); bytes[start + n] = 46; fill(last: start + k, point: start + n)
+                digits.prefix(n).append(to: &bytes); bytes.append(46)
+                digits.suffix(from: n).append(to: &bytes)
             } else {                          // 0.000001
-                reserve(2 - n + k); bytes[start + 1] = 46; fill(last: start + 1 - n + k, point: -1)
+                bytes.append(48); bytes.append(46)
+                if n < 0 { bytes.append(contentsOf: repeatElement(48, count: -n)) }
+                digits.append(to: &bytes)
             }
             return
         }
         // d[.ddd]e(+|-)|n - 1|
-        let mantissa = k > 1 ? k + 1 : 1
-        reserve(mantissa)
-        if k > 1 { bytes[start + 1] = 46 }
-        fill(last: start + mantissa - 1, point: k > 1 ? start + 1 : -1)
+        digits.prefix(1).append(to: &bytes)
+        if k > 1 { bytes.append(46); digits.suffix(from: 1).append(to: &bytes) }
         bytes.append(101)
         let (positive, magnitude) = scientificExponent(e, Int64(k))
         bytes.append(positive ? 43 : 45)
-        var width = 1, m = magnitude
-        while m >= 10 { m /= 10; width += 1 }
-        let exponentStart = bytes.count
-        reserve(width)
-        m = magnitude
-        for index in stride(from: exponentStart + width - 1, through: exponentStart, by: -1) {
-            bytes[index] = UInt8(truncatingIfNeeded: m % 10) &+ 48; m /= 10
-        }
+        JSONASCIIDigits(magnitude).append(to: &bytes)
     }
     /// The length of the normalized spelling, computed without building it.
     package var normalizedByteCount: UInt64 {
@@ -115,5 +100,65 @@ extension JSONNumber {
             bytes.append(positive ? 43 : 45)
             bytes.append(contentsOf: String(magnitude).utf8)
         }
+    }
+}
+
+/// The ASCII decimal digits of a value below 10^19, computed eight at a time with
+/// SWAR arithmetic into three words and yielded as one appendable run.
+///
+/// The value is zero-padded to 24 digits; the run starts at its first significant digit.
+package struct JSONASCIIDigits: Sequence, IteratorProtocol {
+    private let high: UInt64, middle: UInt64, low: UInt64
+    private var position: Int
+    private let end: Int
+    /// The number of significant digits (1 for zero).
+    package var count: Int { end - position }
+    package var underestimatedCount: Int { end - position }
+
+    package init(_ value: UInt64) {
+        assert(value < SmallDecimal.coefficientLimit)
+        let count = SmallDecimal.decimalDigitCount(value)
+        low = Self.eight(value % 100_000_000)
+        middle = count > 8 ? Self.eight(value / 100_000_000 % 100_000_000) : 0
+        high = count > 16 ? Self.eight(value / 10_000_000_000_000_000) : 0
+        position = 24 - count; end = 24
+    }
+    private init(_ base: JSONASCIIDigits, position: Int, end: Int) {
+        high = base.high; middle = base.middle; low = base.low
+        self.position = position; self.end = end
+    }
+    /// The first `length` digits.
+    package func prefix(_ length: Int) -> JSONASCIIDigits { .init(self, position: position, end: position + length) }
+    /// The digits from offset `start` on.
+    package func suffix(from start: Int) -> JSONASCIIDigits { .init(self, position: position + start, end: end) }
+
+    /// Appends the run byte by byte: no generic sequence copy.
+    @inline(__always)
+    package func append(to bytes: inout [UInt8]) {
+        var index = position
+        while index < end {
+            let word = index < 8 ? high : index < 16 ? middle : low
+            bytes.append(UInt8(truncatingIfNeeded: word >> UInt64((index & 7) &* 8)))
+            index &+= 1
+        }
+    }
+    package mutating func next() -> UInt8? {
+        guard position < end else { return nil }
+        let word = position < 8 ? high : position < 16 ? middle : low
+        let byte = UInt8(truncatingIfNeeded: word >> UInt64((position & 7) &* 8))
+        position &+= 1
+        return byte
+    }
+    /// Eight ASCII digits of `value` (below 10^8), the most significant in the low byte.
+    @inline(__always)
+    private static func eight(_ value: UInt64) -> UInt64 {
+        // Split into 4-digit, then 2-digit, then 1-digit lanes; each quotient uses a
+        // multiply-shift exact for the lane's range (x/100 for x < 43699, x/10 for x < 179).
+        var v = value / 10_000 | (value % 10_000) << 32
+        let hundreds = ((v &* 10_486) >> 20) & 0x0000_007F_0000_007F
+        v = hundreds | (v &- hundreds &* 100) << 16
+        let tens = ((v &* 103) >> 10) & 0x000F_000F_000F_000F
+        v = tens | (v &- tens &* 10) << 8
+        return v | 0x3030_3030_3030_3030
     }
 }

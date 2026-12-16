@@ -107,10 +107,15 @@ package struct SmallDecimal: Sendable, Hashable {
         self.init(negative: c.negative, coefficient: coefficient, exponent: c.exponent)
     }
     /// The number of decimal digits in the coefficient (1 for zero).
-    package var digitCount: Int {
-        var count = 1, rest = coefficient / 10
-        while rest != 0 { count += 1; rest /= 10 }
-        return count
+    package var digitCount: Int { Self.decimalDigitCount(coefficient) }
+    /// The number of decimal digits of `value` (1 for zero).
+    @inline(__always)
+    package static func decimalDigitCount(_ value: UInt64) -> Int {
+        // floor(log10(2^bits)) from the bit length, then one comparison corrects it.
+        // Setting the low bit makes zero count as one digit and never crosses a power of ten.
+        let value = value | 1
+        let estimate = ((UInt64.bitWidth - value.leadingZeroBitCount) &* 1233) >> 12
+        return value >= JSONNumberTables.powersOfTen[estimate] ? estimate + 1 : estimate
     }
     /// Appends the coefficient's ASCII digits.
     package func appendDigits(to bytes: inout [UInt8]) {

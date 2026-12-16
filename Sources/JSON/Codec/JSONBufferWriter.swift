@@ -90,12 +90,12 @@ package struct JSONBufferWriter: ~Copyable {
                     switch box.storage {
                     case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
                     case .value(let json): value = json
-                    case .unkeyed(let storage):
+                    case .unkeyed(let slots):
                         bytes.append(91)
-                        if storage.slots.isEmpty { bytes.append(93) }
+                        if slots.isEmpty { bytes.append(93) }
                         else {
                             try meter.retain(JSONLogicalWeights.frame)
-                            stack.append(.slots(storage.slots, next: 0, depth: depth))
+                            stack.append(.slots(slots, next: 0, depth: depth))
                         }
                         try flushIfNeeded(meter: &meter)
                         continue
@@ -214,11 +214,21 @@ package struct JSONBufferWriter: ~Copyable {
         let utf8 = text.utf8
         try meter.work(UInt64(utf8.count))
         bytes.append(34)
-        var clean = true
-        for byte in utf8 where byte < 32 || byte == 34 || byte == 92 { clean = false; break }
-        if clean { bytes.append(contentsOf: utf8) }
-        else {
-            for byte in utf8 {
+        // Copy the text as one run (a memcpy for native strings), then scan the copy:
+        // indexing an array is cheaper per byte than iterating a String's UTF-8 view.
+        let start = bytes.count
+        bytes.append(contentsOf: utf8)
+        var index = start
+        let end = bytes.count
+        while index < end {
+            let byte = bytes[index]
+            if byte < 32 || byte == 34 || byte == 92 { break }
+            index &+= 1
+        }
+        if index < end {
+            // Keep the clean prefix and escape from the first byte that needs it.
+            bytes.removeLast(end - index)
+            for byte in utf8.dropFirst(index - start) {
                 switch byte {
                 case 34, 92: bytes.append(92); bytes.append(byte)
                 case 0...31:

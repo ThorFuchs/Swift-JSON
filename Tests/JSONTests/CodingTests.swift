@@ -66,6 +66,34 @@ private final class DerivedModel: BaseModel {
     let report = try JSONValueDecoder().decodeWithReport(DerivedModel.self, from: encoded)
     #expect(report.result.base == 7 && report.result.derived == "value")
 }
+/// Encoders a model keeps and writes into after its encode(to:) returned.
+private final class EncoderStash { var encoders: [any Encoder] = [] }
+private struct DeferredValue: Encodable {
+    let stash: EncoderStash
+    func encode(to encoder: any Encoder) throws { stash.encoders.append(encoder) }
+}
+private struct DeferredHolder: Encodable {
+    enum Keys: String, CodingKey { case a, b, list }
+    func encode(to encoder: any Encoder) throws {
+        let stash = EncoderStash()
+        var keyed = encoder.container(keyedBy: Keys.self)
+        try keyed.encode(DeferredValue(stash: stash), forKey: .a)
+        try keyed.encode(DeferredValue(stash: stash), forKey: .b)
+        var list = keyed.nestedUnkeyedContainer(forKey: .list)
+        try list.encode(DeferredValue(stash: stash)); try list.encode(DeferredValue(stash: stash))
+        for (index, kept) in stash.encoders.enumerated() {
+            var single = kept.singleValueContainer(); try single.encode(index)
+        }
+        let paths = stash.encoders.map { $0.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".") }
+        #expect(paths == ["a", "b", "list.0", "list.1"], "\(paths)")
+    }
+}
+@Test func childEncodersKeptByModelsAreNeverReused() throws {
+    // Finished child encoders are reused for the next sibling only when nothing kept them.
+    let expected = Data(#"{"a":0,"b":1,"list":[2,3]}"#.utf8)
+    #expect(try JSONWriter().encode(DeferredHolder()) == expected)
+    #expect(try JSONWriter().write(JSONValueEncoder().encode(DeferredHolder())) == expected)
+}
 @Test func dateStrategiesAndCumulativeFacadeLimits() throws {
     let date = Date(timeIntervalSince1970: 1234.5)
     for strategy in [JSONCodingOptions.DateStrategy.deferredToDate, .secondsSince1970, .iso8601] {

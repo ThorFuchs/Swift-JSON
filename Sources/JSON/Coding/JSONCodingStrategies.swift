@@ -58,6 +58,23 @@ package final class JSONCodingState {
     /// No latched failure and userInfo admitted: `check` only needs the meter checkpoint.
     @exclusivity(unchecked) private var ready = false
     private var preparedBytes: UInt64 = 0
+    /// Finished child encoders kept for reuse, one per depth (see `JSONNativeEncoder.child`).
+    /// They point to their parents and this state, so `releaseSpareEncoders()` ends each encode.
+    @exclusivity(unchecked) private var storedSpareEncoders: [JSONNativeEncoder?] = []
+    private var spareEncoders: [JSONNativeEncoder?] {
+        _read { yield unsafe storedSpareEncoders }
+        _modify { yield unsafe &storedSpareEncoders }
+    }
+    package func takeSpareEncoder(depth: Int) -> JSONNativeEncoder? {
+        guard depth < spareEncoders.count, let spare = spareEncoders[depth] else { return nil }
+        spareEncoders[depth] = nil
+        return spare
+    }
+    package func keepSpareEncoder(_ encoder: JSONNativeEncoder, depth: Int) {
+        while spareEncoders.count <= depth { spareEncoders.append(nil) }
+        spareEncoders[depth] = encoder
+    }
+    package func releaseSpareEncoders() { spareEncoders = [] }
     package init(options: JSONCodingOptions, meter: consuming JSONWorkMeter) {
         self.options = options; unsafe self.ledgerMeter = meter
     }

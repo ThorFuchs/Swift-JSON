@@ -178,9 +178,9 @@ extension JSONWriter {
     public func encode<T: Encodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
-        // The encoder's own tree is admitted and written directly, without building JSON.
+        // The encoder admitted every value, key and container as it stored it, so its
+        // own tree is written directly, without building or re-admitting JSON.
         let box = try JSONValueEncoder.encodeBox(value, state: state)
-        try JSONAdmission.encoded(box, meter: &state.meter)
         let bytes = try write(encoded: box, meter: &state.meter)
         try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         return Data(bytes)

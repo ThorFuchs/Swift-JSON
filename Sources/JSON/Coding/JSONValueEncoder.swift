@@ -45,7 +45,9 @@ public struct JSONValueEncoder: Sendable {
         try state.check()
         let box = JSONEncodingBox()
         try state.meter.retain(JSONLogicalWeights.node)
-        try JSONNativeEncoder(box: box, state: state).encode(value)
+        let encoder = JSONNativeEncoder(box: box, state: state)
+        defer { state.releaseSpareEncoders() }
+        try encoder.encode(value)
         try state.check()
         return box
     }
@@ -76,32 +78,39 @@ package final class JSONKeyedEncodingStorage {
             try meter.retain(bytes)
             do { try meter.work(UInt64(members.count) + 1) }
             catch { try meter.release(bytes); throw error }
-            members.reserveCapacity(next)
+            // Logical capacity doubles from 1; storage starts at 8 members.
+            if members.capacity < next { members.reserveCapacity(max(next, 8)) }
             try meter.release(UInt64(capacity) * JSONLogicalWeights.member)
             capacity = next
         }
-        guard try index.insert(key, position: members.count, meter: &meter) else { throw JSONFailure(.syntax, code: .duplicateKey) }
+        try index.insertAbsent(key, position: members.count, meter: &meter)
         members.append((key, slot))
     }
 }
-/// Exclusive mutable unkeyed storage: appending never copies earlier elements.
-///
-/// Like `JSONCodingState`, encoder trees are invocation-confined and every access is
-/// a short synchronous borrow, so the stored properties of the tree skip dynamic
-/// exclusivity tracking; each unchecked declaration has one accessor.
-package final class JSONUnkeyedEncodingStorage {
-    @exclusivity(unchecked) private var storedSlots: [JSONEncodingSlot] = []
-    package var slots: [JSONEncodingSlot] {
-        _read { yield unsafe storedSlots }
-        _modify { yield unsafe &storedSlots }
-    }
-}
+/// One node of the encoder's tree. Like `JSONCodingState`, encoder trees are
+/// invocation-confined and every access is a short synchronous borrow, so the
+/// stored properties of the tree skip dynamic exclusivity tracking; each unchecked
+/// declaration has one accessor.
 package final class JSONEncodingBox {
-    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed(JSONUnkeyedEncodingStorage) }
+    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed([JSONEncodingSlot]) }
     @exclusivity(unchecked) private var storedStorage: Storage = .unset
     package var storage: Storage {
         _read { yield unsafe storedStorage }
         _modify { yield unsafe &storedStorage }
+    }
+    /// The element count of unkeyed storage, or nil for any other storage.
+    package var unkeyedCount: Int? {
+        if case .unkeyed(let slots) = storage { return slots.count }
+        return nil
+    }
+    /// Appends to unkeyed storage in place. The array is moved out of the enum while
+    /// it grows, so it stays uniquely referenced and appending never copies it.
+    package func append(_ slot: JSONEncodingSlot) {
+        guard case .unkeyed(var slots) = storage else { preconditionFailure("append needs unkeyed storage") }
+        storage = .unset
+        if slots.capacity == 0 { slots.reserveCapacity(4) }
+        slots.append(slot)
+        storage = .unkeyed(slots)
     }
     package func materialize(state: JSONCodingState) throws -> JSON {
         enum Step { case slot(JSONEncodingSlot), object([JSONKey]), array(Int) }
@@ -120,8 +129,7 @@ package final class JSONEncodingBox {
                     for (key, _) in storage.members { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); keys.append(key) }
                     pending.append(.object(keys))
                     for (_, slot) in storage.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
-                case .unkeyed(let storage):
-                    let slots = storage.slots
+                case .unkeyed(let slots):
                     pending.append(.array(slots.count))
                     for slot in slots.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
                 }
@@ -148,19 +156,23 @@ package enum JSONEncodingPathKey {
     case root, key(any CodingKey), index(Int)
 }
 package final class JSONNativeEncoder: Encoder {
-    package let box: JSONEncodingBox
+    // `box` and `pathKey` change only when a finished child encoder is reused
+    // (`child(_:)`/`recycle(_:)`), the same invocation-confined borrows as the tree.
+    @exclusivity(unchecked) private var storedBox: JSONEncodingBox
+    package var box: JSONEncodingBox { _read { yield unsafe storedBox } }
     package let state: JSONCodingState
     /// The coding path is a parent chain, built into an array only when read.
     private let parent: JSONNativeEncoder?
-    private let pathKey: JSONEncodingPathKey
+    @exclusivity(unchecked) private var storedPathKey: JSONEncodingPathKey
+    private var pathKey: JSONEncodingPathKey { _read { yield unsafe storedPathKey } }
     package let depth: Int
     package var codingPath: [any CodingKey] { path(appending: nil) }
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
     package init(box: JSONEncodingBox, state: JSONCodingState) {
-        self.box = box; self.state = state; parent = nil; pathKey = .root; depth = 0
+        unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .root; depth = 0
     }
     private init(box: JSONEncodingBox, state: JSONCodingState, parent: JSONNativeEncoder, key: JSONEncodingPathKey) {
-        self.box = box; self.state = state; self.parent = parent; pathKey = key; depth = parent.depth + 1
+        unsafe storedBox = box; self.state = state; self.parent = parent; unsafe storedPathKey = key; depth = parent.depth + 1
     }
     /// The coding path of this encoder, optionally followed by a child key.
     package func path(appending child: JSONEncodingPathKey?) -> [any CodingKey] {
@@ -192,7 +204,7 @@ package final class JSONNativeEncoder: Encoder {
         state.latch {
             try state.check()
             switch box.storage {
-            case .unset: box.storage = .unkeyed(JSONUnkeyedEncodingStorage())
+            case .unset: box.storage = .unkeyed([])
             case .unkeyed: break
             default: throw EncodingError.invalidValue("container", .init(codingPath: codingPath, debugDescription: "Conflicting containers"))
             }
@@ -275,6 +287,15 @@ package final class JSONNativeEncoder: Encoder {
     }
     package func child(_ key: JSONEncodingPathKey) throws -> JSONNativeEncoder {
         try admitChild()
+        if let child = state.takeSpareEncoder(depth: depth + 1), child.parent === self {
+            unsafe child.storedBox = JSONEncodingBox(); unsafe child.storedPathKey = key
+            return child
+        }
         return .init(box: JSONEncodingBox(), state: state, parent: self, key: key)
+    }
+    /// Keeps a child whose value is encoded for this encoder's next child, unless a
+    /// container or caller still references it (Foundation reuses sub-encoders alike).
+    package func recycle(_ child: inout JSONNativeEncoder) {
+        if isKnownUniquelyReferenced(&child) { state.keepSpareEncoder(child, depth: child.depth) }
     }
 }

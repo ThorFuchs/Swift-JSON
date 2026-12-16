@@ -52,6 +52,11 @@ package struct JSONExactKeyIndex: Sendable {
     /// complete. A rejected append therefore preserves valid prior metadata.
     package mutating func insert(_ key: JSONKey, position: Int, meter: inout JSONWorkMeter) throws -> Bool {
         if try find(key, meter: &meter) != nil { return false }
+        try insertAbsent(key, position: position, meter: &meter)
+        return true
+    }
+    /// Inserts a key that `find` just reported absent, without probing for it again.
+    package mutating func insertAbsent(_ key: JSONKey, position: Int, meter: inout JSONWorkMeter) throws {
         try meter.require(.objectMembers, UInt64(count) + 1)
         let entry = Entry(key: key, position: position)
         if count < 31 {
@@ -63,12 +68,14 @@ package struct JSONExactKeyIndex: Sendable {
                 // while both old and replacement capacities are live.
                 do { try meter.work(UInt64(count) + 1) }
                 catch { try meter.release(nextBytes); throw error }
-                linear.reserveCapacity(next)
+                // The logical capacity doubles from 1; storage starts at 8 entries so
+                // small objects do not reallocate at 1, 2 and 4.
+                if linear.capacity < next { linear.reserveCapacity(max(next, 8)) }
                 try meter.release(retainedBytes)
                 capacity = next
             } else { try meter.work() }
             linear.append(entry); count += 1
-            return true
+            return
         }
         if table.isEmpty || count >= table.count / 2 {
             let (next, overflow) = max(32, table.count).multipliedReportingOverflow(by: 2)
@@ -106,6 +113,5 @@ package struct JSONExactKeyIndex: Sendable {
             try meter.work(); table[index] = entry
         }
         count += 1
-        return true
     }
 }

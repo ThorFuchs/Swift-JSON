@@ -6,9 +6,11 @@
 /// Object equality ignores insertion order. Direct cases admit trusted caller values;
 /// bounded operations charge and validate them on entry. Ordinary equality and hashing
 /// are unmetered; use `JSONComparison` for bounded comparison of untrusted values.
-public indirect enum JSON: Sendable, Hashable {
+public enum JSON: Sendable, Hashable {
+    // Only objects are boxed (their key index makes them wide); scalars and arrays
+    // are stored inline, so building a number, string or array value allocates nothing.
     /// An ordered exact-key object.
-    case object(JSONObject)
+    indirect case object(JSONObject)
     /// An ordered array of JSON values.
     case array([JSON])
     /// Text whose equality uses decoded Unicode scalar spelling.
