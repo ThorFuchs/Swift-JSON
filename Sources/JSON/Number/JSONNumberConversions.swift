@@ -65,6 +65,24 @@ extension JSONNumber {
         return try integer(as: type, meter: &meter)
     }
     package func integer<T: FixedWidthInteger>(as type: T.Type, meter: inout JSONWorkMeter) throws -> T {
+        // Inline coefficient with a small exponent: one multiplication and one bulk charge
+        // of the units the digit loop below would charge, when they fit every quota.
+        // Anything else (overflow, quotas near their limit) takes the digit loop.
+        if let s = small, s.exponent >= 0, s.exponent < 20, !s.negative || T.isSigned {
+            let digits = UInt64(s.digitCount)
+            let units = s.coefficient == 0 ? digits : digits &+ UInt64(s.exponent)
+            let (scaled, overflow) = s.coefficient.multipliedReportingOverflow(by: JSONNumberTables.powersOfTen[Int(s.exponent)])
+            if !overflow, let magnitude = T.Magnitude(exactly: scaled),
+               units <= JSONBufferHeadroom.of(meter, .numericWorkUnits), units <= JSONBufferHeadroom.of(meter, .workUnits) {
+                try meter.work(units, subsystem: .numericWorkUnits)
+                if s.negative {
+                    guard magnitude <= T.min.magnitude else { throw JSONFailure(.conversion, code: .inexactConversion) }
+                    return 0 &- T(truncatingIfNeeded: magnitude)
+                }
+                guard let value = T(exactly: magnitude) else { throw JSONFailure(.conversion, code: .inexactConversion) }
+                return value
+            }
+        }
         let c = components
         guard c.exponent >= 0, !c.negative || T.isSigned else { throw JSONFailure(.conversion, code: .inexactConversion) }
         var magnitude: T.Magnitude = 0

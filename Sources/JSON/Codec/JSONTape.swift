@@ -99,9 +99,30 @@ package final class JSONTape: Sendable {
     package func matches(_ index: Int, _ key: String) -> Bool {
         let entry = entries[index]
         if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.utf8) }
+        return Self.equals(bytes, entry.offset, entry.side, key)
+    }
+    /// Whether `length` bytes at `offset` spell `key`: lengths first, then a plain byte loop
+    /// (cheaper than the generic `elementsEqual` of a slice and a UTF-8 view).
+    @inline(__always)
+    static func equals(_ bytes: [UInt8], _ offset: Int, _ length: Int, _ key: String) -> Bool {
         let utf8 = key.utf8
-        guard utf8.count == entry.side else { return false }
-        return bytes[entry.offset..<(entry.offset + entry.side)].elementsEqual(utf8)
+        guard utf8.count == length else { return false }
+        var position = offset
+        for byte in utf8 {
+            if bytes[position] != byte { return false }
+            position &+= 1
+        }
+        return true
+    }
+    /// Whether two equally long byte ranges are equal.
+    @inline(__always)
+    static func equals(_ bytes: [UInt8], _ a: Int, _ b: Int, length: Int) -> Bool {
+        var offset = 0
+        while offset < length {
+            if bytes[a &+ offset] != bytes[b &+ offset] { return false }
+            offset &+= 1
+        }
+        return true
     }
     /// Whether two string entries spell the same key.
     package func sameKey(_ a: Int, _ b: Int) -> Bool {
@@ -109,7 +130,7 @@ package final class JSONTape: Sendable {
         switch (x.kind == .string, y.kind == .string) {
         case (false, false):
             guard x.side == y.side else { return false }
-            return bytes[x.offset..<(x.offset + x.side)].elementsEqual(bytes[y.offset..<(y.offset + y.side)])
+            return Self.equals(bytes, x.offset, y.offset, length: x.side)
         case (true, true): return strings[x.side].utf8.elementsEqual(strings[y.side].utf8)
         case (true, false): return matches(a, string(b))
         case (false, true): return matches(b, string(a))
@@ -214,8 +235,10 @@ package struct JSONTapeSink: JSONBufferSink {
     private var numbers: [JSONNumber] = []
     private var strings: [String] = []
     private var frames: [Frame] = []
-    /// Key entries of every open object, innermost last.
+    /// Key entries of every open object, innermost last, and their FNV-1a hashes:
+    /// duplicate checks compare bytes only when the hashes agree.
     private var keys: [Int] = []
+    private var keyHashes: [UInt64] = []
     package init(capacity: Int = 0) { entries.reserveCapacity(capacity) }
 
     private mutating func text(_ text: JSONBufferText) {
@@ -232,19 +255,19 @@ package struct JSONTapeSink: JSONBufferSink {
         text(token)
         let new = entries.count - 1
         let start = frames[last].keysStart, seen = keys.count - start
+        let value = hash(new, bytes)
         if frames[last].index == nil {
             for position in start..<keys.count {
                 try meter.work()
-                if same(keys[position], new, bytes) { entries.removeLast(); return false }
+                if keyHashes[position] == value, same(keys[position], new, bytes) { entries.removeLast(); return false }
             }
             if seen + 1 > 16 {
                 var index: [UInt64: [Int]] = [:]
-                for position in start..<keys.count { index[hash(keys[position], bytes), default: []].append(keys[position]) }
-                index[hash(new, bytes), default: []].append(new)
+                for position in start..<keys.count { index[keyHashes[position], default: []].append(keys[position]) }
+                index[value, default: []].append(new)
                 frames[last].index = index
             }
         } else {
-            let value = hash(new, bytes)
             for candidate in frames[last].index![value] ?? [] {
                 try meter.work()
                 if same(candidate, new, bytes) { entries.removeLast(); return false }
@@ -252,7 +275,7 @@ package struct JSONTapeSink: JSONBufferSink {
             frames[last].index![value, default: []].append(new)
         }
         do { try frames[last].footprint.insert(meter: &meter) } catch { entries.removeLast(); throw error }
-        keys.append(new)
+        keys.append(new); keyHashes.append(value)
         return true
     }
     private func same(_ a: Int, _ b: Int, _ bytes: [UInt8]) -> Bool {
@@ -260,10 +283,10 @@ package struct JSONTapeSink: JSONBufferSink {
         switch (x.kind == .string, y.kind == .string) {
         case (false, false):
             guard x.side == y.side else { return false }
-            return bytes[x.offset..<(x.offset + x.side)].elementsEqual(bytes[y.offset..<(y.offset + y.side)])
+            return JSONTape.equals(bytes, x.offset, y.offset, length: x.side)
         case (true, true): return strings[x.side].utf8.elementsEqual(strings[y.side].utf8)
-        case (true, false): return strings[x.side].utf8.elementsEqual(bytes[y.offset..<(y.offset + y.side)])
-        case (false, true): return strings[y.side].utf8.elementsEqual(bytes[x.offset..<(x.offset + x.side)])
+        case (true, false): return JSONTape.equals(bytes, y.offset, y.side, strings[x.side])
+        case (false, true): return JSONTape.equals(bytes, x.offset, x.side, strings[y.side])
         }
     }
     private func hash(_ index: Int, _ bytes: [UInt8]) -> UInt64 {
@@ -283,7 +306,10 @@ package struct JSONTapeSink: JSONBufferSink {
     package mutating func close(object: Bool, meter: inout JSONWorkMeter) throws {
         let frame = frames.removeLast()
         var count = 0
-        if object { count = keys.count - frame.keysStart; keys.removeSubrange(frame.keysStart...) }
+        if object {
+            count = keys.count - frame.keysStart
+            keys.removeSubrange(frame.keysStart...); keyHashes.removeSubrange(frame.keysStart...)
+        }
         else {
             var child = frame.entry + 1
             while child < entries.count {

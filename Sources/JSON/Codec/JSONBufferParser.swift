@@ -223,6 +223,10 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
             bound = min(meter.limits[metric], JSONBufferHeadroom.of(meter, .aggregateTextBytes),
                         JSONBufferHeadroom.of(meter, .retainedBytes))
         }
+        /// Bytes that `appendRun` may still count without an exact charge.
+        var bulkRoom: Int { exact || length >= bound ? 0 : Int(clamping: bound - length) }
+        /// Counts a run that fits `bulkRoom`.
+        @inline(__always) mutating func appendRun(_ run: Int) { length &+= UInt64(run) }
         @inline(__always) mutating func append(meter: inout JSONWorkMeter) throws {
             if !exact && length < bound { length &+= 1; return }
             try appendExactly(meter: &meter)
@@ -244,14 +248,30 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
         let start = index
         var decoded: [UInt8]? = nil
         while true {
-            // ASCII run without escapes: no copy, one charge per byte only past the bound.
+            // A run without escapes (ASCII and complete, valid multi-byte sequences): no
+            // copy, and charged as one run while it stays inside the bound. Anything else,
+            // and the bytes past the bound, take the per-byte paths below.
+            let runStart = index
+            var scan = index
+            let limit = min(count, scan &+ charges.bulkRoom)
+            while scan < limit {
+                let byte = bytes[scan]
+                if byte &- 32 < 96 {
+                    if byte == 34 || byte == 92 { break }
+                    scan &+= 1
+                } else if byte >= 128, let length = validSequence(at: scan, limit: limit) {
+                    scan &+= length
+                } else { break }
+            }
+            charges.appendRun(scan &- runStart)
+            index = scan
             while index < count {
                 let byte = bytes[index]
-                guard byte >= 32, byte < 128, byte != 34, byte != 92 else { break }
+                guard byte &- 32 < 96, byte != 34, byte != 92 else { break }
                 try charges.append(meter: &meter)
-                decoded?.append(byte)
                 index += 1
             }
+            if decoded != nil, runStart < index { decoded!.append(contentsOf: bytes[runStart..<index]) }
             guard index < count else { throw eof }
             let byte = bytes[index]
             if byte == 34 {
@@ -320,6 +340,29 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
                 try charges.append(meter: &meter); decoded?.append(next); index += 1
             }
         }
+    }
+
+    /// The length of the well-formed UTF-8 sequence starting at `start` and ending
+    /// before `limit`, or nil (the per-byte path then reports the exact failure).
+    @inline(__always)
+    private func validSequence(at start: Int, limit: Int) -> Int? {
+        let lead = bytes[start]
+        let length: Int, minimum: UInt32
+        var scalar: UInt32
+        switch lead {
+        case 194...223: length = 2; scalar = UInt32(lead & 31); minimum = 0x80
+        case 224...239: length = 3; scalar = UInt32(lead & 15); minimum = 0x800
+        case 240...244: length = 4; scalar = UInt32(lead & 7); minimum = 0x10000
+        default: return nil
+        }
+        guard length <= limit &- start else { return nil }
+        for offset in 1..<length {
+            let next = bytes[start &+ offset]
+            guard next & 0xC0 == 0x80 else { return nil }
+            scalar = (scalar << 6) | UInt32(next & 63)
+        }
+        guard scalar >= minimum, scalar <= 0x10ffff, !(0xd800...0xdfff).contains(scalar) else { return nil }
+        return length
     }
 
     /// Reads the four hex digits after `\u`; leaves `index` on the last digit.

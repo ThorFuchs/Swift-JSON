@@ -51,6 +51,13 @@ package final class JSONNativeDecoder: Decoder {
     private let pathKey: JSONEncodingPathKey
     private let rootPath: [any CodingKey]
     package let depth: Int
+    /// Where the keyed container's next member search starts (see `find`). The decoder
+    /// is invocation-confined like the coding state; this is its one unchecked property.
+    @exclusivity(unchecked) private var storedMemberHint = 0
+    package var memberHint: Int {
+        _read { yield unsafe storedMemberHint }
+        _modify { yield unsafe &storedMemberHint }
+    }
     package var codingPath: [any CodingKey] { path(appending: nil) }
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
     package convenience init(value: JSON, state: JSONCodingState, codingPath: [any CodingKey]) {
