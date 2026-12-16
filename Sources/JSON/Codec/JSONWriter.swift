@@ -64,6 +64,11 @@ public struct JSONWriter: Sendable {
         if !admitted { try JSONAdmission.value(value, meter: &meter) }
         return try JSONBufferWriter(options: options).write(value, meter: &meter)
     }
+    /// Writes an admitted encoder tree: the bytes `write(_:)` produces for the `JSON` it materializes into.
+    package func write(encoded box: JSONEncodingBox, meter: inout JSONWorkMeter) throws -> [UInt8] {
+        if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
+        return try JSONBufferWriter(options: options).write(encoded: box, meter: &meter)
+    }
     /// The one-byte-at-a-time cursor the streaming sinks use; the differential tests
     /// hold `JSONBufferWriter` to its bytes and failures.
     package func writeWithCursor(_ value: JSON, meter: inout JSONWorkMeter, admitted: Bool = false) throws -> [UInt8] {

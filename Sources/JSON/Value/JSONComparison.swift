@@ -47,6 +47,41 @@ package enum JSONAdmission {
             }
         }
     }
+    /// Admits an encoder tree with the charges `value(_:)` makes for the `JSON` it
+    /// materializes into, so writing it directly admits the same document.
+    package static func encoded(_ root: JSONEncodingBox, meter: inout JSONWorkMeter) throws {
+        var stack: [(JSONEncodingSlot, UInt64)] = []
+        try meter.retain(JSONLogicalWeights.frame); stack.append((.box(root), 0))
+        while let (slot, parentDepth) = stack.popLast() {
+            try meter.release(JSONLogicalWeights.frame)
+            let node: JSONEncodingBox
+            switch slot {
+            case .value(let value): try JSONAdmission.value(value, meter: &meter, depth: parentDepth); continue
+            case .box(let box): node = box
+            }
+            switch node.storage {
+            case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
+            case .value(let value): try JSONAdmission.value(value, meter: &meter, depth: parentDepth)
+            case .unkeyed(let storage):
+                try meter.work(); try meter.charge(.nodes)
+                let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)
+                try meter.require(.arrayItems, UInt64(storage.slots.count))
+                for slot in storage.slots.reversed() {
+                    try meter.work(); try meter.retain(JSONLogicalWeights.frame)
+                    stack.append((slot, containerDepth))
+                }
+            case .keyed(let storage):
+                try meter.work(); try meter.charge(.nodes)
+                let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)
+                try meter.require(.objectMembers, UInt64(storage.members.count))
+                for (key, slot) in storage.members.reversed() {
+                    try text(key.string, key: true, meter: &meter)
+                    try meter.work(); try meter.retain(JSONLogicalWeights.frame)
+                    stack.append((slot, containerDepth))
+                }
+            }
+        }
+    }
     private static func scalar(_ value: JSON, meter: inout JSONWorkMeter, owned: Bool) throws {
         try meter.work(); try meter.charge(.nodes)
         if owned { try meter.retain(JSONLogicalWeights.node) }

@@ -18,7 +18,15 @@ package struct JSONBufferWriter: ~Copyable {
 
     package consuming func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
         try meter.retain(JSONLogicalWeights.frame)
-        try writeValue(value, meter: &meter)
+        try writeValue(.json(value), meter: &meter)
+        try flush(meter: &meter)
+        try meter.release(JSONLogicalWeights.frame)
+        return bytes
+    }
+    /// Writes a Codable encoder's tree as the `JSON` it would materialize into.
+    package consuming func write(encoded box: JSONEncodingBox, meter: inout JSONWorkMeter) throws -> [UInt8] {
+        try meter.retain(JSONLogicalWeights.frame)
+        try writeValue(.slot(.box(box)), meter: &meter)
         try flush(meter: &meter)
         try meter.release(JSONLogicalWeights.frame)
         return bytes
@@ -52,6 +60,12 @@ package struct JSONBufferWriter: ~Copyable {
     private enum Frame {
         case array([JSON], next: Int, depth: Int)
         case object([JSONMember], next: Int, depth: Int)
+        case slots([JSONEncodingSlot], next: Int, depth: Int)
+        case members([(JSONKey, JSONEncodingSlot)], next: Int, depth: Int)
+    }
+    private enum Item {
+        case json(JSON)
+        case slot(JSONEncodingSlot)
     }
 
     private mutating func newline(_ depth: Int) throws {
@@ -62,13 +76,41 @@ package struct JSONBufferWriter: ~Copyable {
         if units > 0 { bytes.append(contentsOf: repeatElement(options.indentationUnit == .spaces ? 32 : 9, count: units)) }
     }
 
-    private mutating func writeValue(_ root: JSON, meter: inout JSONWorkMeter) throws {
+    private mutating func writeValue(_ root: Item, meter: inout JSONWorkMeter) throws {
         var stack: [Frame] = []
-        var pending: JSON? = root, depth = 0
+        var pending: Item? = root, depth = 0
         while true {
-            if let value = pending {
+            if let item = pending {
                 pending = nil
                 try meter.work()
+                let value: JSON
+                switch item {
+                case .json(let json), .slot(.value(let json)): value = json
+                case .slot(.box(let box)):
+                    switch box.storage {
+                    case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
+                    case .value(let json): value = json
+                    case .unkeyed(let storage):
+                        bytes.append(91)
+                        if storage.slots.isEmpty { bytes.append(93) }
+                        else {
+                            try meter.retain(JSONLogicalWeights.frame)
+                            stack.append(.slots(storage.slots, next: 0, depth: depth))
+                        }
+                        try flushIfNeeded(meter: &meter)
+                        continue
+                    case .keyed(let storage):
+                        bytes.append(123)
+                        if storage.members.isEmpty { bytes.append(125) }
+                        else {
+                            let members = try ordered(storage.members, meter: &meter)
+                            try meter.retain(JSONLogicalWeights.frame)
+                            stack.append(.members(members, next: 0, depth: depth))
+                        }
+                        try flushIfNeeded(meter: &meter)
+                        continue
+                    }
+                }
                 switch value {
                 case .null: bytes.append(contentsOf: [110, 117, 108, 108])
                 case .boolean(true): bytes.append(contentsOf: [116, 114, 117, 101])
@@ -104,7 +146,7 @@ package struct JSONBufferWriter: ~Copyable {
                 if next > 0 { bytes.append(44) }
                 try newline(level + 1)
                 stack.append(.array(values, next: next + 1, depth: level))
-                pending = values[next]; depth = level + 1
+                pending = .json(values[next]); depth = level + 1
             case .object(let members, let next, let level):
                 if next == members.count {
                     try newline(level); bytes.append(125)
@@ -117,7 +159,30 @@ package struct JSONBufferWriter: ~Copyable {
                 bytes.append(58)
                 if options.indentation != nil { bytes.append(32) }
                 stack.append(.object(members, next: next + 1, depth: level))
-                pending = members[next].value; depth = level + 1
+                pending = .json(members[next].value); depth = level + 1
+            case .slots(let slots, let next, let level):
+                if next == slots.count {
+                    try newline(level); bytes.append(93)
+                    try meter.release(JSONLogicalWeights.frame)
+                    continue
+                }
+                if next > 0 { bytes.append(44) }
+                try newline(level + 1)
+                stack.append(.slots(slots, next: next + 1, depth: level))
+                pending = .slot(slots[next]); depth = level + 1
+            case .members(let members, let next, let level):
+                if next == members.count {
+                    try newline(level); bytes.append(125)
+                    try meter.release(JSONLogicalWeights.frame)
+                    continue
+                }
+                if next > 0 { bytes.append(44) }
+                try newline(level + 1)
+                try quoted(members[next].0.string, meter: &meter)
+                bytes.append(58)
+                if options.indentation != nil { bytes.append(32) }
+                stack.append(.members(members, next: next + 1, depth: level))
+                pending = .slot(members[next].1); depth = level + 1
             }
         }
     }
@@ -131,6 +196,16 @@ package struct JSONBufferWriter: ~Copyable {
         // A comparison sort makes about n log2 n comparisons.
         try meter.work(count * UInt64(max(1, UInt64.bitWidth - count.leadingZeroBitCount)))
         let sorted = object.members.sorted { $0.key.string.utf8.lexicographicallyPrecedes($1.key.string.utf8) }
+        try meter.release(count * JSONLogicalWeights.member)
+        return sorted
+    }
+
+    private func ordered(_ members: [(JSONKey, JSONEncodingSlot)], meter: inout JSONWorkMeter) throws -> [(JSONKey, JSONEncodingSlot)] {
+        guard options.keyOrder == .scalar else { return members }
+        let count = UInt64(members.count)
+        try meter.retain(count * JSONLogicalWeights.member)
+        try meter.work(count * UInt64(max(1, UInt64.bitWidth - count.leadingZeroBitCount)))
+        let sorted = members.sorted { $0.0.string.utf8.lexicographicallyPrecedes($1.0.string.utf8) }
         try meter.release(count * JSONLogicalWeights.member)
         return sorted
     }

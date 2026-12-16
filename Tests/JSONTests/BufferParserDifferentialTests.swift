@@ -551,10 +551,34 @@ private func nonfinitePath(_ probe: EncodingProbe) -> [String]? {
         case (.success(let data), .success(let value)):
             let expected = try JSONParser(options: .init(limits: .offline)).parse(data)
             #expect(try JSONComparison.equals(value, expected, limits: .offline), "\(probe)")
-            // The writer path matches the value path byte for byte.
-            let bytes = try JSONWriter(options: .init(limits: .offline)).encode(probe, coding: .init(limits: .offline))
-            let written = try JSONWriter(options: .init(limits: .offline)).write(value)
+            // The writer path, which writes the encoder's tree directly, matches writing
+            // the materialized value byte for byte, for every writing option.
+            var options = JSONWritingOptions(indentation: rng.pick([nil, nil, 0, 2, 4]),
+                                             keyOrder: rng.pick([.insertion, .scalar]),
+                                             numberStyle: rng.pick([.normalized, .preserved]),
+                                             indentationUnit: rng.pick([.spaces, .tabs]))
+            options.writesPlainConstructedIntegers = rng.below(2) == 0
+            options.limits = .offline
+            let bytes = try JSONWriter(options: options).encode(probe, coding: .init(limits: .offline))
+            let written = try JSONWriter(options: options).write(value)
             #expect(bytes == written, "\(probe)")
+            // Under a tight ceiling the direct path never fails where materializing succeeds.
+            var tight = options
+            let metric = rng.pick([JSONResourceMetric.outputBytes, .nodes, .retainedBytes, .workUnits])
+            tight.limits[metric] = UInt64(rng.below(400))
+            if (try? tight.limits.validate()) != nil {
+                let direct = Result { try JSONWriter(options: tight).encode(probe, coding: .init(limits: tight.limits)) }
+                let reference = Result { () throws -> Data in
+                    let state = JSONCodingState(options: .init(limits: tight.limits),
+                                                meter: try JSONWorkMeter(limits: tight.limits, domain: .coding))
+                    let json = try JSONValueEncoder.encode(probe, state: state)
+                    let bytes = try JSONWriter(options: tight).write(json, meter: &state.meter, admitted: true)
+                    try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
+                    return Data(bytes)
+                }
+                if case .success(let expected) = reference { #expect((try? direct.get()) == expected, "\(metric) \(probe)") }
+                if case .failure(let error as JSONFailure) = direct { #expect(error.resource?.metric == metric, "\(error)") }
+            }
             compared += 1
         case (.failure(let x as EncodingError), .failure(let y as EncodingError)):
             guard case .invalidValue(_, let a) = x, case .invalidValue(_, let b) = y else {

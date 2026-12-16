@@ -35,14 +35,19 @@ public struct JSONValueEncoder: Sendable {
         return .init(result: value, statistics: state.meter.statistics())
     }
     package static func encode<T: Encodable>(_ value: T, state: JSONCodingState) throws -> JSON {
+        let box = try encodeBox(value, state: state)
+        let result = try box.materialize(state: state)
+        try JSONAdmission.value(result, meter: &state.meter)
+        return result
+    }
+    /// Runs the caller's `encode(to:)` into the encoder's own tree, without building `JSON`.
+    package static func encodeBox<T: Encodable>(_ value: T, state: JSONCodingState) throws -> JSONEncodingBox {
         try state.check()
         let box = JSONEncodingBox()
         try state.meter.retain(JSONLogicalWeights.node)
         try JSONNativeEncoder(box: box, state: state).encode(value)
         try state.check()
-        let result = try box.materialize(state: state)
-        try JSONAdmission.value(result, meter: &state.meter)
-        return result
+        return box
     }
 }
 /// One encoded child: a finished value, or a box that nested containers still fill.
