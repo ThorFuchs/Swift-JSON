@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 private enum ReducerMarker: Error { case replacement }
 private struct ProbeReducer: JSONTraversalOwnedReducer {

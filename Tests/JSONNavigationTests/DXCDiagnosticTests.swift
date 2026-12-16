@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
+import JSONInspection
 import Testing
 
 @Test func dxcTraversalDiagnosticDistinguishesCapacityAndAmbiguity() throws {

@@ -4,7 +4,7 @@ import JSON
 import JSONSchema
 import JSONStreaming
 import JSONPatch
-import JSONHTML
+import JSONRendering
 import JSONPath
 
 func requireSendable<T: Sendable>(_ value: T) {}

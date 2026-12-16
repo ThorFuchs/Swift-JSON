@@ -40,9 +40,9 @@ let package = Package(
         .executableTarget(name: "GuideQueryOccurrences", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONPath", package: "Swift-JSON")]),
         .executableTarget(name: "GuidePatchRoot", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONPatch", package: "Swift-JSON")]),
         .executableTarget(name: "GuideNdjson", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")]),
-        .executableTarget(name: "GuideRenderInspection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideRenderInspection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONRendering", package: "Swift-JSON")]),
         .executableTarget(name: "GuideTrustedValues", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONValueDSL", package: "Swift-JSON")]),
-        .executableTarget(name: "GuideTypedTraversal", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONNavigation", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideTypedTraversal", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
         .executableTarget(name: "GuideTransformOutput", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONTransform", package: "Swift-JSON")]),
         .executableTarget(name: "GuideSchemaDetails", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON")]),
         .executableTarget(name: "GuideCertifiedExample", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONSchemaExamples", package: "Swift-JSON")]),
@@ -55,7 +55,7 @@ let package = Package(
         .executableTarget(name: "GuideInspectionProjection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
         .executableTarget(name: "GuideInspectionGraph", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
         .executableTarget(name: "GuideInspectionStore", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
-        .executableTarget(name: "GuideRenderStatic", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideRenderStatic", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONRendering", package: "Swift-JSON")]),
         .executableTarget(name: "GuideBoundedErrors", dependencies: [.product(name: "JSON", package: "Swift-JSON")])
     ],
     swiftLanguageModes: [.v6]

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// A complete first-occurrence structural set over one immutable original array.
 ///

@@ -20,7 +20,7 @@ and CI are the evidence ([ADR 0001](Documentation/Decisions/0001-lean-process.md
 ## Rules
 
 - **Products:** JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch,
-  JSONHTML, JSONBridges, JSONNavigation, JSONPath, JSONInspection, JSONTransform,
+  JSONRendering, JSONBridges, JSONPath, JSONInspection, JSONTransform,
   JSONValueDSL, JSONSchemaDSL and the `swift-json` executable. JSONDSLCore is
   shared structure without its own product. JSONFilterRuntime, JSONCLIEngine and
   JSONRegexRuntime are package-private.

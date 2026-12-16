@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// An immutable directed simple graph attached to one completely admitted source document.
 ///

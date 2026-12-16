@@ -7,6 +7,5 @@ let package = Package(
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [.executableTarget(name: "SnapshotConsumer", dependencies: [
         .product(name: "JSON", package: "Swift-JSON"),
-        .product(name: "JSONNavigation", package: "Swift-JSON"),
         .product(name: "JSONInspection", package: "Swift-JSON")])],
     swiftLanguageModes: [.v6])

@@ -3,7 +3,7 @@ import Foundation
 import JSON
 import Testing
 
-@testable import JSONHTML
+@testable import JSONRendering
 
 private struct MathGold: Decodable, Sendable {
     let id, source, expected: String

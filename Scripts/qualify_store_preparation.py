@@ -5,7 +5,7 @@ import argparse,hashlib,json,pathlib,re,subprocess
 from archive_candidate import files
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 POSITIVE="""import JSON
-import JSONNavigation
+import JSONInspection
 struct P: JSONReadPreparation, JSONTraversalOwnedReducer {
  mutating func prepare(context: inout JSONReadPreparationContext) throws {
   try context.admitText("profile"); try context.work(7)
@@ -64,7 +64,7 @@ def main():
    run(config+'-build',['swift','build','-c',config,'--target','JSONInspection','--jobs','2'])
    bp=pathlib.Path(run(config+'-binpath',['swift','build','-c',config,'--show-bin-path']).strip());mods=bp/'Modules' if (bp/'Modules').exists() else bp
    for name,(body,expected) in PROBES.items():
-    source=out/(name+'.swift');source.write_text(body if name=='positive' else 'import JSON\nimport JSONNavigation\n'+body+'\n')
+    source=out/(name+'.swift');source.write_text(body if name=='positive' else 'import JSON\nimport JSONInspection\n'+body+'\n')
     cmd=['swiftc','-swift-version','6','-warnings-as-errors','-package-name','outside_consumer' if name=='external' else identity,'-module-name','StorePreparationProbe','-I',str(mods),'-Onone' if config=='debug' else '-O','-parse-as-library','-c',str(source),'-o',str(out/(config+'-'+name+'.o'))]
     run(config+'-'+name,cmd,expected)
   receipt['status']='passed'

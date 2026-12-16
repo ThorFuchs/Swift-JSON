@@ -4,7 +4,7 @@
 import qualify_p2_borrowing as gate
 
 gate.TARGET = 'JSONInspection'
-gate.MODULES = ['JSON', 'JSONNavigation', 'JSONInspection']
+gate.MODULES = ['JSON', 'JSONInspection']
 gate.CHECK_PREFIX = 'P2_PRIVATE_CHECK'
 gate.RUNTIME_LINE = 'P2_PRIVATE_RUNTIME passed cases=6'
 gate.SUMMARY = 'P2_ISOLATION {status} configurations=2 consumer_cases=6 negative=12'
@@ -19,7 +19,7 @@ gate.NEGATIVES = {
 }
 gate.POSITIVE = r'''import Foundation
 import JSON
-import JSONNavigation
+import JSONInspection
 import JSONInspection
 @main struct P2PrivateConsumer {
  static func check(_ ok:Bool) { precondition(ok) }

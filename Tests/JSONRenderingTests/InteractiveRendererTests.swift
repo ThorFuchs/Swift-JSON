@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-@testable import JSONHTML
+@testable import JSONRendering
 
 private func interactive(_ limits: JSONHTMLLimits = .init(), depth: Int? = 3) -> JSONHTMLRenderer {
     .init(options: .init(limits: limits, presentation: .interactive, outlineDepth: depth))

@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 private enum PreparationMarker: Error { case original, replacement }
 private struct PreparedProbe: JSONReadPreparation, JSONTraversalOwnedReducer {

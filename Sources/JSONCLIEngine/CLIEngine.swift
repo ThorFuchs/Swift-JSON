@@ -2,7 +2,7 @@
 import JSON
 import JSONSchema
 import JSONPatch
-import JSONHTML
+import JSONRendering
 import JSONFilterRuntime
 
 /// Executable-only engine. This is a package declaration, not a sixth library API.

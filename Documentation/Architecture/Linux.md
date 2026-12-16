@@ -11,7 +11,7 @@ See [qualification](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a
 
 ## Historical N1 candidate platform scope
 
-This additive candidate proposes JSONNavigation as an eighth product (seven
+This additive candidate proposes JSONInspection as an eighth product (seven
 libraries plus CLI), with no external dependencies. Its public SwiftPM consumer
 and39 Navigation functions join the unchanged Linux lanes. Both actual ARM64 and
 x86_64 full/safety receipts are required for final qualification. The historical

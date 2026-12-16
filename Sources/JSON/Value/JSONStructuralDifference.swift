@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Original bounded structural difference shared by JSONPatch and JSONHTML.
+// Original bounded structural difference shared by JSONPatch and JSONRendering.
 
 /// One step of a merged walk over two values, in display order.
 ///

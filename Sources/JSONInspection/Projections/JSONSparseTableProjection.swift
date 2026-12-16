@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Original object-member and first-seen column positions; row is the offset slice.
 package struct JSONSparseTableMember: Sendable, Equatable {

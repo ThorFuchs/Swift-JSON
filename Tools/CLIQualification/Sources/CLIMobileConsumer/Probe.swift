@@ -3,7 +3,7 @@ import JSON
 import JSONSchema
 import JSONStreaming
 import JSONPatch
-import JSONHTML
+import JSONRendering
 public func mobileFiveProbe() throws -> Bool {
  let value = try JSONParser().parse(#"{"n":9007199254740993}"#)
  let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(JSONParser().parse(#"{"type":"object"}"#)))

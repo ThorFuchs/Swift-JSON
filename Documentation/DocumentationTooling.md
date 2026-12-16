@@ -54,10 +54,10 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/JSONSchema.doccarchive` | Schema API and offline validation guide |
 | `.build/handoff/docc/JSONSchemaExamples.doccarchive` | Certified candidates, conservative construction, deterministic provenance and finite lifecycle |
 | `.build/handoff/docc/JSONStreaming.doccarchive` | Streaming API and completion/backpressure guide |
-| `.build/handoff/docc/JSONHTML.doccarchive` | Exact formatted HTML API and rendering guide |
+| `.build/handoff/docc/JSONRendering.doccarchive` | Exact formatted HTML API and rendering guide |
 | `.build/handoff/docc/JSONPatch.doccarchive` | Patch API and choosing/applying patches guide |
 | `.build/handoff/docc/JSONBridges.doccarchive` | Opt-in native numeric conversion and fidelity guide |
-| `.build/handoff/docc/JSONNavigation.doccarchive` | Opt-in exact structural traversal and coverage |
+| `.build/handoff/docc/JSONInspection.doccarchive` | Opt-in exact structural traversal and coverage |
 | `.build/handoff/docc/JSONPath.doccarchive` | Released RFC 9535 immutable query API and bounded query guide |
 | `.build/handoff/docc/JSONInspection.doccarchive` | Observed array evidence and row coverage |
 | `.build/handoff/docc/JSONTransform.doccarchive` | Exact compiled plans, guarded pull scopes, finite reports and typed failures |

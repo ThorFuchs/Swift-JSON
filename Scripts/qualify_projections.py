@@ -6,7 +6,7 @@ from archive_candidate import files
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 POSITIVE = r'''import Foundation
 import JSON
-import JSONNavigation
+import JSONInspection
 import JSONInspection
 @main struct PrivateProjectionConsumer {
  static func check(_ value: Bool) { precondition(value) }
@@ -81,7 +81,7 @@ def main():
                 run(config + '-' + name, common + ['-package-name','projection_external' if external else identity,
                     '-module-name','ProjectionCompilerProbe','-c',str(source),'-o',str(out / (config + '-' + name + '.o'))], diagnostic)
             objects = []
-            for module in ['JSON','JSONNavigation','JSONInspection']:
+            for module in ['JSON','JSONInspection']:
                 aggregate = binpath / (module + '.o')
                 selected = [aggregate] if aggregate.is_file() else sorted((binpath / (module + '.build')).glob('*.o'))
                 if not selected: raise ValueError('Missing objects: ' + module)

@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 private func navigationFailure(_ body: () throws -> Void) -> JSONFailure? {
     do { try body(); Issue.record("Expected a structured core failure"); return nil }

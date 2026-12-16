@@ -148,7 +148,7 @@ rather than later.
 | `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing` | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
-| `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONHTML |
+| `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
 
 All commands share `--limits`, `--limits-file`, `--output`/`--overwrite`,
 `--diagnostics human|json` and `--report none|json`. `--version --json` lists

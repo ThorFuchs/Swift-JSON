@@ -3,7 +3,6 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
 import JSONInspection
 
 private func inspector(_ text: String, limits: JSONLimits = .balanced) throws -> JSONShapeInspector {

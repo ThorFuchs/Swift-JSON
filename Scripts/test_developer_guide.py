@@ -37,7 +37,7 @@ class SourceBindings(unittest.TestCase):
     def test_exact_source_population(self):
         actual=guide.check(self.root)
         self.assertEqual(len(actual),24)
-        self.assertEqual(len({t['owner'] for t in actual}),13)
+        self.assertEqual(len({t['owner'] for t in actual}),12)
         self.assertEqual(len({t['target'] for t in actual}),24)
         self.assertEqual(len({t['marker'] for t in actual}),24)
 

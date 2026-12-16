@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "scope": "JSONHTMLPreviewModel additive candidate, not release-admitted",
-  "origin": "Actual macOS (Xcode 27) and Swift 6.4.1 Linux extractions of JSONHTML.symbols.json agree; owner types listed below only. Every other graph record must equal the retained DX-C/DX-B/DX-A chain.",
-  "graph": "JSONHTML.symbols.json",
+  "origin": "Actual macOS (Xcode 27) and Swift 6.4.1 Linux extractions of JSONRendering.symbols.json agree; owner types listed below only. Every other graph record must equal the retained DX-C/DX-B/DX-A chain.",
+  "graph": "JSONRendering.symbols.json",
   "owners": [
     "JSONHTMLInlineNode",
     "JSONHTMLMathExpression",

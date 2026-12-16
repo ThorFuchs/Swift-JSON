@@ -66,7 +66,7 @@ def main():
             run(config+'-guide', ['swiftc','-swift-version','6','-warnings-as-errors','-I',str(modules),
                 '-Onone' if config == 'debug' else '-O', '-parse-as-library','-c',str(source),'-o',str(out/(config+'-guide.o'))])
             for name, (body, expected) in PROBES.items():
-                source = out/(name+'.swift'); source.write_text('import JSON\nimport JSONNavigation\nimport JSONInspection\n'+body+'\n')
+                source = out/(name+'.swift'); source.write_text('import JSON\nimport JSONInspection\nimport JSONInspection\n'+body+'\n')
                 run(config+'-'+name, ['swiftc','-swift-version','6','-warnings-as-errors','-I',str(modules),
                     '-Onone' if config == 'debug' else '-O', '-parse-as-library','-c',str(source),'-o',str(out/(config+'-'+name+'.o'))], expected)
         receipt['status'] = 'passed'
