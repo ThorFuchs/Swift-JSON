@@ -23,7 +23,7 @@
 - `JSONParser.decode` parses into a flat tape instead of `JSON` values: one entry array in document order, strings without escapes kept as input byte ranges until a model reads them, numbers with at most 19 significant digits kept inline, and each object's duplicate check done on decoded key bytes. Short number tokens are checked and charged in one pass. Grammar, failure codes and offsets, and every grammar, text, number, index and retained-byte ceiling match value parsing (differential test on 12,000 generated documents, including wide objects and duplicate keys); only work totals differ. Decoding from `JSON` values lays the value out as a tape first. Linux, release: Codable decode of 10,000 coordinate pairs 237M -> 174M instructions, 274 KB feed 102M -> 74M.
 
 
-## 1.13.0 — Public content digest and Apple platform floors (2026-12-14)
+## 1.13.0 — Public content digest and Apple platform floors (2026-12-16)
 
 - Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
 - Declare tvOS 18, watchOS 11 and visionOS 2 next to macOS 15 and iOS 18 (requested by Swift-Liquid 4.0, WP0). The `platform-floor` lane cross-compiles every library and the floor consumer for the device (watchOS as arm64_32) and simulator of each non-macOS platform. Compile-time evidence only; nothing runs on those systems in CI.
