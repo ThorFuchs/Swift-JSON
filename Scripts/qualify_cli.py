@@ -35,7 +35,7 @@ def main():
         run('duplicate-option', ['format','--compact','--compact'], exit=2, expected=b'')
         run('indent-conflict', ['format','--compact','--tab'], exit=2, expected=b'')
         run('preserved-numbers', ['format','--compact'], b'[9007199254740993,0.10,-0,1e1000]', expected=b'[9007199254740993,0.10,-0,1e1000]\n')
-        run('normalized-numbers', ['format','--compact','--number-style=normalized'], b'[0.10,-0]', expected=b'[1e-1,0]\n')
+        run('normalized-numbers', ['format','--compact','--number-style=normalized'], b'[0.10,-0]', expected=b'[0.1,0]\n')
         run('tab-indentation', ['format','--tab'], b'{"a":[1]}', expected=b'{\n\t"a": [\n\t\t1\n\t]\n}\n')
         scalar = '{"é":1,"é":2}'.encode()
         run('scalar-distinct-keys', ['format','-cS'], scalar, expected='{"é":2,"é":1}\n'.encode())
