@@ -9,7 +9,7 @@
 - `JSONWriter.encode` no longer admits the freshly encoded tree a second time before writing; node and text ceilings are no longer charged twice for one encode.
 - Encode unkeyed Codable containers in linear time: appending an element no longer copies and re-charges every earlier element. Encoding 10,000 coordinate pairs drops from 2.2 s to 0.28 s on Linux; reported `workUnits` for arrays shrink accordingly.
 
-## 1.13.0 — Public content digest (candidate, not published)
+## 1.13.0 — Public content digest and Apple platform floors (2026-12-14)
 
 - Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
 - Declare tvOS 18, watchOS 11 and visionOS 2 next to macOS 15 and iOS 18 (requested by Swift-Liquid 4.0, WP0). The `platform-floor` lane cross-compiles every library and the floor consumer for the device (watchOS as arm64_32) and simulator of each non-macOS platform. Compile-time evidence only; nothing runs on those systems in CI.
