@@ -78,7 +78,7 @@ package enum JSONSchemaURINormalization {
             for index in range { try emit(bytes[index], meter: &meter) }
         }
         for i in pathEnd..<bytes.count { try emit(bytes[i], meter: &meter) }
-        for _ in output { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(output.count)); try meter.retain(UInt64(output.count))
         let normalized = String(decoding: output, as: UTF8.self)
         try meter.release(UInt64(bytes.count + output.count) + UInt64(parts.count)*16)
         return normalized

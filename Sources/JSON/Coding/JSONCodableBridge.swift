@@ -155,8 +155,10 @@ extension JSONParser {
     public func decode<T: Decodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
-        var bytes: [UInt8] = []
-        for byte in data { try state.meter.work(); try state.meter.require(.inputBytes, UInt64(bytes.count) + 1); try state.meter.retain(1); bytes.append(byte) }
+        // Admit the whole input before copying it once in bulk.
+        let count = UInt64(data.count)
+        try state.meter.require(.inputBytes, count); try state.meter.work(count); try state.meter.retain(count)
+        let bytes = [UInt8](data)
         let value = try parse(bytes, meter: &state.meter)
         let result = try JSONNativeDecoder(value: value, state: state, codingPath: []).decode(type)
         try state.check(); return result
@@ -176,8 +178,9 @@ extension JSONWriter {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
         let json = try JSONValueEncoder.encode(value, state: state)
-        let bytes = try write(json, meter: &state.meter)
-        for _ in bytes { try state.meter.work(); try state.meter.retain(1) }
+        // JSONValueEncoder.encode already admitted the materialized tree under this meter.
+        let bytes = try write(json, meter: &state.meter, admitted: true)
+        try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         return Data(bytes)
     }
 }

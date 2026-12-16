@@ -42,14 +42,22 @@ public struct JSONCodingOptions: Sendable {
     }
 }
 package final class JSONCodingState {
-    package var meter: JSONWorkMeter
+    /// Invocation-confined: one encode or decode call owns this state, and every
+    /// access is a short synchronous borrow that never overlaps another, so dynamic
+    /// exclusivity tracking would only add per-call TLS traffic. The one unchecked
+    /// declaration is wrapped by `meter`, so this invariant is stated in one place.
+    @exclusivity(unchecked) private var ledgerMeter: JSONWorkMeter
+    package var meter: JSONWorkMeter {
+        _read { yield unsafe ledgerMeter }
+        _modify { yield unsafe &ledgerMeter }
+    }
     package private(set) var options: JSONCodingOptions
     package var failure: (any Error)?
     package private(set) var bridgedUserInfo: [CodingUserInfoKey: Any] = [:]
     private var prepared = false
     private var preparedBytes: UInt64 = 0
     package init(options: JSONCodingOptions, meter: consuming JSONWorkMeter) {
-        self.options = options; self.meter = meter
+        self.options = options; unsafe self.ledgerMeter = meter
     }
     package func check() throws {
         if let failure { throw failure }; try meter.checkpoint()

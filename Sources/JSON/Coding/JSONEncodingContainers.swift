@@ -36,15 +36,15 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
 struct JSONUnkeyedEncodingContainer: UnkeyedEncodingContainer {
     let encoder: JSONNativeEncoder
     var codingPath: [any CodingKey] { encoder.codingPath }
-    var count: Int { if case .unkeyed(let boxes) = encoder.box.storage { return boxes.count }; return 0 }
+    var count: Int { if case .unkeyed(let storage) = encoder.box.storage { return storage.boxes.count }; return 0 }
     private func child() throws -> JSONNativeEncoder {
         try encoder.state.check()
-        guard case .unkeyed(var boxes) = encoder.box.storage else { throw JSONFailure(.configuration, code: .invalidOperation) }
-        try encoder.state.meter.require(.arrayItems, UInt64(boxes.count) + 1)
-        let child = try encoder.child(JSONCodingKey(index: boxes.count))
-        for _ in boxes { try encoder.state.meter.work() }
-        try encoder.state.meter.retain(JSONLogicalWeights.arraySlot); boxes.append(child.box)
-        encoder.box.storage = .unkeyed(boxes); return child
+        guard case .unkeyed(let storage) = encoder.box.storage else { throw JSONFailure(.configuration, code: .invalidOperation) }
+        try encoder.state.meter.require(.arrayItems, UInt64(storage.boxes.count) + 1)
+        let child = try encoder.child(JSONCodingKey(index: storage.boxes.count))
+        try encoder.state.meter.work()
+        try encoder.state.meter.retain(JSONLogicalWeights.arraySlot); storage.boxes.append(child.box)
+        return child
     }
     mutating func encodeNil() throws { try child().set(.null) }
     mutating func encode<T: Encodable>(_ value: T) throws { try child().encode(value) }

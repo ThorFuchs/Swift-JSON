@@ -159,7 +159,7 @@ package struct JSONDifferenceWalker {
         func childPath(meter: inout JSONWorkMeter) throws -> [JSONKey] {
             guard let pendingKey else { return path }
             try meter.require(.pointerTokens, UInt64(path.count) + 1)
-            for _ in path { try meter.work() }
+            try meter.work(UInt64(path.count))
             try meter.retain(16)
             return path + [pendingKey]
         }

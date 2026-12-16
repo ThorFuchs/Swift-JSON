@@ -100,7 +100,7 @@ public struct JSONHTMLRenderer: Sendable {
     }
 
     private func chargeCopy(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws {
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
     }
 
     package func render(_ value: JSON, document: JSONDocument? = nil, meter: inout JSONWorkMeter) throws -> JSONHTMLDocumentBuffer {

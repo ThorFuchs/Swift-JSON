@@ -122,7 +122,7 @@ public struct JSONExportDocument: Sendable {
             aggregate = try JSONExportBuffer.adding(.preparedBytes, aggregate, UInt64(bytes.count), options.limits.maxPreparedBytes)
             // Each artifact is a logical owned copy even when Foundation internally shares storage.
             try meter.retain(48); try meter.work()
-            for _ in bytes { try meter.work(); try meter.retain(1) }
+            try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
             artifacts[format] = Data(bytes); counts[format] = UInt64(bytes.count)
             try meter.checkpoint()
         }
