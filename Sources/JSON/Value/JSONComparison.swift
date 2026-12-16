@@ -27,6 +27,15 @@ package enum JSONAdmission {
                 if owned { try meter.retain(JSONLogicalWeights.node) }
                 let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)
                 try meter.require(.arrayItems, UInt64(values.count))
+                // Scalar elements need no traversal frame: admit them in order, in place.
+                if values.allSatisfy(\.isAdmissionScalar) {
+                    for value in values {
+                        try meter.work()
+                        if owned { try meter.retain(JSONLogicalWeights.arraySlot) }
+                        try scalar(value, meter: &meter, owned: owned)
+                    }
+                    continue
+                }
                 for value in values.reversed() {
                     try meter.work(); try meter.retain(JSONLogicalWeights.frame)
                     if owned { try meter.retain(JSONLogicalWeights.arraySlot) }
@@ -134,5 +143,14 @@ public enum JSONComparison {
         let result = try run(meter: &meter)
         while stack.popLast() != nil { try meter.release(JSONLogicalWeights.frame); try meter.checkpoint() }
         return result
+    }
+}
+
+extension JSON {
+    fileprivate var isAdmissionScalar: Bool {
+        switch self {
+        case .array, .object: false
+        default: true
+        }
     }
 }

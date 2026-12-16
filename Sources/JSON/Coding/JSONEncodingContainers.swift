@@ -18,6 +18,7 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
     private func set(_ value: JSON, forKey key: any CodingKey) throws {
         let storage = try storage()
         try encoder.admitChild(checked: true)
+        try JSONNativeEncoder.admitElements(of: value, below: encoder.depth + 1, state: encoder.state)
         let jsonKey = try JSONKey(key.stringValue, meter: &encoder.state.meter)
         try JSONAdmission.value(value, meter: &encoder.state.meter, owned: true)
         try storage.set(jsonKey, slot: .value(value), meter: &encoder.state.meter)
@@ -42,7 +43,7 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
     mutating func encode(_ value: UInt32, forKey key: Key) throws { try set(.number(JSONNumber(integer: value)), forKey: key) }
     mutating func encode(_ value: UInt64, forKey key: Key) throws { try set(.number(JSONNumber(integer: value)), forKey: key) }
     mutating func encode<T: Encodable>(_ value: T, forKey key: Key) throws {
-        if let scalar = try JSONNativeEncoder.scalar(value, state: encoder.state, path: { encoder.path(appending: .key(key)) }) { try set(scalar, forKey: key); return }
+        if let scalar = try JSONNativeEncoder.scalar(value, depth: encoder.depth + 1, state: encoder.state, path: { encoder.path(appending: .key(key)) }) { try set(scalar, forKey: key); return }
         var child = try child(key)
         defer { encoder.recycle(&child) }
         try value.encode(to: child)
@@ -89,6 +90,7 @@ struct JSONUnkeyedEncodingContainer: UnkeyedEncodingContainer {
     private func append(_ value: JSON) throws {
         _ = try admitElement()
         try encoder.admitChild(checked: true)
+        try JSONNativeEncoder.admitElements(of: value, below: encoder.depth + 1, state: encoder.state)
         try encoder.state.meter.work()
         try encoder.state.meter.retain(JSONLogicalWeights.arraySlot)
         try JSONAdmission.value(value, meter: &encoder.state.meter, owned: true)
@@ -113,7 +115,7 @@ struct JSONUnkeyedEncodingContainer: UnkeyedEncodingContainer {
     mutating func encode(_ value: UInt32) throws { try append(.number(JSONNumber(integer: value))) }
     mutating func encode(_ value: UInt64) throws { try append(.number(JSONNumber(integer: value))) }
     mutating func encode<T: Encodable>(_ value: T) throws {
-        if let scalar = try JSONNativeEncoder.scalar(value, state: encoder.state, path: { path() }) { try append(scalar); return }
+        if let scalar = try JSONNativeEncoder.scalar(value, depth: encoder.depth + 1, state: encoder.state, path: { path() }) { try append(scalar); return }
         var child = try child()
         defer { encoder.recycle(&child) }
         try value.encode(to: child)

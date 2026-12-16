@@ -27,9 +27,17 @@ package struct JSONExactKeyIndex: Sendable {
     }
     package func find(_ key: JSONKey, meter: inout JSONWorkMeter) throws -> Int? {
         if !table.isEmpty { return try slot(key, in: table, meter: &meter).1 }
+        // One work unit per compared entry, as `same` charges, but in one charge per
+        // fingerprint hit or at the end instead of one call per entry.
+        let mask = fingerprintMask, fingerprint = key.fingerprint & mask
+        var compared: UInt64 = 0
         for entry in linear {
-            if try same(entry.key, key, meter: &meter) { return entry.position }
+            compared &+= 1
+            guard entry.key.fingerprint & mask == fingerprint else { continue }
+            try meter.work(compared); compared = 0
+            if try JSONComparison.textEquals(entry.key.string, key.string, meter: &meter) { return entry.position }
         }
+        if compared > 0 { try meter.work(compared) }
         return nil
     }
     package func find(_ key: JSONKey) -> Int? {
