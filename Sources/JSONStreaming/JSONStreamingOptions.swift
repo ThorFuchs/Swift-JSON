@@ -22,7 +22,7 @@ public struct JSONStreamingOptions: Sendable {
     /// - Parameters:
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     ///   - framing: Strict single-document or whitespace-separated value framing.
-    ///   - syntax: The accepted input dialect, such as ``JSONSyntax/jsonc``.
+    ///   - syntax: The accepted input dialect, such as `JSONSyntax.jsonc`.
     public init(limits: JSONLimits = .balanced, framing: JSONFraming = .singleDocument, syntax: JSONSyntax) {
         self.limits = limits; self.framing = framing; self.syntax = syntax
     }
