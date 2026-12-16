@@ -1,6 +1,6 @@
 # Command-line workflows
 
-The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in published 1.12.1. It uses the
+The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in published 1.13.0. It uses the
 same exact decimal/scalar model, strict grammar, explicit offline schema resources
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.
@@ -48,7 +48,7 @@ source, compiler and architecture; library WASI results are a separate boundary.
 
 Development main and a versioned release candidate are distinct sources. Read
 `--version` and `--version --json` from the selected checkout. Published stable
-1.12.1 reports `1.12.1` with
+1.13.0 reports `1.13.0` with
 a separate generated source identity. The distinct RFC 9535 `jsonpath` command
 shipped in 1.12.0; it is absent from the published 1.11.0 tag.
 Use `swift-json jsonpath QUERY [INPUT]` for ordered normalized path/value NDJSON
@@ -126,3 +126,83 @@ plan reservation is charged by the existing evaluator. The evaluator bounds
 intermediate and final matches before the CLI result-count check and output.
 Syntax of the query exits 3; malformed input exits 5; resource refusal exits 6.
 Existing diagnostics and `--report=json` apply.
+
+## Contract inventory for 2.0 (CLI00)
+
+Audit of the `swift-json` surface on `main` before 2.0.0 (#159, epic #137),
+built from source on Linux x86_64 with Swift 6.4.1. It records what exists, what
+2.0 changes underneath it, and which output changes should ship in the major
+rather than later.
+
+### Commands
+
+| Command | Input framing | Output | Options that shape output | Library |
+| --- | --- | --- | --- | --- |
+| `format` | one document | JSON + LF | `--compact`, `--indent`, `--tab`, `--sort-keys`, `--number-style` | JSON |
+| `validate` | one document | `{valid,issues,truncated}` | `--schema`, `--resource`, `--max-issues` | JSONSchema |
+| `pointer` | one document | JSON + LF, or nothing (exit 4) | `--allow-missing` | JSON |
+| `patch` | one document + `--patch` | JSON + LF, or nothing for root removal | none | JSONPatch |
+| `query` | `values` (default), `document`, `ndjson`, `-n`, `-s`, `-R` | JSON or raw text per result | jq-style output flags, `--number-style` | JSONFilterRuntime (Transform) |
+| `jsonpath` | one document | NDJSON `{path,value}` | none | JSONPath |
+| `stream check` | `values`, `document`, `ndjson` | `{completed,inputRecords}` | `--framing` | JSONStreaming |
+| `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing` | JSONStreaming |
+| `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
+| `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
+| `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONHTML |
+
+All commands share `--limits`, `--limits-file`, `--output`/`--overwrite`,
+`--diagnostics human|json` and `--report none|json`. `--version --json` lists
+13 features and the filter dialect `swift-json-filter/1`. Exit codes are the
+table above and are unchanged by 2.0.
+
+### Machine-readable contracts
+
+| Contract | Version field | Depends on implementation-defined counters |
+| --- | --- | --- |
+| Diagnostic (`--diagnostics json`) | `version: 1` | No: category, code, metric, limit, attempted usage, byte offset |
+| Report (`--report json`) | `version: 1` | Yes: `totalWorkUnits`, `remainingWorkUnits` and `peakLogicalRetainedBytes`. Record, result and byte counts and all resolved limits are stable |
+| Version (`--version --json`) | none | No |
+| Limits file | `version: 1` | Limits keep their meaning; the work cost behind a limit changes |
+| `validate` and `stream check` results | none | No |
+
+In 2.0 the work counters change with every optimization (decision D3). The report
+keeps its fields and `version: 1`; its documentation must say that work and
+retention figures are implementation-defined and comparable only within one
+build. No CLI test or consumer may pin exact work figures.
+
+### Number notation differs between commands
+
+Exact values are always preserved, but the spelling of numbers is not consistent.
+For the input `[2.50, 0.1, 1E3, 100]`:
+
+| Command | Output |
+| --- | --- |
+| `format` (default `--number-style preserved`), `query '.'`, `pointer`, `render` | `2.50`, `0.1`, `1E3`, `100` |
+| `format --number-style normalized` | `25e-1`, `1e-1`, `1e3`, `1e2` |
+| `jsonpath`, `stream cat`, `stream array` (no option) | `25e-1`, `1e-1`, `1e3`, `1e2` |
+| `query` arithmetic results such as `.[0] + 0` | `25e-1` |
+
+`100` printed as `1e2` surprises shell users and breaks tools that compare text.
+It has the same cause as the Codable notation in #165: the normalized spelling
+always uses an exponent.
+
+### Recommendations
+
+1. **In 2.0 (CLI output change, needs the major):** give `jsonpath`, `stream cat`
+   and `stream array` the shared `--number-style` option with default `preserved`,
+   like `format`. Change the `normalized` spelling to plain decimal notation for
+   ordinary magnitudes (`2.5`, `0.1`, `1000`, `100`), using the same rule that
+   #165 sets for Codable output. Computed `query` results then follow it.
+2. **In 2.0 (documentation only):** mark report work and retention figures as
+   implementation-defined; keep `version: 1`.
+3. **In 2.0 (with #140):** `--jsonc` on input commands, output stays strict JSON.
+4. **2.1, CLI01 (#160):** `capabilities --json` generated from the command table
+   above instead of the hand-written `features` list, so it cannot drift.
+5. **2.1, CLI02 (#161):** `diff` and `diff --check` over `JSONPatch.difference`;
+   a named `merge-patch` command for RFC 7396.
+6. **Candidates without an issue:** `canonicalize` (RFC 8785 JCS, in the library
+   since 1.10) and `digest` (`JSONSHA256`, since 1.13), and RFC 7464 `json-seq`
+   framing for `stream` and `query`. All three exist in the libraries and need
+   only thin adapters.
+7. **Comparisons with jq, gojq, jaq, jd and gron** belong to CLI05 (#164), measured
+   on the same host; this audit makes no speed or safety ranking.
