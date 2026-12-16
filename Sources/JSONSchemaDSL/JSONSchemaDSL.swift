@@ -3,711 +3,880 @@ import JSON
 import JSONDSLCore
 import JSONSchema
 
-/// Stages one schema document; only finalization is checked and callbacks/staging are unmetered.
+// MARK: - Staged keywords
+
+/// The ordered, staged keywords of one schema object.
 ///
-/// - Parameters:
-///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
-///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-/// - Throws: Invalid declarations (including duplicate keywords), resource/configuration failure or cancellation.
-public func document<Content: JSONSchemaClausesContent>(
-    limits: JSONLimits = .balanced,
-    @JSONContentBuilder _ content: () -> Content
-) throws -> JSONSchemaDocument {
-    try Task.checkCancellation()
-    try limits.validate()
-    var entries: [JSONDSLMember] = []
-    content().writeSchemaClauses(to: &entries)
-    return try JSONDSLNode.object(entries).finalize(limits: limits, domain: .schemaCompilation) {
-        raw, meter in
-        try JSONSchemaDocument(raw, meter: &meter)
+/// Keywords keep their authored order. Grouped keywords (`type`, `required`,
+/// `properties`, `$defs`, `patternProperties`, `dependentRequired` and
+/// `dependentSchemas`) collect every contribution at the position of their first
+/// use. A keyword written twice outside a group is kept twice and rejected as a
+/// duplicate member when the document is finalized.
+public struct JSONSchemaKeywords: Sendable {
+    private enum Entry: Sendable {
+        case keyword(String, JSONDSLNode)
+        case types
+        case required
+        case group(String)
+    }
+    private var entries: [Entry] = []
+    private var typeNames: [String] = []
+    private var requiredNames: [String] = []
+    private var groups: [String: [JSONDSLMember]] = [:]
+
+    /// Creates an empty keyword list, which stages the accepting schema `{}`.
+    public init() {}
+
+    /// Appends one keyword with an exact staged value.
+    ///
+    /// - Parameters:
+    ///   - name: The exact keyword, without normalization.
+    ///   - value: The exact staged payload; it is not coerced or interpreted.
+    public mutating func append(_ name: String, _ value: JSONDSLNode) {
+        entries.append(.keyword(name, value))
+    }
+
+    /// Adds JSON Schema type names to the single `type` keyword.
+    ///
+    /// - Parameters:
+    ///   - names: Type names in authored order; repeats are kept and rejected by the compiler.
+    public mutating func addTypes(_ names: [String]) {
+        if !entries.contains(where: { if case .types = $0 { true } else { false } }) {
+            entries.append(.types)
+        }
+        typeNames.append(contentsOf: names)
+    }
+
+    /// Adds property names to the single `required` keyword.
+    ///
+    /// - Parameters:
+    ///   - names: Property names in authored order; repeats are kept and rejected by the compiler.
+    public mutating func addRequired(_ names: [String]) {
+        if !entries.contains(where: { if case .required = $0 { true } else { false } }) {
+            entries.append(.required)
+        }
+        requiredNames.append(contentsOf: names)
+    }
+
+    /// Adds one named member to an object-valued keyword such as `properties` or `$defs`.
+    ///
+    /// - Parameters:
+    ///   - keyword: The object-valued keyword that collects the member.
+    ///   - member: The named member; repeated names are rejected at finalization.
+    public mutating func addMember(to keyword: String, _ member: JSONDSLMember) {
+        if groups[keyword] == nil {
+            entries.append(.group(keyword))
+            groups[keyword] = []
+        }
+        groups[keyword, default: []].append(member)
+    }
+
+    /// The staged schema object.
+    public var node: JSONDSLNode {
+        var members: [JSONDSLMember] = []
+        members.reserveCapacity(entries.count)
+        for entry in entries {
+            switch entry {
+            case .keyword(let name, let value):
+                members.append(.init(name, value))
+            case .types:
+                members.append(
+                    .init(
+                        "type",
+                        typeNames.count == 1
+                            ? .literal(.string(typeNames[0]))
+                            : .array(typeNames.map { .literal(.string($0)) })))
+            case .required:
+                members.append(.init("required", .array(requiredNames.map { .literal(.string($0)) })))
+            case .group(let keyword):
+                members.append(.init(keyword, .object(groups[keyword] ?? [])))
+            }
+        }
+        return .object(members)
     }
 }
-/// Admits an ordinary Boolean schema through the existing JSONSchemaDocument authority.
+
+// MARK: - Protocols
+
+/// Anything that stages one JSON Schema: a typed component, a Boolean schema or a raw schema.
+public protocol JSONSchemaRepresentable: Sendable, JSONSchemaNodesContent {
+    /// The staged schema, without admission or evaluation.
+    var schemaNode: JSONDSLNode { get }
+}
+
+extension JSONSchemaRepresentable {
+    /// Emits this schema into a composition list; this does not perform admission or evaluation.
+    ///
+    /// - Parameters:
+    ///   - nodes: The unmetered staged subschema list, preserving order.
+    public func writeSchemaNodes(to nodes: inout [JSONDSLNode]) { nodes.append(schemaNode) }
+
+    /// Finalizes this schema as a document; only finalization is checked.
+    ///
+    /// ```swift
+    /// let schema = try JSONObjectSchema {
+    ///     JSONProperty("name", required: true) { JSONStringSchema().minLength(1) }
+    ///     JSONProperty("age") { JSONIntegerSchema().minimum(0) }
+    /// }
+    /// .additionalProperties(false)
+    /// .document()
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
+    /// - Returns: The admitted schema document.
+    /// - Throws: Invalid declarations (including duplicate keywords), resource/configuration failure or cancellation.
+    public func document(limits: JSONLimits = .balanced) throws -> JSONSchemaDocument {
+        try Task.checkCancellation()
+        try limits.validate()
+        return try schemaNode.finalize(limits: limits, domain: .schemaCompilation) { raw, meter in
+            try JSONSchemaDocument(raw, meter: &meter)
+        }
+    }
+}
+
+/// A schema object built from typed keyword modifiers.
 ///
-/// - Parameters:
-///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
-/// - Throws: Resource or configuration failure, or cancellation.
-public func boolean(_ allowsAll: Bool, limits: JSONLimits = .balanced) throws -> JSONSchemaDocument
-{
-    try JSONSchemaDocument(.boolean(allowsAll), limits: limits)
+/// Every modifier returns a changed copy, so declarations read like SwiftUI views.
+public protocol JSONSchemaComponent: JSONSchemaRepresentable {
+    /// The staged keywords of this schema object.
+    var keywords: JSONSchemaKeywords { get set }
 }
 
-/// One staged schema declaration (`keyword: exact value`), not an evaluation rule.
-public struct SchemaClause: Sendable, JSONSchemaClausesContent {
-    /// The staged exact keyword/value declaration.
-    public let entry: JSONDSLMember
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public init(_ name: String, value: JSONDSLNode) { entry = .init(name, value) }
-    /// Emits schema keyword declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaClauses(to members: inout [JSONDSLMember]) { members.append(entry) }
-}
+extension JSONSchemaComponent {
+    /// The staged schema object.
+    public var schemaNode: JSONDSLNode { keywords.node }
 
-/// Document/schema keyword types; no type inference from sibling declarations.
-public enum SchemaType: String, Sendable {
-    /// The explicit JSON Schema `object` type name.
-    case object
-    /// The explicit JSON Schema `array` type name.
-    case array
-    /// The explicit JSON Schema `string` type name.
-    case string
-    /// The explicit JSON Schema `number` type name.
-    case number
-    /// The explicit JSON Schema `integer` type name.
-    case integer
-    /// The explicit JSON Schema `boolean` type name.
-    case boolean
-    /// The explicit JSON Schema `null` type name.
-    case null
-}
-
-/// Fluent namespace that covers standard Draft 2020-12 keywords, but does not
-/// infer effective schema shape, override compiler policy or resolve remote refs.
-public enum Schema {
-    private static func one(_ key: String, _ value: JSON) -> SchemaClause {
-        .init(key, value: .literal(value))
+    fileprivate func adding(_ name: String, _ value: JSON) -> Self {
+        var copy = self
+        copy.keywords.append(name, .literal(value))
+        return copy
     }
-    private static func jsonStringArray(_ values: [String]) -> JSONDSLNode {
-        .array(values.map { .literal(.string($0)) })
+    fileprivate func adding(_ name: String, schema: some JSONSchemaRepresentable) -> Self {
+        var copy = self
+        copy.keywords.append(name, schema.schemaNode)
+        return copy
     }
-    private static func jsonArray(_ values: [JSON]) -> JSONDSLNode { .array(values.map(JSONDSLNode.literal)) }
-    private static func makeObject<Content: JSONSchemaClausesContent>(_ content: Content) -> JSONDSLNode {
-        var entries: [JSONDSLMember] = []
-        content.writeSchemaClauses(to: &entries)
-        return .object(entries)
-    }
-    private static func schemaKeyword<Content: JSONSchemaClausesContent>(
-        _ name: String, _ content: Content
-    ) -> SchemaClause { .init(name, value: makeObject(content)) }
-
-    // Core and identification.
-    /// Declares `$schema` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func schemaURI(_ value: String) -> SchemaClause { one("$schema", .string(value)) }
-    /// Declares `$id` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func identifier(_ value: String) -> SchemaClause { one("$id", .string(value)) }
-    /// Declares `$anchor` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func anchor(_ value: String) -> SchemaClause { one("$anchor", .string(value)) }
-    /// Declares `$dynamicAnchor` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func dynamicAnchor(_ value: String) -> SchemaClause {
-        one("$dynamicAnchor", .string(value))
-    }
-    /// Declares `$ref` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func reference(_ value: String) -> SchemaClause { one("$ref", .string(value)) }
-    /// Declares `$dynamicRef` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func dynamicReference(_ value: String) -> SchemaClause {
-        one("$dynamicRef", .string(value))
-    }
-    /// Declares `$comment` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func comment(_ value: String) -> SchemaClause { one("$comment", .string(value)) }
-    /// Declares `$vocabulary` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - entries: Ordered URI/requirement or named declaration pairs; exact duplicates fail finalization.
-    public static func vocabulary(_ entries: [(String, Bool)]) -> SchemaClause {
-        .init("$vocabulary", value: .object(entries.map { .init($0.0, .literal(.boolean($0.1))) }))
-    }
-    /// Declares `$defs` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func definitions<Content: JSONSchemaDefinitionsContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var entries: [JSONDSLMember] = []
-        content().writeSchemaDefinitions(to: &entries)
-        return .init("$defs", value: .object(entries))
-    }
-
-    // Scalar assertions and typed vocabularies.
-    /// Declares `type` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func type(_ value: SchemaType) -> SchemaClause { one("type", .string(value.rawValue)) }
-    /// Declares `type` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - values: Explicit exact payloads in declaration order; nested arrays remain values.
-    public static func types(_ values: [SchemaType]) -> SchemaClause {
-        .init("type", value: jsonStringArray(values.map(\.rawValue)))
-    }
-    /// Declares `enum` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - values: Explicit exact payloads in declaration order; nested arrays remain values.
-    public static func enumValues(_ values: [JSON]) -> SchemaClause {
-        .init("enum", value: jsonArray(values))
-    }
-    /// Declares `const` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func constant(_ value: JSON) -> SchemaClause { one("const", value) }
-    /// Declares `minimum` using an explicit exact decimal without binary floating-point narrowing.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func minimum(_ value: JSONNumber) -> SchemaClause { one("minimum", .number(value)) }
-    /// Declares `maximum` using an explicit exact decimal without binary floating-point narrowing.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func maximum(_ value: JSONNumber) -> SchemaClause { one("maximum", .number(value)) }
-    /// Declares `exclusiveMinimum` using an explicit exact decimal without binary floating-point narrowing.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func exclusiveMinimum(_ value: JSONNumber) -> SchemaClause {
-        one("exclusiveMinimum", .number(value))
-    }
-    /// Declares `exclusiveMaximum` using an explicit exact decimal without binary floating-point narrowing.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func exclusiveMaximum(_ value: JSONNumber) -> SchemaClause {
-        one("exclusiveMaximum", .number(value))
-    }
-    /// Declares `multipleOf` using an explicit exact decimal without binary floating-point narrowing.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func multipleOf(_ value: JSONNumber) -> SchemaClause { one("multipleOf", .number(value)) }
-    /// Declares `minLength` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func minLength(_ value: Int) -> SchemaClause {
-        one("minLength", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `maxLength` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func maxLength(_ value: Int) -> SchemaClause {
-        one("maxLength", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `pattern` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func pattern(_ value: String) -> SchemaClause { one("pattern", .string(value)) }
-    /// Declares `minItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func minItems(_ value: Int) -> SchemaClause {
-        one("minItems", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `maxItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func maxItems(_ value: Int) -> SchemaClause {
-        one("maxItems", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `uniqueItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func uniqueItems(_ value: Bool) -> SchemaClause { one("uniqueItems", .boolean(value)) }
-    /// Declares `minContains` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func minContains(_ value: Int) -> SchemaClause {
-        one("minContains", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `maxContains` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func maxContains(_ value: Int) -> SchemaClause {
-        one("maxContains", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `minProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func minProperties(_ value: Int) -> SchemaClause {
-        one("minProperties", .number(JSONNumber(integer: value)))
-    }
-    /// Declares `maxProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func maxProperties(_ value: Int) -> SchemaClause {
-        one("maxProperties", .number(JSONNumber(integer: value)))
-    }
-    /// Declares required names explicitly; property declarations never infer requiredness.
-    ///
-    /// - Parameters:
-    ///   - names: Explicit required member names, preserved in declaration order.
-    public static func required(_ names: String...) -> SchemaClause {
-        .init("required", value: jsonStringArray(names))
-    }
-    /// Declares format metadata; assertion policy remains with the existing compiler and validator.
-    ///
-    /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    public static func format(_ name: String) -> SchemaClause { one("format", .string(name)) }
-
-    // Metadata/annotation vocabulary; not assertions and never mutate an instance.
-    /// Declares `title` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func title(_ value: String) -> SchemaClause { one("title", .string(value)) }
-    /// Declares `description` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func description(_ value: String) -> SchemaClause { one("description", .string(value)) }
-    /// Declares default metadata without inserting or changing any instance value.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func defaultValue(_ value: JSON) -> SchemaClause { one("default", value) }
-    /// Declares `examples` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - values: Explicit exact payloads in declaration order; nested arrays remain values.
-    public static func examples(_ values: [JSON]) -> SchemaClause {
-        .init("examples", value: jsonArray(values))
-    }
-    /// Declares `deprecated` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func deprecated(_ value: Bool = true) -> SchemaClause { one("deprecated", .boolean(value)) }
-    /// Declares `readOnly` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func readOnly(_ value: Bool = true) -> SchemaClause { one("readOnly", .boolean(value)) }
-    /// Emits typed declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func writeOnly(_ value: Bool = true) -> SchemaClause { one("writeOnly", .boolean(value)) }
-    /// Declares `contentEncoding` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func contentEncoding(_ value: String) -> SchemaClause {
-        one("contentEncoding", .string(value))
-    }
-    /// Declares `contentMediaType` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - value: The exact declared payload; it is not coerced or interpreted by the DSL.
-    public static func contentMediaType(_ value: String) -> SchemaClause {
-        one("contentMediaType", .string(value))
-    }
-
-    // Object applicators.
-    /// Declares `properties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func properties<Content: JSONSchemaPropertiesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var members: [JSONDSLMember] = []
-        content().writeSchemaProperties(to: &members)
-        return .init("properties", value: .object(members))
-    }
-    /// Declares `patternProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func patternProperties<Content: JSONSchemaPatternsContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var members: [JSONDSLMember] = []
-        content().writeSchemaPatterns(to: &members)
-        return .init("patternProperties", value: .object(members))
-    }
-    /// Declares `dependentSchemas` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func dependentSchemas<Content: JSONSchemaDependentSchemasContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var members: [JSONDSLMember] = []
-        content().writeDependentSchemas(to: &members)
-        return .init("dependentSchemas", value: .object(members))
-    }
-    /// Declares `dependentRequired` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func dependentRequired<Content: JSONSchemaDependenciesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var members: [JSONDSLMember] = []
-        content().writeSchemaDependencies(to: &members)
-        return .init("dependentRequired", value: .object(members))
-    }
-    /// Declares `propertyNames` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func propertyNames<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("propertyNames", content()) }
-    /// Declares `additionalProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public static func additionalProperties(_ allowsAll: Bool) -> SchemaClause {
-        one("additionalProperties", .boolean(allowsAll))
-    }
-    /// Declares `additionalProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func additionalProperties<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("additionalProperties", content()) }
-    /// Declares `unevaluatedProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public static func unevaluatedProperties(_ allowsAll: Bool) -> SchemaClause {
-        one("unevaluatedProperties", .boolean(allowsAll))
-    }
-    /// Declares `unevaluatedProperties` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func unevaluatedProperties<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("unevaluatedProperties", content()) }
-
-    // Array applicators.
-    /// Declares `items` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public static func items(_ allowsAll: Bool) -> SchemaClause { one("items", .boolean(allowsAll)) }
-    /// Declares `items` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func items<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("items", content()) }
-    /// Declares `prefixItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func prefixItems<Content: JSONSchemaNodesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause {
-        var nodes: [JSONDSLNode] = []
-        content().writeSchemaNodes(to: &nodes)
-        return .init("prefixItems", value: .array(nodes))
-    }
-    /// Declares `contains` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func contains<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("contains", content()) }
-    /// Declares `unevaluatedItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public static func unevaluatedItems(_ allowsAll: Bool) -> SchemaClause {
-        one("unevaluatedItems", .boolean(allowsAll))
-    }
-    /// Declares `unevaluatedItems` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func unevaluatedItems<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("unevaluatedItems", content()) }
-
-    // Logical/conditional applicators.
-    private static func alternatives<Content: JSONSchemaNodesContent>(_ name: String, content: Content)
-        -> SchemaClause
-    {
+    fileprivate func adding<Content: JSONSchemaNodesContent>(_ name: String, list content: Content) -> Self {
         var nodes: [JSONDSLNode] = []
         content.writeSchemaNodes(to: &nodes)
-        return .init(name, value: .array(nodes))
+        var copy = self
+        copy.keywords.append(name, .array(nodes))
+        return copy
     }
-    /// Declares `allOf` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func allOf<Content: JSONSchemaNodesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { alternatives("allOf", content: content()) }
-    /// Declares `anyOf` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func anyOf<Content: JSONSchemaNodesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { alternatives("anyOf", content: content()) }
-    /// Declares `oneOf` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func oneOf<Content: JSONSchemaNodesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { alternatives("oneOf", content: content()) }
-    /// Declares `not` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func not<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("not", content()) }
-    /// Declares `if` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func ifSchema<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("if", content()) }
-    /// Declares `then` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func thenSchema<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("then", content()) }
-    /// Declares `else` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func elseSchema<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("else", content()) }
-    /// Declares `contentSchema` without repairing, validating or evaluating its schema semantics.
-    ///
-    /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public static func contentSchema<Content: JSONSchemaClausesContent>(
-        @JSONContentBuilder _ content: () -> Content
-    ) -> SchemaClause { schemaKeyword("contentSchema", content()) }
 
-    // Full-fidelity escape: preservation of extension metadata, unknown optional vocabularies.
-    // The canonical compiler, not this DSL, determines whether a keyword is admitted.
-    /// Preserves an exact raw declaration; the existing compiler determines its syntax and meaning.
+    // MARK: Identification
+
+    /// Declares `$schema`.
     ///
     /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - exactValue: The exact authored input for this declaration; no semantic fallback is applied.
-    public static func rawKeyword(_ name: String, _ exactValue: JSON) -> SchemaClause {
-        one(name, exactValue)
+    ///   - uri: The exact dialect URI.
+    public func schemaURI(_ uri: String) -> Self { adding("$schema", .string(uri)) }
+    /// Declares `$id`.
+    ///
+    /// - Parameters:
+    ///   - uri: The exact identifier, resolved by the compiler and never fetched.
+    public func identifier(_ uri: String) -> Self { adding("$id", .string(uri)) }
+    /// Declares `$anchor`.
+    ///
+    /// - Parameters:
+    ///   - name: The exact plain-name anchor.
+    public func anchor(_ name: String) -> Self { adding("$anchor", .string(name)) }
+    /// Declares `$dynamicAnchor`.
+    ///
+    /// - Parameters:
+    ///   - name: The exact dynamic anchor name.
+    public func dynamicAnchor(_ name: String) -> Self { adding("$dynamicAnchor", .string(name)) }
+    /// Declares `$comment`.
+    ///
+    /// - Parameters:
+    ///   - text: A comment for schema maintainers; it has no validation effect.
+    public func comment(_ text: String) -> Self { adding("$comment", .string(text)) }
+    /// Declares `$vocabulary` for a meta-schema.
+    ///
+    /// - Parameters:
+    ///   - entries: Vocabulary URIs with their required flags, in authored order.
+    public func vocabulary(_ entries: [(String, Bool)]) -> Self {
+        var copy = self
+        copy.keywords.append(
+            "$vocabulary", .object(entries.map { JSONDSLMember($0.0, .literal(.boolean($0.1))) }))
+        return copy
+    }
+    /// Adds one named schema to `$defs`.
+    ///
+    /// - Parameters:
+    ///   - name: The definition name, addressed as `#/$defs/<name>`.
+    ///   - schema: The definition.
+    public func definition(_ name: String, _ schema: some JSONSchemaRepresentable) -> Self {
+        var copy = self
+        copy.keywords.addMember(to: "$defs", .init(name, schema.schemaNode))
+        return copy
+    }
+
+    // MARK: Values
+
+    /// Declares `const`.
+    ///
+    /// - Parameters:
+    ///   - value: The only accepted value.
+    public func constant(_ value: JSON) -> Self { adding("const", value) }
+    /// Declares `enum`.
+    ///
+    /// - Parameters:
+    ///   - values: The accepted values, in authored order.
+    public func enumValues(_ values: [JSON]) -> Self { adding("enum", .array(values)) }
+    /// Also accepts `null` by adding `"null"` to the `type` keyword.
+    public func nullable() -> Self {
+        var copy = self
+        copy.keywords.addTypes(["null"])
+        return copy
+    }
+
+    // MARK: Annotations
+
+    /// Declares `title`.
+    ///
+    /// - Parameters:
+    ///   - text: A short title.
+    public func title(_ text: String) -> Self { adding("title", .string(text)) }
+    /// Declares `description`.
+    ///
+    /// - Parameters:
+    ///   - text: A longer explanation.
+    public func description(_ text: String) -> Self { adding("description", .string(text)) }
+    /// Declares `default`; it is an annotation and never fills in data.
+    ///
+    /// - Parameters:
+    ///   - value: The documented default value.
+    public func defaultValue(_ value: JSON) -> Self { adding("default", value) }
+    /// Declares `examples`.
+    ///
+    /// - Parameters:
+    ///   - values: Example values, in authored order.
+    public func examples(_ values: [JSON]) -> Self { adding("examples", .array(values)) }
+    /// Declares `deprecated`.
+    ///
+    /// - Parameters:
+    ///   - flag: Whether the value is deprecated.
+    public func deprecated(_ flag: Bool = true) -> Self { adding("deprecated", .boolean(flag)) }
+    /// Declares `readOnly`.
+    ///
+    /// - Parameters:
+    ///   - flag: Whether the value is managed by its owner.
+    public func readOnly(_ flag: Bool = true) -> Self { adding("readOnly", .boolean(flag)) }
+    /// Declares `writeOnly`.
+    ///
+    /// - Parameters:
+    ///   - flag: Whether the value is never returned by its owner.
+    public func writeOnly(_ flag: Bool = true) -> Self { adding("writeOnly", .boolean(flag)) }
+
+    // MARK: Composition
+
+    /// Declares `allOf`.
+    ///
+    /// - Parameters:
+    ///   - content: Subschemas that must all match.
+    public func allOf<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) -> Self {
+        adding("allOf", list: content())
+    }
+    /// Declares `anyOf`.
+    ///
+    /// - Parameters:
+    ///   - content: Subschemas of which at least one must match.
+    public func anyOf<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) -> Self {
+        adding("anyOf", list: content())
+    }
+    /// Declares `oneOf`.
+    ///
+    /// - Parameters:
+    ///   - content: Subschemas of which exactly one must match.
+    public func oneOf<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) -> Self {
+        adding("oneOf", list: content())
+    }
+    /// Declares `not`.
+    ///
+    /// - Parameters:
+    ///   - schema: A subschema that must not match.
+    public func not(_ schema: some JSONSchemaRepresentable) -> Self { adding("not", schema: schema) }
+    /// Declares `if`, and `then` or `else` where given.
+    ///
+    /// - Parameters:
+    ///   - condition: The `if` subschema.
+    ///   - then: The subschema applied when the condition matches.
+    ///   - otherwise: The subschema applied when it does not.
+    public func conditional(
+        if condition: some JSONSchemaRepresentable,
+        then: (any JSONSchemaRepresentable)? = nil,
+        else otherwise: (any JSONSchemaRepresentable)? = nil
+    ) -> Self {
+        var copy = adding("if", schema: condition)
+        if let then { copy.keywords.append("then", then.schemaNode) }
+        if let otherwise { copy.keywords.append("else", otherwise.schemaNode) }
+        return copy
+    }
+    /// Declares `$ref` next to other keywords.
+    ///
+    /// - Parameters:
+    ///   - uri: The exact reference, resolved by the compiler and never fetched.
+    public func reference(_ uri: String) -> Self { adding("$ref", .string(uri)) }
+    /// Declares `$dynamicRef`.
+    ///
+    /// - Parameters:
+    ///   - uri: The exact dynamic reference.
+    public func dynamicReference(_ uri: String) -> Self { adding("$dynamicRef", .string(uri)) }
+
+    // MARK: Escape hatch
+
+    /// Preserves any keyword exactly; the compiler decides whether it is admitted.
+    ///
+    /// Use it for extension metadata (`x-…`) and vocabularies the typed modifiers don't cover.
+    ///
+    /// - Parameters:
+    ///   - name: The exact keyword.
+    ///   - exactValue: The exact value; it is not coerced or interpreted.
+    public func keyword(_ name: String, _ exactValue: JSON) -> Self { adding(name, exactValue) }
+    /// Preserves any keyword whose value is a schema.
+    ///
+    /// - Parameters:
+    ///   - name: The exact keyword.
+    ///   - schema: The subschema value.
+    public func keyword(_ name: String, schema: some JSONSchemaRepresentable) -> Self {
+        adding(name, schema: schema)
     }
 }
 
-/// Declares one subschema in an alternatives list (or a Boolean schema).
-public struct Rule: Sendable, JSONSchemaNodesContent {
-    /// The staged subschema, without evaluation or inferred constraints.
-    public let node: JSONDSLNode
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+// MARK: - Untyped schemas
+
+/// A schema without a `type`: `{}` accepts every value until modifiers narrow it.
+///
+/// It offers every keyword modifier without adding `type`, for subschemas such as
+/// `propertyNames`, `if` or `dependentSchemas` that constrain values of any type.
+///
+/// ```swift
+/// JSONAnySchema().enumValues([.string("a"), .number(1)])
+/// ```
+public struct JSONAnySchema: JSONStringKeywords, JSONNumericKeywords, JSONArrayKeywords, JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates the accepting schema `{}`.
+    public init() {}
+}
+
+/// The Boolean schema `true` or `false`.
+public struct JSONBooleanLiteralSchema: JSONSchemaRepresentable {
+    /// Whether every value is accepted (`true`) or rejected (`false`).
+    public let allowsAll: Bool
+    /// Creates a Boolean schema.
     ///
     /// - Parameters:
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public init<Content: JSONSchemaClausesContent>(@JSONContentBuilder _ content: () -> Content) {
+    ///   - allowsAll: True for the accepting schema, false for the rejecting one.
+    public init(_ allowsAll: Bool) { self.allowsAll = allowsAll }
+    /// The staged Boolean schema.
+    public var schemaNode: JSONDSLNode { .literal(.boolean(allowsAll)) }
+}
+
+/// An exact schema value written as JSON, for content kept outside the typed vocabulary.
+public struct JSONRawSchema: JSONSchemaRepresentable {
+    /// The exact schema value.
+    public let value: JSON
+    /// Stores an exact schema value; the compiler decides whether it is admitted.
+    ///
+    /// - Parameters:
+    ///   - value: The exact schema object or Boolean.
+    public init(_ value: JSON) { self.value = value }
+    /// The staged schema value.
+    public var schemaNode: JSONDSLNode { .literal(value) }
+}
+
+/// A `$ref` to another schema.
+///
+/// ```swift
+/// JSONReference("#/$defs/address")
+/// ```
+public struct JSONReference: JSONStringKeywords, JSONNumericKeywords, JSONArrayKeywords, JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a reference.
+    ///
+    /// - Parameters:
+    ///   - uri: The exact reference, resolved by the compiler and never fetched.
+    public init(_ uri: String) { keywords.append("$ref", .literal(.string(uri))) }
+}
+
+/// `anyOf`: at least one subschema must match.
+public struct JSONAnyOf: JSONStringKeywords, JSONNumericKeywords, JSONArrayKeywords, JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates an `anyOf` schema.
+    ///
+    /// - Parameters:
+    ///   - content: The alternatives, in authored order.
+    public init<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) {
+        keywords = JSONAnySchema().anyOf(content).keywords
+    }
+}
+
+/// `oneOf`: exactly one subschema must match.
+public struct JSONOneOf: JSONStringKeywords, JSONNumericKeywords, JSONArrayKeywords, JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a `oneOf` schema.
+    ///
+    /// - Parameters:
+    ///   - content: The alternatives, in authored order.
+    public init<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) {
+        keywords = JSONAnySchema().oneOf(content).keywords
+    }
+}
+
+/// `allOf`: every subschema must match.
+public struct JSONAllOf: JSONStringKeywords, JSONNumericKeywords, JSONArrayKeywords, JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates an `allOf` schema.
+    ///
+    /// - Parameters:
+    ///   - content: The subschemas, in authored order.
+    public init<Content: JSONSchemaNodesContent>(@JSONContentBuilder _ content: () -> Content) {
+        keywords = JSONAnySchema().allOf(content).keywords
+    }
+}
+
+// MARK: - Scalars
+
+/// A named `format` value; any other name is written as a string literal.
+public struct JSONStringFormat: RawRepresentable, Hashable, Sendable, ExpressibleByStringLiteral {
+    /// The exact format name.
+    public let rawValue: String
+    /// Creates a format.
+    ///
+    /// - Parameters:
+    ///   - rawValue: The exact format name.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// Creates a format from a string literal.
+    ///
+    /// - Parameters:
+    ///   - value: The exact format name.
+    public init(stringLiteral value: String) { rawValue = value }
+    /// RFC 3339 `date-time`.
+    public static let dateTime: Self = "date-time"
+    /// RFC 3339 `date`.
+    public static let date: Self = "date"
+    /// RFC 3339 `time`.
+    public static let time: Self = "time"
+    /// ISO 8601 `duration`.
+    public static let duration: Self = "duration"
+    /// `email`.
+    public static let email: Self = "email"
+    /// `hostname`.
+    public static let hostname: Self = "hostname"
+    /// `ipv4`.
+    public static let ipv4: Self = "ipv4"
+    /// `ipv6`.
+    public static let ipv6: Self = "ipv6"
+    /// `uri`.
+    public static let uri: Self = "uri"
+    /// `uri-reference`.
+    public static let uriReference: Self = "uri-reference"
+    /// `uuid`.
+    public static let uuid: Self = "uuid"
+    /// `regex`.
+    public static let regex: Self = "regex"
+    /// `json-pointer`.
+    public static let jsonPointer: Self = "json-pointer"
+}
+
+/// `"type": "string"` with string keywords.
+///
+/// ```swift
+/// JSONStringSchema().minLength(1).format(.email)
+/// ```
+public struct JSONStringSchema: JSONStringKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a string schema.
+    public init() { keywords.addTypes(["string"]) }
+
+}
+
+/// String keywords, offered by ``JSONStringSchema`` and ``JSONAnySchema``.
+public protocol JSONStringKeywords: JSONSchemaComponent {}
+
+extension JSONStringKeywords {
+    /// Declares `minLength` in Unicode scalars.
+    ///
+    /// - Parameters:
+    ///   - count: The smallest accepted length.
+    public func minLength(_ count: Int) -> Self { adding("minLength", .number(JSONNumber(integer: count))) }
+    /// Declares `maxLength` in Unicode scalars.
+    ///
+    /// - Parameters:
+    ///   - count: The largest accepted length.
+    public func maxLength(_ count: Int) -> Self { adding("maxLength", .number(JSONNumber(integer: count))) }
+    /// Declares `pattern` (I-Regexp, unanchored).
+    ///
+    /// - Parameters:
+    ///   - expression: The exact regular expression.
+    public func pattern(_ expression: String) -> Self { adding("pattern", .string(expression)) }
+    /// Declares `format`; whether it is asserted is the validator's policy.
+    ///
+    /// - Parameters:
+    ///   - format: The format name.
+    public func format(_ format: JSONStringFormat) -> Self { adding("format", .string(format.rawValue)) }
+    /// Declares `enum` with string values.
+    ///
+    /// - Parameters:
+    ///   - values: The accepted strings, in authored order.
+    public func enumValues(_ values: String...) -> Self { enumValues(values.map(JSON.string)) }
+    /// Declares `contentEncoding`.
+    ///
+    /// - Parameters:
+    ///   - encoding: The encoding name, such as `base64`.
+    public func contentEncoding(_ encoding: String) -> Self { adding("contentEncoding", .string(encoding)) }
+    /// Declares `contentMediaType`.
+    ///
+    /// - Parameters:
+    ///   - mediaType: The media type, such as `application/json`.
+    public func contentMediaType(_ mediaType: String) -> Self {
+        adding("contentMediaType", .string(mediaType))
+    }
+    /// Declares `contentSchema`.
+    ///
+    /// - Parameters:
+    ///   - schema: The schema of the decoded content.
+    public func contentSchema(_ schema: some JSONSchemaRepresentable) -> Self {
+        keyword("contentSchema", schema: schema)
+    }
+}
+
+/// Numeric keywords, offered by ``JSONNumberSchema``, ``JSONIntegerSchema`` and ``JSONAnySchema``.
+public protocol JSONNumericKeywords: JSONSchemaComponent {}
+
+extension JSONNumericKeywords {
+    /// Declares `minimum`. Integer literals work directly; write decimals as `JSONNumber`.
+    ///
+    /// - Parameters:
+    ///   - value: The smallest accepted value.
+    public func minimum(_ value: JSONNumber) -> Self { adding("minimum", .number(value)) }
+    /// Declares `maximum`.
+    ///
+    /// - Parameters:
+    ///   - value: The largest accepted value.
+    public func maximum(_ value: JSONNumber) -> Self { adding("maximum", .number(value)) }
+    /// Declares `exclusiveMinimum`.
+    ///
+    /// - Parameters:
+    ///   - value: Accepted values are greater than this.
+    public func exclusiveMinimum(_ value: JSONNumber) -> Self { adding("exclusiveMinimum", .number(value)) }
+    /// Declares `exclusiveMaximum`.
+    ///
+    /// - Parameters:
+    ///   - value: Accepted values are less than this.
+    public func exclusiveMaximum(_ value: JSONNumber) -> Self { adding("exclusiveMaximum", .number(value)) }
+    /// Declares `multipleOf`.
+    ///
+    /// - Parameters:
+    ///   - value: A positive divisor.
+    public func multipleOf(_ value: JSONNumber) -> Self { adding("multipleOf", .number(value)) }
+}
+
+/// `"type": "number"` with numeric keywords.
+public struct JSONNumberSchema: JSONNumericKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a number schema.
+    public init() { keywords.addTypes(["number"]) }
+}
+
+/// `"type": "integer"` with numeric keywords.
+public struct JSONIntegerSchema: JSONNumericKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates an integer schema.
+    public init() { keywords.addTypes(["integer"]) }
+}
+
+/// `"type": "boolean"`.
+public struct JSONBooleanSchema: JSONSchemaComponent {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a Boolean-type schema.
+    public init() { keywords.addTypes(["boolean"]) }
+}
+
+/// `"type": "null"`.
+public struct JSONNullSchema: JSONSchemaComponent {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates a null-type schema.
+    public init() { keywords.addTypes(["null"]) }
+}
+
+// MARK: - Arrays
+
+/// `"type": "array"` with array keywords.
+///
+/// ```swift
+/// JSONArraySchema(of: JSONStringSchema()).minItems(1).uniqueItems()
+/// ```
+public struct JSONArraySchema: JSONArrayKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates an array schema without an `items` constraint.
+    public init() { keywords.addTypes(["array"]) }
+    /// Creates an array schema whose elements match one schema.
+    ///
+    /// - Parameters:
+    ///   - items: The `items` schema.
+    public init(of items: some JSONSchemaRepresentable) {
+        keywords.addTypes(["array"])
+        keywords.append("items", items.schemaNode)
+    }
+
+}
+
+/// Array keywords, offered by ``JSONArraySchema`` and ``JSONAnySchema``.
+public protocol JSONArrayKeywords: JSONSchemaComponent {}
+
+extension JSONArrayKeywords {
+    /// Declares `items`.
+    ///
+    /// - Parameters:
+    ///   - schema: The schema for elements after `prefixItems`.
+    public func items(_ schema: some JSONSchemaRepresentable) -> Self { keyword("items", schema: schema) }
+    /// Declares `items` as a Boolean schema; `false` forbids elements after `prefixItems`.
+    ///
+    /// - Parameters:
+    ///   - allowsAll: Whether further elements are accepted.
+    public func items(allowsAll: Bool) -> Self { adding("items", .boolean(allowsAll)) }
+    /// Declares `prefixItems`.
+    ///
+    /// - Parameters:
+    ///   - content: One schema per leading position.
+    public func prefixItems<Content: JSONSchemaNodesContent>(
+        @JSONContentBuilder _ content: () -> Content
+    ) -> Self {
+        var nodes: [JSONDSLNode] = []
+        content().writeSchemaNodes(to: &nodes)
+        var copy = self
+        copy.keywords.append("prefixItems", .array(nodes))
+        return copy
+    }
+    /// Declares `contains`.
+    ///
+    /// - Parameters:
+    ///   - schema: A schema that some elements must match.
+    public func contains(_ schema: some JSONSchemaRepresentable) -> Self { keyword("contains", schema: schema) }
+    /// Declares `minContains`.
+    ///
+    /// - Parameters:
+    ///   - count: The fewest elements that match `contains`.
+    public func minContains(_ count: Int) -> Self { adding("minContains", .number(JSONNumber(integer: count))) }
+    /// Declares `maxContains`.
+    ///
+    /// - Parameters:
+    ///   - count: The most elements that match `contains`.
+    public func maxContains(_ count: Int) -> Self { adding("maxContains", .number(JSONNumber(integer: count))) }
+    /// Declares `minItems`.
+    ///
+    /// - Parameters:
+    ///   - count: The smallest accepted length.
+    public func minItems(_ count: Int) -> Self { adding("minItems", .number(JSONNumber(integer: count))) }
+    /// Declares `maxItems`.
+    ///
+    /// - Parameters:
+    ///   - count: The largest accepted length.
+    public func maxItems(_ count: Int) -> Self { adding("maxItems", .number(JSONNumber(integer: count))) }
+    /// Declares `uniqueItems`.
+    ///
+    /// - Parameters:
+    ///   - flag: Whether elements must be distinct.
+    public func uniqueItems(_ flag: Bool = true) -> Self { adding("uniqueItems", .boolean(flag)) }
+    /// Declares `unevaluatedItems`.
+    ///
+    /// - Parameters:
+    ///   - schema: The schema for elements no other keyword evaluated.
+    public func unevaluatedItems(_ schema: some JSONSchemaRepresentable) -> Self {
+        keyword("unevaluatedItems", schema: schema)
+    }
+    /// Declares `unevaluatedItems` as a Boolean schema.
+    ///
+    /// - Parameters:
+    ///   - allowsAll: Whether unevaluated elements are accepted.
+    public func unevaluatedItems(allowsAll: Bool) -> Self { adding("unevaluatedItems", .boolean(allowsAll)) }
+}
+
+// MARK: - Objects
+
+/// One entry of `properties`, optionally also listed in `required`.
+///
+/// ```swift
+/// JSONProperty("email", required: true) { JSONStringSchema().format(.email) }
+/// ```
+public struct JSONProperty: Sendable, JSONSchemaPropertiesContent {
+    /// The literal property name.
+    public let name: String
+    /// Whether the name is added to `required`.
+    public let isRequired: Bool
+    /// The staged property schema.
+    public let schemaNode: JSONDSLNode
+    /// Declares a property.
+    ///
+    /// - Parameters:
+    ///   - name: The literal property name, without path parsing.
+    ///   - required: Whether the object must contain the property.
+    ///   - schema: The property schema.
+    public init(
+        _ name: String, required: Bool = false, _ schema: () -> some JSONSchemaRepresentable
+    ) {
+        self.name = name
+        isRequired = required
+        schemaNode = schema().schemaNode
+    }
+    /// Emits the property into trusted staging; this does not perform admission or evaluation.
+    ///
+    /// - Parameters:
+    ///   - members: The unmetered ordered staging buffer.
+    public func writeSchemaProperties(to members: inout [JSONDSLMember]) {
+        members.append(.init(name, schemaNode))
+        if isRequired { members.append(.init(Self.requiredMarker + name, .literal(.null))) }
+    }
+    // Carries `required` through the shared builder; never emitted, since a NUL-prefixed key can't be authored here.
+    static let requiredMarker = "\u{0}required\u{0}"
+}
+
+/// `"type": "object"` with properties and object keywords.
+///
+/// ```swift
+/// JSONObjectSchema {
+///     JSONProperty("id", required: true) { JSONIntegerSchema() }
+///     if includeTags { JSONProperty("tags") { JSONArraySchema(of: JSONStringSchema()) } }
+/// }
+/// .additionalProperties(false)
+/// ```
+public struct JSONObjectSchema: JSONObjectKeywords {
+    /// The staged keywords of this schema object.
+    public var keywords = JSONSchemaKeywords()
+    /// Creates an object schema without properties.
+    public init() { keywords.addTypes(["object"]) }
+    /// Creates an object schema from properties.
+    ///
+    /// - Parameters:
+    ///   - content: The properties, in authored order.
+    public init<Content: JSONSchemaPropertiesContent>(@JSONContentBuilder _ content: () -> Content) {
+        keywords.addTypes(["object"])
         var members: [JSONDSLMember] = []
-        content().writeSchemaClauses(to: &members)
-        node = .object(members)
+        content().writeSchemaProperties(to: &members)
+        var required: [String] = []
+        for member in members {
+            if member.key.hasPrefix(JSONProperty.requiredMarker) {
+                required.append(String(member.key.dropFirst(JSONProperty.requiredMarker.count)))
+            } else {
+                keywords.addMember(to: "properties", member)
+            }
+        }
+        if !required.isEmpty { keywords.addRequired(required) }
     }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public init(_ allowsAll: Bool) { node = .literal(.boolean(allowsAll)) }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - raw: The exact authored input for this declaration; no semantic fallback is applied.
-    public init(raw: JSON) { node = .literal(raw) }
-    /// Emits subschemas in a composition list into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - nodes: The unmetered staged subschema list, preserving order and Boolean schemas.
-    public func writeSchemaNodes(to nodes: inout [JSONDSLNode]) { nodes.append(node) }
+
 }
 
-/// A property/definition/pattern property entry. Exact duplicate names are checked later.
-public struct Property: Sendable, JSONSchemaPropertiesContent {
-    /// The ordered exact named subschema declaration.
-    public let member: JSONDSLMember
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public init<Content: JSONSchemaClausesContent>(
-        _ name: String, @JSONContentBuilder _ content: () -> Content
-    ) {
-        var members: [JSONDSLMember] = []
-        content().writeSchemaClauses(to: &members)
-        member = .init(name, .object(members))
-    }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public init(_ name: String, allowsAll: Bool) { member = .init(name, .literal(.boolean(allowsAll))) }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - rawSchema: The exact authored input for this declaration; no semantic fallback is applied.
-    public init(_ name: String, rawSchema: JSON) { member = .init(name, .literal(rawSchema)) }
-    /// Emits property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaProperties(to members: inout [JSONDSLMember]) { members.append(member) }
-}
+/// Object keywords, offered by ``JSONObjectSchema`` and ``JSONAnySchema``.
+public protocol JSONObjectKeywords: JSONSchemaComponent {}
 
-/// A dependentRequired entry. Does not silently infer presence from properties.
-public struct RequiredDependency: Sendable, JSONSchemaDependenciesContent {
-    /// The literal decoded-scalar member name; it is not a Pointer or dotted path.
-    public let key: String
-    /// Explicit required member names; no property inference is performed.
-    public let names: [String]
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+extension JSONObjectKeywords {
+    /// Adds one property.
     ///
     /// - Parameters:
-    ///   - key: The literal decoded-scalar key, without path parsing or normalization.
-    ///   - requires: Explicit required member names; none are inferred from property declarations.
-    public init(_ key: String, requires: [String]) {
-        self.key = key
-        self.names = requires
+    ///   - name: The literal property name.
+    ///   - required: Whether the object must contain the property.
+    ///   - schema: The property schema.
+    public func property(_ name: String, required: Bool = false, _ schema: some JSONSchemaRepresentable) -> Self {
+        var copy = self
+        copy.keywords.addMember(to: "properties", .init(name, schema.schemaNode))
+        if required { copy.keywords.addRequired([name]) }
+        return copy
     }
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
+    /// Adds names to `required`.
     ///
     /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDependencies(to members: inout [JSONDSLMember]) {
-        members.append(.init(key, .array(names.map { .literal(.string($0)) })))
+    ///   - names: Property names the object must contain.
+    public func required(_ names: String...) -> Self {
+        var copy = self
+        copy.keywords.addRequired(names)
+        return copy
     }
-}
-
-/// A named `$defs` entry. It cannot be placed in `properties` by accident.
-public struct Definition: Sendable, JSONSchemaDefinitionsContent {
-    /// The ordered exact named subschema declaration.
-    public let member: JSONDSLMember
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+    /// Declares `additionalProperties`.
     ///
     /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public init<Content: JSONSchemaClausesContent>(
-        _ name: String, @JSONContentBuilder _ content: () -> Content
-    ) {
-        var entries: [JSONDSLMember] = []
-        content().writeSchemaClauses(to: &entries)
-        member = .init(name, .object(entries))
+    ///   - schema: The schema for properties not named in `properties` or `patternProperties`.
+    public func additionalProperties(_ schema: some JSONSchemaRepresentable) -> Self {
+        keyword("additionalProperties", schema: schema)
     }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+    /// Declares `additionalProperties` as a Boolean schema; `false` closes the object.
     ///
     /// - Parameters:
-    ///   - name: The exact declaration name or keyword-specific text, without normalization.
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public init(_ name: String, allowsAll: Bool) { member = .init(name, .literal(.boolean(allowsAll))) }
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
+    ///   - allowsAll: Whether other properties are accepted.
+    public func additionalProperties(_ allowsAll: Bool) -> Self { adding("additionalProperties", .boolean(allowsAll)) }
+    /// Declares `unevaluatedProperties`.
     ///
     /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDefinitions(to members: inout [JSONDSLMember]) { members.append(member) }
-}
-
-/// A regular-expression property key. The compiler validates the pattern dialect.
-public struct PatternProperty: Sendable, JSONSchemaPatternsContent {
-    /// The ordered exact named subschema declaration.
-    public let member: JSONDSLMember
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - pattern: The exact pattern text; regex validity belongs to the schema compiler.
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public init<Content: JSONSchemaClausesContent>(
-        _ pattern: String, @JSONContentBuilder _ content: () -> Content
-    ) {
-        var entries: [JSONDSLMember] = []
-        content().writeSchemaClauses(to: &entries)
-        member = .init(pattern, .object(entries))
+    ///   - schema: The schema for properties no other keyword evaluated.
+    public func unevaluatedProperties(_ schema: some JSONSchemaRepresentable) -> Self {
+        keyword("unevaluatedProperties", schema: schema)
     }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+    /// Declares `unevaluatedProperties` as a Boolean schema.
     ///
     /// - Parameters:
-    ///   - pattern: The exact pattern text; regex validity belongs to the schema compiler.
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public init(_ pattern: String, allowsAll: Bool) { member = .init(pattern, .literal(.boolean(allowsAll))) }
-    /// Emits patterned property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaPatterns(to members: inout [JSONDSLMember]) { members.append(member) }
-}
-
-/// A dependentSchemas entry (subschema, not a list of required property names).
-public struct DependentSchema: Sendable, JSONSchemaDependentSchemasContent {
-    /// The ordered exact named subschema declaration.
-    public let member: JSONDSLMember
-    /// Stores exact authored content without admission, coercion or schema evaluation.
-    ///
-    /// - Parameters:
-    ///   - key: The literal decoded-scalar key, without path parsing or normalization.
-    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-    public init<Content: JSONSchemaClausesContent>(
-        _ key: String, @JSONContentBuilder _ content: () -> Content
-    ) {
-        var entries: [JSONDSLMember] = []
-        content().writeSchemaClauses(to: &entries)
-        member = .init(key, .object(entries))
+    ///   - allowsAll: Whether unevaluated properties are accepted.
+    public func unevaluatedProperties(_ allowsAll: Bool) -> Self {
+        adding("unevaluatedProperties", .boolean(allowsAll))
     }
-    /// Stores exact authored content without admission, coercion or schema evaluation.
+    /// Adds one entry to `patternProperties`.
     ///
     /// - Parameters:
-    ///   - key: The literal decoded-scalar key, without path parsing or normalization.
-    ///   - allowsAll: True for an accepting Boolean schema, false for a rejecting Boolean schema.
-    public init(_ key: String, allowsAll: Bool) { member = .init(key, .literal(.boolean(allowsAll))) }
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
+    ///   - pattern: An I-Regexp matched against property names.
+    ///   - schema: The schema for matching properties.
+    public func patternProperty(_ pattern: String, _ schema: some JSONSchemaRepresentable) -> Self {
+        var copy = self
+        copy.keywords.addMember(to: "patternProperties", .init(pattern, schema.schemaNode))
+        return copy
+    }
+    /// Declares `propertyNames`.
     ///
     /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeDependentSchemas(to members: inout [JSONDSLMember]) { members.append(member) }
+    ///   - schema: The schema every property name must match.
+    public func propertyNames(_ schema: some JSONSchemaRepresentable) -> Self {
+        keyword("propertyNames", schema: schema)
+    }
+    /// Declares `minProperties`.
+    ///
+    /// - Parameters:
+    ///   - count: The fewest accepted properties.
+    public func minProperties(_ count: Int) -> Self { adding("minProperties", .number(JSONNumber(integer: count))) }
+    /// Declares `maxProperties`.
+    ///
+    /// - Parameters:
+    ///   - count: The most accepted properties.
+    public func maxProperties(_ count: Int) -> Self { adding("maxProperties", .number(JSONNumber(integer: count))) }
+    /// Adds one entry to `dependentRequired`.
+    ///
+    /// - Parameters:
+    ///   - name: The property that triggers the requirement.
+    ///   - names: Properties required when `name` is present.
+    public func dependentRequired(_ name: String, requires names: [String]) -> Self {
+        var copy = self
+        copy.keywords.addMember(
+            to: "dependentRequired", .init(name, .array(names.map { .literal(.string($0)) })))
+        return copy
+    }
+    /// Adds one entry to `dependentSchemas`.
+    ///
+    /// - Parameters:
+    ///   - name: The property that triggers the schema.
+    ///   - schema: The schema applied to the whole object when `name` is present.
+    public func dependentSchema(_ name: String, _ schema: some JSONSchemaRepresentable) -> Self {
+        var copy = self
+        copy.keywords.addMember(to: "dependentSchemas", .init(name, schema.schemaNode))
+        return copy
+    }
 }

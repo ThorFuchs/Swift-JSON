@@ -492,7 +492,7 @@ def check_result(command, code, log, events=None):
             passed = passed and targets[name]['dependencies'] == [{'byName': [item, None]} for item in dependencies]
     if command[:3] == ['python3', '-B', 'Scripts/qualify_dual_dsl.py']:
         mode = command[command.index('--mode') + 1]
-        passed = passed and ('DUAL_DSL_COMPILER passed negatives=12 configurations=2 mode=' + mode) in log.splitlines()
+        passed = passed and ('DUAL_DSL_COMPILER passed negatives=14 configurations=2 mode=' + mode) in log.splitlines()
     if command[:2] == ['swift', 'run'] and 'Examples/Consumer' in command:
         passed = passed and log.splitlines().count('DXB_PUBLIC_CONSUMER passed additions=11 legacy_references=3') == 1
     if command[:2] == ['swift', 'run'] and 'Examples/DualDSL' in command:

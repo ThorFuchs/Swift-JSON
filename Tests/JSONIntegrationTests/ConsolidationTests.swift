@@ -8,29 +8,26 @@ import JSONTransform
 import JSONInspection
 
 @Test func consolidationAuthoredValuesValidateTransformAndTraverseWithoutScalarLoss() throws {
-    let value = try JSONValueDSL.object {
-        Field.array("nodes") {
-            Element.object {
-                Field("id", "é")
-                Field("count", UInt64(9_007_199_254_740_993))
+    let value = try JSON.makeObject {
+        JSONField.array("nodes") {
+            JSONElement.object {
+                JSONField("id", "é")
+                JSONField("count", UInt64(9_007_199_254_740_993))
             }
-            Element.object { Field("id", "e\u{301}") }
+            JSONElement.object { JSONField("id", "e\u{301}") }
         }
-        Field.array("edges") {
-            Element.object {
-                Field("from", "é")
-                Field("to", "e\u{301}")
+        JSONField.array("edges") {
+            JSONElement.object {
+                JSONField("from", "é")
+                JSONField("to", "e\u{301}")
             }
         }
     }
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.object)
-        Schema.properties {
-            Property("nodes") { Schema.type(.array) }
-            Property("edges") { Schema.type(.array) }
-        }
-        Schema.required("nodes", "edges")
+    let schema = try JSONObjectSchema {
+        JSONProperty("nodes", required: true) { JSONArraySchema() }
+        JSONProperty("edges", required: true) { JSONArraySchema() }
     }
+    .document()
     let validation = try JSONSchemaValidator().validate(value, against: JSONSchemaCompiler().compile(schema))
     #expect(validation.isValid)
     let program = try JSONTransformProgram.compile(".nodes[].count")
@@ -52,7 +49,7 @@ import JSONInspection
 }
 
 @Test func consolidationAuthoredInputCannotReopenFailedTransformLedger() throws {
-    let value = try JSONValueDSL.array { Element(1); Element(2) }
+    let value = try JSON.makeArray { JSONElement(1); JSONElement(2) }
     let program = try JSONTransformProgram.compile(".[]")
     var limits = JSONTransformLimits()
     limits[.results] = 1

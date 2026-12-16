@@ -4,9 +4,11 @@ Typed authored JSON objects and arrays over the existing exact value model.
 
 ## Overview
 
-Use ``object(limits:_:)`` or ``array(limits:_:)``
-for trusted source-authored declarations. ``Field`` contributes one literal key,
-``Element`` contributes one array value, and ``Elements`` explicitly expands a list.
+Write `try JSON.makeObject { … }` or `try JSON.makeArray { … }` for trusted
+source-authored declarations. ``JSONField`` contributes one literal key,
+``JSONElement`` contributes one array value, and ``JSONElements`` explicitly
+expands a list. Both builders take an optional `limits:` argument for
+finalization.
 Missing conditional content emits nothing. Nested arrays remain single elements.
 Integer input is exact; decimals require an explicit JSONNumber. There is no implicit
 Float/Double, Optional or dictionary conversion and no dotted-path interpretation.
@@ -27,8 +29,6 @@ Use the DSL for trusted authored Swift, not untrusted JSON text. Staging and cal
 
 ### Authoring
 - <doc:AuthoredValues>
-- ``object(limits:_:)``
-- ``array(limits:_:)``
-- ``Field``
-- ``Element``
-- ``Elements``
+- ``JSONField``
+- ``JSONElement``
+- ``JSONElements``

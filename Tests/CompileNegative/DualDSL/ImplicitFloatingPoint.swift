@@ -1,2 +1,3 @@
+import JSON
 import JSONValueDSL
-let _ = try JSONValueDSL.object { Field("cannot-assume-fidelity", 0.1) }
+let _ = try JSON.makeObject { JSONField("cannot-assume-fidelity", 0.1) }
