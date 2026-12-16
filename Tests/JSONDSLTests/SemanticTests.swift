@@ -56,12 +56,7 @@ private func duplicate(_ body: () throws -> Void) throws {
     let tenth = try JSONNumber(parsing: "1.00e-1")
     let value = try JSON.makeObject { JSONField("n", exactNumber: tenth) }
     #expect(try #require(value.objectValue?["n"]?.numberValue).numericText(style: .preserved) == "1.00e-1")
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.number)
-        Schema.minimum(tenth)
-        Schema.multipleOf(tenth)
-        Schema.maximum(JSONNumber(integer: 2))
-    }
+    let schema = try JSONNumberSchema().minimum(tenth).multipleOf(tenth).maximum(2).document()
     try parity(
         schema, #"{"type":"number","minimum":1.00e-1,"multipleOf":1.00e-1,"maximum":2}"#,
         valid: ["0.1", "0.3", "2"], invalid: ["0.0999999999999999999999", "0.3000000000000000000001", "2.1"])
@@ -75,55 +70,32 @@ private func duplicate(_ body: () throws -> Void) throws {
         }
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.title("a")
-            Schema.title("b")
-        }
+        _ = try JSONAnySchema().title("a").title("b").document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.properties {
-                Property("id") {}
-                Property("id") {}
-            }
+        _ = try JSONObjectSchema {
+            JSONProperty("id") { JSONAnySchema() }
+            JSONProperty("id") { JSONAnySchema() }
         }
+        .document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.definitions {
-                Definition("id") {}
-                Definition("id") {}
-            }
-        }
+        _ = try JSONAnySchema().definition("id", JSONAnySchema()).definition("id", JSONAnySchema()).document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.patternProperties {
-                PatternProperty("x") {}
-                PatternProperty("x") {}
-            }
-        }
+        _ = try JSONAnySchema().patternProperty("x", JSONAnySchema()).patternProperty("x", JSONAnySchema())
+            .document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.dependentSchemas {
-                DependentSchema("x") {}
-                DependentSchema("x") {}
-            }
-        }
+        _ = try JSONAnySchema().dependentSchema("x", JSONAnySchema()).dependentSchema("x", JSONAnySchema())
+            .document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.dependentRequired {
-                RequiredDependency("x", requires: ["a"])
-                RequiredDependency("x", requires: ["b"])
-            }
-        }
+        _ = try JSONAnySchema().dependentRequired("x", requires: ["a"]).dependentRequired("x", requires: ["b"])
+            .document()
     }
     try duplicate {
-        _ = try JSONSchemaDSL.document {
-            Schema.vocabulary([("https://e.test/v", false), ("https://e.test/v", false)])
-        }
+        _ = try JSONAnySchema().vocabulary([("https://e.test/v", false), ("https://e.test/v", false)]).document()
     }
 }
 
@@ -148,14 +120,11 @@ private func duplicate(_ body: () throws -> Void) throws {
     }
     #expect(value == reversed)
     #expect(try JSONWriter().writeString(value) != JSONWriter().writeString(reversed))
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.object)
-        Schema.properties {
-            Property("é") { Schema.constant(1) }
-            Property("e\u{301}") { Schema.constant(2) }
-        }
-        Schema.required("é", "e\u{301}")
+    let schema = try JSONObjectSchema {
+        JSONProperty("é", required: true) { JSONAnySchema().constant(1) }
+        JSONProperty("e\u{301}", required: true) { JSONAnySchema().constant(2) }
     }
+    .document()
     try parity(
         schema,
         #"{"type":"object","properties":{"é":{"const":1},"e\u0301":{"const":2}},"required":["é","e\u0301"]}"#,
@@ -170,11 +139,11 @@ private func duplicate(_ body: () throws -> Void) throws {
     }
     #expect(try value.presence(of: "missing") == .absent)
     #expect(try value.presence(of: "null") == .null)
-    let schema = try JSONSchemaDSL.document {
-        if include { Schema.not {} }
-        Schema.properties { if include { Property("missing", allowsAll: false) } }
+    let schema = try JSONObjectSchema {
+        if include { JSONProperty("missing", required: true) { JSONBooleanLiteralSchema(false) } }
     }
-    try parity(schema, #"{"properties":{}}"#, valid: ["null", "{}", #"{"missing":1}"#], invalid: [])
+    .document()
+    try parity(schema, #"{"type":"object"}"#, valid: ["{}", #"{"missing":1}"#], invalid: ["null"])
 }
 
 @Test func dslV07OnlyExplicitElementsExpand() throws {
@@ -191,9 +160,9 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV08And09FalseTrueEmptyAndNullRemainDistinct() throws {
-    let rejecting = try JSONSchemaDSL.boolean(false)
-    let accepting = try JSONSchemaDSL.boolean(true)
-    let empty = try JSONSchemaDSL.document {}
+    let rejecting = try JSONBooleanLiteralSchema(false).document()
+    let accepting = try JSONBooleanLiteralSchema(true).document()
+    let empty = try JSONAnySchema().document()
     #expect(rejecting.raw == .boolean(false) && accepting.raw == .boolean(true))
     #expect(empty.raw.objectValue?.isEmpty == true && empty.raw != rejecting.raw && empty.raw != .null)
     try parity(rejecting, "false", valid: [], invalid: ["null", "{}", "false", "0"])
@@ -203,13 +172,8 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV10RequirednessIsOnlyExplicit() throws {
-    let optional = try JSONSchemaDSL.document {
-        Schema.properties { Property("n") { Schema.type(.integer) } }
-    }
-    let required = try JSONSchemaDSL.document {
-        Schema.properties { Property("n") { Schema.type(.integer) } }
-        Schema.required("n")
-    }
+    let optional = try JSONAnySchema().property("n", JSONIntegerSchema()).document()
+    let required = try JSONAnySchema().property("n", required: true, JSONIntegerSchema()).document()
     try parity(
         optional, #"{"properties":{"n":{"type":"integer"}}}"#, valid: ["{}", #"{"n":1}"#],
         invalid: [#"{"n":"1"}"#])
@@ -219,15 +183,10 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV11DefaultAndUnknownMetadataNeverMutateInstances() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.properties {
-            Property("n") {
-                Schema.type(.integer)
-                Schema.defaultValue(7)
-            }
-        }
-        Schema.rawKeyword("x-note", "A declaration, not an instruction")
-    }
+    let schema = try JSONAnySchema()
+        .property("n", JSONIntegerSchema().defaultValue(7))
+        .keyword("x-note", "A declaration, not an instruction")
+        .document()
     let instance = try JSON.makeObject {}
     let result = try JSONSchemaValidator().validate(instance, against: JSONSchemaCompiler().compile(schema))
     #expect(result.isValid && instance.objectValue?.isEmpty == true)
@@ -238,10 +197,7 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV12FormatPolicyStaysWithValidator() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.string)
-        Schema.format("email")
-    }
+    let schema = try JSONStringSchema().format(.email).document()
     let plan = try JSONSchemaCompiler().compile(schema)
     let annotation = try JSONSchemaValidator(options: .init(collectAnnotations: true)).validate(
         "bad", against: plan)
@@ -258,24 +214,22 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV13AlternativesAndConditionalsPreserveDeclarations() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.allOf {
-            Rule { Schema.type(.integer) }
-            Rule { Schema.minimum(JSONNumber(integer: 0)) }
-        }
-        Schema.anyOf {
-            Rule { Schema.multipleOf(JSONNumber(integer: 2)) }
-            Rule { Schema.constant(3) }
-        }
-        Schema.oneOf {
-            Rule(false)
-            Rule(true)
-        }
-        Schema.ifSchema { Schema.minimum(JSONNumber(integer: 10)) }
-        Schema.thenSchema { Schema.maximum(JSONNumber(integer: 12)) }
-        Schema.elseSchema { Schema.maximum(JSONNumber(integer: 6)) }
-        Schema.not { Schema.constant(4) }
+    let schema = try JSONAllOf {
+        JSONIntegerSchema()
+        JSONAnySchema().minimum(0)
     }
+    .anyOf {
+        JSONAnySchema().multipleOf(2)
+        JSONAnySchema().constant(3)
+    }
+    .oneOf {
+        JSONBooleanLiteralSchema(false)
+        JSONBooleanLiteralSchema(true)
+    }
+    .conditional(
+        if: JSONAnySchema().minimum(10), then: JSONAnySchema().maximum(12), else: JSONAnySchema().maximum(6))
+    .not(JSONAnySchema().constant(4))
+    .document()
     try parity(
         schema,
         #"{"allOf":[{"type":"integer"},{"minimum":0}],"anyOf":[{"multipleOf":2},{"const":3}],"oneOf":[false,true],"if":{"minimum":10},"then":{"maximum":12},"else":{"maximum":6},"not":{"const":4}}"#,
@@ -283,45 +237,37 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV14PointerAnchorAndNestedIdentifierUseCompiler() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.identifier("https://e.test/root")
-        Schema.definitions {
-            Definition("a/b~") {
-                Schema.type(.integer)
-                Schema.anchor("small")
-            }
-            Definition("child") {
-                Schema.identifier("child")
-                Schema.type(.integer)
-            }
+    let schema = try JSONAnySchema()
+        .identifier("https://e.test/root")
+        .definition("a/b~", JSONIntegerSchema().anchor("small"))
+        .definition("child", JSONIntegerSchema().identifier("child"))
+        .allOf {
+            JSONReference("#/$defs/a~1b~0")
+            JSONReference("#sm%61ll")
+            JSONReference("child")
         }
-        Schema.allOf {
-            Rule { Schema.reference("#/$defs/a~1b~0") }
-            Rule { Schema.reference("#sm%61ll") }
-            Rule { Schema.reference("child") }
-        }
-    }
+        .document()
     try parity(
         schema,
-        ##"{"$id":"https://e.test/root","$defs":{"a/b~":{"type":"integer","$anchor":"small"},"child":{"$id":"child","type":"integer"}},"allOf":[{"$ref":"#/$defs/a~1b~0"},{"$ref":"#sm%61ll"},{"$ref":"child"}]}"##,
+        ##"{"$id":"https://e.test/root","$defs":{"a/b~":{"type":"integer","$anchor":"small"},"child":{"type":"integer","$id":"child"}},"allOf":[{"$ref":"#/$defs/a~1b~0"},{"$ref":"#sm%61ll"},{"$ref":"child"}]}"##,
         valid: ["1"], invalid: ["\"1\"", "1.1"])
 }
 
 @Test func dslV14DynamicScopeAndOfflineRegistryAreUnmodified() throws {
-    let base = try JSONSchemaDSL.document {
-        Schema.identifier("https://e.test/tree")
-        Schema.dynamicAnchor("node")
-        Schema.type(.object)
-        Schema.properties { Property("child") { Schema.dynamicReference("#node") } }
+    let base = try JSONObjectSchema {
+        JSONProperty("child") { JSONAnySchema().dynamicReference("#node") }
     }
+    .identifier("https://e.test/tree")
+    .dynamicAnchor("node")
+    .document()
     let resource = try JSONSchemaDocument(base.raw, retrievalURI: JSONSchemaURI("https://e.test/tree"))
     let registry = try JSONSchemaRegistry(documents: [resource])
-    let schema = try JSONSchemaDSL.document {
-        Schema.identifier("https://e.test/strict")
-        Schema.dynamicAnchor("node")
-        Schema.reference("https://e.test/tree")
-        Schema.unevaluatedProperties(false)
-    }
+    let schema = try JSONAnySchema()
+        .identifier("https://e.test/strict")
+        .dynamicAnchor("node")
+        .reference("https://e.test/tree")
+        .unevaluatedProperties(false)
+        .document()
     try parity(
         schema,
         ##"{"$id":"https://e.test/strict","$dynamicAnchor":"node","$ref":"https://e.test/tree","unevaluatedProperties":false}"##,
@@ -334,18 +280,15 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV15RequiredUnknownVocabularyRemainsAnOperationalFailure() throws {
-    let meta = try JSONSchemaDSL.document {
-        Schema.identifier("https://e.test/dialect")
-        Schema.schemaURI("https://json-schema.org/draft/2020-12/schema")
-        Schema.vocabulary([("https://e.test/unknown-vocabulary", true)])
-    }
+    let meta = try JSONAnySchema()
+        .identifier("https://e.test/dialect")
+        .schemaURI("https://json-schema.org/draft/2020-12/schema")
+        .vocabulary([("https://e.test/unknown-vocabulary", true)])
+        .document()
     let registry = try JSONSchemaRegistry(documents: [
         JSONSchemaDocument(meta.raw, retrievalURI: JSONSchemaURI("https://e.test/dialect"))
     ])
-    let schema = try JSONSchemaDSL.document {
-        Schema.schemaURI("https://e.test/dialect")
-        Schema.rawKeyword("custom", .null)
-    }
+    let schema = try JSONAnySchema().schemaURI("https://e.test/dialect").keyword("custom", .null).document()
     do {
         _ = try JSONSchemaCompiler().compile(schema, registry: registry)
         Issue.record("Required unknown vocabulary must throw")
@@ -354,10 +297,11 @@ private func duplicate(_ body: () throws -> Void) throws {
 
 @Test func dslV16MalformedBoundsAndEmptyAlternativesAreNotRepaired() throws {
     let malformed = [
-        try JSONSchemaDSL.document { Schema.minLength(-1) },
-        try JSONSchemaDSL.document { Schema.multipleOf(JSONNumber(integer: 0)) },
-        try JSONSchemaDSL.document { Schema.oneOf {} },
-        try JSONSchemaDSL.document { Schema.required("same", "same") },
+        try JSONAnySchema().minLength(-1).document(),
+        try JSONAnySchema().multipleOf(0).document(),
+        try JSONOneOf {}.document(),
+        try JSONAnySchema().required("same", "same").document(),
+        try JSONObjectSchema { JSONProperty("same", required: true) { JSONAnySchema() } }.required("same").document(),
     ]
     for declaration in malformed {
         do {
@@ -368,22 +312,19 @@ private func duplicate(_ body: () throws -> Void) throws {
         }
     }
     let huge = try JSONNumber(parsing: "1e100")
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.integer)
-        Schema.minimum(huge)
-    }
+    let schema = try JSONIntegerSchema().minimum(huge).document()
     try parity(
         schema, #"{"type":"integer","minimum":1e100}"#, valid: ["1e100"],
         invalid: ["99999999999999999999999999999999999999999999"])
 }
 
 @Test func dslV17ContainsAndUnevaluatedAnnotationsRemainEngineOwned() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.contains { Schema.type(.integer) }
-        Schema.minContains(1)
-        Schema.maxContains(2)
-        Schema.unevaluatedItems(false)
-    }
+    let schema = try JSONAnySchema()
+        .contains(JSONIntegerSchema())
+        .minContains(1)
+        .maxContains(2)
+        .unevaluatedItems(allowsAll: false)
+        .document()
     try parity(
         schema, #"{"contains":{"type":"integer"},"minContains":1,"maxContains":2,"unevaluatedItems":false}"#,
         valid: ["[1]", "[1,2]"], invalid: ["[]", "[1,2,3]", #"[1,"x"]"#])
@@ -394,19 +335,12 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV17SuccessfulAnyOfBranchesUnionEvaluatedProperties() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.anyOf {
-            Rule {
-                Schema.properties { Property("a") { Schema.type(.integer) } }
-                Schema.required("a")
-            }
-            Rule {
-                Schema.properties { Property("b") { Schema.type(.string) } }
-                Schema.required("b")
-            }
-        }
-        Schema.unevaluatedProperties(false)
+    let schema = try JSONAnyOf {
+        JSONAnySchema().property("a", required: true, JSONIntegerSchema())
+        JSONAnySchema().property("b", required: true, JSONStringSchema())
     }
+    .unevaluatedProperties(false)
+    .document()
     try parity(
         schema,
         #"{"anyOf":[{"properties":{"a":{"type":"integer"}},"required":["a"]},{"properties":{"b":{"type":"string"}},"required":["b"]}],"unevaluatedProperties":false}"#,
@@ -415,18 +349,18 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV20AdditionalKeywordShapeAndScalarLengthParity() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.types([.string, .null])
-        Schema.minLength(2)
-        Schema.maxLength(3)
-        Schema.examples(["e\u{301}", .null])
-        Schema.readOnly()
-        Schema.writeOnly(false)
-        Schema.deprecated(false)
-        Schema.contentEncoding("base64")
-        Schema.contentMediaType("text/plain")
-        Schema.contentSchema { Schema.type(.string) }
-    }
+    let schema = try JSONStringSchema()
+        .nullable()
+        .minLength(2)
+        .maxLength(3)
+        .examples(["e\u{301}", .null])
+        .readOnly()
+        .writeOnly(false)
+        .deprecated(false)
+        .contentEncoding("base64")
+        .contentMediaType("text/plain")
+        .contentSchema(JSONStringSchema())
+        .document()
     try parity(
         schema,
         #"{"type":["string","null"],"minLength":2,"maxLength":3,"examples":["e\u0301",null],"readOnly":true,"writeOnly":false,"deprecated":false,"contentEncoding":"base64","contentMediaType":"text/plain","contentSchema":{"type":"string"}}"#,
@@ -436,44 +370,40 @@ private func duplicate(_ body: () throws -> Void) throws {
 // Draft 2020-12 validation section 6.1.2 recommends nonempty enum arrays but
 // does not require them. Preserve the real compiler's empty-set behavior.
 @Test func dslEmptyEnumCompilesAndRejectsEveryInstance() throws {
-    let schema = try JSONSchemaDSL.document { Schema.enumValues([]) }
+    let schema = try JSONAnySchema().enumValues([]).document()
     try parity(schema, #"{"enum":[]}"#, valid: [], invalid: ["null", "true", "1", "[]", "{}", #""text""#])
 }
 
 @Test func dslNumericObjectAndDependencyFactoriesMatchWrittenVocabulary() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.object); Schema.minProperties(1); Schema.maxProperties(3)
-        Schema.propertyNames { Schema.pattern("^[a-z]") }
-        Schema.properties {
-            Property("n") {
-                Schema.type(.integer); Schema.minimum(JSONNumber(integer: 0)); Schema.maximum(JSONNumber(integer: 10))
-                Schema.exclusiveMinimum(JSONNumber(integer: 0)); Schema.exclusiveMaximum(JSONNumber(integer: 10))
-                Schema.multipleOf(JSONNumber(integer: 3))
-            }
-            Property("flag") { Schema.type(.boolean) }
+    let schema = try JSONObjectSchema {
+        JSONProperty("n") {
+            JSONIntegerSchema().minimum(0).maximum(10).exclusiveMinimum(0).exclusiveMaximum(10).multipleOf(3)
         }
-        Schema.patternProperties { PatternProperty("^x-") { Schema.type(.string) } }
-        Schema.dependentRequired { RequiredDependency("n", requires: ["flag"]) }
-        Schema.dependentSchemas { DependentSchema("flag") { Schema.required("n") } }
-        Schema.additionalProperties(false)
+        JSONProperty("flag") { JSONBooleanSchema() }
     }
-    try parity(schema, #"{"type":"object","minProperties":1,"maxProperties":3,"propertyNames":{"pattern":"^[a-z]"},"properties":{"n":{"type":"integer","minimum":0,"maximum":10,"exclusiveMinimum":0,"exclusiveMaximum":10,"multipleOf":3},"flag":{"type":"boolean"}},"patternProperties":{"^x-":{"type":"string"}},"dependentRequired":{"n":["flag"]},"dependentSchemas":{"flag":{"required":["n"]}},"additionalProperties":false}"#,
+    .minProperties(1).maxProperties(3)
+    .propertyNames(JSONAnySchema().pattern("^[a-z]"))
+    .patternProperty("^x-", JSONStringSchema())
+    .dependentRequired("n", requires: ["flag"])
+    .dependentSchema("flag", JSONAnySchema().required("n"))
+    .additionalProperties(false)
+    .document()
+    try parity(schema, #"{"type":"object","properties":{"n":{"type":"integer","minimum":0,"maximum":10,"exclusiveMinimum":0,"exclusiveMaximum":10,"multipleOf":3},"flag":{"type":"boolean"}},"minProperties":1,"maxProperties":3,"propertyNames":{"pattern":"^[a-z]"},"patternProperties":{"^x-":{"type":"string"}},"dependentRequired":{"n":["flag"]},"dependentSchemas":{"flag":{"required":["n"]}},"additionalProperties":false}"#,
                valid: [#"{"n":3,"flag":false}"#, #"{"n":9,"flag":true,"x-one":"yes"}"#],
                invalid: ["{}", #"{"n":3}"#, #"{"flag":true}"#, #"{"n":0,"flag":true}"#, #"{"n":10,"flag":true}"#, #"{"n":3,"flag":true,"x-a":1}"#, #"{"n":3,"flag":true,"other":1}"#, #"{"n":3,"flag":true,"x-a":"a","x-b":"b"}"#])
 }
 
 @Test func dslSchemaValuedApplicatorsAndRawBooleanEscapePreserveMeaning() throws {
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.array); Schema.minItems(1); Schema.maxItems(3); Schema.uniqueItems(true)
-        Schema.prefixItems { Rule { Schema.type(.string) } }
-        Schema.items { Schema.type(.integer) }
-        Schema.unevaluatedItems { Schema.type(.integer) }
-    }
+    let schema = try JSONArraySchema().minItems(1).maxItems(3).uniqueItems()
+        .prefixItems { JSONStringSchema() }
+        .items(JSONIntegerSchema())
+        .unevaluatedItems(JSONIntegerSchema())
+        .document()
     try parity(schema, #"{"type":"array","minItems":1,"maxItems":3,"uniqueItems":true,"prefixItems":[{"type":"string"}],"items":{"type":"integer"},"unevaluatedItems":{"type":"integer"}}"#,
                valid: [#"["first"]"#, #"["first",1,2]"#], invalid: ["[]", #"["first",1,1]"#, #"["first","second"]"#, #"["first",1,2,3]"#])
-    let object = try JSONSchemaDSL.document { Schema.type(.object); Schema.additionalProperties { Schema.type(.integer) }; Schema.unevaluatedProperties { Schema.type(.integer) } }
+    let object = try JSONObjectSchema().additionalProperties(JSONIntegerSchema()).unevaluatedProperties(JSONIntegerSchema()).document()
     try parity(object, #"{"type":"object","additionalProperties":{"type":"integer"},"unevaluatedProperties":{"type":"integer"}}"#,
                valid: ["{}", #"{"anything":1}"#], invalid: [#"{"anything":"1"}"#])
-    let noNames = try JSONSchemaDSL.document { Schema.rawKeyword("propertyNames", .boolean(false)) }
+    let noNames = try JSONAnySchema().propertyNames(JSONBooleanLiteralSchema(false)).document()
     try parity(noNames, #"{"propertyNames":false}"#, valid: ["{}", "null"], invalid: [#"{"name":1}"#])
 }

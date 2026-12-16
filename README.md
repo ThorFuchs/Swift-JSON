@@ -247,13 +247,10 @@ let authoredJSON = try JSON.makeObject {
     JSONField("amount", exactNumber: authoredTenth)
     JSONField.array("nested") { JSONElement.array { JSONElement(1); JSONElement(2) } }
 }
-let authoredSchema = try JSONSchemaDSL.document {
-    Schema.type(.object)
-    Schema.properties {
-        Property("amount") { Schema.type(.number); Schema.minimum(authoredTenth) }
-    }
-    Schema.required("amount")
+let authoredSchema = try JSONObjectSchema {
+    JSONProperty("amount", required: true) { JSONNumberSchema().minimum(authoredTenth) }
 }
+.document()
 let authoredPlan = try JSONSchemaCompiler().compile(authoredSchema)
 let authoredResult = try JSONSchemaValidator().validate(authoredJSON, against: authoredPlan)
 precondition(authoredResult.isValid)

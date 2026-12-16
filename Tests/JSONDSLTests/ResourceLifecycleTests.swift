@@ -70,10 +70,10 @@ import Testing
     #expect(stats.domain == .schemaCompilation && stats[.nodes] == 4 && stats[.schemaNodes] == 4)
     var limits = JSONLimits.balanced
     limits[.nodes] = 4
-    _ = try JSONSchemaDSL.document(limits: limits) { Schema.title("x") }
+    _ = try JSONAnySchema().title("x").document(limits: limits)
     limits[.nodes] = 3
     do {
-        _ = try JSONSchemaDSL.document(limits: limits) { Schema.title("x") }
+        _ = try JSONAnySchema().title("x").document(limits: limits)
         Issue.record("Document admission must not start a fresh meter")
     } catch let error as JSONFailure {
         #expect(error.resource?.domain == .schemaCompilation && error.resource?.metric == .nodes)
@@ -183,16 +183,10 @@ import Testing
 }
 
 @Test func dslSharedFinalizationAndPlansAreInvocationOwned() async throws {
-    let declaration = try JSONSchemaDSL.document {
-        Schema.type(.object)
-        Schema.properties {
-            Property("id") {
-                Schema.type(.integer)
-                Schema.minimum(JSONNumber(integer: 1))
-            }
-        }
-        Schema.required("id")
+    let declaration = try JSONObjectSchema {
+        JSONProperty("id", required: true) { JSONIntegerSchema().minimum(1) }
     }
+    .document()
     let plan = try JSONSchemaCompiler().compile(declaration)
     let field = JSONField("id", UInt64(9_007_199_254_740_993))
     try await withThrowingTaskGroup(of: Bool.self) { group in

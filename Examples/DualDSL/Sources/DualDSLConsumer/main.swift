@@ -17,22 +17,13 @@ let instance = try JSON.makeObject {
         }
     }
 }
-let schema = try JSONSchemaDSL.document {
-    Schema.schemaURI("https://json-schema.org/draft/2020-12/schema")
-    Schema.type(.object)
-    Schema.properties {
-        Property("id") { Schema.type(.integer) }
-        Property("amount") { Schema.reference("#/$defs/Amount") }
-    }
-    Schema.required("id", "amount")
-    Schema.definitions {
-        Definition("Amount") {
-            Schema.type(.number)
-            Schema.minimum(tenth)
-            Schema.multipleOf(tenth)
-        }
-    }
+let schema = try JSONObjectSchema {
+    JSONProperty("id", required: true) { JSONIntegerSchema() }
+    JSONProperty("amount", required: true) { JSONReference("#/$defs/Amount") }
 }
+.schemaURI("https://json-schema.org/draft/2020-12/schema")
+.definition("Amount", JSONNumberSchema().minimum(tenth).multipleOf(tenth))
+.document()
 let plan = try JSONSchemaCompiler().compile(schema)
 let validator = JSONSchemaValidator()
 let validResult = try validator.validate(instance, against: plan)
@@ -49,7 +40,7 @@ let absentResult = try validator.validate(absent, against: plan)
 precondition(!absentResult.isValid)
 precondition(instance.objectValue?["é"] == 1 && instance.objectValue?["e\u{301}"] == 2)
 precondition(instance.objectValue?["nested"]?.arrayValue?.count == 1)
-let missing = try JSONSchemaDSL.document { Schema.reference("https://not-supplied.invalid/schema") }
+let missing = try JSONReference("https://not-supplied.invalid/schema").document()
 var observedOperational = false
 do { _ = try JSONSchemaCompiler().compile(missing) } catch let error as JSONSchemaCompilationFailure {
     precondition(error.category == .missingResource)

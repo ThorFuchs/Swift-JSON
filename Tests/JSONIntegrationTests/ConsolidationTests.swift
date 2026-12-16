@@ -23,14 +23,11 @@ import JSONInspection
             }
         }
     }
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.object)
-        Schema.properties {
-            Property("nodes") { Schema.type(.array) }
-            Property("edges") { Schema.type(.array) }
-        }
-        Schema.required("nodes", "edges")
+    let schema = try JSONObjectSchema {
+        JSONProperty("nodes", required: true) { JSONArraySchema() }
+        JSONProperty("edges", required: true) { JSONArraySchema() }
     }
+    .document()
     let validation = try JSONSchemaValidator().validate(value, against: JSONSchemaCompiler().compile(schema))
     #expect(validation.isValid)
     let program = try JSONTransformProgram.compile(".nodes[].count")

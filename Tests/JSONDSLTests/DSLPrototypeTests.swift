@@ -87,58 +87,42 @@ import Testing
         #expect(!(JSONKey(a) == JSONKey(b)))
     }
     @Test func prototypeSchemaRichDraft202012Shape() throws {
-        let schema = try JSONSchemaDSL.document {
-            Schema.schemaURI("https://json-schema.org/draft/2020-12/schema")
-            Schema.identifier("https://example.test/customer")
-            Schema.title("Customer")
-            Schema.description("Demo shape")
-            Schema.type(.object)
-            Schema.minProperties(1)
-            Schema.maxProperties(12)
-            Schema.properties {
-                Property("id") { Schema.reference("#/$defs/ID") }
-                Property("name") {
-                    Schema.type(.string)
-                    Schema.minLength(2)
-                    Schema.maxLength(100)
-                    Schema.pattern("^[^0-9]+$")
-                }
-                Property("state") {
-                    Schema.enumValues(["new", "active", "closed"])
-                    Schema.defaultValue("new")
-                }
-                Property("orders") {
-                    Schema.type(.array)
-                    Schema.minItems(0)
-                    Schema.uniqueItems(true)
-                    Schema.items {
-                        Schema.type(.integer)
-                        Schema.minimum(JSONNumber(integer: 0))
-                    }
-                }
-                Property("sentinel", allowsAll: false)
+        let schema = try JSONObjectSchema {
+            JSONProperty("id", required: true) { JSONReference("#/$defs/ID") }
+            JSONProperty("name", required: true) {
+                JSONStringSchema().minLength(2).maxLength(100).pattern("^[^0-9]+$")
             }
-            Schema.required("id", "name")
-            Schema.patternProperties { PatternProperty("^x-") { Schema.type(.string) } }
-            Schema.dependentRequired { RequiredDependency("card", requires: ["billingAddress"]) }
-            Schema.dependentSchemas { DependentSchema("country") { Schema.type(.object) } }
-            Schema.propertyNames { Schema.type(.string) }
-            Schema.additionalProperties(false)
-            Schema.unevaluatedProperties(false)
-            Schema.definitions {
-                Definition("ID") {
-                    Schema.type(.integer)
-                    Schema.minimum(JSONNumber(integer: 0))
-                }
+            JSONProperty("state") {
+                JSONAnySchema().enumValues(["new", "active", "closed"]).defaultValue("new")
             }
-            Schema.rawKeyword("x-internal-note", "preserved")
+            JSONProperty("orders") {
+                JSONArraySchema(of: JSONIntegerSchema().minimum(0)).minItems(0).uniqueItems()
+            }
+            JSONProperty("sentinel") { JSONBooleanLiteralSchema(false) }
         }
+        .schemaURI("https://json-schema.org/draft/2020-12/schema")
+        .identifier("https://example.test/customer")
+        .title("Customer")
+        .description("Demo shape")
+        .minProperties(1)
+        .maxProperties(12)
+        .patternProperty("^x-", JSONStringSchema())
+        .dependentRequired("card", requires: ["billingAddress"])
+        .dependentSchema("country", JSONObjectSchema())
+        .propertyNames(JSONStringSchema())
+        .additionalProperties(false)
+        .unevaluatedProperties(false)
+        .definition("ID", JSONIntegerSchema().minimum(0))
+        .keyword("x-internal-note", "preserved")
+        .document()
         let obj = try #require(schema.raw.objectValue)
         #expect((obj["type"]) == (.string("object")))
         #expect((obj["properties"]?.objectValue?.members.count) == (5))
+        #expect((obj["required"]) == (.array(["id", "name"])))
         #expect((obj["$defs"]?.objectValue?.members.count) == (1))
         #expect((obj["x-internal-note"]) == (.string("preserved")))
         #expect((obj["dependentRequired"]?.objectValue?.members.count) == (1))
+        #expect((obj.members.prefix(3).map { $0.key.string }) == (["type", "properties", "required"]))
         let plan = try JSONSchemaCompiler().compile(schema)
         #expect(
             try JSONSchemaValidator().validate(JSONParser().parse(#"{"id":1,"name":"Ada"}"#), against: plan)
@@ -146,63 +130,67 @@ import Testing
         #expect(
             try !JSONSchemaValidator().validate(JSONParser().parse(#"{"id":-1,"name":"Ada"}"#), against: plan)
                 .isValid)
+        #expect(
+            try !JSONSchemaValidator().validate(JSONParser().parse(#"{"id":1}"#), against: plan).isValid)
     }
     @Test func prototypeArrayCompositionConditionalAndBooleanSchema() throws {
         let include = true
-        let schema = try JSONSchemaDSL.document {
-            Schema.type(.array)
-            Schema.prefixItems {
-                Rule { Schema.type(.string) }
-                Rule(false)
-                if include { Rule { Schema.type(.number) } }
+        let schema = try JSONArraySchema()
+            .prefixItems {
+                JSONStringSchema()
+                JSONBooleanLiteralSchema(false)
+                if include { JSONNumberSchema() }
             }
-            Schema.contains { Schema.type(.string) }
-            Schema.minContains(1)
-            Schema.maxContains(3)
-            Schema.unevaluatedItems(false)
-            Schema.anyOf {
-                Rule { Schema.minItems(1) }
-                Rule(true)
+            .contains(JSONStringSchema())
+            .minContains(1)
+            .maxContains(3)
+            .unevaluatedItems(allowsAll: false)
+            .anyOf {
+                JSONArraySchema().minItems(1)
+                JSONBooleanLiteralSchema(true)
             }
-            Schema.oneOf {
-                Rule(false)
-                Rule(true)
+            .oneOf {
+                JSONBooleanLiteralSchema(false)
+                JSONBooleanLiteralSchema(true)
             }
-            Schema.allOf {
-                Rule(true)
-                Rule { Schema.maxItems(10) }
+            .allOf {
+                JSONBooleanLiteralSchema(true)
+                JSONArraySchema().maxItems(10)
             }
-            Schema.not { Schema.type(.null) }
-            Schema.ifSchema { Schema.minItems(2) }
-            Schema.thenSchema { Schema.minItems(3) }
-            Schema.elseSchema { Schema.minItems(1) }
-        }
+            .not(JSONNullSchema())
+            .conditional(
+                if: JSONArraySchema().minItems(2),
+                then: JSONArraySchema().minItems(3),
+                else: JSONArraySchema().minItems(1))
+            .document()
         let obj = try #require(schema.raw.objectValue)
         #expect((obj["prefixItems"]?.arrayValue?.count) == (3))
         #expect((obj["oneOf"]?.arrayValue?.count) == (2))
         #expect((obj["allOf"]?.arrayValue?.count) == (2))
+        #expect((obj["then"]) != nil && (obj["else"]) != nil)
         let plan = try JSONSchemaCompiler().compile(schema)
         #expect(try JSONSchemaValidator().validate(.array(["ok"]), against: plan).isValid)
         #expect(try !JSONSchemaValidator().validate(.array(["ok", 1]), against: plan).isValid)
     }
     @Test func prototypeSchemaVocabularyAndAnnotations() throws {
-        let c = try JSONSchemaDSL.document {
-            Schema.vocabulary([("https://example.test/v", true)])
-            Schema.anchor("hello")
-            Schema.dynamicAnchor("node")
-            Schema.dynamicReference("#node")
-            Schema.comment("not an assertion")
-            Schema.format("email")
-            Schema.contentEncoding("base64")
-            Schema.contentMediaType("text/plain")
-            Schema.contentSchema { Schema.type(.string) }
-            Schema.examples(["Ada", "Grace"])
-            Schema.deprecated(true)
-            Schema.readOnly(true)
-            Schema.writeOnly(false)
-        }
+        let c = try JSONStringSchema()
+            .vocabulary([("https://example.test/v", true)])
+            .anchor("hello")
+            .dynamicAnchor("node")
+            .dynamicReference("#node")
+            .comment("not an assertion")
+            .format(.email)
+            .contentEncoding("base64")
+            .contentMediaType("text/plain")
+            .contentSchema(JSONStringSchema())
+            .examples(["Ada", "Grace"])
+            .deprecated()
+            .readOnly()
+            .writeOnly(false)
+            .document()
         #expect((c.raw.objectValue?["$vocabulary"]) != nil)
         #expect((c.raw.objectValue?["readOnly"]) == (.boolean(true)))
+        #expect((c.raw.objectValue?["format"]) == (.string("email")))
         let plan = try JSONSchemaCompiler().compile(c)
         do {
             _ = try JSONSchemaValidator().validate("person@example.test", against: plan)
@@ -213,49 +201,57 @@ import Testing
     }
     @Test func prototypeSchemaDuplicateKeywordsAndPropertiesFail() throws {
         #expect(throws: JSONFailure.self) {
-            try JSONSchemaDSL.document {
-                Schema.type(.object)
-                Schema.type(.array)
-            }
+            try JSONStringSchema().minLength(1).minLength(2).document()
         }
         #expect(throws: JSONFailure.self) {
-            try JSONSchemaDSL.document {
-                Schema.properties {
-                    Property("id") { Schema.type(.string) }
-                    Property("id") { Schema.type(.integer) }
-                }
+            try JSONObjectSchema {
+                JSONProperty("id") { JSONStringSchema() }
+                JSONProperty("id") { JSONIntegerSchema() }
             }
+            .document()
         }
+    }
+    @Test func prototypeSchemaGroupedKeywordsMergeOnce() throws {
+        let schema = try JSONObjectSchema {
+            JSONProperty("a", required: true) { JSONStringSchema() }
+        }
+        .property("b", required: true, JSONIntegerSchema())
+        .required("c")
+        .definition("x", JSONAnySchema())
+        .definition("y", JSONBooleanLiteralSchema(true))
+        .document()
+        let obj = try #require(schema.raw.objectValue)
+        #expect((obj["required"]) == (.array(["a", "b", "c"])))
+        #expect((obj["properties"]?.objectValue?.members.map { $0.key.string }) == (["a", "b"]))
+        #expect((obj["$defs"]?.objectValue?.members.count) == (2))
+        let nullable = try JSONStringSchema().nullable().document()
+        #expect((nullable.raw.objectValue?["type"]) == (.array(["string", "null"])))
     }
     @Test func prototypeSchemaConditionalsAndLoopsDoNotEmitFalseSchemas() throws {
         let shouldInclude = false
-        let schema = try JSONSchemaDSL.document {
-            Schema.type(.object)
-            Schema.properties {
-                for name in ["alpha", "beta"] { Property(name) { Schema.type(.string) } }
-                if shouldInclude { Property("absent", allowsAll: false) }
-            }
+        let schema = try JSONObjectSchema {
+            for name in ["alpha", "beta"] { JSONProperty(name) { JSONStringSchema() } }
+            if shouldInclude { JSONProperty("absent", required: true) { JSONBooleanLiteralSchema(false) } }
         }
+        .document()
         let props = try #require(schema.raw.objectValue?["properties"]?.objectValue)
         #expect((props.members.map { $0.key.string }) == (["alpha", "beta"]))
         #expect((props["absent"]) == nil)
+        #expect((schema.raw.objectValue?["required"]) == nil)
     }
     @Test func prototypeSchemaBooleanRoot() throws {
-        let accepting = try JSONSchemaDSL.boolean(true)
-        let rejecting = try JSONSchemaDSL.boolean(false)
+        let accepting = try JSONBooleanLiteralSchema(true).document()
+        let rejecting = try JSONBooleanLiteralSchema(false).document()
         #expect((accepting.raw) == (.boolean(true)))
         #expect((rejecting.raw) == (.boolean(false)))
+        #expect(try JSONAnySchema().document().raw == .object(JSONObject()))
     }
     @Test func prototypeExactDecimalInputShape() throws {
         let exact = try JSONNumber(parsing: "0.1")
         let value = try JSON.makeObject { JSONField("decimal", exactNumber: exact) }
         #expect((value.objectValue?["decimal"]) == (.number(exact)))
         let zero = try JSONNumber(parsing: "0.0")
-        let schema = try JSONSchemaDSL.document {
-            Schema.type(.number)
-            Schema.multipleOf(exact)
-            Schema.minimum(zero)
-        }
+        let schema = try JSONNumberSchema().multipleOf(exact).minimum(zero).document()
         #expect((schema.raw.objectValue?["multipleOf"]) == (.number(exact)))
     }
     @Test func prototypePrototypeCapacityAndDepthPreflight() throws {
@@ -286,12 +282,10 @@ import Testing
         }
     }
     @Test func prototypeTypeBuilderNoConflationOfKeywordAndProperty() throws {
-        let doc = try JSONSchemaDSL.document {
-            Schema.type(.object)
-            Schema.properties {
-                Property("empty") {}
-            }
+        let doc = try JSONObjectSchema {
+            JSONProperty("empty") { JSONAnySchema() }
         }
+        .document()
         #expect(
             (doc.raw.objectValue?["properties"]?.objectValue?["empty"]?.objectValue?.members.count) == (0))
     }

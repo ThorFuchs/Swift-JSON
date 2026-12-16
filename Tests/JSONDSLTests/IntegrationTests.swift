@@ -19,16 +19,10 @@ import Testing
     }
     let manual = try JSONParser().parse(#"{"amount":0.1,"id":9007199254740993,"nested":[[1,2]]}"#)
     #expect(value == manual)
-    let schema = try JSONSchemaDSL.document {
-        Schema.type(.object)
-        Schema.properties {
-            Property("amount") {
-                Schema.type(.number)
-                Schema.minimum(tenth)
-            }
-        }
-        Schema.required("amount")
+    let schema = try JSONObjectSchema {
+        JSONProperty("amount", required: true) { JSONNumberSchema().minimum(tenth) }
     }
+    .document()
     let plan = try JSONSchemaCompiler().compile(schema)
     #expect(try JSONSchemaValidator().validate(value, against: plan).isValid)
     #expect(

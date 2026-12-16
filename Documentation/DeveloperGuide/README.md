@@ -561,7 +561,7 @@ import JSONSchemaDSL
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
-let schema = try JSONSchemaDSL.document { Schema.type(.integer) }
+let schema = try JSONIntegerSchema().document()
 let plan = try JSONSchemaCompiler().compile(schema)
 try expect(try plan.validate(1).isValid)
 try expect(try !plan.validate(.string("no")).isValid)

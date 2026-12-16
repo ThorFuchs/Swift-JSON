@@ -4,12 +4,22 @@ Typed authored Draft 2020-12 declarations, with the existing engine as authority
 
 ## Overview
 
-``document(limits:_:)`` emits ordinary JSONSchemaDocument.
-``Schema`` supplies explicit keyword declarations. Properties, definitions,
-pattern properties, dependent schemas and composition rules have distinct typed
-contexts; using a declaration in the wrong context fails Swift compilation.
-``boolean(_:limits:)`` emits a Boolean schema without inventing an
-object or substituting JSON null.
+Schemas are typed components with SwiftUI-style modifiers. Each modifier returns a
+changed copy, and ``JSONSchemaRepresentable/document(limits:)`` emits an ordinary
+JSONSchemaDocument:
+
+```swift
+let schema = try JSONObjectSchema {
+    JSONProperty("name", required: true) { JSONStringSchema().minLength(1) }
+    JSONProperty("email") { JSONStringSchema().format(.email) }
+}
+.additionalProperties(false)
+.document()
+```
+
+A component only offers the keywords that fit its type, so `JSONStringSchema().minItems(1)`
+does not compile. ``JSONAnySchema`` offers every keyword without a `type`, and
+``JSONSchemaComponent/keyword(_:_:)`` preserves any other keyword exactly.
 
 Only JSONSchemaCompiler interprets dialects, references and vocabulary requirements.
 Only JSONSchemaValidator produces instance verdicts and evaluation annotations.
@@ -31,16 +41,32 @@ Use the DSL to author declarations, then compile and validate with JSONSchema. I
 
 ### Authoring and evaluation
 - <doc:AuthoredSchemas>
-- ``document(limits:_:)``
-- ``boolean(_:limits:)``
-- ``Schema``
-- ``SchemaType``
-- ``SchemaClause``
+- ``JSONSchemaRepresentable``
+- ``JSONSchemaComponent``
+- ``JSONSchemaKeywords``
 
-### Typed contexts
-- ``Property``
-- ``Definition``
-- ``PatternProperty``
-- ``DependentSchema``
-- ``RequiredDependency``
-- ``Rule``
+### Typed components
+- ``JSONObjectSchema``
+- ``JSONProperty``
+- ``JSONArraySchema``
+- ``JSONStringSchema``
+- ``JSONStringFormat``
+- ``JSONNumberSchema``
+- ``JSONIntegerSchema``
+- ``JSONBooleanSchema``
+- ``JSONNullSchema``
+
+### Untyped and composed schemas
+- ``JSONAnySchema``
+- ``JSONReference``
+- ``JSONAllOf``
+- ``JSONAnyOf``
+- ``JSONOneOf``
+- ``JSONBooleanLiteralSchema``
+- ``JSONRawSchema``
+
+### Keyword groups
+- ``JSONStringKeywords``
+- ``JSONNumericKeywords``
+- ``JSONArrayKeywords``
+- ``JSONObjectKeywords``

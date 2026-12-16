@@ -9,179 +9,105 @@ import Testing
     /// Compile-time fixture: 96 heterogeneously placed declarations without
     /// fixed-arity buildBlock overloads. No speed claim without proper profiling.
     @Test func prototypeWideSchemaAndValueBlocks() throws {
-        let schema = try JSONSchemaDSL.document {
-            Schema.type(.object)
-            Schema.properties {
-                Property("field001") { Schema.type(.string) }
-                Property("field002") { Schema.type(.string) }
-                Property("field003") { Schema.type(.string) }
-                Property("field004") {
-                    Schema.type(.string)
-                    Schema.minLength(4)
-                }
-                Property("field005") { Schema.type(.string) }
-                Property("field006") { Schema.type(.string) }
-                Property("field007") { Schema.type(.string) }
-                Property("field008") {
-                    Schema.type(.string)
-                    Schema.minLength(1)
-                }
-                Property("field009") { Schema.type(.string) }
-                Property("field010") { Schema.type(.string) }
-                Property("field011") { Schema.type(.string) }
-                Property("field012") {
-                    Schema.type(.string)
-                    Schema.minLength(5)
-                }
-                Property("field013") { Schema.type(.string) }
-                Property("field014") { Schema.type(.string) }
-                Property("field015") { Schema.type(.string) }
-                Property("field016") {
-                    Schema.type(.string)
-                    Schema.minLength(2)
-                }
-                Property("field017") { Schema.type(.string) }
-                Property("field018") { Schema.type(.string) }
-                Property("field019") { Schema.type(.string) }
-                Property("field020") {
-                    Schema.type(.string)
-                    Schema.minLength(6)
-                }
-                Property("field021") { Schema.type(.string) }
-                Property("field022") { Schema.type(.string) }
-                Property("field023") { Schema.type(.string) }
-                Property("field024") {
-                    Schema.type(.string)
-                    Schema.minLength(3)
-                }
-                Property("field025") { Schema.type(.string) }
-                Property("field026") { Schema.type(.string) }
-                Property("field027") { Schema.type(.string) }
-                Property("field028") {
-                    Schema.type(.string)
-                    Schema.minLength(0)
-                }
-                Property("field029") { Schema.type(.string) }
-                Property("field030") { Schema.type(.string) }
-                Property("field031") { Schema.type(.string) }
-                Property("field032") {
-                    Schema.type(.string)
-                    Schema.minLength(4)
-                }
-                Property("field033") { Schema.type(.string) }
-                Property("field034") { Schema.type(.string) }
-                Property("field035") { Schema.type(.string) }
-                Property("field036") {
-                    Schema.type(.string)
-                    Schema.minLength(1)
-                }
-                Property("field037") { Schema.type(.string) }
-                Property("field038") { Schema.type(.string) }
-                Property("field039") { Schema.type(.string) }
-                Property("field040") {
-                    Schema.type(.string)
-                    Schema.minLength(5)
-                }
-                Property("field041") { Schema.type(.string) }
-                Property("field042") { Schema.type(.string) }
-                Property("field043") { Schema.type(.string) }
-                Property("field044") {
-                    Schema.type(.string)
-                    Schema.minLength(2)
-                }
-                Property("field045") { Schema.type(.string) }
-                Property("field046") { Schema.type(.string) }
-                Property("field047") { Schema.type(.string) }
-                Property("field048") {
-                    Schema.type(.string)
-                    Schema.minLength(6)
-                }
-                Property("field049") { Schema.type(.string) }
-                Property("field050") { Schema.type(.string) }
-                Property("field051") { Schema.type(.string) }
-                Property("field052") {
-                    Schema.type(.string)
-                    Schema.minLength(3)
-                }
-                Property("field053") { Schema.type(.string) }
-                Property("field054") { Schema.type(.string) }
-                Property("field055") { Schema.type(.string) }
-                Property("field056") {
-                    Schema.type(.string)
-                    Schema.minLength(0)
-                }
-                Property("field057") { Schema.type(.string) }
-                Property("field058") { Schema.type(.string) }
-                Property("field059") { Schema.type(.string) }
-                Property("field060") {
-                    Schema.type(.string)
-                    Schema.minLength(4)
-                }
-                Property("field061") { Schema.type(.string) }
-                Property("field062") { Schema.type(.string) }
-                Property("field063") { Schema.type(.string) }
-                Property("field064") {
-                    Schema.type(.string)
-                    Schema.minLength(1)
-                }
-                Property("field065") { Schema.type(.string) }
-                Property("field066") { Schema.type(.string) }
-                Property("field067") { Schema.type(.string) }
-                Property("field068") {
-                    Schema.type(.string)
-                    Schema.minLength(5)
-                }
-                Property("field069") { Schema.type(.string) }
-                Property("field070") { Schema.type(.string) }
-                Property("field071") { Schema.type(.string) }
-                Property("field072") {
-                    Schema.type(.string)
-                    Schema.minLength(2)
-                }
-                Property("field073") { Schema.type(.string) }
-                Property("field074") { Schema.type(.string) }
-                Property("field075") { Schema.type(.string) }
-                Property("field076") {
-                    Schema.type(.string)
-                    Schema.minLength(6)
-                }
-                Property("field077") { Schema.type(.string) }
-                Property("field078") { Schema.type(.string) }
-                Property("field079") { Schema.type(.string) }
-                Property("field080") {
-                    Schema.type(.string)
-                    Schema.minLength(3)
-                }
-                Property("field081") { Schema.type(.string) }
-                Property("field082") { Schema.type(.string) }
-                Property("field083") { Schema.type(.string) }
-                Property("field084") {
-                    Schema.type(.string)
-                    Schema.minLength(0)
-                }
-                Property("field085") { Schema.type(.string) }
-                Property("field086") { Schema.type(.string) }
-                Property("field087") { Schema.type(.string) }
-                Property("field088") {
-                    Schema.type(.string)
-                    Schema.minLength(4)
-                }
-                Property("field089") { Schema.type(.string) }
-                Property("field090") { Schema.type(.string) }
-                Property("field091") { Schema.type(.string) }
-                Property("field092") {
-                    Schema.type(.string)
-                    Schema.minLength(1)
-                }
-                Property("field093") { Schema.type(.string) }
-                Property("field094") { Schema.type(.string) }
-                Property("field095") { Schema.type(.string) }
-                Property("field096") {
-                    Schema.type(.string)
-                    Schema.minLength(5)
-                }
-            }
+        let schema = try JSONObjectSchema {
+            JSONProperty("field001") { JSONStringSchema() }
+            JSONProperty("field002") { JSONStringSchema() }
+            JSONProperty("field003") { JSONStringSchema() }
+            JSONProperty("field004") { JSONStringSchema().minLength(4) }
+            JSONProperty("field005") { JSONStringSchema() }
+            JSONProperty("field006") { JSONStringSchema() }
+            JSONProperty("field007") { JSONStringSchema() }
+            JSONProperty("field008") { JSONStringSchema().minLength(1) }
+            JSONProperty("field009") { JSONStringSchema() }
+            JSONProperty("field010") { JSONStringSchema() }
+            JSONProperty("field011") { JSONStringSchema() }
+            JSONProperty("field012") { JSONStringSchema().minLength(5) }
+            JSONProperty("field013") { JSONStringSchema() }
+            JSONProperty("field014") { JSONStringSchema() }
+            JSONProperty("field015") { JSONStringSchema() }
+            JSONProperty("field016") { JSONStringSchema().minLength(2) }
+            JSONProperty("field017") { JSONStringSchema() }
+            JSONProperty("field018") { JSONStringSchema() }
+            JSONProperty("field019") { JSONStringSchema() }
+            JSONProperty("field020") { JSONStringSchema().minLength(6) }
+            JSONProperty("field021") { JSONStringSchema() }
+            JSONProperty("field022") { JSONStringSchema() }
+            JSONProperty("field023") { JSONStringSchema() }
+            JSONProperty("field024") { JSONStringSchema().minLength(3) }
+            JSONProperty("field025") { JSONStringSchema() }
+            JSONProperty("field026") { JSONStringSchema() }
+            JSONProperty("field027") { JSONStringSchema() }
+            JSONProperty("field028") { JSONStringSchema().minLength(0) }
+            JSONProperty("field029") { JSONStringSchema() }
+            JSONProperty("field030") { JSONStringSchema() }
+            JSONProperty("field031") { JSONStringSchema() }
+            JSONProperty("field032") { JSONStringSchema().minLength(4) }
+            JSONProperty("field033") { JSONStringSchema() }
+            JSONProperty("field034") { JSONStringSchema() }
+            JSONProperty("field035") { JSONStringSchema() }
+            JSONProperty("field036") { JSONStringSchema().minLength(1) }
+            JSONProperty("field037") { JSONStringSchema() }
+            JSONProperty("field038") { JSONStringSchema() }
+            JSONProperty("field039") { JSONStringSchema() }
+            JSONProperty("field040") { JSONStringSchema().minLength(5) }
+            JSONProperty("field041") { JSONStringSchema() }
+            JSONProperty("field042") { JSONStringSchema() }
+            JSONProperty("field043") { JSONStringSchema() }
+            JSONProperty("field044") { JSONStringSchema().minLength(2) }
+            JSONProperty("field045") { JSONStringSchema() }
+            JSONProperty("field046") { JSONStringSchema() }
+            JSONProperty("field047") { JSONStringSchema() }
+            JSONProperty("field048") { JSONStringSchema().minLength(6) }
+            JSONProperty("field049") { JSONStringSchema() }
+            JSONProperty("field050") { JSONStringSchema() }
+            JSONProperty("field051") { JSONStringSchema() }
+            JSONProperty("field052") { JSONStringSchema().minLength(3) }
+            JSONProperty("field053") { JSONStringSchema() }
+            JSONProperty("field054") { JSONStringSchema() }
+            JSONProperty("field055") { JSONStringSchema() }
+            JSONProperty("field056") { JSONStringSchema().minLength(0) }
+            JSONProperty("field057") { JSONStringSchema() }
+            JSONProperty("field058") { JSONStringSchema() }
+            JSONProperty("field059") { JSONStringSchema() }
+            JSONProperty("field060") { JSONStringSchema().minLength(4) }
+            JSONProperty("field061") { JSONStringSchema() }
+            JSONProperty("field062") { JSONStringSchema() }
+            JSONProperty("field063") { JSONStringSchema() }
+            JSONProperty("field064") { JSONStringSchema().minLength(1) }
+            JSONProperty("field065") { JSONStringSchema() }
+            JSONProperty("field066") { JSONStringSchema() }
+            JSONProperty("field067") { JSONStringSchema() }
+            JSONProperty("field068") { JSONStringSchema().minLength(5) }
+            JSONProperty("field069") { JSONStringSchema() }
+            JSONProperty("field070") { JSONStringSchema() }
+            JSONProperty("field071") { JSONStringSchema() }
+            JSONProperty("field072") { JSONStringSchema().minLength(2) }
+            JSONProperty("field073") { JSONStringSchema() }
+            JSONProperty("field074") { JSONStringSchema() }
+            JSONProperty("field075") { JSONStringSchema() }
+            JSONProperty("field076") { JSONStringSchema().minLength(6) }
+            JSONProperty("field077") { JSONStringSchema() }
+            JSONProperty("field078") { JSONStringSchema() }
+            JSONProperty("field079") { JSONStringSchema() }
+            JSONProperty("field080") { JSONStringSchema().minLength(3) }
+            JSONProperty("field081") { JSONStringSchema() }
+            JSONProperty("field082") { JSONStringSchema() }
+            JSONProperty("field083") { JSONStringSchema() }
+            JSONProperty("field084") { JSONStringSchema().minLength(0) }
+            JSONProperty("field085") { JSONStringSchema() }
+            JSONProperty("field086") { JSONStringSchema() }
+            JSONProperty("field087") { JSONStringSchema() }
+            JSONProperty("field088") { JSONStringSchema().minLength(4) }
+            JSONProperty("field089") { JSONStringSchema() }
+            JSONProperty("field090") { JSONStringSchema() }
+            JSONProperty("field091") { JSONStringSchema() }
+            JSONProperty("field092") { JSONStringSchema().minLength(1) }
+            JSONProperty("field093") { JSONStringSchema() }
+            JSONProperty("field094") { JSONStringSchema() }
+            JSONProperty("field095") { JSONStringSchema() }
+            JSONProperty("field096") { JSONStringSchema().minLength(5) }
         }
+        .document()
         #expect((schema.raw.objectValue?["properties"]?.objectValue?.members.count) == (96))
         let doc = try JSON.makeObject {
             JSONField("field001", "value1")
