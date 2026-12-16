@@ -23,6 +23,20 @@ public struct JSONNumber: Sendable, Hashable {
         if case .small(let value) = storage { return value }
         return nil
     }
+    /// The number of digits in the normalized coefficient, without building components.
+    package var coefficientDigitCount: Int {
+        switch storage {
+        case .small(let value): return value.digitCount
+        case .decimal(let value): return value.digits.count
+        }
+    }
+    /// The normalized decimal exponent, without building components.
+    package var normalizedExponent: Int64 {
+        switch storage {
+        case .small(let value): return value.exponent
+        case .decimal(let value): return value.exponent
+        }
+    }
     /// Constructs an exact decimal from a trusted Swift integer without a resource budget.
     ///
     /// - Parameters:
@@ -177,97 +191,126 @@ public struct JSONNumber: Sendable, Hashable {
         return Self(storage: storage, lexeme: lexeme)
     }
     private init(storage: Storage, lexeme: String?) { self.storage = storage; originalLexeme = lexeme }
-    /// Parses a String token in one forward pass over its UTF-8 and keeps the String as
-    /// the lexeme. Charges and failures are those of the generic parse; any token
-    /// outside the short well-formed shape goes to the generic parse.
-    package static func parse(_ text: String, meter: inout JSONWorkMeter) throws -> Self {
+    /// The shape of a short well-formed token, found in one forward pass.
+    private struct ShortScan {
         var count = 0, negative = false, integralRun = 0, fractionRun = 0
         var exponentDigits = 0, exponentMinus = false
         var exponentValues: (UInt8, UInt8, UInt8, UInt8) = (0, 0, 0, 0)
-        var coefficient: UInt64 = 0, pendingZeros = 0, position = 0, first = -1, last = -1
+        var coefficient: UInt64 = 0, first = -1, last = -1
+        var digitCount: Int { integralRun + fractionRun }
+        func exponentDigit(_ index: Int) -> UInt8 {
+            index == 0 ? exponentValues.0 : index == 1 ? exponentValues.1 : index == 2 ? exponentValues.2 : exponentValues.3
+        }
+        var exponentMagnitude: Int64 {
+            var magnitude: Int64 = 0
+            for index in 0..<exponentDigits { magnitude = magnitude * 10 + Int64(exponentDigit(index)) }
+            return magnitude
+        }
+        /// The inline value; the exponent is at most 4 digits, so nothing overflows.
+        var storage: Storage {
+            guard first >= 0 else { return .small(.zero) }
+            let trailing = digitCount - 1 - last
+            let exponent = (exponentMinus ? -exponentMagnitude : exponentMagnitude) - Int64(fractionRun) + Int64(trailing)
+            return .small(.init(negative: negative, coefficient: coefficient, exponent: exponent))
+        }
+    }
+    /// Scans a token of at most 19 significant digits and a 4-digit exponent; nil for anything else.
+    private static func scanShort(_ text: String) -> ShortScan? {
+        var scan = ShortScan()
+        var pendingZeros = 0, position = 0
         // 0 sign/integral start, 1 integral, 2 after leading zero, 3 fraction start,
         // 4 fraction, 5 exponent sign, 6 exponent start, 7 exponent digits.
         var state = 0
         for byte in text.utf8 {
-            count += 1
+            scan.count += 1
             let isDigit = byte &- 48 < 10
             switch state {
-            case 0 where byte == 45 && count == 1: negative = true; continue
-            case 0 where byte == 48: integralRun = 1; state = 2
-            case 0 where isDigit: integralRun = 1; state = 1
-            case 1 where isDigit: integralRun += 1
+            case 0 where byte == 45 && scan.count == 1: scan.negative = true; continue
+            case 0 where byte == 48: scan.integralRun = 1; state = 2
+            case 0 where isDigit: scan.integralRun = 1; state = 1
+            case 1 where isDigit: scan.integralRun += 1
             case 1, 2:
                 if byte == 46 { state = 3; continue }
                 if byte == 101 || byte == 69 { state = 5; continue }
-                return try parse(text.utf8, meter: &meter)
-            case 3 where isDigit, 4 where isDigit: fractionRun += 1; state = 4
+                return nil
+            case 3 where isDigit, 4 where isDigit: scan.fractionRun += 1; state = 4
             case 4 where byte == 101 || byte == 69: state = 5; continue
-            case 5 where byte == 43 || byte == 45: exponentMinus = byte == 45; state = 6; continue
+            case 5 where byte == 43 || byte == 45: scan.exponentMinus = byte == 45; state = 6; continue
             case 5 where isDigit, 6 where isDigit, 7 where isDigit:
-                guard exponentDigits < 4 else { return try parse(text.utf8, meter: &meter) }
-                switch exponentDigits {
-                case 0: exponentValues.0 = byte &- 48
-                case 1: exponentValues.1 = byte &- 48
-                case 2: exponentValues.2 = byte &- 48
-                default: exponentValues.3 = byte &- 48
+                switch scan.exponentDigits {
+                case 0: scan.exponentValues.0 = byte &- 48
+                case 1: scan.exponentValues.1 = byte &- 48
+                case 2: scan.exponentValues.2 = byte &- 48
+                case 3: scan.exponentValues.3 = byte &- 48
+                default: return nil
                 }
-                exponentDigits += 1; state = 7; continue
-            default: return try parse(text.utf8, meter: &meter)
+                scan.exponentDigits += 1; state = 7; continue
+            default: return nil
             }
             // A coefficient digit.
             let digit = byte &- 48
             if digit != 0 {
-                if first < 0 { first = position }
-                if position - first < SmallDecimal.maxDigits {
-                    for _ in 0..<pendingZeros { coefficient &*= 10 }
-                    coefficient = coefficient &* 10 &+ UInt64(digit)
+                if scan.first < 0 { scan.first = position }
+                if position - scan.first < SmallDecimal.maxDigits {
+                    for _ in 0..<pendingZeros { scan.coefficient &*= 10 }
+                    scan.coefficient = scan.coefficient &* 10 &+ UInt64(digit)
                 }
-                pendingZeros = 0; last = position
-            } else if first >= 0 { pendingZeros += 1 }
+                pendingZeros = 0; scan.last = position
+            } else if scan.first >= 0 { pendingZeros += 1 }
             position += 1
         }
         guard state == 1 || state == 2 || state == 4 || state == 7,
-              first < 0 || last - first < SmallDecimal.maxDigits else { return try parse(text.utf8, meter: &meter) }
+              scan.first < 0 || scan.last - scan.first < SmallDecimal.maxDigits else { return nil }
+        return scan
+    }
+    /// Parses a String token in one forward pass over its UTF-8 and keeps the String as
+    /// the lexeme. Charges and failures are those of the generic parse; any token
+    /// outside the short well-formed shape goes to the generic parse.
+    package static func parse(_ text: String, meter: inout JSONWorkMeter) throws -> Self {
+        guard let scan = scanShort(text) else { return try parse(text.utf8, meter: &meter) }
         // The generic parse's charges, in its order.
-        let digitCount = integralRun + fractionRun
+        let count = scan.count, digitCount = scan.digitCount
         try meter.work(UInt64(count), subsystem: .numericWorkUnits)
         try chargeRun(.numberTokenBytes, 0, count, meter: &meter)
         // A leading "0" is a run of one, charged like any other run.
-        try meter.work(UInt64(integralRun), subsystem: .numericWorkUnits)
-        try chargeRun(.numberDigits, 0, integralRun, meter: &meter)
-        if fractionRun > 0 {
-            try meter.work(UInt64(fractionRun), subsystem: .numericWorkUnits)
-            try chargeRun(.numberDigits, integralRun, fractionRun, meter: &meter)
+        try meter.work(UInt64(scan.integralRun), subsystem: .numericWorkUnits)
+        try chargeRun(.numberDigits, 0, scan.integralRun, meter: &meter)
+        if scan.fractionRun > 0 {
+            try meter.work(UInt64(scan.fractionRun), subsystem: .numericWorkUnits)
+            try chargeRun(.numberDigits, scan.integralRun, scan.fractionRun, meter: &meter)
         }
         var exponent: Int64 = 0
-        if exponentDigits > 0 {
+        if scan.exponentDigits > 0 {
             var magnitude: UInt64 = 0
-            for index in 0..<exponentDigits {
-                let value = index == 0 ? exponentValues.0 : index == 1 ? exponentValues.1
-                    : index == 2 ? exponentValues.2 : exponentValues.3
-                magnitude = try meter.adding(.absoluteExponent, magnitude * 10, UInt64(value))
+            for index in 0..<scan.exponentDigits {
+                magnitude = try meter.adding(.absoluteExponent, magnitude * 10, UInt64(scan.exponentDigit(index)))
             }
-            try meter.work(UInt64(exponentDigits), subsystem: .numericWorkUnits)
-            exponent = exponentMinus ? -Int64(magnitude) : Int64(magnitude)
+            try meter.work(UInt64(scan.exponentDigits), subsystem: .numericWorkUnits)
+            exponent = scan.exponentMinus ? -Int64(magnitude) : Int64(magnitude)
         }
-        exponent -= Int64(fractionRun)
+        exponent -= Int64(scan.fractionRun)
         try meter.require(.absoluteExponent, exponent.magnitude)
-        let leading = first < 0 ? digitCount : first
+        let leading = scan.first < 0 ? digitCount : scan.first
         try meter.work(UInt64(leading), subsystem: .numericWorkUnits)
-        let storage: Storage
-        if first < 0 { try meter.retain(1); storage = .small(.zero) }
+        if scan.first < 0 { try meter.retain(1) }
         else {
-            let trailing = digitCount - 1 - last
+            let trailing = digitCount - 1 - scan.last
             try meter.work(UInt64(trailing), subsystem: .numericWorkUnits)
             exponent += Int64(trailing)
             try meter.require(.absoluteExponent, exponent.magnitude)
-            let kept = last - first + 1
+            let kept = scan.last - scan.first + 1
             try meter.work(UInt64(kept), subsystem: .numericWorkUnits); try retainRun(UInt64(kept), meter: &meter)
-            storage = .small(.init(negative: negative, coefficient: coefficient, exponent: exponent))
         }
         try meter.work(UInt64(count), subsystem: .numericWorkUnits); try retainRun(UInt64(count), meter: &meter)
         try meter.release(UInt64(count) + UInt64(digitCount))
-        return Self(storage: storage, lexeme: text)
+        return Self(storage: scan.storage, lexeme: text)
+    }
+    /// Builds a number from text the library produced itself (Swift's shortest
+    /// floating-point spelling), leaving every charge to the admission that follows.
+    /// Text outside the short shape takes the metered parse.
+    package static func unadmitted(_ text: String, meter: inout JSONWorkMeter) throws -> Self {
+        guard let scan = scanShort(text) else { return try parse(text.utf8, meter: &meter) }
+        return Self(storage: scan.storage, lexeme: text)
     }
     /// Charges a run as a per-byte loop would (`require(metric, current + k)`, then
     /// `retain(1)` for each byte k), in bulk when both ceilings have room and byte by

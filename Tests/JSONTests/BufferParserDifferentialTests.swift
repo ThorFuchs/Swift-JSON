@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Testing
+import Foundation
 @testable import JSON
 
 /// Deterministic SplitMix64, so every run checks the same inputs.
@@ -375,4 +376,198 @@ private func randomNumberText(_ rng: inout SplitMix) -> String {
         let parsed = try JSONNumber(parsing: String(value), limits: limits)
         #expect(number == parsed && number.hashValue == parsed.hashValue && number.components == .integer(value))
     }
+}
+
+// MARK: - W3 encoder: scalar fast paths and lazy coding paths
+
+/// A generated model that drives every Encoder entry point the native encoder
+/// specializes: typed scalar overloads, the generic path, nil, nested keyed and
+/// unkeyed containers, single-value containers and super encoders.
+private indirect enum EncodingProbe: Encodable {
+    case scalar(Scalar)
+    case keyed([(String, EncodingProbe)], typed: Bool)
+    case unkeyed([EncodingProbe], typed: Bool)
+    case single(Scalar)
+    case superKeyed(EncodingProbe)
+    enum Scalar {
+        case bool(Bool), string(String), double(Double), float(Float), int(Int), int8(Int8), int16(Int16)
+        case int32(Int32), int64(Int64), uint(UInt), uint8(UInt8), uint16(UInt16), uint32(UInt32), uint64(UInt64), null
+    }
+    struct Key: CodingKey {
+        let stringValue: String
+        init(_ string: String) { stringValue = string }
+        init?(stringValue: String) { self.init(stringValue) }
+        var intValue: Int? { nil }
+        init?(intValue: Int) { nil }
+    }
+    struct Generic<T: Encodable>: Encodable {
+        let value: T
+        func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(value) }
+    }
+    func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .scalar(let scalar), .single(let scalar):
+            var c = encoder.singleValueContainer()
+            switch scalar {
+            case .bool(let v): try c.encode(v)
+            case .string(let v): try c.encode(v)
+            case .double(let v): try c.encode(v)
+            case .float(let v): try c.encode(v)
+            case .int(let v): try c.encode(v)
+            case .int8(let v): try c.encode(v)
+            case .int16(let v): try c.encode(v)
+            case .int32(let v): try c.encode(v)
+            case .int64(let v): try c.encode(v)
+            case .uint(let v): try c.encode(v)
+            case .uint8(let v): try c.encode(v)
+            case .uint16(let v): try c.encode(v)
+            case .uint32(let v): try c.encode(v)
+            case .uint64(let v): try c.encode(v)
+            case .null: try c.encodeNil()
+            }
+        case .keyed(let members, let typed):
+            var c = encoder.container(keyedBy: Key.self)
+            for (name, value) in members {
+                let key = Key(name)
+                switch (value, typed) {
+                case (.scalar(.double(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.float(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.int(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.uint8(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.int64(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.string(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.bool(let v)), true): try c.encode(v, forKey: key)
+                case (.scalar(.null), _): try c.encodeNil(forKey: key)
+                case (.scalar(.double(let v)), false): try c.encode(Generic(value: v), forKey: key)
+                case (.scalar(.string(let v)), false): try c.encode(Generic(value: v), forKey: key)
+                case (.unkeyed(let items, _), true):
+                    var nested = c.nestedUnkeyedContainer(forKey: key)
+                    for item in items { try nested.encode(item) }
+                case (.superKeyed(let inner), _): try inner.encode(to: c.superEncoder(forKey: key))
+                default: try c.encode(value, forKey: key)
+                }
+            }
+        case .unkeyed(let items, let typed):
+            var c = encoder.unkeyedContainer()
+            for item in items {
+                switch (item, typed) {
+                case (.scalar(.double(let v)), true): try c.encode(v)
+                case (.scalar(.float(let v)), true): try c.encode(v)
+                case (.scalar(.int(let v)), true): try c.encode(v)
+                case (.scalar(.int16(let v)), true): try c.encode(v)
+                case (.scalar(.uint64(let v)), true): try c.encode(v)
+                case (.scalar(.string(let v)), true): try c.encode(v)
+                case (.scalar(.bool(let v)), true): try c.encode(v)
+                case (.scalar(.null), _): try c.encodeNil()
+                case (.keyed(let members, _), true):
+                    var nested = c.nestedContainer(keyedBy: Key.self)
+                    for (name, value) in members { try nested.encode(value, forKey: Key(name)) }
+                case (.superKeyed(let inner), _): try inner.encode(to: c.superEncoder())
+                default: try c.encode(item)
+                }
+            }
+        case .superKeyed(let inner):
+            var c = encoder.container(keyedBy: Key.self)
+            try inner.encode(to: c.superEncoder())
+        }
+    }
+}
+
+private func randomProbe(_ rng: inout SplitMix, depth: Int) -> EncodingProbe {
+    func scalar() -> EncodingProbe.Scalar {
+        switch rng.below(15) {
+        case 0: return .bool(rng.below(2) == 0)
+        case 1: return .string(rng.pick(["", "a", "é", "line\nbreak", "\"q\"", "\u{1F600}", String(repeating: "x", count: 40)]))
+        case 2: return .double(rng.pick([0.1, -0.0, 1e300, 5e-324, 123.456, -73.98765432101234, 1e22, 1e23, Double(rng.next() % 1_000_000) / 1000] + (rng.below(4) == 0 ? [.infinity] : [])))
+        case 3: return .float(rng.pick([Float(0.1), 3.4e38, 1.17549435e-38, -2.5, Float(rng.below(100_000)) / 7] + (rng.below(4) == 0 ? [.nan] : [])))
+        case 4: return .int(Int(bitPattern: UInt(rng.next())) >> rng.below(64))
+        case 5: return .int8(Int8(truncatingIfNeeded: rng.next()))
+        case 6: return .int16(Int16(truncatingIfNeeded: rng.next()))
+        case 7: return .int32(Int32(truncatingIfNeeded: rng.next()))
+        case 8: return .int64(Int64(bitPattern: rng.next()))
+        case 9: return .uint(UInt(rng.next()))
+        case 10: return .uint8(UInt8(truncatingIfNeeded: rng.next()))
+        case 11: return .uint16(UInt16(truncatingIfNeeded: rng.next()))
+        case 12: return .uint32(UInt32(truncatingIfNeeded: rng.next()))
+        case 13: return .uint64(rng.next() >> rng.below(64))
+        default: return .null
+        }
+    }
+    if depth >= 4 || rng.below(3) == 0 { return rng.below(4) == 0 ? .single(scalar()) : .scalar(scalar()) }
+    switch rng.below(5) {
+    case 0, 1:
+        var names = Set<String>()
+        let members = (0..<rng.below(6)).compactMap { _ -> (String, EncodingProbe)? in
+            let name = rng.pick(["a", "b", "c", "d", "key", "ü", "super", "0"])
+            guard names.insert(name).inserted else { return nil }
+            return (name, randomProbe(&rng, depth: depth + 1))
+        }
+        return .keyed(members, typed: rng.below(2) == 0)
+    case 2, 3: return .unkeyed((0..<rng.below(6)).map { _ in randomProbe(&rng, depth: depth + 1) }, typed: rng.below(2) == 0)
+    default: return .superKeyed(randomProbe(&rng, depth: depth + 1))
+    }
+}
+
+/// The coding path of the first nonfinite number in encoding order, as the native
+/// encoder reports it (index keys spelled as decimal integers).
+private func nonfinitePath(_ probe: EncodingProbe) -> [String]? {
+    switch probe {
+    case .scalar(let s), .single(let s):
+        switch s {
+        case .double(let v): return v.isFinite ? nil : []
+        case .float(let v): return v.isFinite ? nil : []
+        default: return nil
+        }
+    case .keyed(let members, let typed):
+        for (name, value) in members {
+            if typed, case .unkeyed(let items, _) = value {
+                for (i, item) in items.enumerated() { if let rest = nonfinitePath(item) { return [name, String(i)] + rest } }
+            } else if case .superKeyed(let inner) = value {
+                if let rest = nonfinitePath(inner) { return [name] + rest }
+            } else if let rest = nonfinitePath(value) { return [name] + rest }
+        }
+    case .unkeyed(let items, let typed):
+        for (i, item) in items.enumerated() {
+            if typed, case .keyed(let members, _) = item {
+                for (name, value) in members { if let rest = nonfinitePath(value) { return [String(i), name] + rest } }
+            } else if case .superKeyed(let inner) = item {
+                if let rest = nonfinitePath(inner) { return [String(i)] + rest }
+            } else if let rest = nonfinitePath(item) { return [String(i)] + rest }
+        }
+    case .superKeyed(let inner):
+        if let rest = nonfinitePath(inner) { return ["super"] + rest }
+    }
+    return nil
+}
+
+@Test func nativeEncoderMatchesFoundationEncoderValues() throws {
+    var rng = SplitMix(state: 0x5EED_0004)
+    var compared = 0, failures = 0
+    for _ in 0..<1_500 {
+        let probe = randomProbe(&rng, depth: 0)
+        let foundation = Result { try Foundation.JSONEncoder().encode(probe) }
+        let native = Result { try JSONValueEncoder(options: .init(limits: .offline)).encode(probe) }
+        switch (foundation, native) {
+        case (.success(let data), .success(let value)):
+            let expected = try JSONParser(options: .init(limits: .offline)).parse(data)
+            #expect(try JSONComparison.equals(value, expected, limits: .offline), "\(probe)")
+            // The writer path matches the value path byte for byte.
+            let bytes = try JSONWriter(options: .init(limits: .offline)).encode(probe, coding: .init(limits: .offline))
+            let written = try JSONWriter(options: .init(limits: .offline)).write(value)
+            #expect(bytes == written, "\(probe)")
+            compared += 1
+        case (.failure(let x as EncodingError), .failure(let y as EncodingError)):
+            guard case .invalidValue(_, let a) = x, case .invalidValue(_, let b) = y else {
+                Issue.record("\(x) vs \(y)"); continue
+            }
+            // Foundation spells index keys "Index N" and drops some nested indices,
+            // so the native path is checked against the probe's own path.
+            _ = a
+            #expect(b.codingPath.map(\.stringValue) == nonfinitePath(probe), "\(b.codingPath.map(\.stringValue)) \(probe)")
+            failures += 1
+        default:
+            Issue.record("\(probe): \(foundation) vs \(native)")
+        }
+    }
+    #expect(compared > 1_000 && failures > 20)
 }
