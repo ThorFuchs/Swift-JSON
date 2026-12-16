@@ -58,7 +58,7 @@ package final class CLIInput {
             bytes.append(contentsOf: chunk); try context.meter.release(UInt64(chunk.count))
         }
         try context.domain(.parsing)
-        let value = try JSONParser().parse(bytes, meter: &context.meter)
+        let value = try JSONParser(options: .init(syntax: context.syntax)).parse(bytes, meter: &context.meter)
         // Source bytes are dropped; parser-owned exact value state remains charged.
         try context.meter.release(UInt64(bytes.count))
         guard context.meter.used(.retainedBytes) >= retainedAtEntry else { throw CLIError(.usage, "invalidOwnership") }

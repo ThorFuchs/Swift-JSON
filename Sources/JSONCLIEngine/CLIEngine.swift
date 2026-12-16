@@ -75,6 +75,8 @@ package enum CLIEngine {
         return result
     }
     package static func execute(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
+        // JSONC applies to inputs only; limits files and all output stay strict JSON.
+        if arguments.options["jsonc"] != nil { context.syntax = .jsonc }
         if ["help", "--help", "-h"].contains(arguments.command) || arguments.hasHelp {
             let selected = arguments.hasHelp ? arguments.command : arguments.positionals.first
             guard arguments.hasHelp || arguments.positionals.count <= 1 else { throw CLIError(.usage, "helpArity") }

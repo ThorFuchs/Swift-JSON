@@ -30,13 +30,16 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
     }
 
     private let bytes: [UInt8]
+    private let syntax: JSONSyntax
     private var index = 0
     private var frames: [Frame] = []
     private var rootStarted = false
     private var finished = false
     private var sink: Sink
 
-    package init(_ bytes: [UInt8], sink: Sink) { self.bytes = bytes; self.sink = sink }
+    package init(_ bytes: [UInt8], syntax: JSONSyntax = .strict, sink: Sink) {
+        self.bytes = bytes; self.syntax = syntax; self.sink = sink
+    }
 
     package consuming func parse(meter: inout JSONWorkMeter) throws -> Sink.Output {
         try meter.require(.inputBytes, UInt64(bytes.count))
@@ -104,10 +107,13 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
             guard let frame = frames.last else { throw failure(start) }
             let object: Bool
             if case .rightObject = token { object = true } else { object = false }
+            // A trailing comma leaves objectKey/arrayValue, reachable only after a comma.
             if object {
-                guard frame.expectation == .objectFirstKey || frame.expectation == .objectEnd else { throw failure(start) }
+                guard frame.expectation == .objectFirstKey || frame.expectation == .objectEnd
+                        || (syntax.allowsTrailingCommas && frame.expectation == .objectKey) else { throw failure(start) }
             } else {
-                guard frame.expectation == .arrayFirstValue || frame.expectation == .arrayEnd else { throw failure(start) }
+                guard frame.expectation == .arrayFirstValue || frame.expectation == .arrayEnd
+                        || (syntax.allowsTrailingCommas && frame.expectation == .arrayValue) else { throw failure(start) }
             }
             frames.removeLast(); try meter.release(JSONLogicalWeights.frame)
             try place(meter: &meter)
@@ -148,8 +154,9 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
         let count = bytes.count
         while index < count {
             let byte = bytes[index]
-            guard byte == 32 || byte == 9 || byte == 10 || byte == 13 else { break }
-            index += 1
+            if byte == 32 || byte == 9 || byte == 10 || byte == 13 { index += 1; continue }
+            guard byte == 47, syntax.allowsComments else { break }
+            try comment()
         }
         guard index < count else { return nil }
         let start = index, byte = bytes[index]
@@ -167,6 +174,59 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
         case 102: try literal([102, 97, 108, 115, 101]); return (.boolean(false), start)
         case 110: try literal([110, 117, 108, 108]); return (.null, start)
         default: throw failure(at: start)
+        }
+    }
+
+    /// Skips one JSONC comment starting at the `/` under `index`. Comment text must be
+    /// valid UTF-8 and is otherwise unrestricted; a line comment ends before LF or CR.
+    private mutating func comment() throws {
+        let start = index, count = bytes.count
+        index += 1
+        guard index < count else { throw eof }
+        switch bytes[index] {
+        case 47:
+            index += 1
+            while index < count {
+                let byte = bytes[index]
+                if byte == 10 || byte == 13 { return }
+                if byte >= 128 { try utf8Sequence() } else { index += 1 }
+            }
+        case 42:
+            index += 1
+            while index < count {
+                let byte = bytes[index]
+                if byte == 42, index + 1 < count, bytes[index + 1] == 47 { index += 2; return }
+                if byte >= 128 { try utf8Sequence() } else { index += 1 }
+            }
+            throw failure(at: start, .unterminatedComment)
+        default: throw failure(at: start)
+        }
+    }
+
+    /// Validates one multi-byte UTF-8 sequence at `index` and moves past it, with the
+    /// string lexer's failure offsets.
+    private mutating func utf8Sequence() throws {
+        let count = bytes.count, byte = bytes[index]
+        let remaining: Int, minimum: UInt32
+        var scalar: UInt32
+        switch byte {
+        case 194...223: remaining = 1; scalar = UInt32(byte & 31); minimum = 0x80
+        case 224...239: remaining = 2; scalar = UInt32(byte & 15); minimum = 0x800
+        case 240...244: remaining = 3; scalar = UInt32(byte & 7); minimum = 0x10000
+        default: throw failure(at: index, .invalidUTF8)
+        }
+        index += 1
+        for step in 1...remaining {
+            guard index < count else { throw eof }
+            let next = bytes[index]
+            guard (128...191).contains(next) else { throw failure(at: index, .invalidUTF8) }
+            scalar = (scalar << 6) | UInt32(next & 63)
+            if step == remaining {
+                guard scalar >= minimum, scalar <= 0x10ffff, !(0xd800...0xdfff).contains(scalar) else {
+                    throw failure(at: index, .invalidUTF8)
+                }
+            }
+            index += 1
         }
     }
 

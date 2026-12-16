@@ -30,16 +30,16 @@ public struct JSONLocatedTopLevelArraySequence<Source: AsyncSequence>: AsyncSequ
     ///   - options: The value configuration used by this facade or operation.
     public init(_ source: Source, options: JSONStreamingOptions = .init()) { self.source = source; self.options = options }
     /// Creates an independent iterator with exclusive mutable state and no prefetch task.
-    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), limits: options.limits) }
+    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), options: options) }
     /// Exclusive pull iterator; never call next concurrently.
     ///
     /// Each iterator owns its budget, parsing state and span origin. Conditional
     /// Sendable of the sequence does not make this mutable iterator safe for concurrent access.
     public struct Iterator: AsyncIteratorProtocol {
         private var source: Source.AsyncIterator?
-        private let limits: JSONLimits
+        private let options: JSONStreamingOptions
         private var driver: JSONArrayStreamDriver<Source.AsyncIterator>?
-        fileprivate init(source: Source.AsyncIterator, limits: JSONLimits) { self.source = source; self.limits = limits }
+        fileprivate init(source: Source.AsyncIterator, options: JSONStreamingOptions) { self.source = source; self.options = options }
         /// Pulls at most one located result through exclusively owned iterator state.
         ///
         /// Continue until the certified boundary or nil required by the sequence contract.
@@ -47,7 +47,7 @@ public struct JSONLocatedTopLevelArraySequence<Source: AsyncSequence>: AsyncSequ
         /// - Returns: The next located event, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
         public mutating func next() async throws -> Element? {
-            if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, limits: limits); source = nil }
+            if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, options: options); source = nil }
             return try await driver!.nextLocated()
         }
     }

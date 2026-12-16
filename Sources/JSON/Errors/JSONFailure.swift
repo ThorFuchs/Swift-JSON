@@ -33,6 +33,8 @@ public struct JSONFailure: Error, Sendable, Equatable {
         case counterOverflow
         /// The input violates strict grammar.
         case invalidSyntax
+        /// A JSONC block comment has no closing `*/` before EOF; the location is its `/*`.
+        case unterminatedComment
         /// Input bytes or escaped scalars do not form valid Unicode.
         case invalidUTF8
         /// Two decoded object keys have identical scalar sequences.

@@ -88,6 +88,8 @@ package struct TransformRuntimeContext: ~Copyable {
     private var counters = Array(repeating: UInt64(0), count: TransformRuntimeMetric.allCases.count)
     private var failure: (any Error)?
     package var limitsFileApplied = false
+    /// The input dialect for documents and whitespace-separated values (`--jsonc`).
+    package var syntax: JSONSyntax = .strict
     package var maxIssues: UInt64? = nil
     package var roundedDivisions: UInt64 = 0
     package var divisionScale: Int? = nil
