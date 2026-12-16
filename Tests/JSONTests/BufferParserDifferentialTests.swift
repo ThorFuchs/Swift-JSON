@@ -196,9 +196,12 @@ private func referenceNumberParse(_ bytes: [UInt8], meter: inout JSONWorkMeter) 
     let alphabet = Array("0123456789-+.eE".utf8) + [48, 48, 48, 49]
     let metrics: [JSONResourceMetric] = [.numberTokenBytes, .numberDigits, .absoluteExponent, .retainedBytes]
     for case_ in 0..<20_000 {
-        let bytes: [UInt8] = rng.below(2) == 0
+        let shape = rng.below(5)
+        let bytes: [UInt8] = shape < 2
             ? Array(rng.pick(numberPieces).utf8) + (0..<rng.below(3)).map { _ in rng.pick(Array("0".utf8)) }
-            : (0..<rng.below(14)).map { _ in rng.pick(alphabet) }
+            : shape < 4 ? (0..<rng.below(14)).map { _ in rng.pick(alphabet) }
+            : Array((rng.below(2) == 0 ? Double(bitPattern: rng.next()).description
+                     : Float(bitPattern: UInt32(truncatingIfNeeded: rng.next())).description).utf8)
         var limits = JSONLimits.balanced
         if case_ % 2 == 0 {
             for _ in 0...rng.below(2) { let metric = rng.pick(metrics); limits[metric] = UInt64(rng.below(metric == .retainedBytes ? 40 : 12)) }
@@ -214,7 +217,10 @@ private func referenceNumberParse(_ bytes: [UInt8], meter: inout JSONWorkMeter) 
         let expected = run { try referenceNumberParse(bytes, meter: &$0) }
         let actual = run { try JSONNumber.parse(bytes, meter: &$0) }
         #expect(actual == expected, "\(String(decoding: bytes, as: UTF8.self))")
-        if actual != expected { break }
+        // The one-pass String parse (encoder and init(parsing:)) charges and fails alike.
+        let viaString = run { try JSONNumber.parse(String(decoding: bytes, as: UTF8.self), meter: &$0) }
+        #expect(viaString == expected, "String \(String(decoding: bytes, as: UTF8.self))")
+        if actual != expected || viaString != expected { break }
     }
 }
 
@@ -256,4 +262,117 @@ private func strippingLexemes(_ value: JSON, _ rng: inout SplitMix) -> JSON {
         written += 1
     }
     #expect(written > 3_000)
+}
+
+// MARK: - W2 numbers: inline storage and the fast binary path
+
+private func randomNumberText(_ rng: inout SplitMix) -> String {
+    var text = rng.below(2) == 0 ? "-" : ""
+    let digits = rng.pick([1, 1, 2, 3, 5, 8, 12, 15, 16, 17, 18, 19, 20, 21, 25, 40])
+    var coefficient = ""
+    for i in 0..<digits {
+        let zeroBias = rng.below(4) == 0
+        coefficient.append(Character(String(zeroBias ? 0 : (i == 0 ? 1 + rng.below(9) : rng.below(10)))))
+    }
+    if rng.below(3) == 0 { coefficient += String(repeating: "0", count: rng.below(6)) }
+    let point = rng.below(coefficient.count + 1)
+    var integral = String(coefficient.prefix(point)), fraction = String(coefficient.dropFirst(point))
+    if integral.isEmpty { integral = "0" }
+    while integral.count > 1 && integral.first == "0" { integral.removeFirst() }
+    text += integral
+    if !fraction.isEmpty { text += "." + fraction } else { fraction = "" }
+    switch rng.below(4) {
+    case 0: text += "e" + String(rng.below(60) - 30)
+    case 1: text += "E+" + String(rng.below(400))
+    case 2: text += "e-" + String(rng.below(400))
+    default: break
+    }
+    return text
+}
+
+@Test func fastBinaryConversionMatchesTextConversion() throws {
+    var rng = SplitMix(state: 0x5EED_0002)
+    let limits = JSONLimits.offline
+    var texts = ["0", "-0", "0.0", "1", "-1", "0.1", "0.5", "-0.25", "1e22", "1e23", "9007199254740992",
+                 "9007199254740993", "9007199254740991", "123456789012345678", "1e-22", "1e-23", "3e-22",
+                 "4.9406564584124654e-324", "1.7976931348623157e308", "16777216", "16777217", "1e10", "1e11",
+                 "-73.98765432", "40.7127753", "-73.12345000000001", "2.2250738585072014e-308",
+                 "2.2250738585072011e-308", "4.9e-324", "2.4703282292062327e-324", "2.4703282292062328e-324",
+                 "1.7976931348623158e308", "1.7976931348623159e308", "9007199254740993e10", "1e-342", "1e-343", "1e308", "1e309", "1.5e300", "2.5e-300", "100", "1000000000000000000000"]
+    for _ in 0..<8_000 { texts.append(randomNumberText(&rng)) }
+    // Long coefficients over the whole exponent range exercise Eisel-Lemire,
+    // including subnormals, underflow to zero and overflow.
+    for _ in 0..<4_000 {
+        let coefficient = rng.next() % SmallDecimal.coefficientLimit
+        texts.append((rng.below(2) == 0 ? "-" : "") + String(coefficient) + "e" + String(rng.below(700) - 360))
+    }
+    for _ in 0..<3_000 {
+        let value = Double(bitPattern: rng.next())
+        if value.isFinite { texts.append(value.description) }
+        let float = Float(bitPattern: UInt32(truncatingIfNeeded: rng.next()))
+        if float.isFinite { texts.append(float.description) }
+    }
+    var fastHits = 0
+    for (n, text) in texts.enumerated() {
+        let number = try JSONNumber(parsing: text, limits: limits)
+        if number.fastBinary(Double.self) != nil { fastHits += 1 }
+        // The exact reference proves equality with a bignum loop that grows with the
+        // binary exponent; run it where the fast path applies and on a sample elsewhere.
+        let policies: [JSONNumberConversionPolicy] = number.fastBinary(Double.self)?.exact != nil || n % 40 == 0
+            ? [.rounded, .exact] : [.rounded]
+        for policy in policies {
+            var a = try JSONWorkMeter(limits: limits, domain: .core)
+            var b = try JSONWorkMeter(limits: limits, domain: .core)
+            let fast = Result { try number.doubleValue(policy: policy, meter: &a) }
+            let reference = Result { try number.doubleValueByText(policy: policy, meter: &b) }
+            switch (fast, reference) {
+            case (.success(let x), .success(let y)):
+                #expect(x.bitPattern == y.bitPattern, "\(text) \(policy): \(x) vs \(y)")
+            case (.failure(let x as JSONFailure), .failure(let y as JSONFailure)):
+                #expect(x.code == y.code, "\(text) \(policy)")
+            default:
+                Issue.record("\(text) \(policy): \(fast) vs \(reference)")
+            }
+        }
+        // Float goes through the same fast path in the Codable decoder.
+        if let fast = number.fastBinary(Float.self) {
+            var meter = try JSONWorkMeter(limits: limits, domain: .core)
+            let reference = Float(try number.binaryConversionText(meter: &meter))
+            #expect(fast.value.bitPattern == reference?.bitPattern, "Float \(text)")
+        }
+        if let fast = number.fastBinary(Double.self), let exact = fast.exact {
+            var meter = try JSONWorkMeter(limits: limits, domain: .core)
+            let proof = try number.compare(to: JSONNumber.exactBinary(fast.value, meter: &meter), meter: &meter)
+            #expect(exact == (proof == .orderedSame), "exactness \(text)")
+        }
+    }
+    #expect(fastHits > 2_000)
+}
+
+@Test func inlineNumberStorageKeepsSemanticIdentity() throws {
+    var rng = SplitMix(state: 0x5EED_0003)
+    let limits = JSONLimits.offline
+    for _ in 0..<20_000 {
+        let text = randomNumberText(&rng)
+        let parsed = try JSONNumber(parsing: text, limits: limits)
+        let c = parsed.components
+        // Components round-trip through both storage forms.
+        let rebuilt = JSONNumber(components: c)
+        #expect(rebuilt == parsed && rebuilt.hashValue == parsed.hashValue, "\(text)")
+        #expect((parsed.small != nil) == (c.digits.count <= SmallDecimal.maxDigits), "\(text)")
+        #expect(c.digits.first != 0 || c.digits == [0], "\(text)")
+        #expect(c.digits.count == 1 || c.digits.last != 0, "\(text)")
+        #expect(parsed.isZero == c.isZero && parsed.isNegative == c.negative, "\(text)")
+        #expect(parsed.isInteger == (c.isZero || c.exponent >= 0), "\(text)")
+        let integer = Int64(bitPattern: rng.next()) >> rng.below(64)
+        let fromInteger = JSONNumber(integer: integer)
+        let integerText = try JSONNumber(parsing: String(integer), limits: limits)
+        #expect(fromInteger == integerText && fromInteger.hashValue == integerText.hashValue, "\(integer)")
+        #expect(fromInteger.components == .integer(integer), "\(integer)")
+    }
+    for value in [UInt64.max, 10_000_000_000_000_000_000, 9_999_999_999_999_999_999, 1 << 63] {
+        let number = JSONNumber(integer: value)
+        let parsed = try JSONNumber(parsing: String(value), limits: limits)
+        #expect(number == parsed && number.hashValue == parsed.hashValue && number.components == .integer(value))
+    }
 }

@@ -110,6 +110,9 @@ package final class JSONNativeDecoder: Decoder {
     }
     package func floating<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type) throws -> T {
         guard case .number(let number) = value else { throw mismatch(type) }
+        if let fast = number.fastBinary(T.self) {
+            try state.meter.work(subsystem: .numericWorkUnits); return fast.value
+        }
         let text = try number.binaryConversionText(meter: &state.meter)
         try state.meter.checkpoint()
         guard let result = T(text), result.isFinite else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Floating-point range exceeded")) }

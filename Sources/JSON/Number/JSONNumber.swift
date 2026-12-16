@@ -5,27 +5,43 @@
 /// Equality and hashing use the mathematical value. Zero has one identity, including
 /// negative zero. Large exponents do not require exponent-sized zero storage.
 public struct JSONNumber: Sendable, Hashable {
-    private enum Storage: Sendable { case integer(Int64), decimal(DecimalComponents) }
+    // A normalized coefficient of at most 19 digits is stored inline (`small`);
+    // longer coefficients keep their digit array. Every normalized value with a
+    // short coefficient uses `small`, so equal values share one storage case.
+    private enum Storage: Sendable { case small(SmallDecimal), decimal(DecimalComponents) }
     private let storage: Storage
     /// The original admitted JSON token spelling, or nil for constructed numbers.
     public let originalLexeme: String?
     package var components: DecimalComponents {
         switch storage {
-        case .integer(let value): return .integer(value)
+        case .small(let value): return value.components
         case .decimal(let value): return value
         }
+    }
+    /// The inline form, when the normalized coefficient has at most 19 digits.
+    package var small: SmallDecimal? {
+        if case .small(let value) = storage { return value }
+        return nil
     }
     /// Constructs an exact decimal from a trusted Swift integer without a resource budget.
     ///
     /// - Parameters:
     ///   - integer: The exact integer value to represent.
     public init<T: BinaryInteger>(integer: T) {
-        if let small = Int64(exactly: integer) { storage = .integer(small) }
-        else { storage = .decimal(.integer(integer)) }
+        if let magnitude = UInt64(exactly: integer.magnitude),
+           case let value = SmallDecimal(negative: integer < 0, magnitude: magnitude, exponent: 0),
+           value.coefficient < SmallDecimal.coefficientLimit {
+            storage = .small(value)
+        } else { storage = .decimal(.integer(integer)) }
         originalLexeme = nil
     }
     package init(components: DecimalComponents, lexeme: String? = nil) {
-        storage = .decimal(components); originalLexeme = lexeme
+        if let small = SmallDecimal(normalized: components) { storage = .small(small) }
+        else { storage = .decimal(components) }
+        originalLexeme = lexeme
+    }
+    package init(small: SmallDecimal, lexeme: String? = nil) {
+        storage = .small(small); originalLexeme = lexeme
     }
     /// Parses one exact JSON decimal token under finite digit, exponent and work limits.
     /// Equivalent spellings normalize to mathematical identity while retaining the lexeme.
@@ -37,100 +53,221 @@ public struct JSONNumber: Sendable, Hashable {
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     public init(parsing text: String, limits: JSONLimits = .balanced) throws {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
-        self = try Self.parse(text.utf8, meter: &meter)
+        self = try Self.parse(text, meter: &meter)
     }
     package static func parse<C: Collection>(_ bytes: C, meter: inout JSONWorkMeter) throws -> Self where C.Element == UInt8 {
         // Runs are charged in bulk. Per-byte ceilings (numberTokenBytes, numberDigits,
         // retainedBytes) still fail at the same byte with the same attempted usage, so
         // a run is first charged up to the ceiling and then one unit past it.
-        let input = Array(bytes)
-        try meter.work(UInt64(input.count), subsystem: .numericWorkUnits)
-        try chargeRun(.numberTokenBytes, 0, input.count, meter: &meter)
-        var index = 0
+        // The first pass checks the grammar and charges; the second builds the value
+        // from the digit runs without copying the token.
+        let count = bytes.count
+        try meter.work(UInt64(count), subsystem: .numericWorkUnits)
+        try chargeRun(.numberTokenBytes, 0, count, meter: &meter)
         func invalid() -> JSONFailure { .init(.syntax, code: .invalidNumber) }
-        guard !input.isEmpty else { throw invalid() }
-        let negative = input[0] == 45
-        if negative { index += 1 }
-        guard index < input.count else { throw invalid() }
-        var digits: [UInt8] = []
-        digits.reserveCapacity(input.count)
-        /// Appends the digit run starting at `index`; returns its length.
-        func appendRun(meter: inout JSONWorkMeter) throws -> Int {
-            var end = index
-            while end < input.count && (48...57).contains(input[end]) { end += 1 }
-            let run = end - index
-            guard run > 0 else { return 0 }
+        guard count > 0 else { throw invalid() }
+        var index = bytes.startIndex
+        let negative = bytes[index] == 45
+        if negative { bytes.formIndex(after: &index) }
+        guard index < bytes.endIndex else { throw invalid() }
+        var digitCount = 0
+        /// Scans the digit run starting at `index`; returns its bounds.
+        func scanRun(meter: inout JSONWorkMeter) throws -> Range<C.Index> {
+            let start = index
+            var run = 0
+            while index < bytes.endIndex && (48...57).contains(bytes[index]) { bytes.formIndex(after: &index); run += 1 }
+            guard run > 0 else { return start..<start }
             try meter.work(UInt64(run), subsystem: .numericWorkUnits)
-            try chargeRun(.numberDigits, digits.count, run, meter: &meter)
-            for byte in input[index..<end] { digits.append(byte &- 48) }
-            index = end
-            return run
+            try chargeRun(.numberDigits, digitCount, run, meter: &meter)
+            digitCount += run
+            return start..<index
         }
-        if input[index] == 48 {
+        let integral: Range<C.Index>
+        if bytes[index] == 48 {
             try meter.work(subsystem: .numericWorkUnits); try chargeRun(.numberDigits, 0, 1, meter: &meter)
-            digits.append(0); index += 1
+            let start = index; bytes.formIndex(after: &index); digitCount = 1
+            integral = start..<index
         } else {
-            guard (49...57).contains(input[index]) else { throw invalid() }
-            _ = try appendRun(meter: &meter)
+            guard (49...57).contains(bytes[index]) else { throw invalid() }
+            integral = try scanRun(meter: &meter)
         }
+        var fraction = index..<index
         var fractional: Int64 = 0
-        if index < input.count && input[index] == 46 {
-            index += 1
-            let run = try appendRun(meter: &meter)
-            guard run > 0 else { throw invalid() }
-            fractional = Int64(run)
+        if index < bytes.endIndex && bytes[index] == 46 {
+            bytes.formIndex(after: &index)
+            fraction = try scanRun(meter: &meter)
+            guard !fraction.isEmpty else { throw invalid() }
+            fractional = Int64(bytes.distance(from: fraction.lowerBound, to: fraction.upperBound))
         }
         var exponent: Int64 = 0
-        if index < input.count && (input[index] == 101 || input[index] == 69) {
-            index += 1
+        if index < bytes.endIndex && (bytes[index] == 101 || bytes[index] == 69) {
+            bytes.formIndex(after: &index)
             var minus = false
-            if index < input.count && (input[index] == 43 || input[index] == 45) {
-                minus = input[index] == 45; index += 1
+            if index < bytes.endIndex && (bytes[index] == 43 || bytes[index] == 45) {
+                minus = bytes[index] == 45; bytes.formIndex(after: &index)
             }
-            let start = index
+            var run = 0
             var magnitude: UInt64 = 0
-            while index < input.count && (48...57).contains(input[index]) {
+            while index < bytes.endIndex && (48...57).contains(bytes[index]) {
                 let (scaled, overflow) = magnitude.multipliedReportingOverflow(by: 10)
                 guard !overflow else { throw JSONFailure(.resource, code: .counterOverflow,
                     resource: .init(domain: meter.domain, metric: .absoluteExponent,
                         limit: meter.limits[.absoluteExponent], attemptedUsage: nil, overflow: true)) }
-                magnitude = try meter.adding(.absoluteExponent, scaled, UInt64(input[index] - 48))
-                index += 1
+                magnitude = try meter.adding(.absoluteExponent, scaled, UInt64(bytes[index] - 48))
+                bytes.formIndex(after: &index); run += 1
             }
-            try meter.work(UInt64(index - start), subsystem: .numericWorkUnits)
-            guard index > start else { throw invalid() }
+            try meter.work(UInt64(run), subsystem: .numericWorkUnits)
+            guard run > 0 else { throw invalid() }
             exponent = minus ? -Int64(magnitude) : Int64(magnitude)
         }
-        guard index == input.count else { throw invalid() }
+        guard index == bytes.endIndex else { throw invalid() }
         let (adjusted, exponentOverflow) = exponent.subtractingReportingOverflow(fractional)
         guard !exponentOverflow else { throw JSONFailure(.resource, code: .counterOverflow,
             resource: .init(domain: meter.domain, metric: .absoluteExponent, limit: meter.limits[.absoluteExponent], attemptedUsage: nil, overflow: true)) }
         exponent = adjusted
         try meter.require(.absoluteExponent, exponent.magnitude)
-        let digitCount = digits.count
-        var first = 0
-        while first < digits.count && digits[first] == 0 { first += 1 }
-        try meter.work(UInt64(first), subsystem: .numericWorkUnits)
-        let components: DecimalComponents
-        if first == digits.count { try meter.retain(1); components = .init(negative: false, digits: [0], exponent: 0) }
+        // One pass over the digits: leading zeros, the last nonzero digit, and the
+        // coefficient while it fits 19 digits.
+        var position = 0, first = -1, last = -1
+        var coefficient: UInt64 = 0, pendingZeros = 0
+        for run in [integral, fraction] {
+            for byte in bytes[run] {
+                let digit = byte &- 48
+                if digit != 0 {
+                    if first < 0 { first = position }
+                    if position - first < 19 {
+                        for _ in 0..<pendingZeros { coefficient &*= 10 }
+                        coefficient = coefficient &* 10 &+ UInt64(digit)
+                    }
+                    pendingZeros = 0; last = position
+                } else if first >= 0 { pendingZeros += 1 }
+                position += 1
+            }
+        }
+        let leading = first < 0 ? digitCount : first
+        try meter.work(UInt64(leading), subsystem: .numericWorkUnits)
+        let storage: Storage
+        if first < 0 { try meter.retain(1); storage = .small(.zero) }
         else {
-            var end = digits.count
-            while end > first + 1 && digits[end - 1] == 0 { end -= 1 }
-            let trailing = digits.count - end
+            let trailing = digitCount - 1 - last
             try meter.work(UInt64(trailing), subsystem: .numericWorkUnits)
             let (next, overflow) = exponent.addingReportingOverflow(Int64(trailing))
             guard !overflow else { throw invalid() }; exponent = next
             try meter.require(.absoluteExponent, exponent.magnitude)
-            // Normalize in place: the digit buffer becomes the significand.
-            let kept = end - first
+            let kept = last - first + 1
             try meter.work(UInt64(kept), subsystem: .numericWorkUnits); try retainRun(UInt64(kept), meter: &meter)
-            digits.removeLast(trailing); digits.removeFirst(first)
-            components = .init(negative: negative, digits: digits, exponent: exponent)
+            if kept <= 19 {
+                storage = .small(.init(negative: negative, coefficient: coefficient, exponent: exponent))
+            } else {
+                var digits: [UInt8] = []
+                digits.reserveCapacity(kept)
+                position = 0
+                for run in [integral, fraction] {
+                    for byte in bytes[run] {
+                        if position >= first && position <= last { digits.append(byte &- 48) }
+                        position += 1
+                    }
+                }
+                storage = .decimal(.init(negative: negative, digits: digits, exponent: exponent))
+            }
         }
-        try meter.work(UInt64(input.count), subsystem: .numericWorkUnits); try retainRun(UInt64(input.count), meter: &meter)
-        let lexeme = String(decoding: input, as: UTF8.self)
-        try meter.release(UInt64(input.count) + UInt64(digitCount))
-        return Self(components: components, lexeme: lexeme)
+        try meter.work(UInt64(count), subsystem: .numericWorkUnits); try retainRun(UInt64(count), meter: &meter)
+        let lexeme = String(decoding: bytes, as: UTF8.self)
+        try meter.release(UInt64(count) + UInt64(digitCount))
+        return Self(storage: storage, lexeme: lexeme)
+    }
+    private init(storage: Storage, lexeme: String?) { self.storage = storage; originalLexeme = lexeme }
+    /// Parses a String token in one forward pass over its UTF-8 and keeps the String as
+    /// the lexeme. Charges and failures are those of the generic parse; any token
+    /// outside the short well-formed shape goes to the generic parse.
+    package static func parse(_ text: String, meter: inout JSONWorkMeter) throws -> Self {
+        var count = 0, negative = false, integralRun = 0, fractionRun = 0
+        var exponentDigits = 0, exponentMinus = false
+        var exponentValues: (UInt8, UInt8, UInt8, UInt8) = (0, 0, 0, 0)
+        var coefficient: UInt64 = 0, pendingZeros = 0, position = 0, first = -1, last = -1
+        // 0 sign/integral start, 1 integral, 2 after leading zero, 3 fraction start,
+        // 4 fraction, 5 exponent sign, 6 exponent start, 7 exponent digits.
+        var state = 0
+        for byte in text.utf8 {
+            count += 1
+            let isDigit = byte &- 48 < 10
+            switch state {
+            case 0 where byte == 45 && count == 1: negative = true; continue
+            case 0 where byte == 48: integralRun = 1; state = 2
+            case 0 where isDigit: integralRun = 1; state = 1
+            case 1 where isDigit: integralRun += 1
+            case 1, 2:
+                if byte == 46 { state = 3; continue }
+                if byte == 101 || byte == 69 { state = 5; continue }
+                return try parse(text.utf8, meter: &meter)
+            case 3 where isDigit, 4 where isDigit: fractionRun += 1; state = 4
+            case 4 where byte == 101 || byte == 69: state = 5; continue
+            case 5 where byte == 43 || byte == 45: exponentMinus = byte == 45; state = 6; continue
+            case 5 where isDigit, 6 where isDigit, 7 where isDigit:
+                guard exponentDigits < 4 else { return try parse(text.utf8, meter: &meter) }
+                switch exponentDigits {
+                case 0: exponentValues.0 = byte &- 48
+                case 1: exponentValues.1 = byte &- 48
+                case 2: exponentValues.2 = byte &- 48
+                default: exponentValues.3 = byte &- 48
+                }
+                exponentDigits += 1; state = 7; continue
+            default: return try parse(text.utf8, meter: &meter)
+            }
+            // A coefficient digit.
+            let digit = byte &- 48
+            if digit != 0 {
+                if first < 0 { first = position }
+                if position - first < SmallDecimal.maxDigits {
+                    for _ in 0..<pendingZeros { coefficient &*= 10 }
+                    coefficient = coefficient &* 10 &+ UInt64(digit)
+                }
+                pendingZeros = 0; last = position
+            } else if first >= 0 { pendingZeros += 1 }
+            position += 1
+        }
+        guard state == 1 || state == 2 || state == 4 || state == 7,
+              first < 0 || last - first < SmallDecimal.maxDigits else { return try parse(text.utf8, meter: &meter) }
+        // The generic parse's charges, in its order.
+        let digitCount = integralRun + fractionRun
+        try meter.work(UInt64(count), subsystem: .numericWorkUnits)
+        try chargeRun(.numberTokenBytes, 0, count, meter: &meter)
+        // A leading "0" is a run of one, charged like any other run.
+        try meter.work(UInt64(integralRun), subsystem: .numericWorkUnits)
+        try chargeRun(.numberDigits, 0, integralRun, meter: &meter)
+        if fractionRun > 0 {
+            try meter.work(UInt64(fractionRun), subsystem: .numericWorkUnits)
+            try chargeRun(.numberDigits, integralRun, fractionRun, meter: &meter)
+        }
+        var exponent: Int64 = 0
+        if exponentDigits > 0 {
+            var magnitude: UInt64 = 0
+            for index in 0..<exponentDigits {
+                let value = index == 0 ? exponentValues.0 : index == 1 ? exponentValues.1
+                    : index == 2 ? exponentValues.2 : exponentValues.3
+                magnitude = try meter.adding(.absoluteExponent, magnitude * 10, UInt64(value))
+            }
+            try meter.work(UInt64(exponentDigits), subsystem: .numericWorkUnits)
+            exponent = exponentMinus ? -Int64(magnitude) : Int64(magnitude)
+        }
+        exponent -= Int64(fractionRun)
+        try meter.require(.absoluteExponent, exponent.magnitude)
+        let leading = first < 0 ? digitCount : first
+        try meter.work(UInt64(leading), subsystem: .numericWorkUnits)
+        let storage: Storage
+        if first < 0 { try meter.retain(1); storage = .small(.zero) }
+        else {
+            let trailing = digitCount - 1 - last
+            try meter.work(UInt64(trailing), subsystem: .numericWorkUnits)
+            exponent += Int64(trailing)
+            try meter.require(.absoluteExponent, exponent.magnitude)
+            let kept = last - first + 1
+            try meter.work(UInt64(kept), subsystem: .numericWorkUnits); try retainRun(UInt64(kept), meter: &meter)
+            storage = .small(.init(negative: negative, coefficient: coefficient, exponent: exponent))
+        }
+        try meter.work(UInt64(count), subsystem: .numericWorkUnits); try retainRun(UInt64(count), meter: &meter)
+        try meter.release(UInt64(count) + UInt64(digitCount))
+        return Self(storage: storage, lexeme: text)
     }
     /// Charges a run as a per-byte loop would (`require(metric, current + k)`, then
     /// `retain(1)` for each byte k), in bulk when both ceilings have room and byte by
@@ -153,24 +290,46 @@ public struct JSONNumber: Sendable, Hashable {
         else { try meter.retain(bytes) }
     }
     /// Whether the mathematical value is zero, regardless of its original sign or spelling.
-    public var isZero: Bool { components.isZero }
+    public var isZero: Bool {
+        if case .small(let value) = storage { return value.coefficient == 0 }
+        return components.isZero
+    }
     /// Whether the normalized mathematical value is strictly negative.
-    public var isNegative: Bool { components.negative }
+    public var isNegative: Bool {
+        if case .small(let value) = storage { return value.negative }
+        return components.negative
+    }
     /// Whether the exact decimal has no fractional mathematical part.
-    public var isInteger: Bool { isZero || components.exponent >= 0 }
+    public var isInteger: Bool {
+        if case .small(let value) = storage { return value.coefficient == 0 || value.exponent >= 0 }
+        return isZero || components.exponent >= 0
+    }
     /// Compares semantic identity without a throwing work budget.
     ///
     /// - Parameters:
     ///   - lhs: The left value.
     ///   - rhs: The right value.
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.components == rhs.components }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs.storage, rhs.storage) {
+        case (.small(let a), .small(let b)): return a == b
+        case (.decimal(let a), .decimal(let b)): return a == b
+        default: return lhs.components == rhs.components
+        }
+    }
     /// Hashes semantic identity; the randomized result is not a persistent digest.
     ///
     /// This protocol operation has no throwing work budget.
     ///
     /// - Parameters:
     ///   - hasher: The caller's randomized Swift hasher.
-    public func hash(into hasher: inout Hasher) { hasher.combine(components) }
+    public func hash(into hasher: inout Hasher) {
+        // Equal values share a storage case (see `Storage`), except components that
+        // were constructed unnormalized, which compare equal only to themselves.
+        switch storage {
+        case .small(let value): hasher.combine(value)
+        case .decimal(let value): hasher.combine(value)
+        }
+    }
 }
 
 extension JSONNumber: ExpressibleByIntegerLiteral {

@@ -87,6 +87,108 @@ extension JSONNumber {
         guard let value = T(exactly: magnitude) else { throw JSONFailure(.conversion, code: .inexactConversion) }
         return value
     }
+    /// Clinger's fast path for inline coefficients.
+    ///
+    /// When the coefficient and the power of ten are both exact in `T`, one IEEE
+    /// multiplication or division gives the correctly rounded result, the same value
+    /// that the text conversion produces. `exact` says whether that result equals the
+    /// decimal; nil means the fast path cannot tell cheaply.
+    /// - Returns: nil when the number is outside the fast path or `T` is not Float or Double.
+    package func fastBinary<T: BinaryFloatingPoint>(_ type: T.Type) -> (value: T, exact: Bool?)? {
+        guard let s = small else { return nil }
+        if s.coefficient == 0 { return (0, true) }
+        let maxPower: Int64, maxCoefficient: UInt64
+        switch T.significandBitCount {
+        case 52: maxPower = 22; maxCoefficient = 1 << 53
+        case 23: maxPower = 10; maxCoefficient = 1 << 24
+        default: return nil
+        }
+        var coefficient = s.coefficient, exponent = s.exponent
+        guard coefficient <= maxCoefficient else {
+            guard T.significandBitCount == 52, let value = Self.eiselLemire(s) else { return nil }
+            return (T(value), nil)
+        }
+        // A large exponent with a short coefficient moves zeros into the coefficient.
+        while exponent > maxPower {
+            guard coefficient <= maxCoefficient / 10 else {
+                guard T.significandBitCount == 52, let value = Self.eiselLemire(s) else { return nil }
+                return (T(value), nil)
+            }
+            coefficient *= 10; exponent -= 1
+        }
+        guard exponent >= -maxPower else {
+            guard T.significandBitCount == 52, let value = Self.eiselLemire(s) else { return nil }
+            return (T(value), nil)
+        }
+        let power = T(JSONNumberTables.exactPowersOfTen[Int(exponent.magnitude)])
+        var value: T
+        let exact: Bool?
+        if exponent >= 0 {
+            value = T(coefficient) * power
+            if exponent < JSONNumberTables.powersOfTen.count {
+                let (product, overflow) = coefficient.multipliedReportingOverflow(by: JSONNumberTables.powersOfTen[Int(exponent)])
+                exact = overflow ? nil : UInt64(exactly: value) == product
+            } else { exact = nil }
+        } else {
+            value = T(coefficient) / power
+            // coefficient / 10^k is a binary fraction exactly when 5^k divides it.
+            exact = coefficient % JSONNumberTables.powersOfFive[Int(exponent.magnitude)] == 0
+        }
+        if s.negative { value = -value }
+        return (value, exact)
+    }
+    /// The Eisel-Lemire algorithm for binary64 (Lemire, "Number Parsing at a Gigabyte
+    /// per Second", 2021; Mushtak and Lemire, "Fast Number Parsing Without Fallback", 2023).
+    ///
+    /// A 128-bit product of the normalized coefficient and a truncated power of five
+    /// determines the correctly rounded result for every coefficient below 10^19.
+    /// The rare ambiguous product that the first paper sent to a fallback still
+    /// returns nil here, so the text conversion decides it.
+    /// - Returns: The correctly rounded value, or nil to use the text conversion.
+    package static func eiselLemire(_ s: SmallDecimal) -> Double? {
+        let w = s.coefficient
+        guard w != 0 else { return s.negative ? -0.0 : 0.0 }
+        guard s.exponent >= Int64(JSONNumberTables.smallestPowerOfFive) else { return s.negative ? -0.0 : 0.0 }
+        guard s.exponent <= Int64(JSONNumberTables.largestPowerOfFive) else { return nil }
+        let q = Int(s.exponent)
+        let leadingZeros = w.leadingZeroBitCount
+        let normalized = w << leadingZeros
+        let index = 2 * (q - JSONNumberTables.smallestPowerOfFive)
+        let table = JSONNumberTables.powersOfFive128
+        var (high, low) = normalized.multipliedFullWidth(by: table[index])
+        let precisionMask: UInt64 = UInt64.max >> 55
+        if high & precisionMask == precisionMask {
+            let second = normalized.multipliedFullWidth(by: table[index + 1]).high
+            let (sum, carry) = low.addingReportingOverflow(second)
+            low = sum
+            if carry { high &+= 1 }
+        }
+        if low == UInt64.max && (q < -27 || q > 55) { return nil }
+        let upperBit = Int(high >> 63)
+        var mantissa = high >> (upperBit + 64 - 52 - 3)
+        var power2 = (((152_170 + 65_536) * q) >> 16) + 63 + upperBit - leadingZeros + 1023
+        if power2 <= 0 {
+            // Subnormal or zero.
+            guard -power2 + 1 < 64 else { return s.negative ? -0.0 : 0.0 }
+            mantissa >>= UInt64(-power2 + 1)
+            mantissa += mantissa & 1
+            mantissa >>= 1
+            power2 = mantissa < (UInt64(1) << 52) ? 0 : 1
+            let bits = (s.negative ? UInt64(1) << 63 : 0) | UInt64(power2) << 52 | (mantissa & ((UInt64(1) << 52) - 1))
+            return Double(bitPattern: bits)
+        }
+        // A product exactly halfway between two doubles rounds to even.
+        if low <= 1 && q >= -4 && q <= 23 && mantissa & 3 == 1 {
+            if mantissa << (upperBit + 64 - 52 - 3) == high { mantissa &= ~UInt64(1) }
+        }
+        mantissa += mantissa & 1
+        mantissa >>= 1
+        if mantissa >= UInt64(2) << 52 { mantissa = UInt64(1) << 52; power2 += 1 }
+        mantissa &= ~(UInt64(1) << 52)
+        guard power2 < 0x7ff else { return nil }
+        let bits = (s.negative ? UInt64(1) << 63 : 0) | UInt64(power2) << 52 | mantissa
+        return Double(bitPattern: bits)
+    }
     /// A binary64 rounding midpoint has a finite decimal coefficient of at most
     /// 769 digits: a <=54-bit integer times 5^1075. Keeping 800 significant
     /// digits and a nonzero sticky digit preserves which side of every midpoint
@@ -151,6 +253,18 @@ extension JSONNumber {
         return try doubleValue(policy: policy, meter: &meter)
     }
     package func doubleValue(policy: JSONNumberConversionPolicy, meter: inout JSONWorkMeter, chargesOutput: Bool = true) throws -> Double {
+        if let fast = fastBinary(Double.self) {
+            try meter.work(subsystem: .numericWorkUnits)
+            switch (policy, fast.exact) {
+            case (.rounded, _), (.exact, true?): return fast.value
+            case (.exact, false?): throw JSONFailure(.conversion, code: .inexactConversion)
+            case (.exact, nil): break
+            }
+        }
+        return try doubleValueByText(policy: policy, meter: &meter, chargesOutput: chargesOutput)
+    }
+    /// The general conversion through bounded decimal text; also the reference for the fast path.
+    package func doubleValueByText(policy: JSONNumberConversionPolicy, meter: inout JSONWorkMeter, chargesOutput: Bool = true) throws -> Double {
         let text = try binaryConversionText(meter: &meter, chargesOutput: chargesOutput)
         try meter.checkpoint()
         guard let value = Double(text), value.isFinite else { throw JSONFailure(.conversion, code: .inexactConversion) }
@@ -266,4 +380,17 @@ package enum JSONDecimalBridge {
     package static func text(_ value: inout Decimal) -> String {
         unsafe NSDecimalString(&value,Locale(identifier: "en_US_POSIX"))
     }
+}
+
+/// Exact constants for the fast conversion paths.
+package enum JSONNumberTables {
+    /// 10^0 ... 10^22, each exact in binary64.
+    package static let exactPowersOfTen: [Double] = [
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+        1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
+    ]
+    /// 10^0 ... 10^19.
+    package static let powersOfTen: [UInt64] = (0...19).map { k in (0..<k).reduce(UInt64(1)) { r, _ in r * 10 } }
+    /// 5^0 ... 5^27.
+    package static let powersOfFive: [UInt64] = (0...27).map { k in (0..<k).reduce(UInt64(1)) { r, _ in r * 5 } }
 }

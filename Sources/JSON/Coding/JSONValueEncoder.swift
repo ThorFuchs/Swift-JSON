@@ -171,7 +171,14 @@ package final class JSONNativeEncoder: Encoder {
     }
     package func floating<T: BinaryFloatingPoint>(_ value: T) throws {
         guard value.isFinite else { throw EncodingError.invalidValue(value, .init(codingPath: codingPath, debugDescription: "Nonfinite JSON number")) }
-        try set(.number(JSONNumber.parse(String(describing: value).utf8, meter: &state.meter)))
+        // Swift's shortest round-trip spelling, without a dynamic cast for Float and Double.
+        let text: String
+        switch T.significandBitCount {
+        case 52: text = Double(value).description
+        case 23: text = Float(value).description
+        default: text = String(describing: value)
+        }
+        try set(.number(JSONNumber.parse(text, meter: &state.meter)))
     }
     package func child(_ key: any CodingKey) throws -> JSONNativeEncoder {
         let path = try state.path(codingPath, appending: key)
