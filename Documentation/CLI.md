@@ -190,9 +190,10 @@ always uses an exponent.
 
 1. **In 2.0 (CLI output change, needs the major):** give `jsonpath`, `stream cat`
    and `stream array` the shared `--number-style` option with default `preserved`,
-   like `format`. Change the `normalized` spelling to plain decimal notation for
-   ordinary magnitudes (`2.5`, `0.1`, `1000`, `100`), using the same rule that
-   #165 sets for Codable output. Computed `query` results then follow it.
+   like `format`. The `normalized` spelling becomes plain decimal notation in 2.0
+   (maintainer decision, 16 December 2026), following the JavaScript rule: no
+   exponent up to 21 digits, otherwise `1e+22` or `1e-7`. `canonical` and
+   `preserved` stay unchanged. Computed `query` results follow it.
 2. **In 2.0 (documentation only):** mark report work and retention figures as
    implementation-defined; keep `version: 1`.
 3. **In 2.0 (with #140):** `--jsonc` on input commands, output stays strict JSON.
