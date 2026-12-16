@@ -5,22 +5,13 @@ Emit an exact declaration, then explicitly compile and evaluate it.
 The following example is compiled and run by `Examples/DualDSL` after its value example.
 
 ```swift
-let schema = try JSONSchemaDSL.document {
-    Schema.schemaURI("https://json-schema.org/draft/2020-12/schema")
-    Schema.type(.object)
-    Schema.properties {
-        Property("id") { Schema.type(.integer) }
-        Property("amount") { Schema.reference("#/$defs/Amount") }
-    }
-    Schema.required("id", "amount")
-    Schema.definitions {
-        Definition("Amount") {
-            Schema.type(.number)
-            Schema.minimum(tenth)
-            Schema.multipleOf(tenth)
-        }
-    }
+let schema = try JSONObjectSchema {
+    JSONProperty("id", required: true) { JSONIntegerSchema() }
+    JSONProperty("amount", required: true) { JSONReference("#/$defs/Amount") }
 }
+.schemaURI("https://json-schema.org/draft/2020-12/schema")
+.definition("Amount", JSONNumberSchema().minimum(tenth).multipleOf(tenth))
+.document()
 let plan = try JSONSchemaCompiler().compile(schema)
 let validator = JSONSchemaValidator()
 ```
@@ -32,11 +23,19 @@ use an explicit reference such as the one above. IDs and reference text are pres
 Externally supplied resources use the existing JSONSchemaDocument retrieval identity
 and immutable JSONSchemaRegistry; the DSL never fetches a URL or infers a registry.
 
-`Property` does not imply requiredness, `defaultValue` does not fill missing values,
-and `format` does not select assertion policy. Use existing JSONSchemaOptions.
-`Rule(false)` is a false subschema; `Rule {}` is an empty object schema; neither is
-JSON null. Explicit `rawKeyword` preserves unknown metadata and malformed declarations
-for the existing compiler to classify. There is no synonym that silently repairs them.
+Each typed component (`JSONObjectSchema`, `JSONStringSchema`, `JSONIntegerSchema`,
+`JSONNumberSchema`, `JSONBooleanSchema`, `JSONNullSchema`, `JSONArraySchema`) writes
+its `type` and offers only the modifiers that fit it. `JSONAnySchema`, `JSONReference`
+and the compositions `JSONAllOf`, `JSONAnyOf` and `JSONOneOf` write no `type` and offer
+every modifier, for subschemas such as `propertyNames`, `if` or `dependentSchemas`.
+
+`JSONProperty` is optional unless it says `required: true`; `defaultValue` does not
+fill missing values, and `format` does not select assertion policy. Use existing
+JSONSchemaOptions. `JSONBooleanLiteralSchema(false)` is a false subschema;
+`JSONAnySchema()` is an empty object schema; neither is JSON null. `keyword(_:_:)`
+and `JSONRawSchema` preserve unknown metadata and malformed declarations for the
+existing compiler to classify. There is no synonym that silently repairs them, and
+a name written twice in `required` or `type` is kept twice.
 An empty enum compiles as an empty allowed set and produces ordinary invalidity;
 negative lengths and an empty oneOf remain compilation failures under the engine.
 

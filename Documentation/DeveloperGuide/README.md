@@ -353,7 +353,7 @@ import JSONValueDSL
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
-let value = try JSONValueDSL.object { Field("id", UInt64(9_007_199_254_740_993)) }
+let value = try JSON.makeObject { JSONField("id", UInt64(9_007_199_254_740_993)) }
 try expect(try value.read { try $0["id"].requiredInteger(as: UInt64.self) } == 9_007_199_254_740_993)
 print("DX-A trusted-values PASS")
 ```
@@ -561,7 +561,7 @@ import JSONSchemaDSL
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
-let schema = try JSONSchemaDSL.document { Schema.type(.integer) }
+let schema = try JSONIntegerSchema().document()
 let plan = try JSONSchemaCompiler().compile(schema)
 try expect(try plan.validate(1).isValid)
 try expect(try !plan.validate(.string("no")).isValid)

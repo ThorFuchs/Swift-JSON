@@ -49,8 +49,8 @@ and executed by public consumers.
 | JSONPath (since 1.11) | JSONPathCompiler, CompiledJSONPath, JSONPathEvaluator, JSONPathMatch, JSONPathCompilationFailure | RFC 9535 immutable plans, ordered occurrences and typed/normalized paths; one finite ledger per operation and the shared private regex runtime |
 | JSONInspection | JSONShapeInspector, JSONStructuralSnapshot, JSONGraphProjection | Source-attached observed evidence, immutable exact projections, set/matrix and directed graph views; finite invocation-owned reads |
 | JSONTransform | JSONTransformProgram, JSONTransformOutput, JSONTransformExecution | Shared query compiler/pull VM, exact native values, finite guarded execution and typed terminal errors |
-| JSONValueDSL | JSONValueDSL.object/array, Field, Element, Elements | Trusted authored staging; finite iterative exact finalization |
-| JSONSchemaDSL | JSONSchemaDSL.document/boolean, Schema, Property, Definition, PatternProperty, DependentSchema, RequiredDependency, Rule | Trusted authored schema declarations; existing document/compiler/validator authority |
+| JSONValueDSL | JSON.makeObject/makeArray, JSONField, JSONElement, JSONElements | Trusted authored staging; finite iterative exact finalization |
+| JSONSchemaDSL | Typed components (JSONObjectSchema, JSONProperty, JSONArraySchema, JSONStringSchema, JSONNumberSchema, JSONIntegerSchema, JSONBooleanSchema, JSONNullSchema), JSONAnySchema, JSONReference, JSONAllOf/AnyOf/OneOf, JSONBooleanLiteralSchema, JSONRawSchema, `.document(limits:)` | Trusted authored schema declarations; existing document/compiler/validator authority |
 | JSONBridges | BinaryInteger.jsonNumber, FixedWidthInteger/Double/Decimal.init(jsonNumber:), Double.jsonNumberFromRoundTripText | Optional one-delegate numeric conversions; explicit fidelity, no new authority |
 | JSONSchema | JSONSchemaDocument, JSONSchemaRegistry, JSONSchemaCompiler, CompiledJSONSchema, JSONSchemaValidator, JSONDetailedValidationResult | Offline immutable plan, invocation-owned evaluation, private native regex and separately bounded Detailed output (since 1.11) |
 | JSONSchemaExamples | JSONSchemaExampleGenerator, JSONSchemaExampleResult | Conservative deterministic witnesses certified by the existing native validator; separate finite preparation and cumulative generation |
@@ -419,7 +419,7 @@ retention, caller instruction or RSS bounds. No whole-DSL report is supplied.
 
 Exact duplicate names throw JSONFailure/duplicateKey. Decoded scalar identity and
 order are preserved. Missing declarations emit nothing; null, empty containers and
-Boolean schemas differ. Array flattening requires Elements(contentsOf:). Implicit
+Boolean schemas differ. Array flattening requires JSONElements(contentsOf:). Implicit
 numbers accept BinaryInteger only, with explicit JSONNumber for decimals. E2 and
 JSONBridges remain unchanged; DSL targets import neither bridge nor framework DSL.
 

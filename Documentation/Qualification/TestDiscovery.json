@@ -15,7 +15,7 @@
     "JSONSchemaExamplesTests": 99,
     "JSONInspectionTests": 224,
     "JSONTransformTests": 66,
-    "JSONDSLTests": 47
+    "JSONDSLTests": 48
   },
   "parameterized_invocations": 408,
   "composition_external_functions": 5,
@@ -91,7 +91,7 @@
     "JSONSchemaExamplesTests": 99,
     "JSONInspectionTests": 224,
     "JSONTransformTests": 66,
-    "JSONDSLTests": 47
+    "JSONDSLTests": 48
   },
   "wasi_root_functions": {
     "JSONTests": 244,
@@ -107,7 +107,7 @@
     "JSONSchemaExamplesTests": 99,
     "JSONInspectionTests": 224,
     "JSONTransformTests": 66,
-    "JSONDSLTests": 47
+    "JSONDSLTests": 48
   },
   "wasi_parameterized_invocations": 371,
   "portable_shared_state_functions": {

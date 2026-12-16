@@ -107,14 +107,6 @@ public protocol JSONValueElementsContent {
     func writeValueElements(to elements: inout [JSONDSLNode])
 }
 /// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
-public protocol JSONSchemaClausesContent {
-    /// Emits explicit schema keyword declarations into trusted, unmetered staging.
-    ///
-    /// - Parameters:
-    ///   - members: The caller-owned ordered buffer; emission performs no admission or evaluation.
-    func writeSchemaClauses(to members: inout [JSONDSLMember])
-}
-/// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
 public protocol JSONSchemaPropertiesContent {
     /// Emits named property schemas into trusted, unmetered staging.
     ///
@@ -129,38 +121,6 @@ public protocol JSONSchemaNodesContent {
     /// - Parameters:
     ///   - nodes: The caller-owned ordered buffer; emission performs no admission or evaluation.
     func writeSchemaNodes(to nodes: inout [JSONDSLNode])
-}
-/// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
-public protocol JSONSchemaDependenciesContent {
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    func writeSchemaDependencies(to members: inout [JSONDSLMember])
-}
-/// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
-public protocol JSONSchemaPatternsContent {
-    /// Emits pattern-keyed schemas into trusted, unmetered staging.
-    ///
-    /// - Parameters:
-    ///   - members: The caller-owned ordered buffer; emission performs no admission or evaluation.
-    func writeSchemaPatterns(to members: inout [JSONDSLMember])
-}
-/// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
-public protocol JSONSchemaDefinitionsContent {
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    func writeSchemaDefinitions(to members: inout [JSONDSLMember])
-}
-/// A typed staging emission contract; implementations are trusted authored code, outside finalization accounting.
-public protocol JSONSchemaDependentSchemasContent {
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    func writeDependentSchemas(to members: inout [JSONDSLMember])
 }
 
 // Context-specific conditional conformances mirror ContentBuilder's design principle.
@@ -248,47 +208,6 @@ extension JSONContentLoop: JSONValueElementsContent where Component: JSONValueEl
     }
 }
 
-extension JSONContentTuple: JSONSchemaClausesContent where repeat each Element: JSONSchemaClausesContent {
-    /// Emits schema keyword declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaClauses(to members: inout [JSONDSLMember]) {
-        for element in repeat each self.elements { element.writeSchemaClauses(to: &members) }
-    }
-}
-extension JSONContentOptional: JSONSchemaClausesContent where Component: JSONSchemaClausesContent {
-    /// Emits schema keyword declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaClauses(to members: inout [JSONDSLMember]) {
-        component?.writeSchemaClauses(to: &members)
-    }
-}
-extension JSONContentChoice: JSONSchemaClausesContent
-where First: JSONSchemaClausesContent, Second: JSONSchemaClausesContent {
-    /// Emits schema keyword declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaClauses(to members: inout [JSONDSLMember]) {
-        switch self {
-        case .first(let item): item.writeSchemaClauses(to: &members)
-        case .second(let item): item.writeSchemaClauses(to: &members)
-        }
-    }
-}
-extension JSONContentLoop: JSONSchemaClausesContent where Component: JSONSchemaClausesContent {
-    /// Emits schema keyword declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaClauses(to members: inout [JSONDSLMember]) {
-        for component in components { component.writeSchemaClauses(to: &members) }
-    }
-}
-
 extension JSONContentTuple: JSONSchemaPropertiesContent
 where repeat each Element: JSONSchemaPropertiesContent {
     /// Emits property schemas into trusted staging; this does not perform admission or evaluation.
@@ -367,175 +286,6 @@ extension JSONContentLoop: JSONSchemaNodesContent where Component: JSONSchemaNod
     ///   - nodes: The unmetered staged subschema list, preserving order and Boolean schemas.
     public func writeSchemaNodes(to nodes: inout [JSONDSLNode]) {
         for component in components { component.writeSchemaNodes(to: &nodes) }
-    }
-}
-
-extension JSONContentTuple: JSONSchemaDependenciesContent
-where repeat each Element: JSONSchemaDependenciesContent {
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDependencies(to members: inout [JSONDSLMember]) {
-        for element in repeat each self.elements { element.writeSchemaDependencies(to: &members) }
-    }
-}
-extension JSONContentOptional: JSONSchemaDependenciesContent where Component: JSONSchemaDependenciesContent {
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDependencies(to members: inout [JSONDSLMember]) {
-        component?.writeSchemaDependencies(to: &members)
-    }
-}
-extension JSONContentChoice: JSONSchemaDependenciesContent
-where First: JSONSchemaDependenciesContent, Second: JSONSchemaDependenciesContent {
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDependencies(to members: inout [JSONDSLMember]) {
-        switch self {
-        case .first(let item): item.writeSchemaDependencies(to: &members)
-        case .second(let item): item.writeSchemaDependencies(to: &members)
-        }
-    }
-}
-extension JSONContentLoop: JSONSchemaDependenciesContent where Component: JSONSchemaDependenciesContent {
-    /// Emits dependent-required declarations into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDependencies(to members: inout [JSONDSLMember]) {
-        for component in components { component.writeSchemaDependencies(to: &members) }
-    }
-}
-
-extension JSONContentTuple: JSONSchemaPatternsContent where repeat each Element: JSONSchemaPatternsContent {
-    /// Emits patterned property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaPatterns(to members: inout [JSONDSLMember]) {
-        for element in repeat each self.elements { element.writeSchemaPatterns(to: &members) }
-    }
-}
-extension JSONContentOptional: JSONSchemaPatternsContent where Component: JSONSchemaPatternsContent {
-    /// Emits patterned property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaPatterns(to members: inout [JSONDSLMember]) {
-        component?.writeSchemaPatterns(to: &members)
-    }
-}
-extension JSONContentChoice: JSONSchemaPatternsContent
-where First: JSONSchemaPatternsContent, Second: JSONSchemaPatternsContent {
-    /// Emits patterned property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaPatterns(to members: inout [JSONDSLMember]) {
-        switch self {
-        case .first(let item): item.writeSchemaPatterns(to: &members)
-        case .second(let item): item.writeSchemaPatterns(to: &members)
-        }
-    }
-}
-extension JSONContentLoop: JSONSchemaPatternsContent where Component: JSONSchemaPatternsContent {
-    /// Emits patterned property schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaPatterns(to members: inout [JSONDSLMember]) {
-        for component in components { component.writeSchemaPatterns(to: &members) }
-    }
-}
-
-extension JSONContentTuple: JSONSchemaDefinitionsContent
-where repeat each Element: JSONSchemaDefinitionsContent {
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDefinitions(to members: inout [JSONDSLMember]) {
-        for element in repeat each self.elements { element.writeSchemaDefinitions(to: &members) }
-    }
-}
-extension JSONContentOptional: JSONSchemaDefinitionsContent where Component: JSONSchemaDefinitionsContent {
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDefinitions(to members: inout [JSONDSLMember]) {
-        component?.writeSchemaDefinitions(to: &members)
-    }
-}
-extension JSONContentChoice: JSONSchemaDefinitionsContent
-where First: JSONSchemaDefinitionsContent, Second: JSONSchemaDefinitionsContent {
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDefinitions(to members: inout [JSONDSLMember]) {
-        switch self {
-        case .first(let item): item.writeSchemaDefinitions(to: &members)
-        case .second(let item): item.writeSchemaDefinitions(to: &members)
-        }
-    }
-}
-extension JSONContentLoop: JSONSchemaDefinitionsContent where Component: JSONSchemaDefinitionsContent {
-    /// Emits named schema definitions into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeSchemaDefinitions(to members: inout [JSONDSLMember]) {
-        for component in components { component.writeSchemaDefinitions(to: &members) }
-    }
-}
-
-extension JSONContentTuple: JSONSchemaDependentSchemasContent
-where repeat each Element: JSONSchemaDependentSchemasContent {
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeDependentSchemas(to members: inout [JSONDSLMember]) {
-        for element in repeat each self.elements { element.writeDependentSchemas(to: &members) }
-    }
-}
-extension JSONContentOptional: JSONSchemaDependentSchemasContent
-where Component: JSONSchemaDependentSchemasContent {
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeDependentSchemas(to members: inout [JSONDSLMember]) {
-        component?.writeDependentSchemas(to: &members)
-    }
-}
-extension JSONContentChoice: JSONSchemaDependentSchemasContent
-where First: JSONSchemaDependentSchemasContent, Second: JSONSchemaDependentSchemasContent {
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeDependentSchemas(to members: inout [JSONDSLMember]) {
-        switch self {
-        case .first(let item): item.writeDependentSchemas(to: &members)
-        case .second(let item): item.writeDependentSchemas(to: &members)
-        }
-    }
-}
-extension JSONContentLoop: JSONSchemaDependentSchemasContent
-where Component: JSONSchemaDependentSchemasContent {
-    /// Emits dependent schemas into trusted staging; this does not perform admission or evaluation.
-    ///
-    /// - Parameters:
-    ///   - members: The unmetered ordered staging buffer; this is not a checked accumulator.
-    public func writeDependentSchemas(to members: inout [JSONDSLMember]) {
-        for component in components { component.writeDependentSchemas(to: &members) }
     }
 }
 
