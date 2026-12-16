@@ -48,7 +48,7 @@ extension JSONNumber {
             }
         }
         // The result String and its construction buffer overlap until this call returns.
-        for _ in output { try meter.work(subsystem: .numericWorkUnits) }
+        try meter.work(UInt64(output.count), subsystem: .numericWorkUnits)
         try meter.retain(UInt64(output.count)); try meter.checkpoint()
         let result = String(decoding: output, as: UTF8.self)
         try meter.checkpoint(); try meter.release(UInt64(output.count))
@@ -117,7 +117,7 @@ extension JSONNumber {
             try append(101,meter: &meter)
             for byte in String(exponent).utf8 { try append(byte,meter: &meter) }
         }
-        for _ in output { try meter.work(subsystem: .numericWorkUnits) }
+        try meter.work(UInt64(output.count), subsystem: .numericWorkUnits)
         try meter.retain(UInt64(output.count)); try meter.checkpoint()
         let text = String(decoding: output,as: UTF8.self)
         try meter.checkpoint(); try meter.release(UInt64(output.count))

@@ -19,7 +19,7 @@ package final class JSONReadScope {
         if let source = document.source { try JSONAdmission.text(source, meter: &state.meter, owned: true) }
         if let bytes = document.sourceBytes {
             try state.meter.require(.inputBytes, UInt64(bytes.count))
-            for _ in bytes { try state.meter.work(); try state.meter.retain(1) }
+            try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         }
         if let map = document.sourceMap {
             for entry in map.entries {
@@ -71,7 +71,7 @@ package final class JSONReadScope {
             if let label = source.source { try JSONAdmission.text(label, meter: &state.meter, owned: true) }
             if let bytes = source.sourceBytes {
                 try state.meter.require(.inputBytes, UInt64(bytes.count))
-                for _ in bytes { try state.meter.work(); try state.meter.retain(1) }
+                try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
             }
             if let map = source.sourceMap {
                 for entry in map.entries {

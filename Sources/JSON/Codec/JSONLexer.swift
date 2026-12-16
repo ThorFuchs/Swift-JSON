@@ -93,7 +93,7 @@ package struct JSONLexer {
             switch escape {
             case .normal:
                 if byte == 34 {
-                    for _ in bytes { try meter.work(); try meter.retain(1) }
+                    try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
                     let text = String(decoding: bytes, as: UTF8.self)
                     try meter.release(UInt64(bytes.count)); bytes = []; mode = .idle
                     return (.init(kind: .string(text), start: start, end: offset + 1), true)

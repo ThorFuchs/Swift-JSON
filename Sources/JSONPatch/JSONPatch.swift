@@ -62,8 +62,11 @@ public struct JSONPatch: Sendable {
     }
     package static func checkStaged(_ value: JSON, meter: inout JSONWorkMeter) throws {
         try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter)
-        var cursor = JSONWritingCursor(value: value, options: .init(limits: meter.limits))
-        while try cursor.next(meter: &meter) != nil { try meter.charge(.outputBytes) }
+        // The staged document must stay writable within the output ceiling. Size it
+        // exactly without materializing bytes, then charge size and traversal in bulk.
+        let footprint = JSONCompactSize.of(value, options: .init(limits: meter.limits))
+        try meter.work(footprint.nodes)
+        try meter.charge(.outputBytes, footprint.bytes)
     }
     /// Applies the patch to exclusively owned staging and returns only a complete result.
     ///
@@ -105,23 +108,44 @@ public struct JSONPatch: Sendable {
     }
     package func applying(to initial: JSONPatchResult, meter: inout JSONWorkMeter) throws -> JSONPatchResult {
         let retainedAtEntry = meter.used(.retainedBytes)
+        let options = JSONWritingOptions(limits: meter.limits)
         var staged: JSON?
-        if case .document(let value) = initial { staged = value; try JSONAdmission.value(value, meter: &meter, owned: true) }
+        // Running footprint of the staged document. Each operation adjusts it along
+        // the edited paths only, so a patch costs O(ops x edited paths), not O(ops x document).
+        var footprint = JSONValueFootprint()
+        if case .document(let value) = initial {
+            staged = value; try JSONAdmission.value(value, meter: &meter, owned: true)
+            footprint = JSONValueFootprint.of(value, options: options); try meter.work(footprint.nodes)
+        }
+        /// Applies one structural edit and folds its footprint change into `footprint`.
+        func edit(_ current: JSON?, at path: JSONPointer, _ change: JSONEditing.Change, meter: inout JSONWorkMeter) throws -> JSON? {
+            let next: JSON?
+            if path.tokens.isEmpty {
+                switch change { case .add(let v), .replace(let v): next = v; case .remove: next = nil }
+            } else {
+                guard let current else { throw JSONFailure(.patch, code: .missingTarget) }
+                next = try JSONEditing.edit(current, at: path, change: change, meter: &meter)
+            }
+            let before = try Self.pathFootprint(current, path, change, after: false, options: options, meter: &meter)
+            let after = try Self.pathFootprint(next, path, change, after: true, options: options, meter: &meter)
+            footprint = footprint &+ after &- before
+            return next
+        }
         for operation in operations {
             do {
             try meter.charge(.operations); try meter.work()
             let path = try JSONPointer.decodedTokens(operation.path.tokens, meter: &meter)
+            let depth = UInt64(path.tokens.count)
             switch operation {
             case .add(_, let value):
-                try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter, owned: true)
-                if path.tokens.isEmpty { staged = value }
-                else { guard let current = staged else { throw JSONFailure(.patch, code: .missingTarget) }; staged = try JSONEditing.edit(current, at: path, change: .add(value), meter: &meter) }
+                try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter, owned: true, depth: depth)
+                staged = try edit(staged, at: path, .add(value), meter: &meter)
             case .remove, .replace:
-                guard let current = staged else { throw JSONFailure(.patch, code: .missingTarget) }
+                guard staged != nil else { throw JSONFailure(.patch, code: .missingTarget) }
                 if case .replace(_, let value) = operation {
-                    try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter, owned: true)
-                    staged = try JSONEditing.edit(current, at: path, change: .replace(value), meter: &meter)
-                } else { staged = try JSONEditing.edit(current, at: path, change: .remove, meter: &meter) }
+                    try meter.resetValueBounds(); try JSONAdmission.value(value, meter: &meter, owned: true, depth: depth)
+                    staged = try edit(staged, at: path, .replace(value), meter: &meter)
+                } else { staged = try edit(staged, at: path, .remove, meter: &meter) }
             case .test(_, let expected):
                 guard let current = staged else { throw JSONFailure(.patch, code: .missingTarget) }
                 let selected = try path.resolve(in: current, meter: &meter)
@@ -147,24 +171,72 @@ public struct JSONPatch: Sendable {
                     }
                     if identical {
                         // The selected value and path already exist; no staged graph changes.
-                        try meter.release(meter.used(.retainedBytes) - retainedAtEntry)
-                        if let staged { try meter.resetValueBounds(); try JSONAdmission.value(staged,meter: &meter,owned: true) }
+                        try Self.rebase(staged, footprint, retainedAtEntry: retainedAtEntry, meter: &meter)
                         continue
                     }
-                    staged = try JSONEditing.edit(current, at: source, change: .remove, meter: &meter)
+                    staged = try edit(current, at: source, .remove, meter: &meter)
                 }
-                try meter.resetValueBounds(); try JSONAdmission.value(selected, meter: &meter, owned: true)
-                if path.tokens.isEmpty { staged = selected }
-                else { guard let target = staged else { throw JSONFailure(.patch, code: .missingTarget) }; staged = try JSONEditing.edit(target, at: path, change: .add(selected), meter: &meter) }
+                try meter.resetValueBounds(); try JSONAdmission.value(selected, meter: &meter, owned: true, depth: depth)
+                staged = try edit(staged, at: path, .add(selected), meter: &meter)
             }
-            if let staged { try Self.checkStaged(staged, meter: &meter) }
             }
-            // Operation-local Pointer, comparison, writer and replaced ancestor state is gone.
-            // Rebase the invocation-owned staged value; lifetime work/admissions are not refunded.
-            try meter.release(meter.used(.retainedBytes) - retainedAtEntry)
-            if let staged { try meter.resetValueBounds(); try JSONAdmission.value(staged,meter: &meter,owned: true) }
+            // Operation-local Pointer, comparison and replaced ancestor state is gone.
+            // Rebase onto the staged value; lifetime work/admissions are not refunded.
+            try Self.rebase(staged, footprint, retainedAtEntry: retainedAtEntry, meter: &meter)
         }
         let result: JSONPatchResult = staged.map { .document($0) } ?? .removed
+        return result
+    }
+    /// Re-charges the staged document's value bounds and ownership from its footprint:
+    /// node and aggregate-text capacity, compact output size and retained bytes.
+    private static func rebase(_ staged: JSON?, _ footprint: JSONValueFootprint, retainedAtEntry: UInt64, meter: inout JSONWorkMeter) throws {
+        try meter.release(meter.used(.retainedBytes) - retainedAtEntry)
+        guard let staged else { return }
+        #if DEBUG
+        assert(footprint == JSONValueFootprint.of(staged, options: .init(limits: meter.limits)), "incremental Patch footprint drifted")
+        #endif
+        try meter.resetValueBounds()
+        try meter.charge(.nodes, footprint.nodes)
+        try meter.charge(.aggregateTextBytes, footprint.textBytes)
+        try meter.charge(.outputBytes, footprint.outputBytes)
+        try meter.retain(footprint.ownedBytes)
+    }
+    /// Footprint of everything an edit at `path` can change in `root`: each container
+    /// on the path (own contribution only) plus the edited member's subtree when it is
+    /// part of this side of the edit. Array insertions and removals shift siblings
+    /// without changing them, so only the inserted or removed element counts.
+    private static func pathFootprint(_ root: JSON?, _ path: JSONPointer, _ change: JSONEditing.Change, after: Bool, options: JSONWritingOptions, meter: inout JSONWorkMeter) throws -> JSONValueFootprint {
+        var result = JSONValueFootprint()
+        guard var node = root else { return result }
+        guard let last = path.tokens.last else {
+            result = JSONValueFootprint.of(node, options: options); try meter.work(result.nodes); return result
+        }
+        for token in path.tokens.dropLast() {
+            try meter.work(); result.addLocal(node, options: options)
+            switch node {
+            case .object(let object):
+                guard let child = try object.lookup(token.string, meter: &meter) else { throw JSONFailure(.pointer, code: .missingTarget) }
+                node = child
+            case .array(let array): node = array[try JSONPointer.arrayIndex(token.string, count: array.count, allowEnd: false, meter: &meter)]
+            default: throw JSONFailure(.typeMismatch, code: .wrongKind)
+            }
+        }
+        try meter.work(); result.addLocal(node, options: options)
+        let target: JSON?
+        switch node {
+        case .object(let object): target = try object.lookup(last.string, meter: &meter)
+        case .array(let array):
+            let present: Bool
+            switch change { case .add: present = after; case .remove: present = !after; case .replace: present = true }
+            if !present { target = nil }
+            else if last.string == "-" { target = array.last } // appended by `add`
+            else { target = array[try JSONPointer.arrayIndex(last.string, count: array.count, allowEnd: false, meter: &meter)] }
+        default: throw JSONFailure(.typeMismatch, code: .wrongKind)
+        }
+        if let target {
+            let subtree = JSONValueFootprint.of(target, options: options)
+            try meter.work(subtree.nodes); result = result &+ subtree
+        }
         return result
     }
 }

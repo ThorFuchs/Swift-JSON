@@ -67,7 +67,7 @@ public struct JSONSchemaURI: Sendable, Hashable {
         for byte in string.utf8 {
             try meter.work(); if byte == 35 { break }; try meter.retain(1); bytes.append(byte)
         }
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         let result = try Self(admitted: String(decoding: bytes, as: UTF8.self), meter: &meter)
         try meter.release(UInt64(bytes.count))
         return result

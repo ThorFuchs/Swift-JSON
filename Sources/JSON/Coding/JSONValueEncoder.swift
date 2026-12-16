@@ -73,8 +73,12 @@ package final class JSONKeyedEncodingStorage {
         members.append((key, box))
     }
 }
+/// Exclusive mutable unkeyed storage: appending never copies earlier elements.
+package final class JSONUnkeyedEncodingStorage {
+    package var boxes: [JSONEncodingBox] = []
+}
 package final class JSONEncodingBox {
-    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed([JSONEncodingBox]) }
+    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed(JSONUnkeyedEncodingStorage) }
     package var storage: Storage = .unset
     package func materialize(state: JSONCodingState) throws -> JSON {
         enum Step { case node(JSONEncodingBox), object([JSONKey]), array(Int) }
@@ -91,7 +95,8 @@ package final class JSONEncodingBox {
                     for (key, _) in storage.members { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); keys.append(key) }
                     pending.append(.object(keys))
                     for (_, box) in storage.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.node(box)) }
-                case .unkeyed(let boxes):
+                case .unkeyed(let storage):
+                    let boxes = storage.boxes
                     pending.append(.array(boxes.count))
                     for box in boxes.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.node(box)) }
                 }
@@ -132,7 +137,7 @@ package final class JSONNativeEncoder: Encoder {
         state.latch {
             try state.check()
             switch box.storage {
-            case .unset: box.storage = .unkeyed([])
+            case .unset: box.storage = .unkeyed(JSONUnkeyedEncodingStorage())
             case .unkeyed: break
             default: throw EncodingError.invalidValue("container", .init(codingPath: codingPath, debugDescription: "Conflicting containers"))
             }

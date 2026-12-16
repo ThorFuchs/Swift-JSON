@@ -188,7 +188,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
         var meter = try JSONWorkMeter(limits: limits.json, domain: .schemaCompilation)
         let value = try prepare(schema.raw, name: name, description: description, registry: registry, purpose: purpose, retrievalURI: schema.retrievalURI, meter: &meter)
         let bytes = try JSONWriter(options: .init(limits: limits.json, numberStyle: .preserved)).write(value, meter: &meter)
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return (bytes, meter.statistics())
     }
     package func check(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry, meter: inout JSONWorkMeter) throws -> JSONSchemaProviderCompatibility {

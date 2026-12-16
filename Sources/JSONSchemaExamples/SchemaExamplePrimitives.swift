@@ -125,7 +125,7 @@ enum SchemaExamplePrimitives {
             try append(UInt8(97 + variation % 26), meter: &meter); scalars += 1
         }
         // String's owned UTF-8 result overlaps its construction buffer.
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return String(decoding: bytes, as: UTF8.self)
     }
 }

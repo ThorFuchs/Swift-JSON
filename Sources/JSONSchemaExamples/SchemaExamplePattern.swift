@@ -64,7 +64,7 @@ enum SchemaExamplePattern {
             }
         }
         guard UInt64(output.count) >= minimum else { return nil }
-        for _ in output { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(output.count)); try meter.retain(UInt64(output.count))
         return String(decoding: output, as: UTF8.self)
     }
 }
