@@ -53,14 +53,21 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
             }
             return nil
         }
-        var child = decoder.node + 1
-        let end = tape.end(decoder.node)
-        while child < end {
-            try decoder.state.meter.work()
-            if tape.matches(child, key) { return child + 1 }
-            child = tape.end(child + 1)
+        // Models usually read members in document order: scan from the member after
+        // the last one found, then wrap around to the members before it.
+        let first = decoder.node + 1, end = tape.end(decoder.node)
+        let resume = decoder.memberHint > first && decoder.memberHint < end ? decoder.memberHint : first
+        var child = resume, stop = end
+        while true {
+            while child < stop {
+                try decoder.state.meter.work()
+                let next = tape.end(child + 1)
+                if tape.matches(child, key) { decoder.memberHint = next; return child + 1 }
+                child = next
+            }
+            guard stop == end, resume > first else { return nil }
+            child = first; stop = resume
         }
-        return nil
     }
     func contains(_ key: Key) -> Bool {
         var result = false

@@ -393,6 +393,23 @@ private func randomNumberText(_ rng: inout SplitMix) -> String {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
         #expect(try number.numericText(limits: limits) == number.canonicalText(policy: .preserving, meter: &meter), "\(double)")
     }
+    // Integer conversion of inline numbers charges one numeric unit per digit and per
+    // trailing zero, as the digit loop does, and fails exactly on overflow.
+    for round in 0..<20_000 {
+        let coefficient = round == 0 ? 0 : rng.next() % SmallDecimal.coefficientLimit >> rng.below(64)
+        let small = SmallDecimal(negative: coefficient != 0 && rng.below(2) == 0, magnitude: coefficient, exponent: Int64(rng.below(6)))
+        let number = JSONNumber(small: small)
+        var meter = try JSONWorkMeter(limits: limits, domain: .core)
+        let power = (0..<small.exponent).reduce(Int64(1)) { r, _ in r * 10 }
+        let (scaled, overflow) = Int64(exactly: small.coefficient).map { $0.multipliedReportingOverflow(by: power) } ?? (0, true)
+        let value = try? number.integer(as: Int64.self, meter: &meter)
+        if overflow { #expect(value == nil || (small.negative && value == Int64.min), "\(small)") }
+        else { #expect(value == (small.negative ? -scaled : scaled), "\(small)") }
+        if !overflow {
+            let units = UInt64(small.digitCount) + (small.coefficient == 0 ? 0 : UInt64(small.exponent))
+            #expect(meter.used(.numericWorkUnits) == units, "\(small)")
+        }
+    }
     // The inline spelling (register digits) matches the array layout for every layout case.
     let exponents: [ClosedRange<Int64>] = [-30...30, -400...400, Int64.min...(Int64.min + 40), (Int64.max - 60)...(Int64.max - 20)]
     for round in 0..<40_000 {
