@@ -5,8 +5,9 @@
 /// The streaming adapters still feed bytes one at a time through the token machine.
 /// For a whole document in memory this parser lexes each token with tight loops over
 /// the buffer, charges the meter once per token run instead of once per byte, and
-/// builds values directly instead of through an event stream. Each object's exact-key
-/// index serves both duplicate detection and the finished object.
+/// hands each finished token to a sink: `JSONValueSink` builds `JSON` values (each
+/// object's exact-key index serves both duplicate detection and the finished object),
+/// `JSONTapeSink` writes a flat `JSONTape` for Codable decoding.
 ///
 /// Parity rules with the token machine, which the differential tests check:
 /// - A token is lexed completely before the grammar judges it, so lexical and
@@ -16,31 +17,28 @@
 ///   bulk only up to the smallest headroom, and the remainder is charged byte by byte.
 /// - Failure codes and byte offsets are the token machine's.
 /// Work units are charged per token and run, so reported `workUnits` are lower.
-package struct JSONBufferParser: ~Copyable {
+package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
     private struct Frame {
         var object: Bool
         var expectation: Expectation
         var count: UInt64 = 0
-        var keys = JSONExactKeyIndex()
-        var key: JSONKey?
-        var members: [JSONMember] = []
-        var values: [JSON] = []
     }
     private enum Expectation { case objectFirstKey, objectKey, colon, objectValue, objectEnd, arrayFirstValue, arrayValue, arrayEnd }
     private enum Token {
         case leftObject, rightObject, leftArray, rightArray, colon, comma
-        case string(String), number(JSONNumber), boolean(Bool), null
+        case string(JSONBufferText), number(JSONNumber.Storage, Range<Int>), boolean(Bool), null
     }
 
     private let bytes: [UInt8]
     private var index = 0
     private var frames: [Frame] = []
     private var rootStarted = false
-    private var result: JSON?
+    private var finished = false
+    private var sink: Sink
 
-    package init(_ bytes: [UInt8]) { self.bytes = bytes }
+    package init(_ bytes: [UInt8], sink: Sink) { self.bytes = bytes; self.sink = sink }
 
-    package consuming func parse(meter: inout JSONWorkMeter) throws -> JSON {
+    package consuming func parse(meter: inout JSONWorkMeter) throws -> Sink.Output {
         try meter.require(.inputBytes, UInt64(bytes.count))
         try meter.charge(.inputBytes, UInt64(bytes.count))
         try meter.work(UInt64(bytes.count))
@@ -48,10 +46,10 @@ package struct JSONBufferParser: ~Copyable {
             try accept(token, start: UInt64(start), meter: &meter)
         }
         try meter.checkpoint()
-        guard result != nil && frames.isEmpty else {
+        guard finished && frames.isEmpty else {
             throw JSONFailure(.syntax, code: .unexpectedEOF, location: .init(byteOffset: UInt64(bytes.count)))
         }
-        return result!
+        return sink.finish(bytes)
     }
 
     // MARK: Grammar (mirrors JSONTokenMachine.accept and JSONValueAssembler)
@@ -80,16 +78,14 @@ package struct JSONBufferParser: ~Copyable {
         try meter.charge(.nodes)
         if meter.domain == .streaming { try meter.charge(.totalScannedNodes) }
     }
-    private mutating func add(_ value: JSON, meter: inout JSONWorkMeter) throws {
-        guard !frames.isEmpty else { result = value; return }
-        let last = frames.count - 1
-        if frames[last].object {
-            guard let key = frames[last].key else { throw JSONFailure(.syntax, code: .invalidOperation) }
-            try meter.retain(JSONLogicalWeights.member)
-            frames[last].members.append(JSONMember(key, value: value)); frames[last].key = nil
-        } else {
-            try meter.retain(JSONLogicalWeights.arraySlot); frames[last].values.append(value)
-        }
+    /// The slot a finished value takes in its parent: one member or array slot.
+    private mutating func place(meter: inout JSONWorkMeter) throws {
+        guard let parent = frames.last else { finished = true; return }
+        try meter.retain(parent.object ? JSONLogicalWeights.member : JSONLogicalWeights.arraySlot)
+    }
+    private mutating func scalar(_ start: UInt64, meter: inout JSONWorkMeter) throws {
+        try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
+        try place(meter: &meter)
     }
     private mutating func accept(_ token: Token, start: UInt64, meter: inout JSONWorkMeter) throws {
         switch token {
@@ -114,18 +110,13 @@ package struct JSONBufferParser: ~Copyable {
                 guard frame.expectation == .arrayFirstValue || frame.expectation == .arrayEnd else { throw failure(start) }
             }
             frames.removeLast(); try meter.release(JSONLogicalWeights.frame)
-            // The key index moves into the object, which owns its retained slots.
-            let value: JSON = object ? .object(JSONObject(admitted: frame.members, index: frame.keys)) : .array(frame.values)
-            try add(value, meter: &meter)
+            try place(meter: &meter)
+            try sink.close(object: object, meter: &meter)
         case .string(let text) where expectingKey:
             let last = frames.count - 1
-            let key = try JSONKey(text, meter: &meter)
-            guard try frames[last].keys.insert(key, position: frames[last].members.count, meter: &meter) else {
-                throw failure(start, .duplicateKey)
-            }
+            guard try sink.key(text, in: bytes, meter: &meter) else { throw failure(start, .duplicateKey) }
             frames[last].count = try meter.adding(.objectMembers, frames[last].count, 1)
             frames[last].expectation = .colon
-            frames[last].key = key
         case .leftObject, .leftArray:
             try beginValue(start, meter: &meter)
             try meter.require(.maxDepth, UInt64(frames.count) + 1)
@@ -134,18 +125,15 @@ package struct JSONBufferParser: ~Copyable {
             let object: Bool
             if case .leftObject = token { object = true } else { object = false }
             frames.append(Frame(object: object, expectation: object ? .objectFirstKey : .arrayFirstValue))
+            try sink.open(object: object, meter: &meter)
         case .string(let text):
-            try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
-            try add(.string(text), meter: &meter)
-        case .number(let number):
-            try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
-            try add(.number(number), meter: &meter)
+            try scalar(start, meter: &meter); try sink.string(text, in: bytes, meter: &meter)
+        case .number(let storage, let range):
+            try scalar(start, meter: &meter); try sink.number(storage, range: range, in: bytes, meter: &meter)
         case .boolean(let boolean):
-            try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
-            try add(.boolean(boolean), meter: &meter)
+            try scalar(start, meter: &meter); try sink.boolean(boolean, meter: &meter)
         case .null:
-            try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
-            try add(.null, meter: &meter)
+            try scalar(start, meter: &meter); try sink.null(meter: &meter)
         }
     }
 
@@ -174,7 +162,7 @@ package struct JSONBufferParser: ~Copyable {
         case 58: index += 1; return (.colon, start)
         case 44: index += 1; return (.comma, start)
         case 34: index += 1; return (.string(try string(key: expectingKey, meter: &meter)), start)
-        case 45, 48...57: return (.number(try number(meter: &meter)), start)
+        case 45, 48...57: let (storage, range) = try number(meter: &meter); return (.number(storage, range), start)
         case 116: try literal([116, 114, 117, 101]); return (.boolean(true), start)
         case 102: try literal([102, 97, 108, 115, 101]); return (.boolean(false), start)
         case 110: try literal([110, 117, 108, 108]); return (.null, start)
@@ -191,14 +179,14 @@ package struct JSONBufferParser: ~Copyable {
         index += 1
     }
 
-    private mutating func number(meter: inout JSONWorkMeter) throws -> JSONNumber {
+    private mutating func number(meter: inout JSONWorkMeter) throws -> (JSONNumber.Storage, Range<Int>) {
         let start = index, count = bytes.count
         index += 1
         while index < count && Self.numberByte(bytes[index]) { index += 1 }
         // Per-byte charges in the lexer: numberTokenBytes ceiling, then one retained byte.
         let length = UInt64(index - start)
         let tokenLimit = meter.limits[.numberTokenBytes]
-        let retainHeadroom = Self.headroom(meter, .retainedBytes)
+        let retainHeadroom = JSONBufferHeadroom.of(meter, .retainedBytes)
         if length > tokenLimit || length > retainHeadroom {
             let fits = min(tokenLimit, retainHeadroom)
             try meter.retain(fits)
@@ -208,21 +196,18 @@ package struct JSONBufferParser: ~Copyable {
         } else {
             try meter.require(.numberTokenBytes, length); try meter.retain(length)
         }
-        let number: JSONNumber
+        let storage: JSONNumber.Storage
         do {
-            number = try JSONNumber.parse(bytes[start..<index], meter: &meter)
+            if let short = try JSONNumber.parseShort(bytes, start, index, meter: &meter) { storage = short }
+            else { storage = try JSONNumber.parseStorage(bytes[start..<index], meter: &meter) }
         } catch let failure as JSONFailure where failure.code == .invalidNumber && failure.location == nil {
             throw JSONFailure(failure.category, code: failure.code, location: .init(byteOffset: UInt64(start)), resource: failure.resource)
         }
         try meter.release(length)
-        return number
+        return (storage, start..<index)
     }
     @inline(__always) private static func numberByte(_ byte: UInt8) -> Bool {
         switch byte { case 48...57, 46, 101, 69, 43, 45: true; default: false }
-    }
-    private static func headroom(_ meter: borrowing JSONWorkMeter, _ metric: JSONResourceMetric) -> UInt64 {
-        let limit = meter.limits[metric], used = meter.used(metric)
-        return limit > used ? limit - used : 0
     }
 
     /// Decoded text bytes are charged as the lexer charges each appended byte:
@@ -235,8 +220,8 @@ package struct JSONBufferParser: ~Copyable {
         var exact = false
         init(key: Bool, meter: borrowing JSONWorkMeter) {
             metric = key ? .keyBytes : .stringBytes
-            bound = min(meter.limits[metric], JSONBufferParser.headroom(meter, .aggregateTextBytes),
-                        JSONBufferParser.headroom(meter, .retainedBytes))
+            bound = min(meter.limits[metric], JSONBufferHeadroom.of(meter, .aggregateTextBytes),
+                        JSONBufferHeadroom.of(meter, .retainedBytes))
         }
         @inline(__always) mutating func append(meter: inout JSONWorkMeter) throws {
             if !exact && length < bound { length &+= 1; return }
@@ -253,7 +238,7 @@ package struct JSONBufferParser: ~Copyable {
         }
     }
 
-    private mutating func string(key: Bool, meter: inout JSONWorkMeter) throws -> String {
+    private mutating func string(key: Bool, meter: inout JSONWorkMeter) throws -> JSONBufferText {
         let count = bytes.count
         var charges = TextCharges(key: key, meter: meter)
         let start = index
@@ -270,9 +255,7 @@ package struct JSONBufferParser: ~Copyable {
             guard index < count else { throw eof }
             let byte = bytes[index]
             if byte == 34 {
-                let text: String
-                if let decoded { text = String(decoding: decoded, as: UTF8.self) }
-                else { text = String(decoding: bytes[start..<index], as: UTF8.self) }
+                let text = JSONBufferText(range: start..<index, decoded: decoded)
                 index += 1
                 try charges.commit(meter: &meter)
                 let length = charges.length

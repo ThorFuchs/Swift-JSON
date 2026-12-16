@@ -80,7 +80,7 @@ public struct JSONParser: Sendable {
         return .init(result: value, statistics: meter.statistics())
     }
     package func parse(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws -> JSON {
-        try JSONBufferParser(bytes).parse(meter: &meter)
+        try JSONBufferParser(bytes, sink: JSONValueSink()).parse(meter: &meter)
     }
     /// The byte-at-a-time grammar the streaming adapters use; the differential tests
     /// hold `JSONBufferParser` to its results and failures.

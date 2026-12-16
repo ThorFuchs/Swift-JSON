@@ -221,6 +221,18 @@ private func referenceNumberParse(_ bytes: [UInt8], meter: inout JSONWorkMeter) 
         // The one-pass String parse (encoder and init(parsing:)) charges and fails alike.
         let viaString = run { try JSONNumber.parse(String(decoding: bytes, as: UTF8.self), meter: &$0) }
         #expect(viaString == expected, "String \(String(decoding: bytes, as: UTF8.self))")
+        // The buffer parser's one-pass short path charges the same totals and peak.
+        func storage(_ short: Bool) -> String {
+            do {
+                var meter = try JSONWorkMeter(limits: limits, domain: .core)
+                let parsed = try (short ? JSONNumber.parseShort(bytes, 0, bytes.count, meter: &meter) : nil)
+                    ?? JSONNumber.parseStorage(bytes, meter: &meter)
+                let number = JSONNumber(storage: parsed, lexeme: nil)
+                return "\(number.components) \(meter.statistics())"
+            } catch { return "\(error)" }
+        }
+        let viaShort = storage(true)
+        #expect(viaShort == storage(false), "short \(String(decoding: bytes, as: UTF8.self))")
         if actual != expected || viaString != expected { break }
     }
 }
@@ -657,7 +669,7 @@ private func randomDecodingProbe(_ rng: inout SplitMix) -> DecodingProbe {
                  b: rng.below(2) == 0, o: rng.below(2) == 0 ? nil : rng.below(100),
                  points: (0..<rng.below(4)).map { _ in [Double(rng.below(36_000)) / 100 - 180, Double(rng.below(18_000)) / 100 - 90] },
                  inner: inner(), list: (0..<rng.below(3)).map { _ in inner() },
-                 ints: (0..<rng.below(4)).map { _ in rng.below(1000) - 500 }, map: ["k": rng.below(10)])
+                 ints: (0..<rng.below(4)).map { _ in rng.below(1000) - 500 }, map: Dictionary(uniqueKeysWithValues: (0..<(rng.below(2) == 0 ? 1 : rng.below(40))).map { ("k\($0)", rng.below(10)) }))
 }
 
 /// Replaces one random leaf with a value of another kind or range.
@@ -711,4 +723,65 @@ private func mutatingLeaf(_ value: JSON, _ rng: inout SplitMix, _ budget: inout 
         }
     }
     #expect(decoded > 500 && failed > 300)
+}
+
+/// Objects wide enough for the tape's hashed duplicate check (more than 16 keys),
+/// with occasional exact and scalar-distinct duplicates.
+private func wideObject(_ rng: inout SplitMix) -> String {
+    let count = 14 + rng.below(30)
+    var keys = (0..<count).map { "k\($0)" }
+    if rng.below(2) == 0 { keys[rng.below(count)] = keys[rng.below(count)] }
+    if rng.below(3) == 0 { keys[rng.below(count)] = rng.pick(["k\\u0031", "\\u006b2", "e\u{301}", "\u{e9}"]) }
+    let values = ["1", "-2.5e3", "\"x\"", "\"\\u00e9\"", "true", "null", "[1,{}]", "{\"a\":0}"]
+    return "{" + keys.map { "\"\($0)\":" + rng.pick(values) }.joined(separator: ",") + "}"
+}
+
+@Test func tapeParserMatchesValueParser() throws {
+    var rng = SplitMix(state: 0x7A_BE)
+    // Grammar, text, number and index ceilings, retained bytes included, must fail
+    // alike; only work totals may differ.
+    let tight: [JSONResourceMetric] = [.stringBytes, .keyBytes, .aggregateTextBytes, .numberTokenBytes, .numberDigits,
+                                       .maxDepth, .arrayItems, .objectMembers, .nodes, .retainedBytes]
+    var checked = 0, failures = 0, duplicates = 0
+    for case_ in 0..<12_000 {
+        let text = rng.below(3) == 0 ? "[" + wideObject(&rng) + "," + rng.pick(["0", "{}", "[]"]) + "]" : value(&rng, depth: 0)
+        let bytes = rng.below(4) == 0 ? mutate(text, &rng) : Array(text.utf8)
+        var limits = JSONLimits.balanced
+        if case_ % 3 == 0 {
+            for _ in 0...rng.below(2) {
+                let metric = rng.pick(tight)
+                limits[metric] = UInt64(rng.below(metric == .retainedBytes ? 3_000 : metric == .maxDepth ? 4 : 40))
+            }
+            guard (try? limits.validate()) != nil else { continue }
+        }
+        func run(tape: Bool) -> String {
+            do {
+                var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+                let value: JSON
+                if tape {
+                    let tape = try JSONBufferParser(bytes, sink: JSONTapeSink()).parse(meter: &meter)
+                    var scratch = try JSONWorkMeter(limits: .offline, domain: .coding)
+                    value = try tape.value(at: 0, meter: &scratch)
+                    // A tape laid out from the value reads back the same value.
+                    let relaid = try JSONTape(value: value).value(at: 0, meter: &scratch)
+                    guard relaid == value else { return "relaid differs" }
+                } else {
+                    value = try JSONBufferParser(bytes, sink: JSONValueSink()).parse(meter: &meter)
+                }
+                let statistics = meter.statistics()
+                return "\(String(decoding: try JSONWriter().write(value), as: UTF8.self)) retained \(meter.used(.retainedBytes)) peak \(statistics.peakLogicalRetainedBytes)"
+            } catch let failure as JSONFailure {
+                if failure.code == .duplicateKey { duplicates += 1 }
+                return "\(failure.code) \(String(describing: failure.location)) \(String(describing: failure.resource))"
+            } catch { return "\(error)" }
+        }
+        let expected = run(tape: false)
+        let actual = run(tape: true)
+        #expect(actual == expected, "\(String(decoding: bytes, as: UTF8.self))")
+        if !expected.contains(" retained ") { failures += 1 }
+        checked += 1
+        if actual != expected { break }
+    }
+    #expect(failures > checked / 5 && failures < checked * 4 / 5, "\(failures) of \(checked)")
+    #expect(duplicates > 100)
 }

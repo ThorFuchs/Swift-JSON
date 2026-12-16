@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+/// A string token: its byte range between the quotes, and the decoded bytes when
+/// the token had escapes. Without escapes the range itself is the decoded text.
+package struct JSONBufferText {
+    package let range: Range<Int>
+    package let decoded: [UInt8]?
+    package func string(in bytes: [UInt8]) -> String {
+        if let decoded { return String(decoding: decoded, as: UTF8.self) }
+        return String(decoding: bytes[range], as: UTF8.self)
+    }
+}
+
+enum JSONBufferHeadroom {
+    static func of(_ meter: borrowing JSONWorkMeter, _ metric: JSONResourceMetric) -> UInt64 {
+        let limit = meter.limits[metric], used = meter.used(metric)
+        return limit > used ? limit - used : 0
+    }
+}
+
+/// Receives the tokens of a complete buffer after `JSONBufferParser` has checked the
+/// grammar and charged every grammar-owned ceiling (nodes, depth, frames, slots).
+/// A sink charges only what its own representation adds: key text and the exact-key
+/// index of each object.
+package protocol JSONBufferSink {
+    associatedtype Output
+    /// A key of the innermost object; false when the object already holds an exactly equal key.
+    mutating func key(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws -> Bool
+    mutating func open(object: Bool, meter: inout JSONWorkMeter) throws
+    mutating func close(object: Bool, meter: inout JSONWorkMeter) throws
+    mutating func string(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws
+    mutating func number(_ storage: JSONNumber.Storage, range: Range<Int>, in bytes: [UInt8], meter: inout JSONWorkMeter) throws
+    mutating func boolean(_ value: Bool, meter: inout JSONWorkMeter) throws
+    mutating func null(meter: inout JSONWorkMeter) throws
+    /// The finished root; called once after the grammar accepted the whole input.
+    mutating func finish(_ bytes: [UInt8]) -> Output
+}
+
+/// Builds `JSON` values. Each object's exact-key index serves duplicate detection
+/// and then moves into the finished object.
+package struct JSONValueSink: JSONBufferSink {
+    private struct Frame {
+        var keys = JSONExactKeyIndex()
+        var key: JSONKey?
+        var members: [JSONMember] = []
+        var values: [JSON] = []
+    }
+    private var frames: [Frame] = []
+    private var result: JSON = .null
+    package init() {}
+
+    private mutating func add(_ value: JSON) {
+        guard !frames.isEmpty else { result = value; return }
+        let last = frames.count - 1
+        if let key = frames[last].key {
+            frames[last].members.append(JSONMember(key, value: value)); frames[last].key = nil
+        } else {
+            frames[last].values.append(value)
+        }
+    }
+    package mutating func key(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws -> Bool {
+        let last = frames.count - 1
+        let key = try JSONKey(text.string(in: bytes), meter: &meter)
+        guard try frames[last].keys.insert(key, position: frames[last].members.count, meter: &meter) else { return false }
+        frames[last].key = key
+        return true
+    }
+    package mutating func open(object: Bool, meter: inout JSONWorkMeter) throws { frames.append(Frame()) }
+    package mutating func close(object: Bool, meter: inout JSONWorkMeter) throws {
+        let frame = frames.removeLast()
+        // The key index moves into the object, which owns its retained slots.
+        add(object ? .object(JSONObject(admitted: frame.members, index: frame.keys)) : .array(frame.values))
+    }
+    package mutating func string(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws {
+        add(.string(text.string(in: bytes)))
+    }
+    package mutating func number(_ storage: JSONNumber.Storage, range: Range<Int>, in bytes: [UInt8], meter: inout JSONWorkMeter) throws {
+        add(.number(JSONNumber(storage: storage, lexeme: String(decoding: bytes[range], as: UTF8.self))))
+    }
+    package mutating func boolean(_ value: Bool, meter: inout JSONWorkMeter) throws { add(.boolean(value)) }
+    package mutating func null(meter: inout JSONWorkMeter) throws { add(.null) }
+    package mutating func finish(_ bytes: [UInt8]) -> JSON { result }
+}
