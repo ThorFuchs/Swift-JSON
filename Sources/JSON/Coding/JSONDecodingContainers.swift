@@ -25,18 +25,43 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
         decoder.state.latch { result = try object.lookup(key.stringValue, meter: &decoder.state.meter) != nil }
         return result
     }
-    private func child(_ key: any CodingKey) throws -> JSONNativeDecoder {
+    /// The member value for `key`, after the checks a child decoder makes.
+    private func member(_ key: any CodingKey) throws -> JSON {
         try decoder.state.check()
         guard let value = try object.lookup(key.stringValue, meter: &decoder.state.meter) else {
             throw DecodingError.keyNotFound(key, .init(codingPath: codingPath, debugDescription: "Required JSON member absent"))
         }
-        return try decoder.child(value, key: key)
+        try decoder.admitChild()
+        return value
     }
-    func decodeNil(forKey key: Key) throws -> Bool { try child(key).value.isNull }
-    func decode<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T { try child(key).decode(type) }
+    private func child(_ key: any CodingKey) throws -> JSONNativeDecoder {
+        try decoder.child(member(key), key: .key(key))
+    }
+    private func path(_ key: any CodingKey) -> () -> [any CodingKey] { { decoder.path(appending: .key(key)) } }
+    func decodeNil(forKey key: Key) throws -> Bool { try member(key).isNull }
+    func decode(_ type: Bool.Type, forKey key: Key) throws -> Bool { try scalar(type, key) }
+    func decode(_ type: String.Type, forKey key: Key) throws -> String { try scalar(type, key) }
+    func decode(_ type: Double.Type, forKey key: Key) throws -> Double { try scalar(type, key) }
+    func decode(_ type: Float.Type, forKey key: Key) throws -> Float { try scalar(type, key) }
+    func decode(_ type: Int.Type, forKey key: Key) throws -> Int { try scalar(type, key) }
+    func decode(_ type: Int32.Type, forKey key: Key) throws -> Int32 { try scalar(type, key) }
+    func decode(_ type: Int64.Type, forKey key: Key) throws -> Int64 { try scalar(type, key) }
+    func decode(_ type: UInt64.Type, forKey key: Key) throws -> UInt64 { try scalar(type, key) }
+    private func scalar<T: Decodable>(_ type: T.Type, _ key: Key) throws -> T {
+        let value = try member(key)
+        guard let result = try JSONNativeDecoder.scalar(type, from: value, state: decoder.state, path: path(key)) else {
+            return try decoder.child(value, key: .key(key)).decode(type)
+        }
+        return result
+    }
+    func decode<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T {
+        let value = try member(key)
+        if let result = try JSONNativeDecoder.scalar(type, from: value, state: decoder.state, path: path(key)) { return result }
+        return try decoder.child(value, key: .key(key)).decode(type)
+    }
     func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) throws -> KeyedDecodingContainer<NestedKey> { try child(key).container(keyedBy: type) }
     func nestedUnkeyedContainer(forKey key: Key) throws -> any UnkeyedDecodingContainer { try child(key).unkeyedContainer() }
-    func superDecoder() throws -> any Decoder { try child(JSONCodingKey("super")) }
+    func superDecoder() throws -> any Decoder { try child(JSONCodingKey("super") as any CodingKey) }
     func superDecoder(forKey key: Key) throws -> any Decoder { try child(key) }
 }
 struct JSONUnkeyedDecodingContainer: UnkeyedDecodingContainer {
@@ -46,16 +71,40 @@ struct JSONUnkeyedDecodingContainer: UnkeyedDecodingContainer {
     var count: Int? { values.count }
     var currentIndex: Int = 0
     var isAtEnd: Bool { currentIndex == values.count }
-    private func child() throws -> JSONNativeDecoder {
+    /// The current element, after the checks a child decoder makes.
+    private func element() throws -> JSON {
         try decoder.state.check()
         guard !isAtEnd else { throw DecodingError.valueNotFound(JSON.self, .init(codingPath: codingPath, debugDescription: "Unkeyed container exhausted")) }
-        return try decoder.child(values[currentIndex], key: JSONCodingKey(index: currentIndex))
+        try decoder.admitChild()
+        return values[currentIndex]
     }
+    private func child() throws -> JSONNativeDecoder {
+        try decoder.child(element(), key: .index(currentIndex))
+    }
+    private var path: () -> [any CodingKey] { { [decoder, currentIndex] in decoder.path(appending: .index(currentIndex)) } }
     mutating func decodeNil() throws -> Bool {
-        let nilValue = try child().value.isNull
+        let nilValue = try element().isNull
         if nilValue { currentIndex += 1 }; return nilValue
     }
-    mutating func decode<T: Decodable>(_ type: T.Type) throws -> T { let value = try child().decode(type); currentIndex += 1; return value }
+    mutating func decode(_ type: Bool.Type) throws -> Bool { try scalar(type) }
+    mutating func decode(_ type: String.Type) throws -> String { try scalar(type) }
+    mutating func decode(_ type: Double.Type) throws -> Double { try scalar(type) }
+    mutating func decode(_ type: Float.Type) throws -> Float { try scalar(type) }
+    mutating func decode(_ type: Int.Type) throws -> Int { try scalar(type) }
+    mutating func decode(_ type: Int32.Type) throws -> Int32 { try scalar(type) }
+    mutating func decode(_ type: Int64.Type) throws -> Int64 { try scalar(type) }
+    mutating func decode(_ type: UInt64.Type) throws -> UInt64 { try scalar(type) }
+    private mutating func scalar<T: Decodable>(_ type: T.Type) throws -> T {
+        let value = try element()
+        let result = try JSONNativeDecoder.scalar(type, from: value, state: decoder.state, path: path)
+            ?? decoder.child(value, key: .index(currentIndex)).decode(type)
+        currentIndex += 1; return result
+    }
+    mutating func decode<T: Decodable>(_ type: T.Type) throws -> T {
+        let value = try element()
+        if let result = try JSONNativeDecoder.scalar(type, from: value, state: decoder.state, path: path) { currentIndex += 1; return result }
+        let result = try decoder.child(value, key: .index(currentIndex)).decode(type); currentIndex += 1; return result
+    }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type) throws -> KeyedDecodingContainer<NestedKey> { let value = try child().container(keyedBy: type); currentIndex += 1; return value }
     mutating func nestedUnkeyedContainer() throws -> any UnkeyedDecodingContainer { let value = try child().unkeyedContainer(); currentIndex += 1; return value }
     mutating func superDecoder() throws -> any Decoder { let value = try child(); currentIndex += 1; return value }

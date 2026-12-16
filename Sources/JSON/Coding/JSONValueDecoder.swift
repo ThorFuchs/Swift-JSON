@@ -42,11 +42,38 @@ public struct JSONValueDecoder: Sendable {
 package final class JSONNativeDecoder: Decoder {
     package let value: JSON
     package let state: JSONCodingState
-    package let codingPath: [any CodingKey]
+    /// The coding path is a parent chain (after an optional root prefix), built into
+    /// an array only when read.
+    private let parent: JSONNativeDecoder?
+    private let pathKey: JSONEncodingPathKey
+    private let rootPath: [any CodingKey]
+    package let depth: Int
+    package var codingPath: [any CodingKey] { path(appending: nil) }
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
-    package init(value: JSON, state: JSONCodingState, codingPath: [any CodingKey]) { self.value = value; self.state = state; self.codingPath = codingPath }
-    package func mismatch(_ type: Any.Type) -> DecodingError {
-        .typeMismatch(type, .init(codingPath: codingPath, debugDescription: "JSON kind mismatch", underlyingError: JSONFailure(.typeMismatch, code: .wrongKind)))
+    package init(value: JSON, state: JSONCodingState, codingPath: [any CodingKey]) {
+        self.value = value; self.state = state; parent = nil; pathKey = .root; rootPath = codingPath; depth = codingPath.count
+    }
+    private init(value: JSON, state: JSONCodingState, parent: JSONNativeDecoder, key: JSONEncodingPathKey) {
+        self.value = value; self.state = state; self.parent = parent; pathKey = key; rootPath = []; depth = parent.depth + 1
+    }
+    /// The coding path of this decoder, optionally followed by a child key.
+    package func path(appending child: JSONEncodingPathKey?) -> [any CodingKey] {
+        var keys: [any CodingKey] = []
+        if let child { Self.append(child, to: &keys) }
+        var node: JSONNativeDecoder? = self, root: [any CodingKey] = []
+        while let current = node { Self.append(current.pathKey, to: &keys); root = current.rootPath; node = current.parent }
+        return root + keys.reversed()
+    }
+    private static func append(_ key: JSONEncodingPathKey, to keys: inout [any CodingKey]) {
+        switch key {
+        case .root: break
+        case .key(let key): keys.append(key)
+        case .index(let index): keys.append(JSONCodingKey(index: index))
+        }
+    }
+    package func mismatch(_ type: Any.Type) -> DecodingError { Self.mismatch(type, path: codingPath) }
+    package static func mismatch(_ type: Any.Type, path: [any CodingKey]) -> DecodingError {
+        .typeMismatch(type, .init(codingPath: path, debugDescription: "JSON kind mismatch", underlyingError: JSONFailure(.typeMismatch, code: .wrongKind)))
     }
     package func container<Key: CodingKey>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
         try state.check()
@@ -59,8 +86,13 @@ package final class JSONNativeDecoder: Decoder {
         return JSONUnkeyedDecodingContainer(decoder: self, values: values)
     }
     package func singleValueContainer() throws -> any SingleValueDecodingContainer { try state.check(); return JSONSingleDecodingContainer(decoder: self) }
-    package func child(_ value: JSON, key: any CodingKey) throws -> JSONNativeDecoder {
-        .init(value: value, state: state, codingPath: try state.path(codingPath, appending: key))
+    /// Checks the state and the depth ceiling for one child level.
+    package func admitChild() throws {
+        try state.check(); try state.meter.require(.maxDepth, UInt64(depth) + 1)
+    }
+    package func child(_ value: JSON, key: JSONEncodingPathKey) throws -> JSONNativeDecoder {
+        try admitChild()
+        return .init(value: value, state: state, parent: self, key: key)
     }
     package func decode<T: Decodable>(_ type: T.Type) throws -> T {
         try state.check()
@@ -119,19 +151,45 @@ package final class JSONNativeDecoder: Decoder {
         return result
     }
     package func integer<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
-        guard case .number(let number) = value else { throw mismatch(type) }
-        do { return try number.integer(as: type, meter: &state.meter) }
-        catch let error as JSONFailure where error.category == .conversion { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Integer cannot represent JSON number", underlyingError: error)) }
+        try Self.integer(type, from: value, state: state, path: { self.codingPath })
     }
     package func floating<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type) throws -> T {
-        guard case .number(let number) = value else { throw mismatch(type) }
+        try Self.floating(type, from: value, state: state, path: { self.codingPath })
+    }
+    package static func integer<T: FixedWidthInteger>(_ type: T.Type, from value: JSON, state: JSONCodingState, path: () -> [any CodingKey]) throws -> T {
+        guard case .number(let number) = value else { throw mismatch(type, path: path()) }
+        do { return try number.integer(as: type, meter: &state.meter) }
+        catch let error as JSONFailure where error.category == .conversion { throw DecodingError.dataCorrupted(.init(codingPath: path(), debugDescription: "Integer cannot represent JSON number", underlyingError: error)) }
+    }
+    package static func floating<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type, from value: JSON, state: JSONCodingState, path: () -> [any CodingKey]) throws -> T {
+        guard case .number(let number) = value else { throw mismatch(type, path: path()) }
         if let fast = number.fastBinary(T.self) {
             try state.meter.work(subsystem: .numericWorkUnits); return fast.value
         }
         let text = try number.binaryConversionText(meter: &state.meter)
         try state.meter.checkpoint()
-        guard let result = T(text), result.isFinite else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Floating-point range exceeded")) }
+        guard let result = T(text), result.isFinite else { throw DecodingError.dataCorrupted(.init(codingPath: path(), debugDescription: "Floating-point range exceeded")) }
         try state.meter.checkpoint(); return result
+    }
+    /// Decodes the scalar types that need no decoder of their own; nil for any other type.
+    /// Type identity is compared first, so other types pay no cast.
+    package static func scalar<T: Decodable>(_ type: T.Type, from value: JSON, state: JSONCodingState, path: () -> [any CodingKey]) throws -> T? {
+        let id = ObjectIdentifier(type)
+        if id == ObjectIdentifier(Double.self) { return try floating(Double.self, from: value, state: state, path: path) as? T }
+        if id == ObjectIdentifier(String.self) {
+            guard case .string(let string) = value else { throw mismatch(type, path: path()) }
+            return string as? T
+        }
+        if id == ObjectIdentifier(Int.self) { return try integer(Int.self, from: value, state: state, path: path) as? T }
+        if id == ObjectIdentifier(Bool.self) {
+            guard case .boolean(let boolean) = value else { throw mismatch(type, path: path()) }
+            return boolean as? T
+        }
+        if id == ObjectIdentifier(Float.self) { return try floating(Float.self, from: value, state: state, path: path) as? T }
+        if id == ObjectIdentifier(Int64.self) { return try integer(Int64.self, from: value, state: state, path: path) as? T }
+        if id == ObjectIdentifier(UInt64.self) { return try integer(UInt64.self, from: value, state: state, path: path) as? T }
+        if id == ObjectIdentifier(Int32.self) { return try integer(Int32.self, from: value, state: state, path: path) as? T }
+        return nil
     }
 }
 

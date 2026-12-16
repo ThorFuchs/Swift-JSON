@@ -637,3 +637,78 @@ private func nonfinitePath(_ probe: EncodingProbe) -> [String]? {
     }
     #expect(throws: EncodingError.self) { try JSONWriter().encode([Decimal.nan]) }
 }
+
+// MARK: - W4a decoder: scalar fast paths and lazy coding paths
+
+private struct DecodingProbe: Codable, Equatable {
+    struct Inner: Codable, Equatable { var x: Double; var tags: [String]; var flag: Bool? }
+    var d: Double; var f: Float; var i: Int; var i32: Int32; var i64: Int64; var u64: UInt64
+    var s: String; var b: Bool; var o: Int?; var points: [[Double]]; var inner: Inner; var list: [Inner]
+    var ints: [Int]; var map: [String: Int]
+}
+
+private func randomDecodingProbe(_ rng: inout SplitMix) -> DecodingProbe {
+    func inner() -> DecodingProbe.Inner {
+        .init(x: Double(rng.next() % 100_000) / 64, tags: (0..<rng.below(3)).map { "t\($0)" }, flag: rng.below(3) == 0 ? nil : rng.below(2) == 0)
+    }
+    return .init(d: Double(Int64(bitPattern: rng.next()) >> 20) / 1000, f: Float(rng.below(1_000_000)) / 8,
+                 i: Int(bitPattern: UInt(rng.next())) >> rng.below(64), i32: Int32(truncatingIfNeeded: rng.next()),
+                 i64: Int64(bitPattern: rng.next()), u64: rng.next(), s: rng.pick(["", "a", "é", "\u{1F600}"]),
+                 b: rng.below(2) == 0, o: rng.below(2) == 0 ? nil : rng.below(100),
+                 points: (0..<rng.below(4)).map { _ in [Double(rng.below(36_000)) / 100 - 180, Double(rng.below(18_000)) / 100 - 90] },
+                 inner: inner(), list: (0..<rng.below(3)).map { _ in inner() },
+                 ints: (0..<rng.below(4)).map { _ in rng.below(1000) - 500 }, map: ["k": rng.below(10)])
+}
+
+/// Replaces one random leaf with a value of another kind or range.
+private func mutatingLeaf(_ value: JSON, _ rng: inout SplitMix, _ budget: inout Int) -> JSON {
+    switch value {
+    case .array(let values): return .array(values.map { mutatingLeaf($0, &rng, &budget) })
+    case .object(let object):
+        return .object(JSONObject(admitted: object.members.map { JSONMember($0.key, value: mutatingLeaf($0.value, &rng, &budget)) }, index: object.exactIndex))
+    default:
+        guard budget > 0, rng.below(12) == 0 else { return value }
+        budget -= 1
+        return rng.pick([.string("x"), .null, .boolean(true), .number(try! JSONNumber(parsing: "1.5")),
+                         .number(try! JSONNumber(parsing: "1e30")), .number(try! JSONNumber(parsing: "-1")), .array([])])
+    }
+}
+
+@Test func nativeDecoderMatchesFoundationDecoder() throws {
+    var rng = SplitMix(state: 0x5EED_0005)
+    var decoded = 0, failed = 0
+    for _ in 0..<1_500 {
+        let probe = randomDecodingProbe(&rng)
+        var value = try JSONParser().parse(Foundation.JSONEncoder().encode(probe))
+        var budget = rng.below(3) == 0 ? 0 : 1
+        value = mutatingLeaf(value, &rng, &budget)
+        let data = try JSONWriter(options: .init(numberStyle: .preserved)).write(value)
+        let foundation = Result { try Foundation.JSONDecoder().decode(DecodingProbe.self, from: data) }
+        let native = Result { try JSONParser().decode(DecodingProbe.self, from: data) }
+        switch (foundation, native) {
+        case (.success(let a), .success(let b)):
+            #expect(a == b, "\(String(decoding: data, as: UTF8.self))"); decoded += 1
+        case (.failure(let a as DecodingError), .failure(let b as DecodingError)):
+            func path(_ error: DecodingError) -> [String] {
+                let context: DecodingError.Context
+                switch error {
+                case .typeMismatch(_, let c), .valueNotFound(_, let c), .keyNotFound(_, let c), .dataCorrupted(let c): context = c
+                @unknown default: return []
+                }
+                return context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }
+            }
+            // Foundation reports unrepresentable numbers (1e30 or 1.5 into an
+            // integer field) as dataCorrupted with an empty path; ours names
+            // the field. Every other failure must agree on the path.
+            if case .dataCorrupted = a, path(a).isEmpty {
+                #expect(!path(b).isEmpty, "\(String(decoding: data, as: UTF8.self))")
+            } else {
+                #expect(path(a) == path(b), "\(path(a)) vs \(path(b)) \(String(decoding: data, as: UTF8.self))")
+            }
+            failed += 1
+        default:
+            Issue.record("\(foundation) vs \(native): \(String(decoding: data, as: UTF8.self))")
+        }
+    }
+    #expect(decoded > 500 && failed > 300)
+}
