@@ -5,36 +5,14 @@ import Foundation
 import JSON
 import UniformTypeIdentifiers
 
+// `JSON` itself conforms in the core product (native JSON and UTF-8 text).
+
 /// `UTType.markdown` is new in the 27 releases; earlier systems resolve the same
 /// system-declared identifier. Unknown identifiers fall back to UTF-8 text.
 private let jsonMarkdownContentType: UTType = {
     if #available(macOS 27.0, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) { return .markdown }
     return UTType("net.daringfireball.markdown") ?? .utf8PlainText
 }()
-
-extension JSON: Transferable {
-    /// Fixed finite JSON, static HTML, UTF-8 text and Markdown representations.
-    ///
-    /// Only native JSON imports. Each request owns an independent invocation;
-    /// closures prepare no PDF and mutate no shared cache. Numeric lexemes and
-    /// insertion order are preserved. Generic text negotiation is system policy.
-    public static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(contentType: .json) { value in
-            try JSONExportDocument.prepare(value, options: .init(formats: [.json])).data(for: .json)
-        } importing: { data in
-            try JSONParser(options: .init(limits: .balanced)).parse(data)
-        }.suggestedFileName("JSON.json")
-        DataRepresentation(exportedContentType: .html) { value in
-            try JSONExportDocument.prepare(value, options: .init(formats: [.html])).data(for: .html)
-        }.suggestedFileName("JSON.html")
-        DataRepresentation(exportedContentType: .utf8PlainText) { value in
-            try JSONExportDocument.prepare(value, options: .init(formats: [.plainText])).data(for: .plainText)
-        }.suggestedFileName("JSON.txt")
-        DataRepresentation(exportedContentType: jsonMarkdownContentType) { value in
-            try JSONExportDocument.prepare(value, options: .init(formats: [.markdown])).data(for: .markdown)
-        }.suggestedFileName("JSON.md")
-    }
-}
 
 extension JSONExportDocument: Transferable {
     /// Export-only prepared bytes; per-item conditions omit hidden or absent artifacts.

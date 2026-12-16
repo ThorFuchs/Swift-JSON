@@ -178,7 +178,7 @@ import UniformTypeIdentifiers
 #if canImport(CoreTransferable) && canImport(UniformTypeIdentifiers)
 @available(macOS 27.0, iOS 27.0, *)
 @Test func appleTransferTypesAndSelectedBytesMatchAvailableArtifacts() async throws {
-    #expect(JSON.exportedContentTypes() == [.json, .html, .utf8PlainText, .markdown])
+    #expect(JSON.exportedContentTypes() == [.json, .utf8PlainText])
     #expect(JSON.importedContentTypes() == [.json])
     #expect(JSONExportDocument.importedContentTypes().isEmpty)
     let root: JSON = .array([.null])
@@ -187,6 +187,9 @@ import UniformTypeIdentifiers
         let selected = try item.selecting([format])
         #expect(selected.exportedContentTypes() == [type])
         #expect(try await selected.exported(as: type) == item.data(for: format))
+    }
+    // The core conformance writes the same bytes as the default export artifacts.
+    for (format, type) in [(JSONExportFormat.json, UTType.json), (.plainText, .utf8PlainText)] {
         #expect(try await root.exported(as: type) == item.data(for: format))
     }
     let rtf = try item.selecting([.rtf])
