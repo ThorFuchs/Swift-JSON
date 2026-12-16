@@ -856,3 +856,27 @@ private func wideObject(_ rng: inout SplitMix) -> String {
         #expect(digits == String(coefficient).count, "\(coefficient)")
     }
 }
+
+@Test func jsoncBufferParserMatchesTokenMachineResultsAndFailures() throws {
+    var rng = SplitMix(state: 0x15_0C)
+    let decorations = ["/*c*/", "// x\n", "//ü\r\n", "/**/", "/* é */", ",", " ,", "/", "/*", "//", "*/", "\n"]
+    let syntaxes: [JSONSyntax] = [.jsonc, .init(allowsComments: true), .init(allowsTrailingCommas: true), .strict]
+    var checked = 0, failures = 0
+    for case_ in 0..<20_000 {
+        var bytes = Array(value(&rng, depth: 0).utf8)
+        for _ in 0...rng.below(4) {
+            bytes.insert(contentsOf: Array(rng.pick(decorations).utf8), at: rng.below(bytes.count + 1))
+        }
+        if rng.below(4) == 0 { bytes = mutate(String(decoding: bytes, as: UTF8.self), &rng) }
+        let syntax = syntaxes[case_ % syntaxes.count]
+        let parser = JSONParser(options: .init(syntax: syntax))
+        let expected = outcome(.balanced) { try parser.parseWithTokenMachine(bytes, meter: &$0) }
+        let actual = outcome(.balanced) { try parser.parse(bytes, meter: &$0) }
+        #expect(actual == expected, "input \(bytes) syntax \(syntax)")
+        if case .failure = expected { failures += 1 }
+        checked += 1
+        if actual != expected { break }
+    }
+    // Decorations break most inputs; the corpus must still keep enough successes.
+    #expect(failures > checked / 5 && checked - failures > checked / 50, "\(failures) of \(checked)")
+}

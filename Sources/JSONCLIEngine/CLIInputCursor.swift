@@ -27,9 +27,10 @@ package struct CLIInputCursor: FilterInput {
     private var outerStarted = false
     private var outerClosed = false
     private var failed = false
-    package init(files: [String], framing: CLIInputFraming = .values) {
-        self.files = files.isEmpty ? ["-"] : files; self.framing = framing
-        machine = .init(topLevelArrayStreaming: framing == .array)
+    private let syntax: JSONSyntax
+    package init(files: [String], framing: CLIInputFraming = .values, syntax: JSONSyntax = .strict) {
+        self.files = files.isEmpty ? ["-"] : files; self.framing = framing; self.syntax = syntax
+        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax)
     }
     private static func whitespace(_ byte: UInt8) -> Bool { [9,10,13,32].contains(byte) }
     private mutating func peek(context: inout CLIJobContext) throws -> UInt8? {
@@ -58,7 +59,7 @@ package struct CLIInputCursor: FilterInput {
     }
     private mutating func finishFile() {
         source = nil; fileIndex += 1; eof = false; fileRecords = 0
-        machine = .init(topLevelArrayStreaming: framing == .array); assembler = .init()
+        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax); assembler = .init()
         outerStarted = false; outerClosed = false; outerBytes = 0
     }
     private mutating func yield(_ value: JSON, context: inout CLIJobContext) throws -> FilterYield {
@@ -101,11 +102,11 @@ package struct CLIInputCursor: FilterInput {
                 }
                 if framing == .values {
                     if let byte = try peek(context: &context) {
-                        guard Self.whitespace(byte) else { throw JSONFailure(.syntax, code: .trailingData, location: .init(byteOffset: machine.offset)) }
+                        guard machine.separates(byte) else { throw JSONFailure(.syntax, code: .trailingData, location: .init(byteOffset: machine.offset)) }
                         _ = try machine.next(in: buffer, index: &index, through: index + 1, meter: &context.meter)
-                        let offset = machine.offset
+                        let next = machine.nextRecord()
                         let result = try yield(value, context: &context)
-                        machine = .init(offset: offset); assembler = .init(); return result
+                        machine = next; assembler = .init(); return result
                     }
                     _ = try machine.finish(meter: &context.meter)
                     let result = try yield(value, context: &context)
@@ -119,7 +120,8 @@ package struct CLIInputCursor: FilterInput {
                 }
                 continue
             }
-            if !recordSawData && ready == nil && framing == .values {
+            // Only whitespace or finished line comments since the last record: no root.
+            if (!recordSawData || !machine.hasStartedRoot) && ready == nil && framing == .values {
                 recordStarted = false; finishFile(); continue
             }
             if let event = try machine.finish(meter: &context.meter) { try consume(event, context: &context); continue }

@@ -20,7 +20,7 @@ package enum CLIHelp {
         #else
         let architecture = "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\"],\"dialect\":\"swift-json-filter/1\"}\n"
+        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -29,6 +29,8 @@ package enum CLIHelp {
         --limits-file PATH                       version 1 finite overrides
         --output PATH [--overwrite]              atomic installation after EOF
         --diagnostics human|json --report none|json   stderr only
+        --jsonc    accept // and /* */ comments and trailing commas in JSON input
+                   (not NDJSON); output stays strict JSON.
         -- terminates option recognition, including leading-dash file names.
         No online references, environment data, shell execution or remote providers.
 

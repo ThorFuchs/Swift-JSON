@@ -26,7 +26,7 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
     public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
         try Task.checkCancellation()
         guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
-        let driver = try JSONArrayStreamDriver(upstream: source.makeAsyncIterator(), limits: options.limits)
+        let driver = try JSONArrayStreamDriver(upstream: source.makeAsyncIterator(), options: options)
         var values: [JSON] = []
         while let event = try await driver.next() {
             switch event {
@@ -41,16 +41,16 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
         throw JSONFailure(.syntax, code: .unexpectedEOF)
     }
     /// Creates an independent iterator with exclusive mutable state and no prefetch task.
-    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), limits: options.limits) }
+    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), options: options) }
     /// Exclusive pull iterator; never call next concurrently.
     ///
     /// Each iterator owns its budget and parsing state. Conditional Sendable of the
     /// sequence does not make this mutable iterator safe for concurrent access.
     public struct Iterator: AsyncIteratorProtocol {
         private var source: Source.AsyncIterator?
-        private let limits: JSONLimits
+        private let options: JSONStreamingOptions
         private var driver: JSONArrayStreamDriver<Source.AsyncIterator>?
-        fileprivate init(source: Source.AsyncIterator, limits: JSONLimits) { self.source = source; self.limits = limits }
+        fileprivate init(source: Source.AsyncIterator, options: JSONStreamingOptions) { self.source = source; self.options = options }
         /// Pulls at most one result through exclusively owned iterator state.
         ///
         /// Continue until the certified boundary or nil required by the sequence contract.
@@ -58,7 +58,7 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
         /// - Returns: The next event/value, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
         public mutating func next() async throws -> Element? {
-            if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, limits: limits); source = nil }
+            if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()
         }
     }
@@ -66,11 +66,14 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
 extension JSONTopLevelArraySequence: Sendable where Source: Sendable {}
 final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
     let input: JSONStreamInput<Upstream>
-    var machine = JSONTokenMachine(topLevelArrayStreaming: true)
+    var machine: JSONTokenMachine
     var assembler = JSONValueAssembler()
     var began = false, closed = false, terminal = false, resetOnNext = false
     private var elementStart: UInt64?
-    init(upstream: Upstream, limits: JSONLimits) throws { input = try JSONStreamInput(upstream: upstream, limits: limits) }
+    init(upstream: Upstream, options: JSONStreamingOptions) throws {
+        machine = JSONTokenMachine(topLevelArrayStreaming: true, syntax: options.syntax)
+        input = try JSONStreamInput(upstream: upstream, limits: options.limits)
+    }
     func next() async throws -> JSONTopLevelArrayEvent? {
         guard let event = try await nextLocated() else { return nil }
         switch event {
