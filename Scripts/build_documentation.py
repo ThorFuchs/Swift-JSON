@@ -16,6 +16,7 @@ import dxc_graph
 import dxc0305_graph
 import h01_graph
 import preview_model_graph
+import jsonc_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -146,7 +147,8 @@ def main():
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
         receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
-        receipt['preview_model_additive_graph'] = preview_model_graph.check(graph_root)
+        receipt['jsonc_additive_graph'] = jsonc_graph.check(graph_root)
+        receipt['preview_model_additive_graph'] = receipt['jsonc_additive_graph']['retained_preview_model']
         receipt['h01_additive_graph'] = receipt['preview_model_additive_graph']['retained_h01']
         receipt['dxc0305_additive_graph'] = receipt['h01_additive_graph']['retained_dxc0305']
         receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']

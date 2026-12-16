@@ -9,6 +9,15 @@ public struct JSONParsingOptions: Sendable {
     ///
     /// - Parameters:
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    ///   - syntax: The accepted input dialect, ``JSONSyntax/strict`` by default.
-    public init(limits: JSONLimits = .balanced, syntax: JSONSyntax = .strict) { self.limits = limits; self.syntax = syntax }
+    public init(limits: JSONLimits = .balanced) { self.limits = limits; self.syntax = .strict }
+    /// Creates the value configuration with an explicit input dialect.
+    ///
+    /// ```swift
+    /// let settings = try JSONParser(options: .init(syntax: .jsonc)).parse(text)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - limits: Finite inclusive capacities and work quotas for this call.
+    ///   - syntax: The accepted input dialect, such as ``JSONSyntax/jsonc``.
+    public init(limits: JSONLimits = .balanced, syntax: JSONSyntax) { self.limits = limits; self.syntax = syntax }
 }

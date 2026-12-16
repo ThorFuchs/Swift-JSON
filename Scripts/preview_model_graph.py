@@ -50,6 +50,10 @@ def strip_preview_model(graphs, spec, root=ROOT):
 def check(graph_root, root=ROOT):
     graphs = {p.name: json.loads(p.read_bytes()) for p in sorted(graph_root.glob('*.symbols.json'))}
     graphs = {n: g for n, g in graphs.items() if g['module']['name'] in CATALOGS}
+    return check_reduced(graphs, root)
+
+
+def check_reduced(graphs, root=ROOT):
     reduced, result = strip_preview_model(graphs, json.loads(SPEC.read_text()), root)
     prior = h01_graph.check_reduced(reduced, root)
     result.update(status='PASS_PREVIEW_MODEL_ADDITIVE_GRAPH', retained_h01=prior, spec_sha256=hashlib.sha256(SPEC.read_bytes()).hexdigest())

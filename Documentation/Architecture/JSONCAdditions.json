@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "scope": "JSONC (#140) additive candidate for 2.0",
+  "symbols": [
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV",
+      "pathComponents": [
+        "JSONSyntax"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV14allowsComments0C14TrailingCommasACSb_Sbtcfc",
+      "pathComponents": [
+        "JSONSyntax",
+        "init(allowsComments:allowsTrailingCommas:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV14allowsCommentsSbvp",
+      "pathComponents": [
+        "JSONSyntax",
+        "allowsComments"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV20allowsTrailingCommasSbvp",
+      "pathComponents": [
+        "JSONSyntax",
+        "allowsTrailingCommas"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV5jsoncACvpZ",
+      "pathComponents": [
+        "JSONSyntax",
+        "jsonc"
+      ],
+      "kind": "swift.type.property"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON10JSONSyntaxV6strictACvpZ",
+      "pathComponents": [
+        "JSONSyntax",
+        "strict"
+      ],
+      "kind": "swift.type.property"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON11JSONFailureV4CodeO19unterminatedCommentyA2EmF",
+      "pathComponents": [
+        "JSONFailure",
+        "Code",
+        "unterminatedComment"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON18JSONParsingOptionsV6limits6syntaxAcA10JSONLimitsV_AA10JSONSyntaxVtcfc",
+      "pathComponents": [
+        "JSONParsingOptions",
+        "init(limits:syntax:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:4JSON18JSONParsingOptionsV6syntaxAA10JSONSyntaxVvp",
+      "pathComponents": [
+        "JSONParsingOptions",
+        "syntax"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:4JSON10JSONSyntaxV",
+      "pathComponents": [
+        "JSONSyntax",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "precise": "s:13JSONStreaming0A7OptionsV6limits7framing6syntaxAC4JSON10JSONLimitsV_AA11JSONFramingOAG10JSONSyntaxVtcfc",
+      "pathComponents": [
+        "JSONStreamingOptions",
+        "init(limits:framing:syntax:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "precise": "s:13JSONStreaming0A7OptionsV6syntax4JSON10JSONSyntaxVvp",
+      "pathComponents": [
+        "JSONStreamingOptions",
+        "syntax"
+      ],
+      "kind": "swift.property"
+    }
+  ],
+  "relationships": [
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "conformsTo",
+      "source": "s:4JSON10JSONSyntaxV",
+      "target": "s:SH"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "conformsTo",
+      "source": "s:4JSON10JSONSyntaxV",
+      "target": "s:SQ"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "conformsTo",
+      "source": "s:4JSON10JSONSyntaxV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "conformsTo",
+      "source": "s:4JSON10JSONSyntaxV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSyntaxV14allowsComments0C14TrailingCommasACSb_Sbtcfc",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSyntaxV14allowsCommentsSbvp",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSyntaxV20allowsTrailingCommasSbvp",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSyntaxV5jsoncACvpZ",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON10JSONSyntaxV6strictACvpZ",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON11JSONFailureV4CodeO19unterminatedCommentyA2EmF",
+      "target": "s:4JSON11JSONFailureV4CodeO"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON18JSONParsingOptionsV6limits6syntaxAcA10JSONLimitsV_AA10JSONSyntaxVtcfc",
+      "target": "s:4JSON18JSONParsingOptionsV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:4JSON18JSONParsingOptionsV6syntaxAA10JSONSyntaxVvp",
+      "target": "s:4JSON18JSONParsingOptionsV"
+    },
+    {
+      "graph": "JSON.symbols.json",
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:4JSON10JSONSyntaxV",
+      "target": "s:4JSON10JSONSyntaxV"
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "kind": "memberOf",
+      "source": "s:13JSONStreaming0A7OptionsV6limits7framing6syntaxAC4JSON10JSONLimitsV_AA11JSONFramingOAG10JSONSyntaxVtcfc",
+      "target": "s:13JSONStreaming0A7OptionsV"
+    },
+    {
+      "graph": "JSONStreaming.symbols.json",
+      "kind": "memberOf",
+      "source": "s:13JSONStreaming0A7OptionsV6syntax4JSON10JSONSyntaxVvp",
+      "target": "s:13JSONStreaming0A7OptionsV"
+    }
+  ]
+}
