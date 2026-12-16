@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 internal struct GraphQuery: JSONTraversalOwnedReducer {
     var workObserver: (@Sendable (GraphWorkStage) -> Void)? = nil

@@ -5,7 +5,7 @@ import argparse, hashlib, json, pathlib, re, subprocess
 from archive_candidate import files
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 POSITIVE = r'''import JSON
-import JSONNavigation
+import JSONInspection
 import JSONInspection
 @main struct GraphConsumer {
  static func check(_ value: Bool) { precondition(value) }
@@ -33,10 +33,10 @@ PROBES = [
  ('external-query', 'import JSONInspection\nlet x = GraphQuery.self\n', 'cannot find', True),
  ('external-stage', 'import JSONInspection\nlet x = GraphWorkStage.self\n', 'cannot find', True),
  ('external-record', 'import JSONInspection\nlet x = JSONGraphEdgeRecord.self\n', 'cannot find', True),
- ('external-context', 'import JSONNavigation\nlet x = JSONTraversalContext.self\n', 'cannot find', True),
+ ('external-context', 'import JSONInspection\nlet x = JSONTraversalContext.self\n', 'cannot find', True),
  ('core-isolation', 'import JSON\nlet x = JSONGraphProjection.self\n', 'cannot find', True),
  ('immutable-ids', 'import JSONInspection\nfunc f(_ x: inout JSONGraphProjection) { x.nodeIDs.removeAll() }\n', "'nodeIDs' is a 'let' constant", False),
- ('forged-graph', 'import JSON\nimport JSONNavigation\nimport JSONInspection\nfunc f(_ d: JSONDocument, _ p: JSONGraphProfile, _ s: JSONTraversalSummary) { _ = JSONGraphProjection(document: d, profile: p, nodeIDs: [], edges: [], offsets: [], adjacency: [], traversal: s) }\n', 'initializer is inaccessible', False),
+ ('forged-graph', 'import JSON\nimport JSONInspection\nimport JSONInspection\nfunc f(_ d: JSONDocument, _ p: JSONGraphProfile, _ s: JSONTraversalSummary) { _ = JSONGraphProjection(document: d, profile: p, nodeIDs: [], edges: [], offsets: [], adjacency: [], traversal: s) }\n', 'initializer is inaccessible', False),
  ('private-reducer', 'import JSONInspection\nlet x = GraphBuilder.self\n', 'cannot find', False),
 ]
 CHECKS = {'exact', 'bfs', 'adjacency', 'values', 'admission'}
@@ -72,7 +72,7 @@ def main():
                 run(config + '-' + name, common + ['-package-name','graph_external' if external else identity,
                     '-module-name','GraphCompilerProbe','-c',str(source),'-o',str(out / (config + '-' + name + '.o'))], diagnostic)
             objects = []
-            for module in ['JSON','JSONNavigation','JSONInspection']:
+            for module in ['JSON','JSONInspection']:
                 aggregate = binpath / (module + '.o')
                 selected = [aggregate] if aggregate.is_file() else sorted((binpath / (module + '.build')).glob('*.o'))
                 if not selected: raise ValueError('Missing objects: ' + module)

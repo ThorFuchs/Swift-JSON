@@ -2,7 +2,7 @@
 import Foundation
 import JSON
 import Testing
-@testable import JSONHTML
+@testable import JSONRendering
 #if canImport(CoreTransferable) && canImport(UniformTypeIdentifiers)
 import CoreTransferable
 import UniformTypeIdentifiers

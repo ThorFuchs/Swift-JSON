@@ -5,7 +5,7 @@ The static syntax preset explicitly selects complete, formatted, script-free out
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 let input = try JSON.parse("[9007199254740993,null]")
 let staticHTML = try JSONHTMLRenderer(options: .staticSyntax()).renderStringWithReport(input)

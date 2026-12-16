@@ -142,7 +142,7 @@ CHOOSERS = '''## Choose the right selection operation
 | Need | Use | Important distinction |
 | --- | --- | --- |
 | One known path | JSONPointer or scoped JSON read | Pointer text is RFC 6901, not a query; typed reads distinguish absence and null |
-| Ordered traversal | JSONNavigation | Typed physical/virtual scope and explicit coverage |
+| Ordered traversal | JSONInspection | Typed physical/virtual scope and explicit coverage |
 | Query occurrences | JSONPath | RFC 9535, ordered matches with typed locations; repeats retained |
 | Transform output | JSONTransform or CLI query | Separate Transform dialect; ordered pull outputs, not JSONPath |
 | Structural observations or views | JSONInspection | Reports, immutable source/owner binding and complete admission where promised |
@@ -189,7 +189,7 @@ schema or matrix proof. An ordinal or store position belongs to its captured sou
 or store. Replacing a root drops stale byte spans; rebuild views and obtain new
 positions. Use the owning guides for set/matrix and sparse-table admission.
 
-JSONHTML defaults to interactive structured inspection. Choose formatted explicitly
+JSONRendering defaults to interactive structured inspection. Choose formatted explicitly
 for script-free output, and choose complete output, link/preview and print policy
 according to your intent. Difference rendering is not a new patch algorithm.
 Native prepared transfer/PDF backends have their own Apple availability and

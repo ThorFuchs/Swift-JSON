@@ -4,7 +4,7 @@ import Testing
 import JSON
 import JSONPatch
 import JSONSchema
-import JSONHTML
+import JSONRendering
 @testable import JSONFilterRuntime
 @testable import JSONCLIEngine
 

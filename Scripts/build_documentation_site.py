@@ -26,9 +26,9 @@ GUIDES = {'JSON': ('Exact values and native coding', 'exactvaluesandcoding'),
           'JSONSchemaExamples': ('Verified exact candidates', 'verifiedcandidates'),
           'JSONStreaming': ('Completion and backpressure', 'completionandbackpressure'),
           'JSONPatch': ('Choosing and applying patches', 'applyingpatches'),
-          'JSONHTML': ('Exact interactive HTML', 'interactiverendering'),
+          'JSONRendering': ('Exact interactive HTML', 'interactiverendering'),
           'JSONBridges': ('Opt-in native conversions', 'numericfidelity'),
-          'JSONNavigation': ('Exact bounded structural traversal', 'traversal'),
+          'JSONInspection': ('Exact bounded structural traversal', 'traversal'),
           'JSONPath': ('Bounded RFC 9535 queries', 'boundedqueries'),
           'JSONInspection': ('Choose structural tasks', 'developertasks'),
           'JSONTransform': ('Scoped exact transformations', 'scopedtransforms'),
@@ -40,9 +40,9 @@ DESCRIPTIONS = {
     'JSONSchemaExamples': 'Opt-in deterministic exact candidates and conservative typed proposals, with native offline certification and finite budgets.',
     'JSONStreaming': 'Pull events and values, strict NDJSON, RFC 7464, root-array completion and awaited output chunks.',
     'JSONPatch': 'Transactional RFC 6902 JSON Patch and RFC 7396 Merge Patch with exact value semantics.',
-    'JSONHTML': 'Exact standalone HTML with offline disclosure/search and native-byte copy/download.',
+    'JSONRendering': 'Exact standalone HTML with offline disclosure/search and native-byte copy/download.',
     'JSONBridges': 'Opt-in trusted integer construction and policy-explicit Double and Foundation Decimal projection.',
-    'JSONNavigation': 'Exact typed DFS with physical and virtual scopes, explicit coverage and one cumulative budget.',
+    'JSONInspection': 'Exact typed DFS with physical and virtual scopes, explicit coverage and one cumulative budget.',
     'JSONPath': 'Immutable RFC 9535 queries, ordered occurrences, exact paths, typed filters and finite budgets.',
     'JSONInspection': 'Observed rows, complete source snapshots, checked projections, directed graphs, batches and configured read-only stores.',
     'JSONTransform': 'Exact query plans and guarded pull executions with cumulative finite limits.',
@@ -115,7 +115,7 @@ def landing(commit, release=None):
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swift-JSON Documentation</title>
-<meta name="description" content="Exact JSON for modern Swift. Explore the JSON, JSONSchema, JSONStreaming, JSONPatch and JSONHTML API references and guides.">
+<meta name="description" content="Exact JSON for modern Swift. Explore the JSON, JSONSchema, JSONStreaming, JSONPatch and JSONRendering API references and guides.">
 <link rel="canonical" href="{SITE_URL}">
 <style>
 :root {{ color-scheme: light dark; --background: #f7f9fc; --surface: #fff; --text: #182335; --muted: #4e5d73; --link: #135dc7; --border: #dce3ed; }}

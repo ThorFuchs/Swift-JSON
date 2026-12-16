@@ -16,11 +16,11 @@ require = dxc0305_graph.require
 
 def strip_preview_model(graphs, spec, root=ROOT):
     require(spec['schema_version'] == 1 and spec['scope'] == 'JSONHTMLPreviewModel additive candidate, not release-admitted', 'Wrong preview model policy')
-    require(tuple(spec['owners']) == OWNERS and spec['graph'] == 'JSONHTML.symbols.json', 'Wrong preview model owners')
+    require(tuple(spec['owners']) == OWNERS and spec['graph'] == 'JSONRendering.symbols.json', 'Wrong preview model owners')
     before = inventory(graphs, root)
     reduced = copy.deepcopy(graphs)
     g = reduced.get(spec['graph'])
-    require(g is not None, 'Missing JSONHTML graph')
+    require(g is not None, 'Missing JSONRendering graph')
     # Every symbol owned by the new types, and only those, is the admitted population.
     owned = [s for s in g['symbols'] if s['pathComponents'][0] in OWNERS]
     actual = sorted(({'precise': s['identifier']['precise'], 'pathComponents': s['pathComponents'],

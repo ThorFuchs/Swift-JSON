@@ -2,7 +2,6 @@
 import Foundation
 import Testing
 import JSON
-import JSONNavigation
 import JSONInspection
 
 // Shared scenario inputs are also executed by the distinct-package public consumer.

@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-@testable import JSONHTML
+@testable import JSONRendering
 
 private func annotated(_ annotations: [JSONHTMLAnnotation], mode: JSONHTMLPresentation = .interactive,
                        limits: JSONHTMLLimits = .init()) -> JSONHTMLRenderer {

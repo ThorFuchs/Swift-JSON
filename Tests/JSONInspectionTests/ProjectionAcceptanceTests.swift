@@ -3,12 +3,12 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 @testable import JSONInspection
 
 private func projectionFixture(_ name: String) throws -> Data {
     // WASI Foundation's named-resource search can truncate the extension.
-    // Match the existing JSONHTML fixture loader using the exact copied path.
+    // Match the existing JSONRendering fixture loader using the exact copied path.
     let root = try #require(Bundle.module.resourceURL)
     let url = URL(fileURLWithPath: root.path + "/ProjectionFixtures/" + name + ".json")
     return try Data(contentsOf: url)

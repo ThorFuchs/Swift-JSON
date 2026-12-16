@@ -32,8 +32,8 @@ PROBES={
  'store-initializer':('func illegal() { _ = JSONConfiguredStore() }','initializer is inaccessible'),
  'position-forge':('func illegal() { _ = JSONStorePosition() }','initializer is inaccessible'),
  'external-scope':('func illegal(_ x: JSONReadScope) {}',"cannot find type 'JSONReadScope' in scope"),
- 'bound-member':('import JSONNavigation\nfunc illegal(_ c: inout JSONTraversalContext) { _ = c.member }',"cannot reference 'mutating' method as function value"),
- 'member-escape':('import JSONNavigation\nfunc illegal(_ c: inout JSONTraversalContext) -> () throws -> JSON? { { try c.member(.null,key:"x",at:[]) } }',"escaping closure captures 'inout' parameter"),
+ 'bound-member':('import JSONInspection\nfunc illegal(_ c: inout JSONTraversalContext) { _ = c.member }',"cannot reference 'mutating' method as function value"),
+ 'member-escape':('import JSONInspection\nfunc illegal(_ c: inout JSONTraversalContext) -> () throws -> JSON? { { try c.member(.null,key:"x",at:[]) } }',"escaping closure captures 'inout' parameter"),
 }
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('--output',required=True);args=ap.parse_args();out=ROOT/args.output;out.mkdir(parents=True,exist_ok=True)
@@ -59,7 +59,7 @@ def main():
    source=out/'consumer.swift';source.write_text(CONSUMER)
    run(config+'-positive',common+['-package-name',identity,'-c',str(source),'-o',str(out/(config+'-positive.o'))])
    objs=[]
-   for module in ['JSON','JSONNavigation','JSONInspection']:
+   for module in ['JSON','JSONInspection']:
     aggregate=bp/(module+'.o');objs += [str(aggregate)] if aggregate.exists() else [str(p) for p in sorted((bp/(module+'.build')).glob('*.o'))]
    executable=out/('consumer-'+config)
    run(config+'-link',common+['-package-name',identity,str(source),*objs,'-o',str(executable)])

@@ -4,7 +4,7 @@ import JSON
 import JSONSchema
 import JSONStreaming
 import JSONPatch
-import JSONHTML
+import JSONRendering
 
 public enum ProbeFailure: Error { case assertion(String) }
 func require(_ value: Bool, _ message: String) throws {

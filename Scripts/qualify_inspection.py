@@ -66,7 +66,7 @@ def main():
             binpath = pathlib.Path(run(config + '-binpath', ['swift', 'build', '-c', config, '--show-bin-path']).strip())
             modules = binpath / 'Modules' if (binpath / 'Modules').is_dir() else binpath
             objects = []
-            for module in ['JSON', 'JSONNavigation', 'JSONInspection']:
+            for module in ['JSON', 'JSONInspection']:
                 aggregate = binpath / (module + '.o')
                 selected = [aggregate] if aggregate.is_file() else sorted((binpath / (module + '.build')).glob('*.o'))
                 if not selected:
@@ -83,15 +83,15 @@ def main():
                 raise ValueError('Changed three-fence guide inventory')
             for index, fence in enumerate(fences):
                 file = output / ('guide-' + str(index) + '.swift')
-                file.write_text('import JSON\nimport JSONNavigation\nimport JSONInspection\n'
+                file.write_text('import JSON\nimport JSONInspection\nimport JSONInspection\n'
                     '@main struct Guide { static func main() throws {\n' + fence + '\n} }\n')
                 binary = output / ('guide-' + config + '-' + str(index))
                 run(config + '-guide-' + str(index), common + ['-parse-as-library', str(file), *objects, '-o', str(binary)])
                 run(config + '-guide-' + str(index) + '-run', [str(binary)])
             probes = [
                 ('core-import-isolation', 'import JSON\nlet x = JSONShapeInspector.self\n', 'cannot find'),
-                ('capability-isolation', 'import JSONNavigation\nlet x = JSONTraversalContext.self\n', 'cannot find'),
-                ('reducer-isolation', 'import JSONNavigation\nlet x = JSONTraversalOwnedReducer.self\n', 'cannot find'),
+                ('capability-isolation', 'import JSONInspection\nlet x = JSONTraversalContext.self\n', 'cannot find'),
+                ('reducer-isolation', 'import JSONInspection\nlet x = JSONTraversalOwnedReducer.self\n', 'cannot find'),
                 ('evidence-is-readonly', 'import JSONInspection\nfunc change(_ x: inout JSONShapeKindCounts) { x.nulls = 7 }\n', 'setter is inaccessible'),
             ]
             for name, source, expected in probes:

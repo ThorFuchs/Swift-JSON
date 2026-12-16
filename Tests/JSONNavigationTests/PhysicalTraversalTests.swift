@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 @Test func navigationPhysicalPreorderAndTypedAuthority() throws {
     let root = try JSON.parse(#"{"":"empty","0":"key","items":[{"a/b":9007199254740993},null],"é":1,"e\u0301":2}"#)

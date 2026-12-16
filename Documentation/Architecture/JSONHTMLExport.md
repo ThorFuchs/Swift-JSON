@@ -1,4 +1,4 @@
-# JSONHTML native transfer and prepared export
+# JSONRendering native transfer and prepared export
 
 This additive 1.3 development increment provides JSON, UTF-8 text, Markdown and
 static HTML, plus explicitly requested styled RTF and separately prepared Apple PDF.
@@ -33,7 +33,7 @@ opening and rich-editor paste compatibility are separate qualification claims.
 
 ## Apple transfer boundary
 
-Importing JSONHTML on supported Apple SDKs introduces the package's sole
+Importing JSONRendering on supported Apple SDKs introduces the package's sole
 `JSON: Transferable` conformance. Its declaration needs no `@retroactive` because
 the compiler recognizes the same-package ownership exception. Compilation with
 warnings as errors and an independent consumer qualify this placement.
@@ -56,7 +56,7 @@ duplicate keys, trailing syntax and trailing commas under balanced finite limits
 The initial module links CoreTransferable and UniformTypeIdentifiers conditionally.
 Pure preparation is actor-independent and remains available without those modules.
 The approved future PDF amendment permits narrow WebKit/platform-print support in
-JSONHTML, while core JSON must never import those frameworks. WebKit/CoreText/CoreGraphics and AppKit/UIKit paragraph styles
+JSONRendering, while core JSON must never import those frameworks. WebKit/CoreText/CoreGraphics and AppKit/UIKit paragraph styles
 are confined to explicit PDF generation. PDFKit remains independent qualification only. JH25's old
 module-wide UI dependency exclusion is superseded by this explicit boundary.
 
@@ -130,7 +130,7 @@ and the approved physical-iPad deferral. SDK builds, automated device outcomes a
 manual receiving observations remain separately attributed. Final PR-head checks
 are required before a protected merge; tagging and release publication remain separate.
 
-The synthetic fixture bytes originate in the JSONHTML Transfer/Export briefing
+The synthetic fixture bytes originate in the JSONRendering Transfer/Export briefing
 ZIP SHA-256 `5394fccbcd48244004e146189f4c764857cb83c05fd8a2a91380ca4f9d752105`.
 Their registry pins all six files; no fixture is executable instruction input.
 All export implementation and fixed assets are original Apache-2.0 code; upstream
@@ -172,7 +172,7 @@ remain distinct release evidence. See [RTF increment](https://github.com/ThorFuc
 ## Explicit PDF increment
 
 See the [PDF decisions and acceptance map](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/PDFIncrement.md) and
-[DocC guide](../../Sources/JSONHTML/Documentation.docc/PDFPreparation.md).
+[DocC guide](../../Sources/JSONRendering/Documentation.docc/PDFPreparation.md).
 The new public async MainActor methods use only the document-owned static HTML.
 Paginated CoreText visible ranges avoid duplicated text from clipped WebPage regions;
 continuous WebPage capture is explicit. One cumulative PDF-phase core meter and

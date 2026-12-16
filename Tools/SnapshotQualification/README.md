@@ -1,6 +1,6 @@
 # Public snapshot consumer
 
-This independent SwiftPM package imports only public JSON, JSONNavigation and
+This independent SwiftPM package imports only public JSON, JSONInspection and
 JSONInspection APIs. Run `swift run -c release --package-path
 Tools/SnapshotQualification SnapshotConsumer` on a qualified Swift 6.4 platform.
 Its fourteen named checks exercise exact source-bound metadata and separate

@@ -4,7 +4,7 @@ Generate a complete HTML document without executing a browser or UI framework.
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let value = try JSONParser().parse(#"{"amount":9007199254740993,"note":null}"#)
 let renderer = JSONHTMLRenderer(options: .init(layout: .syntax, presentation: .formatted, title: "Exact values"))

@@ -3,7 +3,7 @@
 N1 adds many-node observation to the existing exact model. These three examples
 are compiled and executed as external Swift 6 modules in Debug and Release by
 `Scripts/qualify_navigation.py`. They assume explicit `import JSON` and
-`import JSONNavigation`; installing a public Navigation product remains gated.
+`import JSONInspection`; installing a public Navigation product remains gated.
 
 Core access remains the appropriate interface for one node:
 
@@ -78,5 +78,5 @@ projections, persistence, async actors, query syntax and rendering are later gat
 Full captured-source admission precedes validation of depth and collection options.
 An oversized source may therefore refuse admission before a negative option is
 reported. A valid small source with a negative option throws invalidLimits.
-The real external SwiftPM consumer resolves the JSONNavigation product in Debug
+The real external SwiftPM consumer resolves the JSONInspection product in Debug
 and Release; package scopes and meters remain inaccessible.

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Additional capacity bookkeeping, never a work meter or independent health.
 internal struct JSONStoreAccounting {

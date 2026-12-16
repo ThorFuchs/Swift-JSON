@@ -445,26 +445,26 @@ class HarnessTests(unittest.TestCase):
     def test_scoped_catalog_check_cannot_weaken_the_full_site_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = pathlib.Path(temporary).resolve()
-            source = root / 'Sources/JSONNavigation/Probe.swift'
+            source = root / 'Sources/JSONInspection/Navigation/Probe.swift'
             source.parent.mkdir(parents=True); source.write_text('public struct Probe {}\n')
             graphs = root / 'graphs'; graphs.mkdir()
             symbol = dict(location=dict(uri=source.as_uri()), kind=dict(identifier='swift.struct'),
                 accessLevel='public', identifier=dict(precise='probe'), names=dict(title='Probe'),
                 pathComponents=['Probe'], docComment=dict(lines=[dict(text='A scoped probe.')]))
-            graph = graphs / 'JSONNavigation.symbols.json'
-            graph.write_text(json.dumps(dict(module=dict(name='JSONNavigation'), symbols=[symbol])))
+            graph = graphs / 'JSONInspection.symbols.json'
+            graph.write_text(json.dumps(dict(module=dict(name='JSONInspection'), symbols=[symbol])))
             with patch.object(documentation_catalog, 'ROOT', root):
                 with self.assertRaisesRegex(ValueError, 'No authored symbols for JSON'):
                     documentation_catalog.public_symbols(graphs)
-                with patch.object(documentation_catalog, 'CATALOGS', ('JSONNavigation',)):
+                with patch.object(documentation_catalog, 'CATALOGS', ('JSONInspection',)):
                     symbols = documentation_catalog.public_symbols(graphs)
                     self.assertEqual(len(symbols), 1)
                     self.assertEqual(documentation_catalog.verify_comments(symbols)['errors'], [])
                     symbol['accessLevel'] = 'package'
-                    graph.write_text(json.dumps(dict(module=dict(name='JSONNavigation'), symbols=[symbol])))
+                    graph.write_text(json.dumps(dict(module=dict(name='JSONInspection'), symbols=[symbol])))
                     with self.assertRaisesRegex(ValueError, 'Non-public symbol'):
                         documentation_catalog.public_symbols(graphs)
-            self.assertEqual(len(documentation_catalog.CATALOGS), 14)
+            self.assertEqual(len(documentation_catalog.CATALOGS), 13)
 
     def test_store_requires_exact_engine_vectors_runtime_and_compiler_primary_diagnostics(self):
         events = dict(function_names=sorted(STORE_FUNCTIONS), module_function_counts={'JSONInspectionTests':12},

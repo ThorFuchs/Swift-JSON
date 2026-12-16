@@ -5,6 +5,6 @@ let package = Package(name: "JSONHTMLExport", platforms: [.macOS("27.0"), .iOS("
     products: [.executable(name: "ExportConsumer", targets: ["ExportConsumer"])],
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [.executableTarget(name: "ExportConsumer", dependencies:
-        ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONHTML"].map {
+        ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering"].map {
             .product(name: $0, package: "Swift-JSON")
         }, resources: [.copy("Fixtures")])], swiftLanguageModes: [.v6])

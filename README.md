@@ -74,22 +74,20 @@ Choose the products your application needs:
 | **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection and opt-in Detailed diagnostics since 1.11.0 |
 | **JSONSchemaExamples** | Opt-in deterministic exact candidates, conservative typed construction and native schema certification, introduced in 1.6.0 |
 | **JSONStreaming** | Pull syntax events and values, strict NDJSON, RFC 7464 text sequences, root-array elements and awaited output chunks |
-| **JSONHTML** | Exact HTML and immutable exports; structured forms/cards and bounded previews in 1.6.0 |
+| **JSONRendering** | Exact HTML, PDF, Markdown and text exports; structured forms/cards and bounded previews (named JSONHTML before 2.0) |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
-| **JSONNavigation** | Opt-in exact many-node DFS, physical/virtual scopes, finite metadata and explicit coverage, introduced in 1.6.0 |
 | **JSONPath** | Since 1.11.0: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
-| **JSONInspection** | Array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
+| **JSONInspection** | Exact many-node DFS traversal (formerly JSONNavigation), array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
 | **JSONTransform** | Exact compiled query plans, guarded pull execution and finite cumulative limits; see the [public guide](Sources/JSONTransform/Documentation.docc/ScopedTransforms.md) |
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
 | **JSONSchemaDSL** | Trusted authored Draft 2020-12 documents using the native compiler/validator |
 | **JSONPatch** | Staged RFC 6902 JSON Patch and RFC 7396 Merge Patch |
 
-`JSONSchema`, `JSONStreaming`, `JSONPatch`, `JSONHTML` and opt-in `JSONBridges` build on `JSON`. The package-private
+`JSONSchema`, `JSONStreaming`, `JSONPatch`, `JSONRendering` and opt-in `JSONBridges` build on `JSON`. The package-private
 `JSONRegexRuntime` is an implementation detail and has no public product. The root
 SwiftPM dependency graph is empty. Qualification and benchmark tools are separate
-packages. The opt-in JSONInspection product depends only on JSON and
-JSONNavigation; core never re-exports it. JSONPath depends on JSON and the same
+packages. The opt-in JSONInspection product depends only on JSON; core never re-exports it. JSONPath depends on JSON and the same
 private JSONRegexRuntime used by JSONSchema; core does not re-export JSONPath.
 
 The optional `JSONSchemaExamples` product depends only on JSON and
@@ -131,7 +129,7 @@ Then add products to your target dependencies:
 .product(name: "JSONSchema", package: "swift-json")
 ```
 
-Add `JSONStreaming`, `JSONPatch`, `JSONHTML`, `JSONBridges`, `JSONNavigation`,
+Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL` or
 `JSONSchemaDSL` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 1.x
@@ -565,13 +563,13 @@ hard RSS or throughput guarantees. Read the [resource contract](Documentation/Ar
 
 ## Standalone HTML
 
-`JSONHTML` presents the exact value as ordered object forms, indexed array cards and
+`JSONRendering` presents the exact value as ordered object forms, indexed array cards and
 small scalar flow lists. The direct renderer defaults to interactive structured
 inspection. Static presentation is script-free; syntax is an explicit alternate.
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let valueForHTML = try JSONParser().parse(#"{"amount":9007199254740993,"note":"**Hello** $x_i^2$"}"#)
 let interactiveHTML = try JSONHTMLRenderer().renderWithReport(valueForHTML)
@@ -602,9 +600,9 @@ Apple PDF consumes prepared HTML, awaits fonts/media and reports its backend and
 page strategy. Generation and PDF preparation each have an explicit cumulative budget;
 transport, receiver and opaque SDK work are separate.
 
-Read the [structured preview guide](Sources/JSONHTML/Documentation.docc/StructuredPreviews.md),
-[formatted syntax guide](Sources/JSONHTML/Documentation.docc/FormattedRendering.md),
-[prepared export guide](Sources/JSONHTML/Documentation.docc/PreparedExport.md) and
+Read the [structured preview guide](Sources/JSONRendering/Documentation.docc/StructuredPreviews.md),
+[formatted syntax guide](Sources/JSONRendering/Documentation.docc/FormattedRendering.md),
+[prepared export guide](Sources/JSONRendering/Documentation.docc/PreparedExport.md) and
 [API/policy freeze](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.3/StructuredPreviews/APIAndPolicy.md).
 The consolidated design revision is not a package release number. Version 1.6.0
 adds these structured previews; choose the explicit syntax layout when upgrading
@@ -613,7 +611,7 @@ an application that requires the earlier syntax-first presentation.
 ## Documentation and examples
 
 Choose a task in the [Developer guide](Documentation/DeveloperGuide/README.md):
-Everyday, Control and Expert paths cover all thirteen library products through
+Everyday, Control and Expert paths cover all library products through
 standalone source-bound examples. The original task examples use the 1.11.0
 API surface and were admitted in 1.12.0; the additional 1.12 guides require 1.12.0+.
 Use the latest published release (1.13.0) for new integrations.
@@ -624,9 +622,8 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONSchemaExamples](https://thorfuchs.github.io/Swift-JSON/JSONSchemaExamples/documentation/jsonschemaexamples/),
 [JSONStreaming](https://thorfuchs.github.io/Swift-JSON/JSONStreaming/documentation/jsonstreaming/),
 [JSONPatch](https://thorfuchs.github.io/Swift-JSON/JSONPatch/documentation/jsonpatch/),
-[JSONHTML](https://thorfuchs.github.io/Swift-JSON/JSONHTML/documentation/jsonhtml/),
+[JSONRendering](https://thorfuchs.github.io/Swift-JSON/JSONRendering/documentation/jsonrendering/),
 [JSONBridges](https://thorfuchs.github.io/Swift-JSON/JSONBridges/documentation/jsonbridges/),
-[JSONNavigation](https://thorfuchs.github.io/Swift-JSON/JSONNavigation/documentation/jsonnavigation/),
 [JSONPath](Sources/JSONPath/Documentation.docc/JSONPath.md),
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
@@ -746,17 +743,16 @@ See the [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf
 
 ## Exact structural navigation
 
-`JSONNavigation` adds many-node DFS preorder over a captured canonical document,
+`JSONInspection` provides many-node DFS preorder over a captured canonical document,
 with insertion-order object members, increasing array indices and exact typed
 locations. Physical and virtual scopes, explicit overlap/stop/pruning policies,
 bounded metadata collection and coverage share one finite cumulative core budget.
-Add the JSONNavigation product and import it explicitly. Existing one-node reads
+Add the JSONInspection product and import it explicitly. Existing one-node reads
 remain in JSON. Full source admission precedes traversal option validation.
-See the [compiled traversal guide](Sources/JSONNavigation/Documentation.docc/Traversal.md)
-and [real external SwiftPM consumer](Tools/NavigationQualification). Navigation has
-been opt-in since 1.6.0. Release 1.7.0 adds array inspection, snapshots and
-structural projections in the separate JSONInspection product while preserving
-the existing Navigation API.
+See the [compiled traversal guide](Sources/JSONInspection/Documentation.docc/Traversal.md)
+and [real external SwiftPM consumer](Tools/NavigationQualification). Traversal shipped
+as the separate JSONNavigation product from 1.6.0 through 1.x; since 2.0 it is
+part of JSONInspection.
 
 ## Inspect array evidence (available since 1.7.0)
 

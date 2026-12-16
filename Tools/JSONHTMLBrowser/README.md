@@ -1,6 +1,6 @@
 # Browser qualification
 
-The public fixture generator imports JSON and JSONHTML only and writes ten
+The public fixture generator imports JSON and JSONRendering only and writes ten
 complete HTML documents (including mapped typed diagnostics), exact native JSON bytes and cumulative resource counts.
 The root package still has no external dependencies. Playwright 1.62.1 is a pinned
 qualification tool; install it in this directory and install its Chromium,

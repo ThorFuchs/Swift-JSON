@@ -34,9 +34,9 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Everyday | [Find RFC 9535 query occurrences](../../Sources/JSONPath/Documentation.docc/DeveloperTasks.md) | JSON, JSONPath |
 | Everyday | [Apply a transactional patch](../../Sources/JSONPatch/Documentation.docc/DeveloperTasks.md) | JSON, JSONPatch |
 | Everyday | [Read strict line-framed records](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
-| Everyday | [Render standalone inspection HTML](../../Sources/JSONHTML/Documentation.docc/DeveloperTasks.md) | JSON, JSONHTML |
+| Everyday | [Render standalone inspection HTML](../../Sources/JSONRendering/Documentation.docc/DeveloperTasks.md) | JSON, JSONRendering |
 | Everyday | [Author a typed JSON value](../../Sources/JSONValueDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONValueDSL |
-| Control | [Traverse one typed subtree](../../Sources/JSONNavigation/Documentation.docc/DeveloperTasks.md) | JSON, JSONNavigation |
+| Control | [Traverse one typed subtree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Transform values into ordered output](../../Sources/JSONTransform/Documentation.docc/DeveloperTasks.md) | JSON, JSONTransform |
 | Control | [Compare Basic and Detailed diagnostics](../../Sources/JSONSchema/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema |
 | Control | [Generate a certified schema example](../../Sources/JSONSchemaExamples/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaExamples |
@@ -45,7 +45,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Control | [Author and validate an explicit schema](../../Sources/JSONSchemaDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaDSL |
 | Control | [Read a bounded batch of typed paths](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Observe rows without inferring a schema](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
-| Control | [Choose script-free static output](../../Sources/JSONHTML/Documentation.docc/DeveloperTasks.md) | JSON, JSONHTML |
+| Control | [Choose script-free static output](../../Sources/JSONRendering/Documentation.docc/DeveloperTasks.md) | JSON, JSONRendering |
 | Control | [Distinguish syntax, resource and access failures](../../Sources/JSON/Documentation.docc/DeveloperTasks.md) | JSON |
 | Expert | [Certify the complete root array](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
 | Expert | [Capture a snapshot and project a physical tree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
@@ -57,7 +57,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Need | Use | Important distinction |
 | --- | --- | --- |
 | One known path | JSONPointer or scoped JSON read | Pointer text is RFC 6901, not a query; typed reads distinguish absence and null |
-| Ordered traversal | JSONNavigation | Typed physical/virtual scope and explicit coverage |
+| Ordered traversal | JSONInspection | Typed physical/virtual scope and explicit coverage |
 | Query occurrences | JSONPath | RFC 9535, ordered matches with typed locations; repeats retained |
 | Transform output | JSONTransform or CLI query | Separate Transform dialect; ordered pull outputs, not JSONPath |
 | Structural observations or views | JSONInspection | Reports, immutable source/owner binding and complete admission where promised |
@@ -104,7 +104,7 @@ schema or matrix proof. An ordinal or store position belongs to its captured sou
 or store. Replacing a root drops stale byte spans; rebuild views and obtain new
 positions. Use the owning guides for set/matrix and sparse-table admission.
 
-JSONHTML defaults to interactive structured inspection. Choose formatted explicitly
+JSONRendering defaults to interactive structured inspection. Choose formatted explicitly
 for script-free output, and choose complete output, link/preview and print policy
 according to your intent. Difference rendering is not a new patch algorithm.
 Native prepared transfer/PDF backends have their own Apple availability and
@@ -318,14 +318,14 @@ try await runStreamingWitness()
 
 ### Render standalone inspection HTML
 
-Products: `JSON`, `JSONHTML`. Imports: `JSON`, `JSONHTML`.
+Products: `JSON`, `JSONRendering`. Imports: `JSON`, `JSONRendering`.
 
 Render an exact value as standalone HTML and verify that a script-shaped string is escaped as data.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
@@ -338,7 +338,7 @@ print("DX-A render-inspection PASS")
 
 **Boundary.** The default is interactive structured inspection, not script-free output. Preview, print, link and CSP policies are explicit; use complete/static output when required. Never treat arbitrary JSON as executable markup.
 
-[Product guide: JSONHTML](../../Sources/JSONHTML/Documentation.docc/StructuredPreviews.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideRenderInspection/main.swift)
+[Product guide: JSONRendering](../../Sources/JSONRendering/Documentation.docc/StructuredPreviews.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideRenderInspection/main.swift)
 
 ### Author a typed JSON value
 
@@ -368,14 +368,14 @@ Choose explicit limits, reports, plans, policies and evidence when they matter.
 
 ### Traverse one typed subtree
 
-Products: `JSON`, `JSONNavigation`. Imports: `JSON`, `JSONNavigation`.
+Products: `JSON`, `JSONInspection`. Imports: `JSON`, `JSONInspection`.
 
 Collect a small subtree with a finite record cap and explicitly check complete traversal.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
+import JSONInspection
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
@@ -388,7 +388,7 @@ print("DX-A typed-traversal PASS")
 
 **Boundary.** Use typed keys/indices, not dotted strings. A selected subtree, restricted traversal and whole-source admission are different coverage claims. Keep the report when completeness matters.
 
-[Product guide: JSONNavigation](../../Sources/JSONNavigation/Documentation.docc/Traversal.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideTypedTraversal/main.swift)
+[Product guide: JSONInspection](../../Sources/JSONInspection/Documentation.docc/Traversal.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideTypedTraversal/main.swift)
 
 ### Transform values into ordered output
 
@@ -626,14 +626,14 @@ print("DX-A inspection-shape PASS")
 
 ### Choose script-free static output
 
-Products: `JSON`, `JSONHTML`. Imports: `JSON`, `JSONHTML`.
+Products: `JSON`, `JSONRendering`. Imports: `JSON`, `JSONRendering`.
 
 Select the existing formatted presentation explicitly instead of depending on interactive defaults.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
@@ -649,7 +649,7 @@ print("DX-A render-static PASS")
 
 **Boundary.** Rendering policies are not changed by this guide. Use the export/difference/annotation guides for native prepared data, source spans and comparison; PDF requires its separate explicit Apple backend and availability.
 
-[Product guide: JSONHTML](../../Sources/JSONHTML/Documentation.docc/FormattedRendering.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideRenderStatic/main.swift)
+[Product guide: JSONRendering](../../Sources/JSONRendering/Documentation.docc/FormattedRendering.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideRenderStatic/main.swift)
 
 ### Distinguish syntax, resource and access failures
 

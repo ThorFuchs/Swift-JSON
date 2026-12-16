@@ -17,55 +17,12 @@ from test_discovery import DISCOVERY, check_dxc0305, check_wasi_dx_functions, ch
 from wasm_support import module_identity, verify_modules
 
 
-class GraphControls(unittest.TestCase):
-    def setUp(self):
-        self.spec=json.loads(graph.SPEC.read_text());self.graphs={}
-        for a in self.spec['additions']:
-            g=self.graphs.setdefault(a['graph'],{'module':{'name':a['graph'].split('.')[0]},'metadata':{'generator':'fixture'},'symbols':[],'relationships':[]})
-            s=copy.deepcopy(a['symbol']);s['docComment']={'lines':[{'text':'fixture'}]};g['symbols'].append(s)
-        for a in self.spec['relationships']:self.graphs[a['graph']]['relationships'].append(a['relationship'])
-        self.name=next(iter(self.graphs));self.g=self.graphs[self.name];self.first=self.g['symbols'][0]
-        self.old={'identifier':{'precise':'fixture:old'},'kind':{'identifier':'swift.struct'},'accessLevel':'public','location':{'uri':'Sources/JSON/Old.swift'},'pathComponents':['Old']}
-        self.g['symbols'].append(self.old)
-    def run_graph(self):return graph.strip_wave(self.graphs,self.spec)
-    def test_exact(self):
-        reduced,result=self.run_graph();self.assertEqual(len(result['additions']),5);self.assertEqual(reduced[self.name]['symbols'],[self.old])
-    def test_missing(self):
-        self.g['symbols'].remove(self.first)
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_duplicate(self):
-        self.g['symbols'].append(copy.deepcopy(self.first))
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_wrong_signature(self):
-        self.first['declarationFragments'][0]['spelling']+='?'
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_wrong_source(self):
-        self.first['location']['uri']='Sources/JSON/Wrong.swift'
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_wrong_availability(self):
-        self.first['availability']=[{'domain':'macOS','introduced':{'major':99}}]
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_wrong_generic(self):
-        self.first['swiftGenerics']={'parameters':[],'constraints':[]}
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_missing_doc(self):
-        self.first.pop('docComment')
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_wrong_relationship(self):
-        self.g['relationships'].append({'kind':'memberOf','source':self.first['identifier']['precise'],'target':'wrong'})
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_missing_relationship(self):
-        self.g['relationships'].pop()
-        with self.assertRaises(ValueError):self.run_graph()
-    def test_unknown_not_stripped(self):
-        extra=copy.deepcopy(self.old);extra['identifier']['precise']='other';extra['pathComponents']=['Other'];self.g['symbols'].append(extra)
-        reduced,_=self.run_graph();self.assertIn(extra,reduced[self.name]['symbols'])
-
+# The 1.x additive public-graph guards were retired for 2.0 (#180): 2.0 changes the public API on purpose.
 
 class GuideControls(unittest.TestCase):
     def test_source_bindings(self):
         guide=(graph.ROOT/'Documentation/DeveloperGuide/CompleteOperations.md').read_text()
-        for name,module,article in [('DXCCompleteTransform','JSONTransform','CompleteCollection'),('DXCCompleteStreaming','JSONStreaming','CompleteCollection'),('DXCRenderingPresets','JSONHTML','RenderingPresets')]:
+        for name,module,article in [('DXCCompleteTransform','JSONTransform','CompleteCollection'),('DXCCompleteStreaming','JSONStreaming','CompleteCollection'),('DXCRenderingPresets','JSONRendering','RenderingPresets')]:
             s=(runner.PACKAGE/'Sources'/name/'main.swift').read_text();fence='```swift\n'+s+'```'
             self.assertEqual(guide.count(fence),1);doc=graph.ROOT/'Sources'/module/'Documentation.docc'
             self.assertEqual((doc/(article+'.md')).read_text().count(fence),1)

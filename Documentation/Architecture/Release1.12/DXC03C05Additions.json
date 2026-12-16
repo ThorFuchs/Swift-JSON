@@ -252,7 +252,7 @@
         ],
         "accessLevel": "public",
         "location": {
-          "uri": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift"
+          "uri": "Sources/JSONRendering/JSONHTMLRenderingOptions.swift"
         }
       }
     },
@@ -505,7 +505,7 @@
         ],
         "accessLevel": "public",
         "location": {
-          "uri": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift"
+          "uri": "Sources/JSONRendering/JSONHTMLRenderingOptions.swift"
         }
       }
     },
