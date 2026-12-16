@@ -52,14 +52,17 @@ package final class JSONCodingState {
         _modify { yield unsafe &ledgerMeter }
     }
     package private(set) var options: JSONCodingOptions
-    package var failure: (any Error)?
+    package var failure: (any Error)? { didSet { unsafe ready = failure == nil && prepared } }
     package private(set) var bridgedUserInfo: [CodingUserInfoKey: Any] = [:]
-    private var prepared = false
+    private var prepared = false { didSet { unsafe ready = failure == nil && prepared } }
+    /// No latched failure and userInfo admitted: `check` only needs the meter checkpoint.
+    @exclusivity(unchecked) private var ready = false
     private var preparedBytes: UInt64 = 0
     package init(options: JSONCodingOptions, meter: consuming JSONWorkMeter) {
         self.options = options; unsafe self.ledgerMeter = meter
     }
     package func check() throws {
+        if unsafe ready { try meter.checkpoint(); return }
         if let failure { throw failure }; try meter.checkpoint()
         if !prepared {
             try meter.require(.objectMembers, UInt64(options.userInfo.count))

@@ -85,12 +85,24 @@ package final class JSONKeyedEncodingStorage {
     }
 }
 /// Exclusive mutable unkeyed storage: appending never copies earlier elements.
+///
+/// Like `JSONCodingState`, encoder trees are invocation-confined and every access is
+/// a short synchronous borrow, so the stored properties of the tree skip dynamic
+/// exclusivity tracking; each unchecked declaration has one accessor.
 package final class JSONUnkeyedEncodingStorage {
-    package var slots: [JSONEncodingSlot] = []
+    @exclusivity(unchecked) private var storedSlots: [JSONEncodingSlot] = []
+    package var slots: [JSONEncodingSlot] {
+        _read { yield unsafe storedSlots }
+        _modify { yield unsafe &storedSlots }
+    }
 }
 package final class JSONEncodingBox {
     package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed(JSONUnkeyedEncodingStorage) }
-    package var storage: Storage = .unset
+    @exclusivity(unchecked) private var storedStorage: Storage = .unset
+    package var storage: Storage {
+        _read { yield unsafe storedStorage }
+        _modify { yield unsafe &storedStorage }
+    }
     package func materialize(state: JSONCodingState) throws -> JSON {
         enum Step { case slot(JSONEncodingSlot), object([JSONKey]), array(Int) }
         var pending: [Step] = [.slot(.box(self))], results: [JSON] = []
@@ -240,6 +252,11 @@ package final class JSONNativeEncoder: Encoder {
     }
     package static func floating<T: BinaryFloatingPoint>(_ value: T, state: JSONCodingState, path: () -> [any CodingKey]) throws -> JSON {
         guard value.isFinite else { throw EncodingError.invalidValue(value, .init(codingPath: path(), debugDescription: "Nonfinite JSON number")) }
+        // A Double's shortest digits come straight from its bits; the number is
+        // constructed, so it has no lexeme and writes in the normalized spelling.
+        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) {
+            return .number(JSONNumber(small: small))
+        }
         // Swift's shortest round-trip spelling, without a dynamic cast for Float and Double.
         let text: String
         switch T.significandBitCount {

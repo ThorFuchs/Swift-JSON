@@ -785,3 +785,33 @@ private func wideObject(_ rng: inout SplitMix) -> String {
     #expect(failures > checked / 5 && failures < checked * 4 / 5, "\(failures) of \(checked)")
     #expect(duplicates > 100)
 }
+
+// MARK: - W5: shortest Double digits without text
+
+@Test func shortestDoubleDigitsMatchSwiftDescription() throws {
+    var rng = SplitMix(state: 0x5C_4B_FA_C4)
+    var values: [Double] = [0, -0.0, 1, 0.1, 0.3, 2.5, 1e22, 1e23, 9007199254740992, 9007199254740993, 4503599627370497.5,
+                            .leastNonzeroMagnitude, 2 * .leastNonzeroMagnitude, 3 * .leastNonzeroMagnitude, .leastNormalMagnitude, .greatestFiniteMagnitude, 5e-324, 1e-7, 123456.789]
+    for e in -1074...1023 { values.append(Double(sign: .plus, exponent: e, significand: 1)) }
+    for _ in 0..<300_000 {
+        switch rng.below(3) {
+        case 0: values.append(Double(bitPattern: rng.next()))
+        case 1: values.append(Double(Int64(bitPattern: rng.next()) >> rng.below(64)) / Double(sign: .plus, exponent: rng.below(80), significand: 1))
+        default: values.append(Double(rng.below(1_000_000)) / [1, 10, 100, 1000, 1e6, 1e9][rng.below(6)])
+        }
+    }
+    var checked = 0
+    for value in values where value.isFinite {
+        var meter = try JSONWorkMeter(limits: .offline, domain: .core)
+        let expected = try JSONNumber.parse(value.description, meter: &meter).small
+        guard let actual = SmallDecimal(shortest: value) else {
+            // Only subnormals with fewer than three significant digits are left to text.
+            #expect(value.isSubnormal && value.magnitude < 1e-321, "\(value)"); continue
+        }
+        #expect(actual == expected, "\(value.bitPattern) \(value)")
+        if actual != expected { break }
+        checked += 1
+    }
+    #expect(checked > 250_000)
+    #expect(SmallDecimal(shortest: .nan) == nil && SmallDecimal(shortest: -.infinity) == nil)
+}

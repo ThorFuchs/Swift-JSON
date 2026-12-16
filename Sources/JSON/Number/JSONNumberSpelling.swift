@@ -23,8 +23,56 @@ extension JSONNumber {
     }
     /// Appends the normalized spelling as ASCII bytes.
     package func appendNormalized(to bytes: inout [UInt8]) {
+        if let s = small { Self.appendNormalized(s, to: &bytes); return }
         let (negative, digits, exponent) = spellingParts
         Self.layout(negative: negative, asciiDigits: digits, exponent: exponent, into: &bytes)
+    }
+    /// The layout of `layout(negative:asciiDigits:exponent:into:)` for an inline decimal,
+    /// written without a digit array: the spelling's length is reserved with zeros and
+    /// the coefficient's digits are stored into it from the low end.
+    private static func appendNormalized(_ s: SmallDecimal, to bytes: inout [UInt8]) {
+        if s.coefficient == 0 { bytes.append(48); return }
+        if s.negative { bytes.append(45) }
+        let k = s.digitCount, e = s.exponent
+        let (n64, overflow) = e.addingReportingOverflow(Int64(k))
+        let start = bytes.count
+        var c = s.coefficient
+        /// Stores the k digits ending at `last`, skipping the point position `point`.
+        @inline(__always) func fill(last: Int, point: Int) {
+            var index = last
+            for _ in 0..<k {
+                if index == point { index -= 1 }
+                bytes[index] = UInt8(truncatingIfNeeded: c % 10) &+ 48; c /= 10; index -= 1
+            }
+        }
+        @inline(__always) func reserve(_ count: Int) { for _ in 0..<count { bytes.append(48) } }
+        if !overflow && -6 < n64 && n64 <= 21 {
+            let n = Int(n64)
+            if k <= n {                       // 100, 1230
+                reserve(n); fill(last: start + k - 1, point: -1)
+            } else if n > 0 {                 // 2.5
+                reserve(k + 1); bytes[start + n] = 46; fill(last: start + k, point: start + n)
+            } else {                          // 0.000001
+                reserve(2 - n + k); bytes[start + 1] = 46; fill(last: start + 1 - n + k, point: -1)
+            }
+            return
+        }
+        // d[.ddd]e(+|-)|n - 1|
+        let mantissa = k > 1 ? k + 1 : 1
+        reserve(mantissa)
+        if k > 1 { bytes[start + 1] = 46 }
+        fill(last: start + mantissa - 1, point: k > 1 ? start + 1 : -1)
+        bytes.append(101)
+        let (positive, magnitude) = scientificExponent(e, Int64(k))
+        bytes.append(positive ? 43 : 45)
+        var width = 1, m = magnitude
+        while m >= 10 { m /= 10; width += 1 }
+        let exponentStart = bytes.count
+        reserve(width)
+        m = magnitude
+        for index in stride(from: exponentStart + width - 1, through: exponentStart, by: -1) {
+            bytes[index] = UInt8(truncatingIfNeeded: m % 10) &+ 48; m /= 10
+        }
     }
     /// The length of the normalized spelling, computed without building it.
     package var normalizedByteCount: UInt64 {
