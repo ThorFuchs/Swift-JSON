@@ -1,0 +1,812 @@
+{
+  "schema_version": 1,
+  "scope": "JSONHTMLPreviewModel additive candidate, not release-admitted",
+  "origin": "Actual macOS (Xcode 27) and Swift 6.4.1 Linux extractions of JSONHTML.symbols.json agree; owner types listed below only. Every other graph record must equal the retained DX-C/DX-B/DX-A chain.",
+  "graph": "JSONHTML.symbols.json",
+  "owners": [
+    "JSONHTMLInlineNode",
+    "JSONHTMLMathExpression",
+    "JSONHTMLPreviewColor",
+    "JSONHTMLPreviewDiagnostic",
+    "JSONHTMLPreviewImage",
+    "JSONHTMLPreviewModel",
+    "JSONHTMLValuePreview"
+  ],
+  "symbols": [
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO",
+      "pathComponents": [
+        "JSONHTMLInlineNode"
+      ],
+      "kind": "swift.enum"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO14imageReferenceyACSS_SStcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "imageReference(alternative:destination:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO4linkyACSS_SbSayACGtcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "link(destination:isActive:label:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO4mathyAcA22JSONHTMLMathExpressionOcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "math(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO4textyACSScACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "text(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO5imageyAcA20JSONHTMLPreviewImageV_SStcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "image(_:alternative:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO6strongyACSayACGcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "strong(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML18JSONHTMLInlineNodeO8emphasisyACSayACGcACmF",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "emphasis(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV",
+      "pathComponents": [
+        "JSONHTMLPreviewColor"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV3reds5UInt8Vvp",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "red"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV4blues5UInt8Vvp",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "blue"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV5alphaSdvp",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "alpha"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV5greens5UInt8Vvp",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "green"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewColorV9isDerivedSbvp",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "isDerived"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV",
+      "pathComponents": [
+        "JSONHTMLPreviewImage"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV13isProgressiveSbvp",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "isProgressive"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV5bytesSays5UInt8VGvp",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "bytes"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV5widths6UInt32Vvp",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "width"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV6heights6UInt32Vvp",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "height"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewImageV9mediaTypeAA019JSONHTMLRasterMediaE0Ovp",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "mediaType"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV",
+      "pathComponents": [
+        "JSONHTMLPreviewModel"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV10statistics4JSON23JSONOperationStatisticsVvp",
+      "pathComponents": [
+        "JSONHTMLPreviewModel",
+        "statistics"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV19hasShortenedStringsSbvp",
+      "pathComponents": [
+        "JSONHTMLPreviewModel",
+        "hasShortenedStrings"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV6issuesSayAA0B10DiagnosticVGvp",
+      "pathComponents": [
+        "JSONHTMLPreviewModel",
+        "issues"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV6valuesSayAA20JSONHTMLValuePreviewVGvp",
+      "pathComponents": [
+        "JSONHTMLPreviewModel",
+        "values"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLPreviewModelV_7optionsAC4JSONAEO_AA24JSONHTMLRenderingOptionsVtKcfc",
+      "pathComponents": [
+        "JSONHTMLPreviewModel",
+        "init(_:options:)"
+      ],
+      "kind": "swift.init"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV",
+      "pathComponents": [
+        "JSONHTMLValuePreview"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV11isShortenedSbvp",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "isShortened"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV16inspectionPrefixSSSgvp",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "inspectionPrefix"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content"
+      ],
+      "kind": "swift.enum"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO10inlineTextyAESayAA18JSONHTMLInlineNodeOGcAEmF",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content",
+        "inlineText(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO5coloryAeA20JSONHTMLPreviewColorVcAEmF",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content",
+        "color(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO5imageyAeA20JSONHTMLPreviewImageVcAEmF",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content",
+        "image(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO7literalyA2EmF",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content",
+        "literal"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML20JSONHTMLValuePreviewV7contentAC7ContentOvp",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "content"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO",
+      "pathComponents": [
+        "JSONHTMLMathExpression"
+      ],
+      "kind": "swift.enum"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO10identifieryACSScACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "identifier(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO10squareRootyA2CcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "squareRoot(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO11superscriptyA2C_ACtcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "superscript(base:superscript:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO14subSuperscriptyA2C_A2CtcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "subSuperscript(base:subscript:superscript:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO3rowyACSayACGcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "row(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO6numberyACSScACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "number(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO8fractionyA2C_ACtcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "fraction(numerator:denominator:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO8operatoryACSScACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "operator(_:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML22JSONHTMLMathExpressionO9subscriptyA2C_ACtcACmF",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "subscript(base:subscript:)"
+      ],
+      "kind": "swift.enum.case"
+    },
+    {
+      "precise": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "pathComponents": [
+        "JSONHTMLPreviewDiagnostic"
+      ],
+      "kind": "swift.struct"
+    },
+    {
+      "precise": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV4pathSay4JSON21JSONLocationComponentOGvp",
+      "pathComponents": [
+        "JSONHTMLPreviewDiagnostic",
+        "path"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV7messageSSvp",
+      "pathComponents": [
+        "JSONHTMLPreviewDiagnostic",
+        "message"
+      ],
+      "kind": "swift.property"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML18JSONHTMLInlineNodeO",
+      "pathComponents": [
+        "JSONHTMLInlineNode",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLPreviewColorV",
+      "pathComponents": [
+        "JSONHTMLPreviewColor",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLPreviewImageV",
+      "pathComponents": [
+        "JSONHTMLPreviewImage",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLValuePreviewV",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "pathComponents": [
+        "JSONHTMLValuePreview",
+        "Content",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML22JSONHTMLMathExpressionO",
+      "pathComponents": [
+        "JSONHTMLMathExpression",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    },
+    {
+      "precise": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "pathComponents": [
+        "JSONHTMLPreviewDiagnostic",
+        "!=(_:_:)"
+      ],
+      "kind": "swift.func.op"
+    }
+  ],
+  "relationships": [
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "target": "s:SQ"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "target": "s:s16SendableMetatypeP"
+    },
+    {
+      "kind": "conformsTo",
+      "source": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "target": "s:s8SendableP"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO14imageReferenceyACSS_SStcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO4linkyACSS_SbSayACGtcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO4mathyAcA22JSONHTMLMathExpressionOcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO4textyACSScACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO5imageyAcA20JSONHTMLPreviewImageV_SStcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO6strongyACSayACGcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML18JSONHTMLInlineNodeO8emphasisyACSayACGcACmF",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV3reds5UInt8Vvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV4blues5UInt8Vvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV5alphaSdvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV5greens5UInt8Vvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewColorV9isDerivedSbvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV13isProgressiveSbvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV5bytesSays5UInt8VGvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV5widths6UInt32Vvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV6heights6UInt32Vvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewImageV9mediaTypeAA019JSONHTMLRasterMediaE0Ovp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV10statistics4JSON23JSONOperationStatisticsVvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewModelV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV19hasShortenedStringsSbvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewModelV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV6issuesSayAA0B10DiagnosticVGvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewModelV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV6valuesSayAA20JSONHTMLValuePreviewVGvp",
+      "target": "s:8JSONHTML20JSONHTMLPreviewModelV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLPreviewModelV_7optionsAC4JSONAEO_AA24JSONHTMLRenderingOptionsVtKcfc",
+      "target": "s:8JSONHTML20JSONHTMLPreviewModelV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV11isShortenedSbvp",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV16inspectionPrefixSSSgvp",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO10inlineTextyAESayAA18JSONHTMLInlineNodeOGcAEmF",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO5coloryAeA20JSONHTMLPreviewColorVcAEmF",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO5imageyAeA20JSONHTMLPreviewImageVcAEmF",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO7literalyA2EmF",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML20JSONHTMLValuePreviewV7contentAC7ContentOvp",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO10identifieryACSScACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO10squareRootyA2CcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO11superscriptyA2C_ACtcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO14subSuperscriptyA2C_A2CtcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO3rowyACSayACGcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO6numberyACSScACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO8fractionyA2C_ACtcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO8operatoryACSScACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML22JSONHTMLMathExpressionO9subscriptyA2C_ACtcACmF",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV4pathSay4JSON21JSONLocationComponentOGvp",
+      "target": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV7messageSSvp",
+      "target": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML18JSONHTMLInlineNodeO",
+      "target": "s:8JSONHTML18JSONHTMLInlineNodeO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLPreviewColorV",
+      "target": "s:8JSONHTML20JSONHTMLPreviewColorV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLPreviewImageV",
+      "target": "s:8JSONHTML20JSONHTMLPreviewImageV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLValuePreviewV",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML20JSONHTMLValuePreviewV7ContentO",
+      "target": "s:8JSONHTML20JSONHTMLValuePreviewV7ContentO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML22JSONHTMLMathExpressionO",
+      "target": "s:8JSONHTML22JSONHTMLMathExpressionO"
+    },
+    {
+      "kind": "memberOf",
+      "source": "s:SQsRi_zRi0_zrlE2neoiySbx_xtFZ::SYNTHESIZED::s:8JSONHTML25JSONHTMLPreviewDiagnosticV",
+      "target": "s:8JSONHTML25JSONHTMLPreviewDiagnosticV"
+    }
+  ]
+}

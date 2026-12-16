@@ -49,6 +49,11 @@ def strip_h01(graphs, spec, root=ROOT):
 def check(graph_root, root=ROOT):
     graphs = {p.name: json.loads(p.read_bytes()) for p in sorted(graph_root.glob('*.symbols.json'))}
     graphs = {n: g for n, g in graphs.items() if g['module']['name'] in CATALOGS}
+    return check_reduced(graphs, root)
+
+
+def check_reduced(graphs, root=ROOT):
+    """Run this wave and every earlier guard on graphs a later wave already reduced."""
     reduced, result = strip_h01(graphs, json.loads(SPEC.read_text()), root)
     prior = dxc0305_graph.check_reduced(reduced, root)
     result.update(status='PASS_H01_ADDITIVE_GRAPH', retained_dxc0305=prior, spec_sha256=hashlib.sha256(SPEC.read_bytes()).hexdigest())

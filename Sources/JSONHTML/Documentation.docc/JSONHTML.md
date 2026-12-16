@@ -41,6 +41,7 @@ browser heap, browser instruction quotas, process RSS or printing behavior.
 | Locate diagnostics on a source | <doc:DiagnosticAnnotations> |
 | Transfer immutable native artifacts | <doc:PreparedExport> |
 | Prepare PDF on a supported Apple host | <doc:PDFPreparation> |
+| Show the same previews in a native view | <doc:NativePreviews> |
 
 The base initializer is interactive. Choose formatted explicitly; screen preview
 and complete print policies are separate. A rendering report measures owned work,
@@ -62,6 +63,7 @@ transfer and PDF availability are not implied by portable HTML support.
 - <doc:DiagnosticAnnotations>
 - <doc:PreparedExport>
 - <doc:PDFPreparation>
+- <doc:NativePreviews>
 
 ### Rendering
 
@@ -70,6 +72,16 @@ transfer and PDF availability are not implied by portable HTML support.
 - ``JSONHTMLTheme``
 - ``JSONHTMLPresentation``
 - ``JSONHTMLAnnotation``
+
+### Native previews
+
+- ``JSONHTMLPreviewModel``
+- ``JSONHTMLValuePreview``
+- ``JSONHTMLPreviewColor``
+- ``JSONHTMLPreviewImage``
+- ``JSONHTMLInlineNode``
+- ``JSONHTMLMathExpression``
+- ``JSONHTMLPreviewDiagnostic``
 
 ### Limits and reports
 
