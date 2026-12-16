@@ -20,7 +20,8 @@ public struct JSONKey: Sendable, Hashable, ExpressibleByStringLiteral {
     package init(_ string: String, meter: inout JSONWorkMeter, subsystem: JSONResourceMetric? = nil) throws {
         self.string = string
         var hash: UInt64 = 14695981039346656037
-        for byte in string.utf8 { try meter.work(subsystem: subsystem); hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+        try meter.work(UInt64(string.utf8.count), subsystem: subsystem)
+        for byte in string.utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
         fingerprint = hash
     }
     /// A candidate filter only: every fingerprint hit still compares exact scalar bytes.
