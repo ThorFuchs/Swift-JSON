@@ -6,19 +6,20 @@ import argparse, datetime, hashlib, json, os, pathlib, platform, re, subprocess,
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NEGATIVES = {
     'DefinitionInsideProperties.swift': ('Definition', 'JSONSchemaPropertiesContent'),
-    'ElementInsideObject.swift': ('Element', 'JSONValueFieldsContent'),
-    'FieldInsideSchema.swift': ('Field', 'JSONSchemaClausesContent'),
+    'ElementInsideObject.swift': ('JSONElement', 'JSONValueFieldsContent'),
+    'FieldInsideSchema.swift': ('JSONField', 'JSONSchemaClausesContent'),
     'ImplicitFloatingPoint.swift': ('initializer', 'no exact matches'),
     'PropertyInsideDefinitions.swift': ('Property', 'JSONSchemaDefinitionsContent'),
     'SchemaClauseInsideArray.swift': ('SchemaClause', 'JSONValueElementsContent'),
 }
-POSITIVE = '''import JSONValueDSL
+POSITIVE = '''import JSON
+import JSONValueDSL
 import JSONSchemaDSL
 func authored(_ include: Bool, _ names: [String]) throws {
-    _ = try JSONValueDSL.object {
-        Field("id", UInt64.max)
-        if include { Field("flag", true) } else { Field("other", "value") }
-        Field.array("a") { for name in names { Element(name) }; Element.array { Element(1) } }
+    _ = try JSON.makeObject {
+        JSONField("id", UInt64.max)
+        if include { JSONField("flag", true) } else { JSONField("other", "value") }
+        JSONField.array("a") { for name in names { JSONElement(name) }; JSONElement.array { JSONElement(1) } }
     }
     _ = try JSONSchemaDSL.document {
         Schema.type(.object)
@@ -28,13 +29,14 @@ func authored(_ include: Bool, _ names: [String]) throws {
     }
 }
 '''
-QUALIFIED = '''import JSONValueDSL
+QUALIFIED = '''import JSON
+import JSONValueDSL
 import JSONSchemaDSL
-enum Field {}; enum Element {}; enum Schema {}; enum Property {}; enum Rule {}; enum Definition {}
+enum Field {}; enum Element {}; enum JSONField {}; enum JSONElement {}; enum Schema {}; enum Property {}; enum Rule {}; enum Definition {}
 func qualifiedDeclarations() throws {
-    _ = try JSONValueDSL.object {
-        JSONValueDSL.Field("exact", UInt64.max)
-        JSONValueDSL.Field.array("items") { JSONValueDSL.Element(1) }
+    _ = try JSON.makeObject {
+        JSONValueDSL.JSONField("exact", UInt64.max)
+        JSONValueDSL.JSONField.array("items") { JSONValueDSL.JSONElement(1) }
     }
     _ = try JSONSchemaDSL.document {
         JSONSchemaDSL.Schema.type(.object)
@@ -52,19 +54,20 @@ func qualifiedDeclarations() throws {
 def fixtures():
     result = {}
     for width in (16, 64, 128, 256):
-        fields = '\n'.join('Field("f%d", %d)' % (n, n) for n in range(width))
+        fields = '\n'.join('JSONField("f%d", %d)' % (n, n) for n in range(width))
         properties = '\n'.join('Property("f%d") { Schema.type(.string) }' % n for n in range(width))
-        result['value-%d' % width] = 'import JSONValueDSL\nfunc fixture() throws -> Int { let value = try JSONValueDSL.object {\n' + fields + '\n}; return value.objectValue!.count }\n'
+        result['value-%d' % width] = 'import JSON\nimport JSONValueDSL\nfunc fixture() throws -> Int { let value = try JSON.makeObject {\n' + fields + '\n}; return value.objectValue!.count }\n'
         result['schema-%d' % width] = 'import JSONSchemaDSL\nfunc fixture() throws -> Int { let schema = try JSONSchemaDSL.document { Schema.properties {\n' + properties + '\n} }; return schema.raw.objectValue!["properties"]!.objectValue!.count }\n'
-    inner = 'Element(1)'
-    for _ in range(24): inner = 'Element.array { ' + inner + ' }'
-    result['nested-24'] = 'import JSONValueDSL\nfunc fixture() throws { _ = try JSONValueDSL.array { ' + inner + ' } }\n'
+    inner = 'JSONElement(1)'
+    for _ in range(24): inner = 'JSONElement.array { ' + inner + ' }'
+    result['nested-24'] = 'import JSON\nimport JSONValueDSL\nfunc fixture() throws { _ = try JSON.makeArray { ' + inner + ' } }\n'
     result['mixed-choices-loops'] = POSITIVE
-    result['inference'] = '''import JSONValueDSL
+    result['inference'] = '''import JSON
+import JSONValueDSL
 import JSONSchemaDSL
 func fixture(_ include: Bool) throws {
     let fields = ["a", "b", "c"]
-    _ = try JSONValueDSL.object { for (i, name) in fields.enumerated() { Field(name, UInt64(i)) }; if include { Field.object("nested") { Field("ok", true) } } }
+    _ = try JSON.makeObject { for (i, name) in fields.enumerated() { JSONField(name, UInt64(i)) }; if include { JSONField.object("nested") { JSONField("ok", true) } } }
     _ = try JSONSchemaDSL.document { Schema.properties { for name in fields { Property(name) { if include { Schema.type(.string) } else { Schema.type(.null) } } } }; Schema.prefixItems { Rule { Schema.anyOf { Rule(true); Rule(false) } } } }
 }
 '''

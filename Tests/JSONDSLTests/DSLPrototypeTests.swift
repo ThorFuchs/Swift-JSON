@@ -9,23 +9,23 @@ import Testing
 @Suite struct DSLPrototypeTests {
     @Test func prototypeValueObjectNestedArrayConditionalAndLoop() throws {
         let addOptional = true
-        let doc = try JSONValueDSL.object {
-            Field("id", UInt64(9_007_199_254_740_993))
-            Field("title", "A customer")
-            Field("verified", true)
-            if addOptional { Field("note", .null) }
-            Field.array("tags") {
-                Element("one")
-                Element("two")
-                Element.array {
-                    Element(10)
-                    Element(20)
+        let doc = try JSON.makeObject {
+            JSONField("id", UInt64(9_007_199_254_740_993))
+            JSONField("title", "A customer")
+            JSONField("verified", true)
+            if addOptional { JSONField("note", .null) }
+            JSONField.array("tags") {
+                JSONElement("one")
+                JSONElement("two")
+                JSONElement.array {
+                    JSONElement(10)
+                    JSONElement(20)
                 }
-                for i in 1...3 { Element(i) }
+                for i in 1...3 { JSONElement(i) }
             }
-            Field.object("meta") {
-                Field("kind", "demo")
-                Field("active", false)
+            JSONField.object("meta") {
+                JSONField("kind", "demo")
+                JSONField("active", false)
             }
         }
         let o = try #require(doc.objectValue)
@@ -36,10 +36,10 @@ import Testing
         #expect((o["meta"]?.objectValue?["kind"]) == (.string("demo")))
     }
     @Test func prototypeEmptyContainersAndNoFlattening() throws {
-        let value = try JSONValueDSL.object {
-            Field.object("empty") {}
-            Field.array("nested") {
-                Element.array { Element(1) }
+        let value = try JSON.makeObject {
+            JSONField.object("empty") {}
+            JSONField.array("nested") {
+                JSONElement.array { JSONElement(1) }
             }
         }
         #expect((value.objectValue?["empty"]?.objectValue?.members.count) == (0))
@@ -49,19 +49,19 @@ import Testing
     }
     @Test func prototypeConditionalAbsenceIsNotNull() throws {
         let show = false
-        let doc = try JSONValueDSL.object {
-            Field("a", 1)
-            if show { Field("b", .null) }
+        let doc = try JSON.makeObject {
+            JSONField("a", 1)
+            if show { JSONField("b", .null) }
         }
         #expect((doc.objectValue?["b"]) == nil)
         #expect((doc.objectValue?.members.count) == (1))
     }
     @Test func prototypeChoiceAndExplicitFlatten() throws {
         let simple = false
-        let doc = try JSONValueDSL.array {
-            Element("initial")
-            if simple { Element(1) } else { Element(2) }
-            Elements(contentsOf: [3, 4])
+        let doc = try JSON.makeArray {
+            JSONElement("initial")
+            if simple { JSONElement(1) } else { JSONElement(2) }
+            JSONElements(contentsOf: [3, 4])
         }
         let a = try #require(doc.arrayValue)
         #expect((a.count) == (4))
@@ -69,9 +69,9 @@ import Testing
     }
     @Test func prototypeDuplicateValueKeysMustThrow() throws {
         #expect(throws: JSONFailure.self) {
-            try JSONValueDSL.object {
-                Field("name", "first")
-                Field("name", "second")
+            try JSON.makeObject {
+                JSONField("name", "first")
+                JSONField("name", "second")
             }
         }
     }
@@ -79,9 +79,9 @@ import Testing
         let a = "\u{e9}"
         let b = "e\u{301}"
         #expect((a) == (b))  // Swift canonical String equality: demonstration of trap.
-        let obj = try JSONValueDSL.object {
-            Field(a, 1)
-            Field(b, 2)
+        let obj = try JSON.makeObject {
+            JSONField(a, 1)
+            JSONField(b, 2)
         }
         #expect((obj.objectValue?.members.count) == (2))
         #expect(!(JSONKey(a) == JSONKey(b)))
@@ -248,7 +248,7 @@ import Testing
     }
     @Test func prototypeExactDecimalInputShape() throws {
         let exact = try JSONNumber(parsing: "0.1")
-        let value = try JSONValueDSL.object { Field("decimal", exactNumber: exact) }
+        let value = try JSON.makeObject { JSONField("decimal", exactNumber: exact) }
         #expect((value.objectValue?["decimal"]) == (.number(exact)))
         let zero = try JSONNumber(parsing: "0.0")
         let schema = try JSONSchemaDSL.document {
@@ -264,24 +264,24 @@ import Testing
         limit[.arrayItems] = 2
         limit[.objectMembers] = 2
         #expect(throws: JSONFailure.self) {
-            try JSONValueDSL.array(limits: limit) {
-                Element(1)
-                Element(2)
-                Element(3)
+            try JSON.makeArray(limits: limit) {
+                JSONElement(1)
+                JSONElement(2)
+                JSONElement(3)
             }
         }
         #expect(throws: JSONFailure.self) {
-            try JSONValueDSL.object(limits: limit) {
-                Field("a", 1)
-                Field("b", 2)
-                Field("c", 3)
+            try JSON.makeObject(limits: limit) {
+                JSONField("a", 1)
+                JSONField("b", 2)
+                JSONField("c", 3)
             }
         }
         var shallow = JSONLimits.balanced
         shallow[.maxDepth] = 1
         #expect(throws: JSONFailure.self) {
-            try JSONValueDSL.object(limits: shallow) {
-                Field.object("a") { Field.object("b") { Field("c", 1) } }
+            try JSON.makeObject(limits: shallow) {
+                JSONField.object("a") { JSONField.object("b") { JSONField("c", 1) } }
             }
         }
     }

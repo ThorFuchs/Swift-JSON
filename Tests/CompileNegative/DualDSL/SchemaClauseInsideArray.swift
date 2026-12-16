@@ -1,3 +1,4 @@
+import JSON
 import JSONSchemaDSL
 import JSONValueDSL
-let _ = try JSONValueDSL.array { Schema.type(.string) }
+let _ = try JSON.makeArray { Schema.type(.string) }

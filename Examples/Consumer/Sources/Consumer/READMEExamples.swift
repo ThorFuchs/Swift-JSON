@@ -69,9 +69,9 @@ func runREADMEExamples() throws {
     precondition(bridgeRounded == 0.1)
 
     let authoredTenth = try JSONNumber(parsing: "0.1")
-    let authoredJSON = try JSONValueDSL.object {
-        Field("amount", exactNumber: authoredTenth)
-        Field.array("nested") { Element.array { Element(1); Element(2) } }
+    let authoredJSON = try JSON.makeObject {
+        JSONField("amount", exactNumber: authoredTenth)
+        JSONField.array("nested") { JSONElement.array { JSONElement(1); JSONElement(2) } }
     }
     let authoredSchema = try JSONSchemaDSL.document {
         Schema.type(.object)

@@ -243,9 +243,9 @@ import JSONValueDSL
 import JSONSchemaDSL
 
 let authoredTenth = try JSONNumber(parsing: "0.1")
-let authoredJSON = try JSONValueDSL.object {
-    Field("amount", exactNumber: authoredTenth)
-    Field.array("nested") { Element.array { Element(1); Element(2) } }
+let authoredJSON = try JSON.makeObject {
+    JSONField("amount", exactNumber: authoredTenth)
+    JSONField.array("nested") { JSONElement.array { JSONElement(1); JSONElement(2) } }
 }
 let authoredSchema = try JSONSchemaDSL.document {
     Schema.type(.object)
@@ -264,7 +264,7 @@ and staging are unmetered. Only iterative finalization and schema-document admis
 share a finite ledger; there is no staging/RSS bound or whole-DSL cumulative report.
 Use checked accumulators or the parser for dynamic untrusted input. Exact duplicates
 throw, scalar-distinct keys remain distinct, omitted branches emit nothing, and arrays
-expand only through explicit `Elements(contentsOf:)`. There is no implicit Float/Double
+expand only through explicit `JSONElements(contentsOf:)`. There is no implicit Float/Double
 bridge, requiredness inference, default application or custom schema validator.
 
 See the [value guide](Sources/JSONValueDSL/Documentation.docc/AuthoredValues.md),

@@ -39,10 +39,10 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV01ExactIntegersIncludeBoth128BitBoundaries() throws {
-    let value = try JSONValueDSL.object {
-        Field("large", UInt64(9_007_199_254_740_993))
-        Field("signed", Int128.min)
-        Field("unsigned", UInt128.max)
+    let value = try JSON.makeObject {
+        JSONField("large", UInt64(9_007_199_254_740_993))
+        JSONField("signed", Int128.min)
+        JSONField("unsigned", UInt128.max)
     }
     let expected = try JSONParser().parse(
         "{\"large\":9007199254740993,\"signed\":\(Int128.min),\"unsigned\":\(UInt128.max)}")
@@ -54,7 +54,7 @@ private func duplicate(_ body: () throws -> Void) throws {
 
 @Test func dslV02ExactDecimalLexemeAndMultipleOfNeverUseEpsilon() throws {
     let tenth = try JSONNumber(parsing: "1.00e-1")
-    let value = try JSONValueDSL.object { Field("n", exactNumber: tenth) }
+    let value = try JSON.makeObject { JSONField("n", exactNumber: tenth) }
     #expect(try #require(value.objectValue?["n"]?.numberValue).numericText(style: .preserved) == "1.00e-1")
     let schema = try JSONSchemaDSL.document {
         Schema.type(.number)
@@ -69,9 +69,9 @@ private func duplicate(_ body: () throws -> Void) throws {
 
 @Test func dslV04EveryExactDuplicateTableRejects() throws {
     try duplicate {
-        _ = try JSONValueDSL.object {
-            Field("same", 1)
-            Field("same", 2)
+        _ = try JSON.makeObject {
+            JSONField("same", 1)
+            JSONField("same", 2)
         }
     }
     try duplicate {
@@ -128,11 +128,11 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV05ScalarKeysLiteralPathsOrderAndEquality() throws {
-    let value = try JSONValueDSL.object {
-        Field("é", 1)
-        Field("e\u{301}", 2)
-        Field("a/b~.c", 3)
-        Field("", .null)
+    let value = try JSON.makeObject {
+        JSONField("é", 1)
+        JSONField("e\u{301}", 2)
+        JSONField("a/b~.c", 3)
+        JSONField("", .null)
     }
     let object = try #require(value.objectValue)
     #expect(
@@ -140,11 +140,11 @@ private func duplicate(_ body: () throws -> Void) throws {
             == ["é", "e\u{301}", "a/b~.c", ""].map { Array($0.unicodeScalars) })
     #expect(object["é"] == 1 && object["e\u{301}"] == 2)
     #expect(try JSONPointer(parsing: "/a~1b~0.c").resolve(in: value) == 3)
-    let reversed = try JSONValueDSL.object {
-        Field("", .null)
-        Field("a/b~.c", 3)
-        Field("e\u{301}", 2)
-        Field("é", 1)
+    let reversed = try JSON.makeObject {
+        JSONField("", .null)
+        JSONField("a/b~.c", 3)
+        JSONField("e\u{301}", 2)
+        JSONField("é", 1)
     }
     #expect(value == reversed)
     #expect(try JSONWriter().writeString(value) != JSONWriter().writeString(reversed))
@@ -164,9 +164,9 @@ private func duplicate(_ body: () throws -> Void) throws {
 
 @Test func dslV06ConditionalOmissionHasNoSubstituteValue() throws {
     let include = false
-    let value = try JSONValueDSL.object {
-        if include { Field("missing", .null) }
-        Field("null", .null)
+    let value = try JSON.makeObject {
+        if include { JSONField("missing", .null) }
+        JSONField("null", .null)
     }
     #expect(try value.presence(of: "missing") == .absent)
     #expect(try value.presence(of: "null") == .null)
@@ -178,14 +178,14 @@ private func duplicate(_ body: () throws -> Void) throws {
 }
 
 @Test func dslV07OnlyExplicitElementsExpand() throws {
-    let one = try JSONValueDSL.array {
-        Element.array {
-            Element(1)
-            Element(2)
+    let one = try JSON.makeArray {
+        JSONElement.array {
+            JSONElement(1)
+            JSONElement(2)
         }
-        Element(.array([3, 4]))
+        JSONElement(.array([3, 4]))
     }
-    let expanded = try JSONValueDSL.array { Elements(contentsOf: [.array([1, 2]), 3, 4]) }
+    let expanded = try JSON.makeArray { JSONElements(contentsOf: [.array([1, 2]), 3, 4]) }
     #expect(one == (try JSONParser().parse("[[1,2],[3,4]]")))
     #expect(expanded == (try JSONParser().parse("[[1,2],3,4]")))
 }
@@ -228,7 +228,7 @@ private func duplicate(_ body: () throws -> Void) throws {
         }
         Schema.rawKeyword("x-note", "A declaration, not an instruction")
     }
-    let instance = try JSONValueDSL.object {}
+    let instance = try JSON.makeObject {}
     let result = try JSONSchemaValidator().validate(instance, against: JSONSchemaCompiler().compile(schema))
     #expect(result.isValid && instance.objectValue?.isEmpty == true)
     let property = try schema.node(at: JSONPointer(parsing: "/properties/n"))

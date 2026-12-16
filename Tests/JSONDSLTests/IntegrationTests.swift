@@ -7,13 +7,13 @@ import Testing
 
 @Test func dslExactEngineIntegration() throws {
     let tenth = try JSONNumber(parsing: "0.1")
-    let value = try JSONValueDSL.object {
-        Field("amount", exactNumber: tenth)
-        Field("id", UInt64(9_007_199_254_740_993))
-        Field.array("nested") {
-            Element.array {
-                Element(1)
-                Element(2)
+    let value = try JSON.makeObject {
+        JSONField("amount", exactNumber: tenth)
+        JSONField("id", UInt64(9_007_199_254_740_993))
+        JSONField.array("nested") {
+            JSONElement.array {
+                JSONElement(1)
+                JSONElement(2)
             }
         }
     }

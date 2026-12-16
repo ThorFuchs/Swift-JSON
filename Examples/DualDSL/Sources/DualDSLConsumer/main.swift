@@ -5,15 +5,15 @@ import JSONSchemaDSL
 import JSONValueDSL
 
 let tenth = try JSONNumber(parsing: "0.1")
-let instance = try JSONValueDSL.object {
-    Field("id", UInt64(9_007_199_254_740_993))
-    Field("amount", exactNumber: tenth)
-    Field("é", 1)
-    Field("e\u{301}", 2)
-    Field.array("nested") {
-        Element.array {
-            Element(1)
-            Element(2)
+let instance = try JSON.makeObject {
+    JSONField("id", UInt64(9_007_199_254_740_993))
+    JSONField("amount", exactNumber: tenth)
+    JSONField("é", 1)
+    JSONField("e\u{301}", 2)
+    JSONField.array("nested") {
+        JSONElement.array {
+            JSONElement(1)
+            JSONElement(2)
         }
     }
 }
@@ -38,13 +38,13 @@ let validator = JSONSchemaValidator()
 let validResult = try validator.validate(instance, against: plan)
 precondition(validResult.isValid)
 let elevenHundredths = try JSONNumber(parsing: "0.11")
-let invalid = try JSONValueDSL.object {
-    Field("id", 1)
-    Field("amount", exactNumber: elevenHundredths)
+let invalid = try JSON.makeObject {
+    JSONField("id", 1)
+    JSONField("amount", exactNumber: elevenHundredths)
 }
 let invalidResult = try validator.validate(invalid, against: plan)
 precondition(!invalidResult.isValid)
-let absent = try JSONValueDSL.object { Field("id", 1) }
+let absent = try JSON.makeObject { JSONField("id", 1) }
 let absentResult = try validator.validate(absent, against: plan)
 precondition(!absentResult.isValid)
 precondition(instance.objectValue?["é"] == 1 && instance.objectValue?["e\u{301}"] == 2)

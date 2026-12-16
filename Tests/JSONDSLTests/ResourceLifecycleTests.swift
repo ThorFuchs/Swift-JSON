@@ -10,19 +10,19 @@ import Testing
 @Test func dslV18ParentNodeCapacityIncludesAllNestedChildren() throws {
     var limits = JSONLimits.balanced
     limits[.nodes] = 4
-    let accepted = try JSONValueDSL.object(limits: limits) {
-        Field.array("a") {
-            Element(1)
-            Element(2)
+    let accepted = try JSON.makeObject(limits: limits) {
+        JSONField.array("a") {
+            JSONElement(1)
+            JSONElement(2)
         }
     }
     #expect(accepted == (try JSONParser().parse(#"{"a":[1,2]}"#)))
     limits[.nodes] = 3
     do {
-        _ = try JSONValueDSL.object(limits: limits) {
-            Field.array("a") {
-                Element(1)
-                Element(2)
+        _ = try JSON.makeObject(limits: limits) {
+            JSONField.array("a") {
+                JSONElement(1)
+                JSONElement(2)
             }
         }
         Issue.record("Parent quota must include nested children")
@@ -93,7 +93,7 @@ import Testing
         var limits = JSONLimits.balanced
         limits[metric] = cap
         do {
-            _ = try JSONValueDSL.array(limits: limits) { Element(payload) }
+            _ = try JSON.makeArray(limits: limits) { JSONElement(payload) }
             Issue.record("Literal payload must be admitted")
         } catch let error as JSONFailure {
             #expect(error.code == .limitExceeded && error.resource?.metric == metric)
@@ -139,8 +139,8 @@ import Testing
     let gate = AsyncStream<Void>.makeStream()
     let task = Task {
         for await _ in gate.stream { break }
-        return try JSONValueDSL.object {
-            Field(
+        return try JSON.makeObject {
+            JSONField(
                 "visited",
                 started.withLock { state -> Bool in
                     state = true
@@ -194,7 +194,7 @@ import Testing
         Schema.required("id")
     }
     let plan = try JSONSchemaCompiler().compile(declaration)
-    let field = Field("id", UInt64(9_007_199_254_740_993))
+    let field = JSONField("id", UInt64(9_007_199_254_740_993))
     try await withThrowingTaskGroup(of: Bool.self) { group in
         for index in 0..<32 {
             group.addTask {
@@ -202,11 +202,11 @@ import Testing
                 if index.isMultiple(of: 2) {
                     limits[.nodes] = 1
                     do {
-                        _ = try JSONValueDSL.object(limits: limits) { field }
+                        _ = try JSON.makeObject(limits: limits) { field }
                         return false
                     } catch let error as JSONFailure { return error.resource?.metric == .nodes }
                 }
-                let value = try JSONValueDSL.object { field }
+                let value = try JSON.makeObject { field }
                 return try JSONSchemaValidator().validate(value, against: plan).isValid
             }
         }

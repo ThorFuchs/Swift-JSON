@@ -8,18 +8,18 @@ import JSONTransform
 import JSONInspection
 
 @Test func consolidationAuthoredValuesValidateTransformAndTraverseWithoutScalarLoss() throws {
-    let value = try JSONValueDSL.object {
-        Field.array("nodes") {
-            Element.object {
-                Field("id", "é")
-                Field("count", UInt64(9_007_199_254_740_993))
+    let value = try JSON.makeObject {
+        JSONField.array("nodes") {
+            JSONElement.object {
+                JSONField("id", "é")
+                JSONField("count", UInt64(9_007_199_254_740_993))
             }
-            Element.object { Field("id", "e\u{301}") }
+            JSONElement.object { JSONField("id", "e\u{301}") }
         }
-        Field.array("edges") {
-            Element.object {
-                Field("from", "é")
-                Field("to", "e\u{301}")
+        JSONField.array("edges") {
+            JSONElement.object {
+                JSONField("from", "é")
+                JSONField("to", "e\u{301}")
             }
         }
     }
@@ -52,7 +52,7 @@ import JSONInspection
 }
 
 @Test func consolidationAuthoredInputCannotReopenFailedTransformLedger() throws {
-    let value = try JSONValueDSL.array { Element(1); Element(2) }
+    let value = try JSON.makeArray { JSONElement(1); JSONElement(2) }
     let program = try JSONTransformProgram.compile(".[]")
     var limits = JSONTransformLimits()
     limits[.results] = 1

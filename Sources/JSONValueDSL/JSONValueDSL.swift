@@ -2,41 +2,66 @@
 import JSON
 import JSONDSLCore
 
-/// Stages one object; only finalization is checked and callbacks/staging are unmetered.
-///
-/// - Parameters:
-///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
-///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-/// - Throws: Invalid or duplicate authored members, resource/configuration failure or cancellation.
-public func object<Content: JSONValueFieldsContent>(
-    limits: JSONLimits = .balanced,
-    @JSONContentBuilder _ content: () -> Content
-) throws -> JSON {
-    try Task.checkCancellation()
-    try limits.validate()
-    var members: [JSONDSLMember] = []
-    content().writeValueFields(to: &members)
-    return try JSONDSLNode.object(members).materialize(limits: limits)
-}
-/// Stages one array; only finalization is checked and callbacks/staging are unmetered.
-///
-/// - Parameters:
-///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
-///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
-/// - Throws: Duplicate keys in nested objects, resource or configuration failure, or cancellation.
-public func array<Content: JSONValueElementsContent>(
-    limits: JSONLimits = .balanced,
-    @JSONContentBuilder _ content: () -> Content
-) throws -> JSON {
-    try Task.checkCancellation()
-    try limits.validate()
-    var nodes: [JSONDSLNode] = []
-    content().writeValueElements(to: &nodes)
-    return try JSONDSLNode.array(nodes).materialize(limits: limits)
+extension JSON {
+    /// Builds an object from authored fields; only finalization is checked.
+    ///
+    /// ```swift
+    /// let user = try JSON.makeObject {
+    ///     JSONField("name", "Ada")
+    ///     if isAdmin { JSONField("role", "admin") }
+    /// }
+    /// ```
+    ///
+    /// Staging is unmetered; finalization admits the result under `limits`.
+    ///
+    /// The builders are named `makeObject` and `makeArray` rather than
+    /// `object` and `array`: a static method that shares its base name with
+    /// the `JSON.object(_:)` case, or an initializer overload, makes the Swift
+    /// 6.4 compiler drop the diagnostic for a mistake inside the body.
+    ///
+    /// - Parameters:
+    ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
+    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
+    /// - Throws: Invalid or duplicate authored members, resource/configuration failure or cancellation.
+    public static func makeObject<Content: JSONValueFieldsContent>(
+        limits: JSONLimits = .balanced,
+        @JSONContentBuilder _ content: () -> Content
+    ) throws -> JSON {
+        try Task.checkCancellation()
+        try limits.validate()
+        var members: [JSONDSLMember] = []
+        content().writeValueFields(to: &members)
+        return try JSONDSLNode.object(members).materialize(limits: limits)
+    }
+    /// Builds an array from authored elements; only finalization is checked.
+    ///
+    /// ```swift
+    /// let tags = try JSON.makeArray {
+    ///     JSONElement("swift")
+    ///     for tag in extraTags { JSONElement(tag) }
+    /// }
+    /// ```
+    ///
+    /// Staging is unmetered; finalization admits the result under `limits`.
+    ///
+    /// - Parameters:
+    ///   - limits: Inclusive finite finalization capacities and work quotas; staging is excluded.
+    ///   - content: Trusted synchronous authored declarations; callback execution and staging are unmetered.
+    /// - Throws: Duplicate keys in nested objects, resource or configuration failure, or cancellation.
+    public static func makeArray<Content: JSONValueElementsContent>(
+        limits: JSONLimits = .balanced,
+        @JSONContentBuilder _ content: () -> Content
+    ) throws -> JSON {
+        try Task.checkCancellation()
+        try limits.validate()
+        var nodes: [JSONDSLNode] = []
+        content().writeValueElements(to: &nodes)
+        return try JSONDSLNode.array(nodes).materialize(limits: limits)
+    }
 }
 
 /// One ordered object member. Keys are literal decoded Unicode scalars; no dotted path coercion.
-public struct Field: Sendable, JSONValueFieldsContent {
+public struct JSONField: Sendable, JSONValueFieldsContent {
     /// The literal decoded-scalar member name; it is not a Pointer or dotted path.
     public let key: String
     /// The exact staged payload; admission occurs at finalization.
@@ -112,7 +137,7 @@ public struct Field: Sendable, JSONValueFieldsContent {
 }
 
 /// One array item. A nested JSON array remains one element; never silently flattens.
-public struct Element: Sendable, JSONValueElementsContent {
+public struct JSONElement: Sendable, JSONValueElementsContent {
     /// The exact staged payload; admission occurs at finalization.
     public let value: JSONDSLNode
     /// Stores exact authored content without admission, coercion or schema evaluation.
@@ -171,7 +196,7 @@ public struct Element: Sendable, JSONValueElementsContent {
 }
 
 /// Explicit sequence expansion (rather than implicit flattening of array values).
-public struct Elements: Sendable, JSONValueElementsContent {
+public struct JSONElements: Sendable, JSONValueElementsContent {
     /// Caller-supplied values to expand explicitly, preserving array values as single elements.
     public let values: [JSON]
     /// Stores exact authored content without admission, coercion or schema evaluation.

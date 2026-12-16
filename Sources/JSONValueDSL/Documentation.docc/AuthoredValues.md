@@ -6,15 +6,15 @@ The following example is compiled and run by `Examples/DualDSL`.
 
 ```swift
 let tenth = try JSONNumber(parsing: "0.1")
-let instance = try JSONValueDSL.object {
-    Field("id", UInt64(9_007_199_254_740_993))
-    Field("amount", exactNumber: tenth)
-    Field("é", 1)
-    Field("e\u{301}", 2)
-    Field.array("nested") {
-        Element.array {
-            Element(1)
-            Element(2)
+let instance = try JSON.makeObject {
+    JSONField("id", UInt64(9_007_199_254_740_993))
+    JSONField("amount", exactNumber: tenth)
+    JSONField("é", 1)
+    JSONField("e\u{301}", 2)
+    JSONField.array("nested") {
+        JSONElement.array {
+            JSONElement(1)
+            JSONElement(2)
         }
     }
 }
@@ -28,8 +28,8 @@ Errors must not be replaced with null or defaults. Parse explicit decimal text b
 entering the nonthrowing authored closure, so conversion errors propagate normally.
 
 `if`/`else` selects content; a missing branch contributes no declaration. `for` preserves
-iteration order. `Field("note", .null)` is an explicit null member, distinct from absence.
-`Elements(contentsOf:)` expands exactly the supplied values; an array within that list
+iteration order. `JSONField("note", .null)` is an explicit null member, distinct from absence.
+`JSONElements(contentsOf:)` expands exactly the supplied values; an array within that list
 remains an array value. An empty object remains `{}` and an empty array remains `[]`.
 
 Finalization traverses literal payloads too. All returned values satisfy the supplied
