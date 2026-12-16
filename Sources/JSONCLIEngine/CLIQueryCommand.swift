@@ -43,7 +43,7 @@ package enum CLIQueryCommand {
             guard let selected = CLIInputFraming(rawValue: arguments.options["input-framing"] ?? "values"), [.values,.document,.ndjson].contains(selected) else { throw CLIError(.usage, "invalidInputFraming") }
             framing = selected
         }
-        var cursor = CLIInputCursor(files: inputFiles, framing: framing)
+        var cursor = CLIInputCursor(files: inputFiles, framing: framing, syntax: context.syntax)
         defer { try? cursor.close(context: &context) }
         var finalTruth: Bool?
         func evaluate(_ input: FilterYield, cursor: inout CLIInputCursor, context: inout CLIJobContext) throws {
@@ -131,7 +131,7 @@ package enum CLIQueryCommand {
                 value = .init(value: json, lease: try CLIValueLease(ownedRetained: context.meter.used(.retainedBytes) - entry, context: &context))
             case "rawfile": value = try FilterValues.produced(.string(textFile(source, maximum: context.meter.limits[.stringBytes], context: &context)), context: &context)
             case "slurpfile":
-                var cursor = CLIInputCursor(files: [source]), values: [FilterYield] = [], slots: UInt64 = 0, scratch: UInt64 = 0
+                var cursor = CLIInputCursor(files: [source], syntax: context.syntax), values: [FilterYield] = [], slots: UInt64 = 0, scratch: UInt64 = 0
                 defer {
                     try? cursor.close(context: &context)
                     try? context.release(.collectionValues, slots)

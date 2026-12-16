@@ -10,13 +10,9 @@ private struct ReplayGenerator {
         state = state &* 6364136223846793005 &+ 1442695040888963407; return state
     }
 }
-// Independent positive-integer decimal oracle: factor powers of ten explicitly.
-private func decimal(_ value: Int64) -> String {
-    if value == 0 { return "0" }
-    var coefficient = value, power = 0
-    while coefficient % 10 == 0 { coefficient /= 10; power += 1 }
-    return String(coefficient) + (power == 0 ? "" : "e" + String(power))
-}
+// Independent integer oracle: 2.0 normalized spelling writes integers below
+// 10^21 in plain decimal notation.
+private func decimal(_ value: Int64) -> String { String(value) }
 @Test func qaE2ESeededModelsMatchOrderedMemberAndIntegerOracles() throws {
     var random = ReplayGenerator()
     for index in 0..<128 {

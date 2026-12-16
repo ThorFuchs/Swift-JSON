@@ -66,6 +66,34 @@ private final class DerivedModel: BaseModel {
     let report = try JSONValueDecoder().decodeWithReport(DerivedModel.self, from: encoded)
     #expect(report.result.base == 7 && report.result.derived == "value")
 }
+/// Encoders a model keeps and writes into after its encode(to:) returned.
+private final class EncoderStash { var encoders: [any Encoder] = [] }
+private struct DeferredValue: Encodable {
+    let stash: EncoderStash
+    func encode(to encoder: any Encoder) throws { stash.encoders.append(encoder) }
+}
+private struct DeferredHolder: Encodable {
+    enum Keys: String, CodingKey { case a, b, list }
+    func encode(to encoder: any Encoder) throws {
+        let stash = EncoderStash()
+        var keyed = encoder.container(keyedBy: Keys.self)
+        try keyed.encode(DeferredValue(stash: stash), forKey: .a)
+        try keyed.encode(DeferredValue(stash: stash), forKey: .b)
+        var list = keyed.nestedUnkeyedContainer(forKey: .list)
+        try list.encode(DeferredValue(stash: stash)); try list.encode(DeferredValue(stash: stash))
+        for (index, kept) in stash.encoders.enumerated() {
+            var single = kept.singleValueContainer(); try single.encode(index)
+        }
+        let paths = stash.encoders.map { $0.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".") }
+        #expect(paths == ["a", "b", "list.0", "list.1"], "\(paths)")
+    }
+}
+@Test func childEncodersKeptByModelsAreNeverReused() throws {
+    // Finished child encoders are reused for the next sibling only when nothing kept them.
+    let expected = Data(#"{"a":0,"b":1,"list":[2,3]}"#.utf8)
+    #expect(try JSONWriter().encode(DeferredHolder()) == expected)
+    #expect(try JSONWriter().write(JSONValueEncoder().encode(DeferredHolder())) == expected)
+}
 @Test func dateStrategiesAndCumulativeFacadeLimits() throws {
     let date = Date(timeIntervalSince1970: 1234.5)
     for strategy in [JSONCodingOptions.DateStrategy.deferredToDate, .secondsSince1970, .iso8601] {
@@ -157,4 +185,117 @@ private struct SpellingProjection: Decodable {
         try JSONValueDecoder().decode(SpellingProjection.self, from: JSONParser().parse(#"{"é":2}"#))
     }
     _ = try JSONValueDecoder().decode(SpellingProjection.self, from: JSONParser().parse(#"{"é":2}"#))
+}
+
+/// Hides an element type from the encoder's scalar-array shortcut.
+private struct Opaque<T: Encodable>: Encodable {
+    let value: T
+    func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(value) }
+}
+private struct ScalarArrays: Encodable {
+    var doubles: [Double], ints: [Int], strings: [String], bools: [Bool], floats: [Float], longs: [Int64]
+    var nested: [[Double]]
+    let opaque: Bool
+    enum Keys: String, CodingKey { case doubles, ints, strings, bools, floats, longs, nested }
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        func put<T: Encodable>(_ values: [T], _ key: Keys) throws {
+            if opaque { try c.encode(values.map(Opaque.init), forKey: key) } else { try c.encode(values, forKey: key) }
+        }
+        try put(doubles, .doubles); try put(ints, .ints); try put(strings, .strings)
+        try put(bools, .bools); try put(floats, .floats); try put(longs, .longs)
+        if opaque { try c.encode(nested.map { $0.map(Opaque.init) }, forKey: .nested) } else { try c.encode(nested, forKey: .nested) }
+    }
+}
+@Test func scalarArrayShortcutMatchesElementwiseEncoding() throws {
+    // Direct scalar arrays must write the same bytes and fail the same ceilings as
+    // the element-by-element path; only work totals may differ.
+    var seed: UInt64 = 0x5CA1_A2
+    func next(_ bound: Int) -> Int {
+        seed = seed &* 6364136223846793005 &+ 1442695040888963407
+        return Int((seed >> 33) % UInt64(bound))
+    }
+    let metrics: [JSONResourceMetric] = [.maxDepth, .arrayItems, .nodes, .stringBytes, .aggregateTextBytes]
+    var failures = 0
+    for round in 0..<600 {
+        func count() -> Int { next(4) == 0 ? 0 : next(6) }
+        var model = ScalarArrays(
+            doubles: (0..<count()).map { _ in [0.1, -2.5e300, 5e-324, 1.0, 123456.789][next(5)] },
+            ints: (0..<count()).map { _ in [0, -1, Int.max, Int.min, 42][next(5)] },
+            strings: (0..<count()).map { _ in ["", "a\"b", "é\n", "\u{1}x"][next(4)] },
+            bools: (0..<count()).map { _ in next(2) == 0 },
+            floats: (0..<count()).map { _ in [Float(0.1), -3, .leastNonzeroMagnitude][next(3)] },
+            longs: (0..<count()).map { _ in [Int64.min, 7][next(2)] },
+            nested: (0..<count()).map { _ in (0..<count()).map { Double($0) } },
+            opaque: false)
+        if round % 7 == 0, !model.doubles.isEmpty { model.doubles[0] = .nan }
+        var options = JSONCodingOptions()
+        if round % 2 == 0 {
+            var limits = JSONLimits.balanced
+            let metric = metrics[next(metrics.count)]
+            limits[metric] = UInt64(metric == .maxDepth ? next(4) : next(30))
+            guard (try? limits.validate()) != nil else { continue }
+            options.limits = limits
+        }
+        func run(opaque: Bool, writer: Bool) -> String {
+            var copy = model; copy = ScalarArrays(doubles: copy.doubles, ints: copy.ints, strings: copy.strings, bools: copy.bools,
+                                                  floats: copy.floats, longs: copy.longs, nested: copy.nested, opaque: opaque)
+            do {
+                let bytes = writer ? try JSONWriter().encode(copy, coding: options)
+                                   : try JSONWriter().write(JSONValueEncoder(options: options).encode(copy))
+                return String(decoding: bytes, as: UTF8.self)
+            } catch let error as JSONFailure {
+                // Usage at failure may differ: a finished array is admitted in one step.
+                failures += 1; return "failure \(error.code) \(error.resource.map { "\($0.metric) \($0.limit)" } ?? "")"
+            }
+            catch let error as EncodingError {
+                failures += 1
+                if case .invalidValue(_, let context) = error { return "invalid \(context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue })" }
+                return "encoding"
+            } catch { return "other \(error)" }
+        }
+        for writer in [false, true] {
+            let direct = run(opaque: false, writer: writer), elementwise = run(opaque: true, writer: writer)
+            #expect(direct == elementwise, "round \(round) writer \(writer) options \(options.limits)")
+        }
+    }
+    #expect(failures > 50)
+}
+@Test func ownedArrayAdmissionChargesEachElementAlike() throws {
+    // Scalar-only arrays are admitted in place; each element must retain what it
+    // retains when a nested element sends the array through the traversal stack.
+    func retained(_ value: JSON) throws -> UInt64 {
+        var meter = try JSONWorkMeter(limits: .offline, domain: .coding)
+        try JSONAdmission.value(value, meter: &meter, owned: true)
+        return meter.used(.retainedBytes)
+    }
+    let elements: [JSON] = [.null, .boolean(true), .string("ab"), .number(JSONNumber(integer: 12_345))]
+    for element in elements {
+        let flat = try retained(.array([element, element])) - retained(.array([element]))
+        let mixed = try retained(.array([element, element, .array([])])) - retained(.array([element, .array([])]))
+        #expect(flat == mixed, "\(element)")
+        #expect(flat >= JSONLogicalWeights.arraySlot + JSONLogicalWeights.node)
+    }
+}
+@Test func linearKeySearchChargesOneUnitPerComparedEntry() throws {
+    // The small-index search charges in bulk; the total must equal one unit per
+    // compared entry plus the text comparison of each fingerprint hit.
+    for mask: UInt64 in [.max, 0b11, 0] {
+        var index = JSONExactKeyIndex(fingerprintMask: mask)
+        var setup = try JSONWorkMeter(limits: .offline, domain: .coding)
+        let keys = (0..<20).map { JSONKey("key\($0)") }
+        for (position, key) in keys.enumerated() { try index.insertAbsent(key, position: position, meter: &setup) }
+        for probe in keys + [JSONKey("absent"), JSONKey("key1x")] {
+            var expected = try JSONWorkMeter(limits: .offline, domain: .coding)
+            for entry in keys {
+                try expected.work()
+                if entry.fingerprint & mask == probe.fingerprint & mask,
+                   try JSONComparison.textEquals(entry.string, probe.string, meter: &expected) { break }
+            }
+            var meter = try JSONWorkMeter(limits: .offline, domain: .coding)
+            let found = try index.find(probe, meter: &meter)
+            #expect(found == keys.firstIndex(of: probe))
+            #expect(meter.used(.workUnits) == expected.used(.workUnits), "mask \(mask) probe \(probe.string)")
+        }
+    }
 }

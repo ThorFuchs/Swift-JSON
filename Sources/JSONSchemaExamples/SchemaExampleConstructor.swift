@@ -36,7 +36,7 @@ enum SchemaExampleConstructor {
     static let alternatives: [JSONSchemaPlan.Keyword] = [.allOf, .anyOf, .oneOf]
     static func integerText(_ value: UInt64, meter: inout JSONWorkMeter) throws -> String {
         // UInt64 decimal formatting is bounded by twenty ASCII digits. It must
-        // remain positional text (index 10 is "10", not normalized JSON "1e1").
+        // remain positional text, independent of the JSON number spelling.
         try meter.retain(40)
         for _ in 0..<20 { try meter.work(subsystem: .numericWorkUnits) }
         return String(value)

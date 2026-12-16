@@ -58,7 +58,7 @@ extension JSONParser {
         return try parseDocument(bytes, source: source, meter: &meter)
     }
     package func parseDocument(_ bytes: [UInt8], source: String?, meter: inout JSONWorkMeter) throws -> JSONDocument {
-        var machine = JSONTokenMachine(), assembler = JSONValueAssembler(), mapping = JSONSourceMapBuilder(), index = 0
+        var machine = JSONTokenMachine(syntax: options.syntax), assembler = JSONValueAssembler(), mapping = JSONSourceMapBuilder(), index = 0
         var result: JSON?
         while index < bytes.count {
             if let event = try machine.next(in: bytes, index: &index, meter: &meter) {

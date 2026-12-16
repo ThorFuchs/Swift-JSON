@@ -19,10 +19,10 @@ package struct CLIArguments: Sendable {
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [
-        "format": ["compact", "tab", "sort-keys"], "validate": [], "pointer": ["allow-missing"], "patch": [],
-        "stream": [], "schema": [], "render": ["full-values"],
-        "jsonpath": [],
-        "query": ["null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]
+        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["jsonc"],
+        "stream": ["jsonc"], "schema": ["jsonc"], "render": ["full-values", "jsonc"],
+        "jsonpath": ["jsonc"],
+        "query": ["jsonc", "null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]
     ]
     package init(_ argv: [String], admitted: Bool = false, context: inout CLIJobContext) throws {
         var bytes: UInt64 = 0

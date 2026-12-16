@@ -35,25 +35,51 @@ public struct JSONValueEncoder: Sendable {
         return .init(result: value, statistics: state.meter.statistics())
     }
     package static func encode<T: Encodable>(_ value: T, state: JSONCodingState) throws -> JSON {
-        try state.check()
-        let box = JSONEncodingBox()
-        try state.meter.retain(JSONLogicalWeights.node)
-        try JSONNativeEncoder(box: box, state: state, codingPath: []).encode(value)
-        try state.check()
+        let box = try encodeBox(value, state: state)
         let result = try box.materialize(state: state)
         try JSONAdmission.value(result, meter: &state.meter)
         return result
     }
+    /// Runs the caller's `encode(to:)` into the encoder's own tree, without building `JSON`.
+    package static func encodeBox<T: Encodable>(_ value: T, state: JSONCodingState) throws -> JSONEncodingBox {
+        try state.check()
+        let box = JSONEncodingBox()
+        try state.meter.retain(JSONLogicalWeights.node)
+        let encoder = JSONNativeEncoder(box: box, state: state)
+        defer { state.releaseSpareEncoders() }
+        try encoder.encode(value)
+        try state.check()
+        return box
+    }
+}
+/// One encoded child: a finished value, or a box that nested containers still fill.
+/// Scalars are stored as values, so they need no encoder or box of their own.
+package enum JSONEncodingSlot {
+    case value(JSON)
+    case box(JSONEncodingBox)
 }
 /// Exclusive mutable keyed storage avoids extracting/copying the whole member
 /// array for every field. This object belongs to one native coding invocation.
 package final class JSONKeyedEncodingStorage {
-    package private(set) var members: [(JSONKey, JSONEncodingBox)] = []
-    private var index = JSONExactKeyIndex()
-    private var capacity = 0
-    package func set(_ key: JSONKey, box: JSONEncodingBox, meter: inout JSONWorkMeter) throws {
+    // Invocation-confined like the rest of the encoder tree (see `JSONEncodingBox`).
+    @exclusivity(unchecked) private var storedMembers: [(JSONKey, JSONEncodingSlot)] = []
+    package private(set) var members: [(JSONKey, JSONEncodingSlot)] {
+        get { unsafe storedMembers }
+        _modify { yield unsafe &storedMembers }
+    }
+    @exclusivity(unchecked) private var storedIndex = JSONExactKeyIndex()
+    private var index: JSONExactKeyIndex {
+        _read { yield unsafe storedIndex }
+        _modify { yield unsafe &storedIndex }
+    }
+    @exclusivity(unchecked) private var storedCapacity = 0
+    private var capacity: Int {
+        get { unsafe storedCapacity }
+        set { unsafe storedCapacity = newValue }
+    }
+    package func set(_ key: JSONKey, slot: JSONEncodingSlot, meter: inout JSONWorkMeter) throws {
         if let position = try index.find(key, meter: &meter) {
-            try meter.work(); members[position] = (key, box); return
+            try meter.work(); members[position] = (key, slot); return
         }
         try meter.require(.objectMembers, UInt64(members.count) + 1)
         if members.count == capacity {
@@ -65,49 +91,71 @@ package final class JSONKeyedEncodingStorage {
             try meter.retain(bytes)
             do { try meter.work(UInt64(members.count) + 1) }
             catch { try meter.release(bytes); throw error }
-            members.reserveCapacity(next)
+            // Logical capacity doubles from 1; storage starts at 8 members.
+            if members.capacity < next { members.reserveCapacity(max(next, 8)) }
             try meter.release(UInt64(capacity) * JSONLogicalWeights.member)
             capacity = next
         }
-        guard try index.insert(key, position: members.count, meter: &meter) else { throw JSONFailure(.syntax, code: .duplicateKey) }
-        members.append((key, box))
+        try index.insertAbsent(key, position: members.count, meter: &meter)
+        members.append((key, slot))
     }
 }
-/// Exclusive mutable unkeyed storage: appending never copies earlier elements.
-package final class JSONUnkeyedEncodingStorage {
-    package var boxes: [JSONEncodingBox] = []
-}
+/// One node of the encoder's tree. Like `JSONCodingState`, encoder trees are
+/// invocation-confined and every access is a short synchronous borrow, so the
+/// stored properties of the tree skip dynamic exclusivity tracking; each unchecked
+/// declaration has one accessor.
 package final class JSONEncodingBox {
-    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed(JSONUnkeyedEncodingStorage) }
-    package var storage: Storage = .unset
+    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed([JSONEncodingSlot]) }
+    @exclusivity(unchecked) private var storedStorage: Storage = .unset
+    package var storage: Storage {
+        _read { yield unsafe storedStorage }
+        _modify { yield unsafe &storedStorage }
+    }
+    /// The element count of unkeyed storage, or nil for any other storage.
+    package var unkeyedCount: Int? {
+        if case .unkeyed(let slots) = storage { return slots.count }
+        return nil
+    }
+    /// Appends to unkeyed storage in place. The array is moved out of the enum while
+    /// it grows, so it stays uniquely referenced and appending never copies it.
+    package func append(_ slot: JSONEncodingSlot) {
+        guard case .unkeyed(var slots) = storage else { preconditionFailure("append needs unkeyed storage") }
+        storage = .unset
+        if slots.capacity == 0 { slots.reserveCapacity(4) }
+        slots.append(slot)
+        storage = .unkeyed(slots)
+    }
     package func materialize(state: JSONCodingState) throws -> JSON {
-        enum Step { case node(JSONEncodingBox), object([JSONKey]), array(Int) }
-        var pending: [Step] = [.node(self)], results: [JSON] = []
+        enum Step { case slot(JSONEncodingSlot), object([JSONKey]), array(Int) }
+        var pending: [Step] = [.slot(.box(self))], results: [JSON] = []
         while let step = pending.popLast() {
             try state.meter.work()
             switch step {
-            case .node(let node):
+            case .slot(.value(let value)): results.append(value)
+            case .slot(.box(let node)):
                 switch node.storage {
                 case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
                 case .value(let value): results.append(value)
                 case .keyed(let storage):
                     var keys: [JSONKey] = []
+                    keys.reserveCapacity(storage.members.count)
                     for (key, _) in storage.members { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); keys.append(key) }
                     pending.append(.object(keys))
-                    for (_, box) in storage.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.node(box)) }
-                case .unkeyed(let storage):
-                    let boxes = storage.boxes
-                    pending.append(.array(boxes.count))
-                    for box in boxes.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.node(box)) }
+                    for (_, slot) in storage.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
+                case .unkeyed(let slots):
+                    pending.append(.array(slots.count))
+                    for slot in slots.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
                 }
             case .object(let keys):
                 var members: [JSONMember] = []
+                members.reserveCapacity(keys.count)
                 for (key, value) in zip(keys, results.suffix(keys.count)) {
                     try state.meter.work(); try state.meter.retain(JSONLogicalWeights.member); members.append(JSONMember(key, value: value))
                 }
                 results.removeLast(keys.count); results.append(.object(try JSONObject.indexed(admitted: members, meter: &state.meter)))
             case .array(let count):
                 var values: [JSON] = []
+                values.reserveCapacity(count)
                 for value in results.suffix(count) { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); values.append(value) }
                 results.removeLast(count); results.append(.array(values))
             }
@@ -116,17 +164,49 @@ package final class JSONEncodingBox {
         return results[0]
     }
 }
+/// A coding-path component kept unboxed until someone reads `codingPath`.
+package enum JSONEncodingPathKey {
+    case root, key(any CodingKey), index(Int)
+}
 package final class JSONNativeEncoder: Encoder {
-    package let box: JSONEncodingBox
+    // `box` and `pathKey` change only when a finished child encoder is reused
+    // (`child(_:)`/`recycle(_:)`), the same invocation-confined borrows as the tree.
+    @exclusivity(unchecked) private var storedBox: JSONEncodingBox
+    package var box: JSONEncodingBox { _read { yield unsafe storedBox } }
     package let state: JSONCodingState
-    package let codingPath: [any CodingKey]
+    /// The coding path is a parent chain, built into an array only when read.
+    private let parent: JSONNativeEncoder?
+    @exclusivity(unchecked) private var storedPathKey: JSONEncodingPathKey
+    private var pathKey: JSONEncodingPathKey { _read { yield unsafe storedPathKey } }
+    package let depth: Int
+    package var codingPath: [any CodingKey] { path(appending: nil) }
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
-    package init(box: JSONEncodingBox, state: JSONCodingState, codingPath: [any CodingKey]) { self.box = box; self.state = state; self.codingPath = codingPath }
+    package init(box: JSONEncodingBox, state: JSONCodingState) {
+        unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .root; depth = 0
+    }
+    private init(box: JSONEncodingBox, state: JSONCodingState, parent: JSONNativeEncoder, key: JSONEncodingPathKey) {
+        unsafe storedBox = box; self.state = state; self.parent = parent; unsafe storedPathKey = key; depth = parent.depth + 1
+    }
+    /// The coding path of this encoder, optionally followed by a child key.
+    package func path(appending child: JSONEncodingPathKey?) -> [any CodingKey] {
+        var keys: [any CodingKey] = []
+        if let child { Self.append(child, to: &keys) }
+        var node: JSONNativeEncoder? = self
+        while let current = node { Self.append(current.pathKey, to: &keys); node = current.parent }
+        return keys.reversed()
+    }
+    private static func append(_ key: JSONEncodingPathKey, to keys: inout [any CodingKey]) {
+        switch key {
+        case .root: break
+        case .key(let key): keys.append(key)
+        case .index(let index): keys.append(JSONCodingKey(index: index))
+        }
+    }
     package func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedEncodingContainer<Key> {
         state.latch {
             try state.check()
             switch box.storage {
-            case .unset: box.storage = .keyed(JSONKeyedEncodingStorage())
+            case .unset: try state.meter.charge(.nodes); box.storage = .keyed(JSONKeyedEncodingStorage())
             case .keyed: break
             default: throw EncodingError.invalidValue("container", .init(codingPath: codingPath, debugDescription: "Conflicting containers"))
             }
@@ -137,7 +217,7 @@ package final class JSONNativeEncoder: Encoder {
         state.latch {
             try state.check()
             switch box.storage {
-            case .unset: box.storage = .unkeyed(JSONUnkeyedEncodingStorage())
+            case .unset: try state.meter.charge(.nodes); box.storage = .unkeyed([])
             case .unkeyed: break
             default: throw EncodingError.invalidValue("container", .init(codingPath: codingPath, debugDescription: "Conflicting containers"))
             }
@@ -146,36 +226,118 @@ package final class JSONNativeEncoder: Encoder {
     }
     package func singleValueContainer() -> any SingleValueEncodingContainer { JSONSingleEncodingContainer(encoder: self) }
     package func set(_ value: JSON) throws {
-        try state.check(); try JSONAdmission.value(value, meter: &state.meter, owned: true)
+        try state.check(); try Self.admitElements(of: value, below: depth, state: state)
+        try JSONAdmission.value(value, meter: &state.meter, owned: true)
         guard case .unset = box.storage else { throw EncodingError.invalidValue(value, .init(codingPath: codingPath, debugDescription: "Value encoded twice")) }
         box.storage = .value(value)
     }
     package func encode<T: Encodable>(_ value: T) throws {
-        if let json = value as? JSON { try set(json) }
-        else if let number = value as? JSONNumber { try set(.number(number)) }
-        else if let data = value as? Data, state.options.dataStrategy == .base64 {
-            let encoded = try JSONBase64.encode(data,meter: &state.meter)
-            try set(.string(encoded.text)); try state.meter.release(encoded.bytes)
-        } else if let date = value as? Date, state.options.dateStrategy != .deferredToDate {
-            if state.options.dateStrategy == .secondsSince1970 { try floating(date.timeIntervalSince1970) }
-            else {
-                let seconds = date.timeIntervalSince1970
-                guard seconds.isFinite,seconds >= -62_167_219_200,seconds < 253_402_300_800 else {
-                    throw EncodingError.invalidValue(date,.init(codingPath: codingPath,debugDescription: "ISO-8601 year must be 0000...9999"))
-                }
-                try state.meter.retain(128); try state.meter.checkpoint()
-                let text = date.ISO8601Format(.iso8601.year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true))
-                try state.meter.checkpoint(); try set(.string(text)); try state.meter.release(128)
+        if let scalar = try Self.scalar(value, depth: depth, state: state, path: { self.codingPath }) { try set(scalar) }
+        else { try value.encode(to: self) }
+    }
+    /// The finished value of a type the encoder writes itself, or nil for any other type.
+    ///
+    /// Type identity is compared first, so other types pay no dynamic cast.
+    package static func scalar<T: Encodable>(_ value: T, depth: Int, state: JSONCodingState, path: () -> [any CodingKey]) throws -> JSON? {
+        let type = ObjectIdentifier(T.self)
+        if type == ObjectIdentifier(Double.self), let value = value as? Double { return try floating(value, state: state, path: path) }
+        if type == ObjectIdentifier(String.self), let value = value as? String { return .string(value) }
+        if type == ObjectIdentifier(Int.self), let value = value as? Int { return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(Bool.self), let value = value as? Bool { return .boolean(value) }
+        if type == ObjectIdentifier(Float.self), let value = value as? Float { return try floating(value, state: state, path: path) }
+        if type == ObjectIdentifier(Int64.self), let value = value as? Int64 { return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(UInt64.self), let value = value as? UInt64 { return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(JSON.self), let value = value as? JSON { return value }
+        if type == ObjectIdentifier(JSONNumber.self), let value = value as? JSONNumber { return .number(value) }
+        // Foundation's JSON coders write Decimal as a number and URL as its absolute string (#165).
+        if type == ObjectIdentifier(Decimal.self), var decimal = value as? Decimal {
+            guard !decimal.isNaN else { throw EncodingError.invalidValue(decimal, .init(codingPath: path(), debugDescription: "NaN Decimal")) }
+            return .number(try JSONNumber.parse(JSONDecimalBridge.text(&decimal), meter: &state.meter))
+        }
+        if type == ObjectIdentifier(URL.self), let url = value as? URL { return .string(url.absoluteString) }
+        // Arrays of plain scalars become one finished array value, without a container,
+        // child encoders or per-element dispatch (Foundation's JSONEncoder does the same).
+        if type == ObjectIdentifier([Double].self), let values = value as? [Double] {
+            return .array(try floatingElements(values, depth: depth, state: state, path: path))
+        }
+        if type == ObjectIdentifier([Int].self), let values = value as? [Int] { return .array(values.map { .number(JSONNumber(integer: $0)) }) }
+        if type == ObjectIdentifier([String].self), let values = value as? [String] { return .array(values.map { .string($0) }) }
+        if type == ObjectIdentifier([Bool].self), let values = value as? [Bool] { return .array(values.map { .boolean($0) }) }
+        if type == ObjectIdentifier([Float].self), let values = value as? [Float] {
+            return .array(try floatingElements(values, depth: depth, state: state, path: path))
+        }
+        if type == ObjectIdentifier([Int64].self), let values = value as? [Int64] { return .array(values.map { .number(JSONNumber(integer: $0)) }) }
+        if type == ObjectIdentifier(Data.self), state.options.dataStrategy == .base64, let data = value as? Data {
+            let encoded = try JSONBase64.encode(data, meter: &state.meter)
+            try state.meter.release(encoded.bytes)
+            return .string(encoded.text)
+        }
+        if type == ObjectIdentifier(Date.self), state.options.dateStrategy != .deferredToDate, let date = value as? Date {
+            if state.options.dateStrategy == .secondsSince1970 { return try floating(date.timeIntervalSince1970, state: state, path: path) }
+            let seconds = date.timeIntervalSince1970
+            guard seconds.isFinite, seconds >= -62_167_219_200, seconds < 253_402_300_800 else {
+                throw EncodingError.invalidValue(date, .init(codingPath: path(), debugDescription: "ISO-8601 year must be 0000...9999"))
             }
-        } else { try value.encode(to: self) }
+            try state.meter.retain(128); try state.meter.checkpoint()
+            let text = date.ISO8601Format(.iso8601.year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true))
+            try state.meter.checkpoint(); try state.meter.release(128)
+            return .string(text)
+        }
+        return nil
     }
     package func floating<T: BinaryFloatingPoint>(_ value: T) throws {
-        guard value.isFinite else { throw EncodingError.invalidValue(value, .init(codingPath: codingPath, debugDescription: "Nonfinite JSON number")) }
-        try set(.number(JSONNumber.parse(String(describing: value).utf8, meter: &state.meter)))
+        try set(Self.floating(value, state: state, path: { self.codingPath }))
     }
-    package func child(_ key: any CodingKey) throws -> JSONNativeEncoder {
-        let path = try state.path(codingPath, appending: key)
+    /// Elements of a floating-point array stored at `depth`: the element level is
+    /// checked first and a nonfinite element reports its index, as element-wise encoding would.
+    private static func floatingElements<T: BinaryFloatingPoint>(_ values: [T], depth: Int, state: JSONCodingState, path: () -> [any CodingKey]) throws -> [JSON] {
+        if !values.isEmpty { try state.meter.require(.maxDepth, UInt64(depth) + 1) }
+        var result: [JSON] = []
+        result.reserveCapacity(values.count)
+        for (index, value) in values.enumerated() {
+            result.append(try floating(value, state: state, path: { path() + [JSONCodingKey(index: index)] }))
+        }
+        return result
+    }
+    package static func floating<T: BinaryFloatingPoint>(_ value: T, state: JSONCodingState, path: () -> [any CodingKey]) throws -> JSON {
+        guard value.isFinite else { throw EncodingError.invalidValue(value, .init(codingPath: path(), debugDescription: "Nonfinite JSON number")) }
+        // A Double's shortest digits come straight from its bits; the number is
+        // constructed, so it has no lexeme and writes in the normalized spelling.
+        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) {
+            return .number(JSONNumber(small: small))
+        }
+        // Swift's shortest round-trip spelling, without a dynamic cast for Float and Double.
+        let text: String
+        switch T.significandBitCount {
+        case 52: text = Double(value).description
+        case 23: text = Float(value).description
+        default: text = String(describing: value)
+        }
+        // Swift's spelling is at most 24 bytes; storing the value admits and charges it.
+        return .number(try JSONNumber.unadmitted(text, meter: &state.meter))
+    }
+    /// The depth ceiling for the elements of a finished scalar array stored at `depth`:
+    /// they sit one level deeper, as they would under an unkeyed container.
+    package static func admitElements(of value: JSON, below depth: Int, state: JSONCodingState) throws {
+        if case .array(let values) = value, !values.isEmpty { try state.meter.require(.maxDepth, UInt64(depth) + 1) }
+    }
+    /// Charges a child level: the depth ceiling and one node.
+    package func admitChild(checked: Bool = false) throws {
+        if !checked { try state.check() }
+        try state.meter.require(.maxDepth, UInt64(depth) + 1)
         try state.meter.retain(JSONLogicalWeights.node)
-        return .init(box: JSONEncodingBox(), state: state, codingPath: path)
+    }
+    package func child(_ key: JSONEncodingPathKey) throws -> JSONNativeEncoder {
+        try admitChild()
+        if let child = state.takeSpareEncoder(depth: depth + 1), child.parent === self {
+            unsafe child.storedBox = JSONEncodingBox(); unsafe child.storedPathKey = key
+            return child
+        }
+        return .init(box: JSONEncodingBox(), state: state, parent: self, key: key)
+    }
+    /// Keeps a child whose value is encoded for this encoder's next child, unless a
+    /// container or caller still references it (Foundation reuses sub-encoders alike).
+    package func recycle(_ child: inout JSONNativeEncoder) {
+        if isKnownUniquelyReferenced(&child) { state.keepSpareEncoder(child, depth: child.depth) }
     }
 }

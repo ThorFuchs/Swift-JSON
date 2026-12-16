@@ -12,7 +12,7 @@ extension JSONNumber: Codable {
     ///   - decoder: The supplied decoder; external coders determine their available source fidelity.
     public init(from decoder: any Decoder) throws {
         if let native = decoder as? JSONNativeDecoder {
-            guard case .number(let number) = native.value else { throw native.mismatch(Self.self) }; self = number; return
+            guard native.tape.isNumber(native.node) else { throw native.mismatch(Self.self) }; self = native.tape.number(native.node); return
         }
         let container = try decoder.singleValueContainer()
         if let integer = try? container.decode(Int64.self) { self.init(integer: integer); return }
@@ -48,7 +48,7 @@ extension JSON: Codable {
     /// - Parameters:
     ///   - decoder: The supplied decoder; external coders determine their available source fidelity.
     public init(from decoder: any Decoder) throws {
-        if let native = decoder as? JSONNativeDecoder { self = native.value; return }
+        if let native = decoder as? JSONNativeDecoder { self = try native.value(); return }
         let container = try decoder.singleValueContainer()
         if container.decodeNil() { self = .null; return }
         if let boolean = try? container.decode(Bool.self) { self = .boolean(boolean); return }
@@ -159,8 +159,9 @@ extension JSONParser {
         let count = UInt64(data.count)
         try state.meter.require(.inputBytes, count); try state.meter.work(count); try state.meter.retain(count)
         let bytes = [UInt8](data)
-        let value = try parse(bytes, meter: &state.meter)
-        let result = try JSONNativeDecoder(value: value, state: state, codingPath: []).decode(type)
+        // The parser writes a flat tape instead of JSON values; the decoder reads it in place.
+        let tape = try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONTapeSink(capacity: bytes.count / 8)).parse(meter: &state.meter)
+        let result = try JSONNativeDecoder(tape: tape, state: state, codingPath: []).decode(type)
         try state.check(); return result
     }
 }
@@ -177,9 +178,10 @@ extension JSONWriter {
     public func encode<T: Encodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
-        let json = try JSONValueEncoder.encode(value, state: state)
-        // JSONValueEncoder.encode already admitted the materialized tree under this meter.
-        let bytes = try write(json, meter: &state.meter, admitted: true)
+        // The encoder admitted every value, key and container as it stored it, so its
+        // own tree is written directly, without building or re-admitting JSON.
+        let box = try JSONValueEncoder.encodeBox(value, state: state)
+        let bytes = try write(encoded: box, meter: &state.meter)
         try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         return Data(bytes)
     }

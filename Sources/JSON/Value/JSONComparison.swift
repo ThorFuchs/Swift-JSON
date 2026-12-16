@@ -9,35 +9,41 @@ package enum JSONAdmission {
         if owned { try meter.retain(count) }
     }
     package static func value(_ value: JSON, meter: inout JSONWorkMeter, owned: Bool = false, depth: UInt64 = 0) throws {
+        // A scalar needs no traversal stack; the charges are the loop's for one node.
+        switch value {
+        case .array, .object: break
+        default:
+            try meter.retain(JSONLogicalWeights.frame); try meter.release(JSONLogicalWeights.frame)
+            try scalar(value, meter: &meter, owned: owned); return
+        }
         var stack: [(JSON, UInt64)] = []
         try meter.retain(JSONLogicalWeights.frame); stack.append((value, depth))
         while let (value, parentDepth) = stack.popLast() {
             try meter.release(JSONLogicalWeights.frame)
-            try meter.work(); try meter.charge(.nodes)
-            if owned { try meter.retain(JSONLogicalWeights.node) }
             switch value {
-            case .null, .boolean: break
-            case .string(let string): try text(string, meter: &meter, owned: owned)
-            case .number(let number):
-                let c = number.components
-                try meter.require(.numberDigits, UInt64(c.digits.count))
-                try meter.require(.absoluteExponent, c.exponent.magnitude)
-                try meter.work(UInt64(c.digits.count), subsystem: .numericWorkUnits); if owned { try meter.retain(UInt64(c.digits.count)) }
-                if let lexeme = number.originalLexeme {
-                    let bytes = UInt64(lexeme.utf8.count)
-                    try meter.require(.numberTokenBytes, bytes)
-                    try meter.work(bytes, subsystem: .numericWorkUnits)
-                    if owned { try meter.retain(bytes) }
-                }
+            case .null, .boolean, .string, .number: try scalar(value, meter: &meter, owned: owned)
             case .array(let values):
+                try meter.work(); try meter.charge(.nodes)
+                if owned { try meter.retain(JSONLogicalWeights.node) }
                 let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)
                 try meter.require(.arrayItems, UInt64(values.count))
+                // Scalar elements need no traversal frame: admit them in order, in place.
+                if values.allSatisfy(\.isAdmissionScalar) {
+                    for value in values {
+                        try meter.work()
+                        if owned { try meter.retain(JSONLogicalWeights.arraySlot) }
+                        try scalar(value, meter: &meter, owned: owned)
+                    }
+                    continue
+                }
                 for value in values.reversed() {
                     try meter.work(); try meter.retain(JSONLogicalWeights.frame)
                     if owned { try meter.retain(JSONLogicalWeights.arraySlot) }
                     stack.append((value, containerDepth))
                 }
             case .object(let object):
+                try meter.work(); try meter.charge(.nodes)
+                if owned { try meter.retain(JSONLogicalWeights.node) }
                 let containerDepth = try meter.adding(.maxDepth, parentDepth, 1)
                 try meter.require(.objectMembers, UInt64(object.count))
                 if owned { try meter.retain(object.exactIndex.retainedBytes) }
@@ -48,6 +54,25 @@ package enum JSONAdmission {
                     stack.append((member.value, containerDepth))
                 }
             }
+        }
+    }
+    private static func scalar(_ value: JSON, meter: inout JSONWorkMeter, owned: Bool) throws {
+        try meter.work(); try meter.charge(.nodes)
+        if owned { try meter.retain(JSONLogicalWeights.node) }
+        switch value {
+        case .string(let string): try text(string, meter: &meter, owned: owned)
+        case .number(let number):
+            let digits = UInt64(number.coefficientDigitCount)
+            try meter.require(.numberDigits, digits)
+            try meter.require(.absoluteExponent, number.normalizedExponent.magnitude)
+            try meter.work(digits, subsystem: .numericWorkUnits); if owned { try meter.retain(digits) }
+            if let lexeme = number.originalLexeme {
+                let bytes = UInt64(lexeme.utf8.count)
+                try meter.require(.numberTokenBytes, bytes)
+                try meter.work(bytes, subsystem: .numericWorkUnits)
+                if owned { try meter.retain(bytes) }
+            }
+        default: break
         }
     }
 }
@@ -118,5 +143,14 @@ public enum JSONComparison {
         let result = try run(meter: &meter)
         while stack.popLast() != nil { try meter.release(JSONLogicalWeights.frame); try meter.checkpoint() }
         return result
+    }
+}
+
+extension JSON {
+    fileprivate var isAdmissionScalar: Bool {
+        switch self {
+        case .array, .object: false
+        default: true
+        }
     }
 }

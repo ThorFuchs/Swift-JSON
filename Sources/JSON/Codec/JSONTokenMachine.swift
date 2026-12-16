@@ -12,10 +12,19 @@ package struct JSONTokenMachine {
     package enum State: Sendable { case ready, reading, complete, failed, finished }
     private enum Expectation { case objectFirstKey, objectKey, colon, objectValue, objectEnd, arrayFirstValue, arrayValue, arrayEnd }
     private struct Frame { var expectation: Expectation; var count: UInt64 = 0; var keys = JSONExactKeyIndex() }
-    private var lexer = JSONLexer()
+    private var lexer: JSONLexer
     private let topLevelArrayStreaming: Bool
-    package init(topLevelArrayStreaming: Bool = false, offset: UInt64 = 0) {
-        self.topLevelArrayStreaming = topLevelArrayStreaming; self.offset = offset
+    package let syntax: JSONSyntax
+    package init(topLevelArrayStreaming: Bool = false, offset: UInt64 = 0, syntax: JSONSyntax = .strict) {
+        self.topLevelArrayStreaming = topLevelArrayStreaming; self.offset = offset; self.syntax = syntax
+        lexer = JSONLexer(syntax: syntax)
+    }
+    /// A fresh grammar for the next whitespace-separated root at the same offset. The
+    /// lexer carries over, so a comment that began at the record boundary continues.
+    package func nextRecord() -> JSONTokenMachine {
+        var machine = JSONTokenMachine(offset: offset, syntax: syntax)
+        machine.lexer = lexer
+        return machine
     }
     private var frames: [Frame] = []
     private var rootStarted = false
@@ -24,7 +33,12 @@ package struct JSONTokenMachine {
     package private(set) var state: State = .ready
     package var hasCompleteRoot: Bool { rootComplete && lexer.idle }
     // An unfinished scalar can exist before the first grammar event.
-    package var hasStartedRoot: Bool { rootStarted || !lexer.idle }
+    package var hasStartedRoot: Bool { rootStarted || !lexer.settled }
+    /// Whether `byte` may separate two whitespace-separated roots: whitespace, or the
+    /// `/` that opens a comment when comments are allowed.
+    package func separates(_ byte: UInt8) -> Bool {
+        JSONLexer.whitespace(byte) || (byte == 47 && syntax.allowsComments)
+    }
     private var expectingKey: Bool {
         guard let expectation = frames.last?.expectation else { return false }
         return expectation == .objectFirstKey || expectation == .objectKey
@@ -71,10 +85,13 @@ package struct JSONTokenMachine {
             guard let frame = frames.last else { throw failure(token) }
             let object: Bool
             if case .rightObject = token.kind { object = true } else { object = false }
+            // A trailing comma leaves objectKey/arrayValue, reachable only after a comma.
             if object {
-                guard frame.expectation == .objectFirstKey || frame.expectation == .objectEnd else { throw failure(token) }
+                guard frame.expectation == .objectFirstKey || frame.expectation == .objectEnd
+                        || (syntax.allowsTrailingCommas && frame.expectation == .objectKey) else { throw failure(token) }
             } else {
-                guard frame.expectation == .arrayFirstValue || frame.expectation == .arrayEnd else { throw failure(token) }
+                guard frame.expectation == .arrayFirstValue || frame.expectation == .arrayEnd
+                        || (syntax.allowsTrailingCommas && frame.expectation == .arrayValue) else { throw failure(token) }
             }
             frames.removeLast(); try meter.release(JSONLogicalWeights.frame)
             // Key payload remains in a materialized value or in the caller's event; index slots are grammar-owned.

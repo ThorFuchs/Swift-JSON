@@ -91,7 +91,7 @@ private func resource(_ error: any Error, _ metric: JSONResourceMetric) -> Bool 
     let a = try prepared(#"{"const":{"z":[[9007199254740993]],"é":1.0,"e\u0301":9007199254740994.5}}"#).generate(seed: 42)
     let b = try prepared(#"{"const":{"e\u0301":9007199254740994.5,"é":1,"z":[[9007199254740993]]}}"#).generate(seed: 42)
     let text = try JSONWriter().writeString(a.value)
-    #expect(text.utf8.elementsEqual(#"{"é":90071992547409945e-1,"z":[[9007199254740993]],"é":1}"#.utf8))
+    #expect(text.utf8.elementsEqual(#"{"é":9007199254740994.5,"z":[[9007199254740993]],"é":1}"#.utf8))
     #expect(try JSONWriter().write(b.value) == JSONWriter().write(a.value))
     #expect(a.sourceSnapshotDigest == b.sourceSnapshotDigest && a.traceDigest == b.traceDigest)
     #expect(a.value.objectValue?.count == 3 && a.validation.isValid && b.validation.isValid)

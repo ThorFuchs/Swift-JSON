@@ -43,12 +43,13 @@ extension JSONEventSequence: Sendable where Source: Sendable {}
 final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
     let input: JSONStreamInput<Upstream>
     let options: JSONStreamingOptions
-    var machine = JSONTokenMachine()
+    var machine: JSONTokenMachine
     var terminal = false
     var resetOnNext = false
     var betweenRecords = false
     init(upstream: Upstream, options: JSONStreamingOptions) throws {
-        self.options = options; input = try JSONStreamInput(upstream: upstream, limits: options.limits)
+        self.options = options; machine = JSONTokenMachine(syntax: options.syntax)
+        input = try JSONStreamInput(upstream: upstream, limits: options.limits)
     }
     func summary() -> JSONStreamSummary { .init(records: input.meter.used(.totalRecords), statistics: input.meter.statistics()) }
     func next() async throws -> JSONEvent? {
@@ -56,13 +57,13 @@ final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Elem
         do {
             try input.meter.checkpoint(); try input.meter.require(.pendingEvents, 1)
             if resetOnNext {
-                try input.resetRecord(); machine = JSONTokenMachine(offset: machine.offset); resetOnNext = false; betweenRecords = true
+                try input.resetRecord(); machine = machine.nextRecord(); resetOnNext = false; betweenRecords = true
             }
             while true {
                 if machine.hasCompleteRoot && options.framing == .whitespaceSeparatedValues {
                     let available = try await input.ensureBytes()
                     if available {
-                        guard JSONLexer.whitespace(input.bytes[input.index]) else {
+                        guard machine.separates(input.bytes[input.index]) else {
                             throw JSONFailure(.syntax, code: .trailingData, location: .init(byteOffset: machine.offset))
                         }
                         _ = try machine.next(in: input.bytes, index: &input.index, through: input.index + 1, meter: &input.meter)

@@ -52,14 +52,34 @@ package final class JSONCodingState {
         _modify { yield unsafe &ledgerMeter }
     }
     package private(set) var options: JSONCodingOptions
-    package var failure: (any Error)?
+    package var failure: (any Error)? { didSet { unsafe ready = failure == nil && prepared } }
     package private(set) var bridgedUserInfo: [CodingUserInfoKey: Any] = [:]
-    private var prepared = false
+    private var prepared = false { didSet { unsafe ready = failure == nil && prepared } }
+    /// No latched failure and userInfo admitted: `check` only needs the meter checkpoint.
+    @exclusivity(unchecked) private var ready = false
     private var preparedBytes: UInt64 = 0
+    /// Finished child encoders kept for reuse, one per depth (see `JSONNativeEncoder.child`).
+    /// They point to their parents and this state, so `releaseSpareEncoders()` ends each encode.
+    @exclusivity(unchecked) private var storedSpareEncoders: [JSONNativeEncoder?] = []
+    private var spareEncoders: [JSONNativeEncoder?] {
+        _read { yield unsafe storedSpareEncoders }
+        _modify { yield unsafe &storedSpareEncoders }
+    }
+    package func takeSpareEncoder(depth: Int) -> JSONNativeEncoder? {
+        guard depth < spareEncoders.count, let spare = spareEncoders[depth] else { return nil }
+        spareEncoders[depth] = nil
+        return spare
+    }
+    package func keepSpareEncoder(_ encoder: JSONNativeEncoder, depth: Int) {
+        while spareEncoders.count <= depth { spareEncoders.append(nil) }
+        spareEncoders[depth] = encoder
+    }
+    package func releaseSpareEncoders() { spareEncoders = [] }
     package init(options: JSONCodingOptions, meter: consuming JSONWorkMeter) {
         self.options = options; unsafe self.ledgerMeter = meter
     }
     package func check() throws {
+        if unsafe ready { try meter.checkpoint(); return }
         if let failure { throw failure }; try meter.checkpoint()
         if !prepared {
             try meter.require(.objectMembers, UInt64(options.userInfo.count))
