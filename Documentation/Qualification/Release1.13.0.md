@@ -18,6 +18,12 @@ separate action after green CI on the exact merge commit.
 - **Apple platform floors** (requested by Swift-Liquid 4.0, WP0): tvOS 18, watchOS 11 and
   visionOS 2 next to macOS 15 and iOS 18. Two availability checks gained the new
   platforms (`UTType.markdown` at the 27 releases, WebKit `WebPage` at visionOS 26).
+- **JSONHTML preview model** (PR #148, admitted by the maintainer 2026-12-14, design note
+  `Documentation/Architecture/PreviewModel.md`): `JSONHTMLPreviewModel` returns the
+  structured layout's preview classification as public typed values for native viewers
+  (first consumer: the JSONDocs app). Rendering output is unchanged. The docs lane admits
+  exactly the symbols and relationships of `PreviewModelAdditions.json` before the H01 guard.
+  JSONHTMLTests gain 4 root functions (111 native, 95 portable and WASI).
 
 ## Evidence on the base
 
