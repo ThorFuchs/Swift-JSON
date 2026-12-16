@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 @Test func navigationVirtualRejectsAmbiguityBeforeCallbacks() throws {
     let walk = JSONTraversal(document: .init(root: try JSON.parse(#"{"a":{"b":1},"c":1}"#)))

@@ -12,10 +12,6 @@ import sys
 import tarfile
 
 import documentation_catalog
-import dxc_graph
-import dxc0305_graph
-import h01_graph
-import preview_model_graph
 import schema_example_documentation
 from preflight import collect
 
@@ -146,11 +142,8 @@ def main():
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
         receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
-        receipt['preview_model_additive_graph'] = preview_model_graph.check(graph_root)
-        receipt['h01_additive_graph'] = receipt['preview_model_additive_graph']['retained_h01']
-        receipt['dxc0305_additive_graph'] = receipt['h01_additive_graph']['retained_dxc0305']
-        receipt['dxc_additive_graph'] = receipt['dxc0305_additive_graph']['retained_dxc']
-        receipt['dxb_additive_graph'] = receipt['dxc_additive_graph']['retained_dxb']
+        # The 1.x additive public-graph guards (DX-B, DX-C, H01, preview model) are retired for 2.0,
+        # which changes the public API on purpose (#180). A 2.0 baseline is recorded with the beta.
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')

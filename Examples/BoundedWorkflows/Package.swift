@@ -10,7 +10,6 @@ let package = Package(
         .product(name: "JSONSchema", package: "Swift-JSON"),
         .product(name: "JSONPatch", package: "Swift-JSON"),
         .product(name: "JSONTransform", package: "Swift-JSON"),
-        .product(name: "JSONNavigation", package: "Swift-JSON"),
         .product(name: "JSONInspection", package: "Swift-JSON")
     ])], swiftLanguageModes: [.v6]
 )

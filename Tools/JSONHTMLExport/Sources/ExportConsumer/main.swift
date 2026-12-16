@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import JSON
-import JSONHTML
+import JSONRendering
 import JSONPatch
 import JSONSchema
 import JSONStreaming
@@ -11,7 +11,6 @@ import JSONStreaming
     import PDFKit
 #elseif canImport(UIKit)
     import UIKit
-    import PDFKit
 #endif
 #if canImport(CoreTransferable) && canImport(UniformTypeIdentifiers)
     import CoreTransferable

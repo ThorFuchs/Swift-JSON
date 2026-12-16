@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 let html = try JSONHTMLFailure.limitExceeded(.domNodes, limit: 3, attempted: 4).structuredDiagnostic()
 let export = try JSONExportFailure.counterOverflow(.preparedBytes).structuredDiagnostic()

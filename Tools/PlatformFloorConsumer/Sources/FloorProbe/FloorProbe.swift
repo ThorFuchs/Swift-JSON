@@ -6,11 +6,10 @@ import JSONSchema
 import JSONSchemaExamples
 import JSONStreaming
 import JSONPatch
-import JSONHTML
+import JSONRendering
 import JSONBridges
-import JSONNavigation
-import JSONPath
 import JSONInspection
+import JSONPath
 import JSONTransform
 import JSONValueDSL
 import JSONSchemaDSL
@@ -55,7 +54,7 @@ public func runFloorProbe() async throws -> Int {
     precondition(located == 3)
     passed += 1
 
-    // JSONNavigation
+    // JSONInspection
     let nodes = try JSONTraversal(document: .init(root: value)).collect(scope: .subtree(at: [.key("orders")])).result.nodes
     precondition(!nodes.isEmpty)
     passed += 1
@@ -85,7 +84,7 @@ public func runFloorProbe() async throws -> Int {
     precondition(indices == [1, 2])
     passed += 1
 
-    // JSONHTML
+    // JSONRendering
     let html = try JSONHTMLRenderer().renderWithReport(value)
     precondition(html.statistics.documentBytes > 0 && !html.result.isEmpty)
     passed += 1

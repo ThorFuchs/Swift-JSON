@@ -6,7 +6,7 @@ rich text. Prepare PDF separately with the explicit main-actor operation in <doc
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let root = try JSONParser().parse(#"{"amount":9007199254740993,"state":null}"#)
 let report = try JSONExportDocument.prepareWithReport(root)
@@ -28,7 +28,7 @@ and string escape spellings are not reconstructed. Markdown uses a fence longer
 than any backtick run, and its body is unchanged. HTML remains script-free and
 expanded, with no interactive controls, external assets or hidden JSON values.
 
-On Apple platforms importing JSONHTML enables the package's single JSON Transferable
+On Apple platforms importing JSONRendering enables the package's single JSON Transferable
 conformance. Direct JSON, HTML, plain text and Markdown requests use fixed finite
 profiles. Only JSON imports; the immutable wrapper is export-only. Prepared transfer
 closures guard both advertisement and exact selection and never render PDF or
@@ -75,7 +75,7 @@ Offer an explicitly selected immutable item to SwiftUI with an explicit preview:
 
 ```swift
 import SwiftUI
-import JSONHTML
+import JSONRendering
 
 @MainActor func sharePrepared(_ item: JSONExportDocument) throws -> some View {
     let selected = try item.selecting([.json])
@@ -101,7 +101,7 @@ See the [receiving qualification scope](../../../Documentation/Architecture/Rele
 
 Prepared selection also governs the provider-level filename. Apple's item provider
 collects one suggested name and can consult a hidden representation's metadata
-before loading the selected bytes. JSONHTML uses the first advertised format in
+before loading the selected bytes. JSONRendering uses the first advertised format in
 its fixed preference order for that hidden metadata. Thus a PDF-only selection
 advertises PDF with a .pdf name; Markdown-only selection uses .md. Explicit typed
 exports retain their format-specific filenames, including when several formats

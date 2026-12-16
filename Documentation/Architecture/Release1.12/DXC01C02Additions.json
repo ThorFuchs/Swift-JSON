@@ -703,7 +703,7 @@
         "JSONExportFailure",
         "structuredDiagnostic(includeLocation:limits:)"
       ],
-      "source": "Sources/JSONHTML/JSONExportOptions.swift",
+      "source": "Sources/JSONRendering/JSONExportOptions.swift",
       "precise": "s:8JSONHTML17JSONExportFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
       "kind": "swift.method",
       "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
@@ -767,7 +767,7 @@
         "JSONHTMLFailure",
         "structuredDiagnostic(includeLocation:limits:)"
       ],
-      "source": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift",
+      "source": "Sources/JSONRendering/JSONHTMLRenderingOptions.swift",
       "precise": "s:8JSONHTML15JSONHTMLFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
       "kind": "swift.method",
       "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
@@ -831,7 +831,7 @@
         "JSONPDFFailure",
         "structuredDiagnostic(includeLocation:limits:)"
       ],
-      "source": "Sources/JSONHTML/JSONPDFOptions.swift",
+      "source": "Sources/JSONRendering/JSONPDFOptions.swift",
       "precise": "s:8JSONHTML14JSONPDFFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredD0VSb_AG10JSONLimitsVtKF",
       "kind": "swift.method",
       "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",
@@ -1343,7 +1343,7 @@
         "JSONTraversalFailure",
         "structuredDiagnostic(includeLocation:limits:)"
       ],
-      "source": "Sources/JSONNavigation/JSONTraversalTypes.swift",
+      "source": "Sources/JSONInspection/Navigation/JSONTraversalTypes.swift",
       "precise": "s:14JSONNavigation20JSONTraversalFailureO20structuredDiagnostic15includeLocation6limits4JSON014JSONStructuredE0VSb_AG10JSONLimitsVtKF",
       "kind": "swift.method",
       "declaration": "func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic",

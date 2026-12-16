@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Testing
 import JSON
-import JSONHTML
+import JSONRendering
 
 @Test func dxWaveStaticSyntaxPresetExactParity() throws {
     let root = try JSON.parse(#"{"value":"<script>evil()</script> https://example.test **bold**","n":9007199254740993}"#)

@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 private func navigationFixture(_ name: String) throws -> JSON {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")

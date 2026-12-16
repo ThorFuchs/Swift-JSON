@@ -29,7 +29,6 @@ database, file loader or network resolution. These APIs are available since 1.9.
 ```swift
 import Foundation
 import JSON
-import JSONInspection
 
 func boundedStoreExample() throws -> [JSON] {
     let document = try JSONParser().parseDocument(Data(#"{"users":[{"id":"a","friend":{"collection":"users","id":"b"}},{"id":"b","friend":null}]}"#.utf8))

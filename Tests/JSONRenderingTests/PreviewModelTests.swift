@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 import Testing
 
 // Public consumer view of the preview model: no @testable import.

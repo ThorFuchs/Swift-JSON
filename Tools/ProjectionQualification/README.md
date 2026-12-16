@@ -1,6 +1,6 @@
 # Public projection consumer
 
-This independent SwiftPM package depends on public JSON, JSONNavigation and
+This independent SwiftPM package depends on public JSON, JSONInspection and
 JSONInspection products. Run `swift run --package-path Tools/ProjectionQualification
 ProjectionConsumer` from the repository root. It executes 16 named cases using
 public APIs only: exact physical intervals/paths/values, source coherence, complete

@@ -1,9 +1,9 @@
-# ``JSONNavigation``
+# Navigation and traversal
 
 Exact, synchronous, bounded exploration of many nodes in one canonical JSON source.
 
-JSONNavigation is an opt-in library product introduced in Swift-JSON 1.6.0.
-Add its SwiftPM product and import it explicitly; core JSON does not re-export it.
+Traversal was the separate JSONNavigation product from Swift-JSON 1.6.0 through 1.x.
+Since 2.0 it is part of JSONInspection; core JSON does not re-export it.
 One-node reads remain available directly from JSON.
 
 The core JSON module continues to own one-node lookup, exact numbers and keys,

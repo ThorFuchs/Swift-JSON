@@ -5,7 +5,7 @@ Attach explicitly supplied diagnostics without running schema validation inside 
 ```swift
 import Foundation
 import JSON
-import JSONHTML
+import JSONRendering
 
 let document = try JSONParser().parseDocument(Data(#"{"count":9007199254740993}"#.utf8))
 var options = JSONHTMLRenderingOptions(presentation: .interactive)
@@ -21,7 +21,7 @@ precondition(report.statistics.annotations == 2)
 All four renderer methods accept either a JSON value or a JSONDocument. Configuration
 and successful reports are Sendable. Annotations are caller diagnostics, with textual
 information/warning/error severities. Empty lists make no claim about schema validity.
-A caller importing JSONSchema can translate its issue paths explicitly; JSONHTML still
+A caller importing JSONSchema can translate its issue paths explicitly; JSONRendering still
 depends only on JSON and never catches arbitrary errors to render their descriptions.
 
 Paths retain decoded scalar identity and component types. A numeric object key differs

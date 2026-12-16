@@ -8,7 +8,7 @@ returns its classification as typed values instead of HTML: one
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let value = try JSONParser().parse(#"{"accent":"#336699","note":"**Hello** $x_i^2$"}"#)
 let model = try JSONHTMLPreviewModel(value)

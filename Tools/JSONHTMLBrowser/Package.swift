@@ -6,4 +6,4 @@ let package = Package(name: "JSONHTMLBrowser", platforms: [.macOS("27.0")],
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [.executableTarget(name: "BrowserFixtures", dependencies: [
         .product(name: "JSON", package: "Swift-JSON"),
-        .product(name: "JSONHTML", package: "Swift-JSON")])], swiftLanguageModes: [.v6])
+        .product(name: "JSONRendering", package: "Swift-JSON")])], swiftLanguageModes: [.v6])

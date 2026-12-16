@@ -5,7 +5,7 @@ import argparse, hashlib, json, pathlib, re, subprocess
 from archive_candidate import files
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 POSITIVE='''import JSON
-import JSONNavigation
+import JSONInspection
 struct Probe: JSONTraversalOwnedReducer {
  var strings: [String] = []
  mutating func observe(_ hit: JSONTraversalHit, value: JSON, context: inout JSONTraversalContext) throws -> JSONTraversalAction {
@@ -66,14 +66,14 @@ def main():
   identity=re.sub('[^a-zA-Z0-9_]','_',ROOT.name.lower())
   if identity[0].isdigit():identity='_'+identity
   for config in ['debug','release']:
-   run(config+'-build',['swift','build','-c',config,'--target','JSONNavigation'])
+   run(config+'-build',['swift','build','-c',config,'--target','JSONInspection'])
    bp=pathlib.Path(run(config+'-binpath',['swift','build','-c',config,'--show-bin-path']).strip());mods=bp/'Modules' if (bp/'Modules').is_dir() else bp
    common=['swiftc','-swift-version','6','-warnings-as-errors','-package-name',identity,'-I',str(mods),'-O' if config=='release' else '-Onone','-parse-as-library']
    for name,(body,expected) in PROBES.items():
-    f=out/(name+'.swift');f.write_text(body if name=='positive' else 'import JSON\nimport JSONNavigation\n'+body+'\n')
+    f=out/(name+'.swift');f.write_text(body if name=='positive' else 'import JSON\nimport JSONInspection\n'+body+'\n')
     run(config+'-'+name,common+['-c',str(f),'-o',str(out/(config+'-'+name+'.o'))],expected)
    objects=[]
-   for module in ['JSON','JSONNavigation']:
+   for module in ['JSON','JSONInspection']:
     aggregate=bp/(module+'.o');objects+= [str(aggregate)] if aggregate.exists() else [str(p) for p in sorted((bp/(module+'.build')).glob('*.o'))]
    exe=out/('parity-'+config);run(config+'-link',common+[str(out/'positive.swift'),*objects,'-o',str(exe)])
    output=run(config+'-run',[str(exe)])

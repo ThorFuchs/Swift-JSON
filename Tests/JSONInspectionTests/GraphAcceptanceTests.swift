@@ -3,7 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 @testable import JSONInspection
 
 private let graphProfile = JSONGraphProfile(nodesAt: [.key("nodes")], edgesAt: [.key("edges")],

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }

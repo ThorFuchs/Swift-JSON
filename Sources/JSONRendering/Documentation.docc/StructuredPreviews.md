@@ -5,7 +5,7 @@ Layout is independent of static or interactive presentation.
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let value = try JSONParser().parse(#"{"message":"**Hello** $x_i^2$","amount":9007199254740993}"#)
 let options = JSONHTMLRenderingOptions(layout: .structured, presentation: .formatted)

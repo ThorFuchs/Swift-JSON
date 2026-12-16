@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import JSON
-import JSONNavigation
 import JSONInspection
 
 private func expect(_ condition: @autoclosure () throws -> Bool) throws {

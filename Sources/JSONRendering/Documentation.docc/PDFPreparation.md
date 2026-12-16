@@ -4,7 +4,7 @@ Prepare complete PDF bytes before offering them to the transfer system.
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 @MainActor func pdfForSharing(_ root: JSON) async throws -> JSONExportDocument {
     let prepared = try JSONExportDocument.prepare(root)

@@ -45,7 +45,7 @@ and executed by public consumers.
 | Product | Main entry points | Owned implementation boundary |
 | --- | --- | --- |
 | JSON | JSON, JSONNumber, JSONObject, JSONParser, JSONWriter, JSONValueEncoder, JSONValueDecoder, JSONPointer, JSONDocument | Shared strict codec, exact decimal model, bounded traversal and native coding |
-| JSONNavigation | JSONTraversal, JSONTraversalScope, JSONTraversalOptions | Exact many-node DFS, strict physical/virtual scopes, bounded metadata and explicit coverage; one core read-scope meter |
+| JSONInspection | JSONTraversal, JSONTraversalScope, JSONTraversalOptions | Exact many-node DFS, strict physical/virtual scopes, bounded metadata and explicit coverage; one core read-scope meter |
 | JSONPath (since 1.11) | JSONPathCompiler, CompiledJSONPath, JSONPathEvaluator, JSONPathMatch, JSONPathCompilationFailure | RFC 9535 immutable plans, ordered occurrences and typed/normalized paths; one finite ledger per operation and the shared private regex runtime |
 | JSONInspection | JSONShapeInspector, JSONStructuralSnapshot, JSONGraphProjection | Source-attached observed evidence, immutable exact projections, set/matrix and directed graph views; finite invocation-owned reads |
 | JSONTransform | JSONTransformProgram, JSONTransformOutput, JSONTransformExecution | Shared query compiler/pull VM, exact native values, finite guarded execution and typed terminal errors |
@@ -57,18 +57,18 @@ and executed by public consumers.
 | JSONStreaming | JSONEventSequence, JSONValueSequence, NDJSONValueSequence, JSONTopLevelArraySequence, JSONLocatedTopLevelArraySequence, JSONAsyncWriter | Exclusive pull state, shared codec, strict framing and awaited handoffs |
 | JSONPatch | JSONPatch, JSONPatchOperation, JSONPatchResult, JSONMergePatch | Transaction staging, exact comparison and iterative editing |
 | swift-json | format, validate, pointer, patch, query, stream, schema, render | Bounded process/file adapters; the public Transform facade and CLI use the same private query compiler/VM |
-| JSONHTML | JSONHTMLRenderer, JSONHTMLRenderingOptions, JSONHTMLLimits, JSONHTMLRenderReport, JSONHTMLAnnotation, JSONHTMLPreviewModel, JSONExportDocument, JSONExportOptions, JSONExportReport | Structured forms/cards and bounded native previews, the same preview classification without HTML for native viewers, exact HTML, native Apple transfer, immutable prepared JSON/text/Markdown/static HTML/opt-in styled RTF and cumulative budgets |
+| JSONRendering | JSONHTMLRenderer, JSONHTMLRenderingOptions, JSONHTMLLimits, JSONHTMLRenderReport, JSONHTMLAnnotation, JSONHTMLPreviewModel, JSONExportDocument, JSONExportOptions, JSONExportReport | Structured forms/cards and bounded native previews, the same preview classification without HTML for native viewers, exact HTML, native Apple transfer, immutable prepared JSON/text/Markdown/static HTML/opt-in styled RTF and cumulative budgets |
 
 JSON imports no siblings. JSONSchema depends on JSON and package-private
 JSONRegexRuntime. Streaming, Patch, HTML, Bridges and Navigation depend on JSON.
 JSONSchemaExamples depends only on JSON and JSONSchema. JSONInspection depends on
-JSON and JSONNavigation. JSONTransform depends on JSON and the package-private
+JSON and JSONInspection. JSONTransform depends on JSON and the package-private
 JSONFilterRuntime; JSONCLIEngine uses the same engine. JSONPath depends on JSON
 and the private JSONRegexRuntime, without a new core re-export or CLI route.
 Optional DSL products depend on JSON/JSONSchema and JSONDSLCore as declared in
 Package.swift. Release 1.11.0 has thirteen library products plus swift-json
 and no external root-package dependencies. The
-shared helper has no standalone library product. JSONHTML conditionally uses Apple
+shared helper has no standalone library product. JSONRendering conditionally uses Apple
 SDK frameworks for explicit native transfer/PDF preparation; core value, schema,
 Patch and streaming semantics remain portable. Package-only store preparation is
 not a public API or a second ledger. No online resolver or runtime dependency is added.
@@ -346,7 +346,7 @@ generated identity file and DocC catalogs (`*.docc`). It is not a Git commit, bi
 digest or claim of publication. Generation/checking needs no Git, time, environment
 or network.
 
-JSONNavigation product promotion preserves all 56 N1 public declarations and resource semantics. Full-source admission precedes invalid depth/record-option validation, including oversized sources; N1Promotion.md records this preserved precedence. JSON imports no Navigation symbols implicitly.
+JSONInspection product promotion preserves all 56 N1 public declarations and resource semantics. Full-source admission precedes invalid depth/record-option validation, including oversized sources; N1Promotion.md records this preserved precedence. JSON imports no Navigation symbols implicitly.
 
 ## Provisional JSONTransform extraction (1.7 feature branch)
 

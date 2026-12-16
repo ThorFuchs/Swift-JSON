@@ -11,7 +11,7 @@ only show that work through a web view.
 
 ## Decision
 
-Add one additive public entry point to JSONHTML, `JSONHTMLPreviewModel`, that
+Add one additive public entry point to JSONRendering, `JSONHTMLPreviewModel`, that
 runs the existing plan and copies its result into public, `Sendable`, `Equatable`
 values: `JSONHTMLValuePreview`, `JSONHTMLPreviewColor`, `JSONHTMLPreviewImage`,
 `JSONHTMLInlineNode`, `JSONHTMLMathExpression` and `JSONHTMLPreviewDiagnostic`.
@@ -20,7 +20,7 @@ values: `JSONHTMLValuePreview`, `JSONHTMLPreviewColor`, `JSONHTMLPreviewImage`,
   `JSONHTMLPreviewPlan.make`, with the same options and the same `.syntax` override.
 - One finite invocation ledger (`JSONWorkMeter` over `options.limits.core`) covers
   planning and the public copy; every copy loop charges work and observes cancellation.
-- No new product, target or dependency; JSONHTML still depends on JSON only, and
+- No new product, target or dependency; JSONRendering still depends on JSON only, and
   the model is portable (Linux and WASI).
 - Rendering output and existing public declarations are unchanged.
 

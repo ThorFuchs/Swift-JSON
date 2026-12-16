@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Read-only DFS preorder metadata for one physical node in a complete snapshot.
 /// Ordinals are local positions in the containing snapshot, not transferable node

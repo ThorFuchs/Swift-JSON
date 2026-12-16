@@ -8,7 +8,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 POSITIVE=r'''import Foundation
 import Synchronization
 import JSON
-import JSONNavigation
+import JSONInspection
 final class Trace: Sendable {
  struct State { var active=false; var calls=0 }
  let state=Mutex(State())
@@ -99,8 +99,8 @@ NEGATIVES={
  'external':("func illegal(_ c:inout JSONTraversalContext) throws { _=try c.equalArrayElements(at:[],lhs:0,rhs:0) }","cannot find type 'JSONTraversalContext' in scope",True)
 }
 CHECKS={'delegate-differential','one-admission','exact-cumulative-delta','inclusive-work','terminal-failure','root-state-release','inner-comparison-cancellation'}
-TARGET='JSONNavigation'
-MODULES=['JSON','JSONNavigation']
+TARGET='JSONInspection'
+MODULES=['JSON','JSONInspection']
 CHECK_PREFIX='P2_BORROW_CHECK'
 RUNTIME_LINE='P2_BORROW_RUNTIME passed cases=7'
 SUMMARY='P2_BORROW_COMPILER {status} positive=2 negative=10 runtime_cases=7/config commands=20'

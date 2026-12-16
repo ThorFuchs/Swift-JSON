@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Inclusive finite policies for a complete reachable closure, not truncation.
 public struct JSONStoreFollowLimits: Sendable {

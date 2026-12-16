@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 private final class JSONStoreOwner: Sendable {}
 /// Unforgeable position bound to one immutable store instance, not a persistent ID.
