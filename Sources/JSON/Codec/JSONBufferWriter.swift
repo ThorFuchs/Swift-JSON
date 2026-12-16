@@ -112,11 +112,7 @@ package struct JSONBufferWriter: ~Copyable {
                     }
                 }
                 switch value {
-                case .null: bytes.append(contentsOf: [110, 117, 108, 108])
-                case .boolean(true): bytes.append(contentsOf: [116, 114, 117, 101])
-                case .boolean(false): bytes.append(contentsOf: [102, 97, 108, 115, 101])
-                case .string(let text): try quoted(text, meter: &meter)
-                case .number(let number): try self.number(number, meter: &meter)
+                case .null, .boolean, .string, .number: try scalar(value, meter: &meter)
                 case .array(let values):
                     bytes.append(91)
                     if values.isEmpty { bytes.append(93) }
@@ -137,7 +133,14 @@ package struct JSONBufferWriter: ~Copyable {
             }
             guard let top = stack.popLast() else { return }
             switch top {
-            case .array(let values, let next, let level):
+            case .array(let values, var next, let level):
+                // Scalar elements are written in place, without a round trip through the stack.
+                while next < values.count, values[next].isScalar {
+                    if next > 0 { bytes.append(44) }
+                    try newline(level + 1)
+                    try meter.work(); try scalar(values[next], meter: &meter); try flushIfNeeded(meter: &meter)
+                    next += 1
+                }
                 if next == values.count {
                     try newline(level); bytes.append(93)
                     try meter.release(JSONLogicalWeights.frame)
@@ -160,7 +163,13 @@ package struct JSONBufferWriter: ~Copyable {
                 if options.indentation != nil { bytes.append(32) }
                 stack.append(.object(members, next: next + 1, depth: level))
                 pending = .json(members[next].value); depth = level + 1
-            case .slots(let slots, let next, let level):
+            case .slots(let slots, var next, let level):
+                while next < slots.count, case .value(let value) = slots[next], value.isScalar {
+                    if next > 0 { bytes.append(44) }
+                    try newline(level + 1)
+                    try meter.work(); try scalar(value, meter: &meter); try flushIfNeeded(meter: &meter)
+                    next += 1
+                }
                 if next == slots.count {
                     try newline(level); bytes.append(93)
                     try meter.release(JSONLogicalWeights.frame)
@@ -184,6 +193,18 @@ package struct JSONBufferWriter: ~Copyable {
                 stack.append(.members(members, next: next + 1, depth: level))
                 pending = .slot(members[next].1); depth = level + 1
             }
+        }
+    }
+
+    /// Writes a null, Boolean, string or number value.
+    private mutating func scalar(_ value: JSON, meter: inout JSONWorkMeter) throws {
+        switch value {
+        case .null: bytes.append(110); bytes.append(117); bytes.append(108); bytes.append(108)
+        case .boolean(true): bytes.append(116); bytes.append(114); bytes.append(117); bytes.append(101)
+        case .boolean(false): bytes.append(102); bytes.append(97); bytes.append(108); bytes.append(115); bytes.append(101)
+        case .string(let text): try quoted(text, meter: &meter)
+        case .number(let number): try self.number(number, meter: &meter)
+        case .array, .object: preconditionFailure("not a scalar")
         }
     }
 
@@ -251,5 +272,16 @@ package struct JSONBufferWriter: ~Copyable {
         let start = bytes.count
         number.appendNormalized(to: &bytes)
         try meter.work(UInt64(bytes.count - start))
+    }
+}
+
+extension JSON {
+    /// Whether this is a null, Boolean, string or number value.
+    @inline(__always)
+    fileprivate var isScalar: Bool {
+        switch self {
+        case .array, .object: false
+        default: true
+        }
     }
 }
