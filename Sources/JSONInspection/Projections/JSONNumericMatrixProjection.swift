@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// A complete rectangular view of original exact JSON numeric cells.
 ///

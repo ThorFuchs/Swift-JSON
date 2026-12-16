@@ -3,7 +3,7 @@ import Foundation
 import JSON
 import Testing
 
-@testable import JSONHTML
+@testable import JSONRendering
 
 #if canImport(PDFKit) && canImport(WebKit)
     import PDFKit

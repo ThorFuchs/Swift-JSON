@@ -3,7 +3,7 @@
 The synchronous borrowed composition API is described in
 [Compose native operations](../../Sources/JSON/Documentation.docc/Composition.md).
 Its public surface and default profiles are unchanged by this qualification work.
-The root dependency graph remains empty and the package retains the existing products and adds opt-in JSONNavigation after its
+The root dependency graph remains empty and the package retains the existing products and adds opt-in JSONInspection after its
 separate public-product gate.
 
 The separate [qualification package](../../Tools/CompositionQualification) exercises

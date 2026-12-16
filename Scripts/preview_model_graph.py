@@ -16,11 +16,11 @@ require = dxc0305_graph.require
 
 def strip_preview_model(graphs, spec, root=ROOT):
     require(spec['schema_version'] == 1 and spec['scope'] == 'JSONHTMLPreviewModel additive candidate, not release-admitted', 'Wrong preview model policy')
-    require(tuple(spec['owners']) == OWNERS and spec['graph'] == 'JSONHTML.symbols.json', 'Wrong preview model owners')
+    require(tuple(spec['owners']) == OWNERS and spec['graph'] == 'JSONRendering.symbols.json', 'Wrong preview model owners')
     before = inventory(graphs, root)
     reduced = copy.deepcopy(graphs)
     g = reduced.get(spec['graph'])
-    require(g is not None, 'Missing JSONHTML graph')
+    require(g is not None, 'Missing JSONRendering graph')
     # Every symbol owned by the new types, and only those, is the admitted population.
     owned = [s for s in g['symbols'] if s['pathComponents'][0] in OWNERS]
     actual = sorted(({'precise': s['identifier']['precise'], 'pathComponents': s['pathComponents'],
@@ -50,10 +50,6 @@ def strip_preview_model(graphs, spec, root=ROOT):
 def check(graph_root, root=ROOT):
     graphs = {p.name: json.loads(p.read_bytes()) for p in sorted(graph_root.glob('*.symbols.json'))}
     graphs = {n: g for n, g in graphs.items() if g['module']['name'] in CATALOGS}
-    return check_reduced(graphs, root)
-
-
-def check_reduced(graphs, root=ROOT):
     reduced, result = strip_preview_model(graphs, json.loads(SPEC.read_text()), root)
     prior = h01_graph.check_reduced(reduced, root)
     result.update(status='PASS_PREVIEW_MODEL_ADDITIVE_GRAPH', retained_h01=prior, spec_sha256=hashlib.sha256(SPEC.read_bytes()).hexdigest())

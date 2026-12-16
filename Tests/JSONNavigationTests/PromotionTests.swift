@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 
 @Test func navigationPromotionDepthValidationPreservesAdmissionPrecedence() throws {
     for oversized in [false, true] {

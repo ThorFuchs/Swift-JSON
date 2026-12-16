@@ -11,7 +11,7 @@ env=dict(os.environ)
 identity=re.sub(r'[^a-zA-Z0-9_]', '_', ROOT.name.lower())
 if not identity or identity[0].isdigit(): identity='_'+identity
 positive='''import JSON
-import JSONNavigation
+import JSONInspection
 struct Reducer: JSONTraversalOwnedReducer {
  mutating func observe(_ hit: JSONTraversalHit, value: JSON, context: inout JSONTraversalContext) throws -> JSONTraversalAction { try context.work(7); return .continue }
  mutating func finish(_ summary: JSONTraversalSummary, context: inout JSONTraversalContext) throws -> UInt64 { try context.work(11); return summary.visitedCount }
@@ -47,11 +47,11 @@ r={'status':'running','source_head':head,'working_diff_sha256':working_diff,
    'commands':[]}
 configs=['debug','release']
 for config in configs:
- build=['swift','build','-c',config,'--target','JSONNavigation','-Xswiftc','-warnings-as-errors']
+ build=['swift','build','-c',config,'--target','JSONInspection','-Xswiftc','-warnings-as-errors']
  p=subprocess.run(build,cwd=W,env=env,capture_output=True);(O/(config+'-build.log')).write_bytes(p.stdout+p.stderr)
  if p.returncode: raise SystemExit(p.returncode)
  for name,(source,expected) in probes.items():
-  if name!='positive':source='import JSON\nimport JSONNavigation\n'+source+'\n'
+  if name!='positive':source='import JSON\nimport JSONInspection\n'+source+'\n'
   file=O/(name+'.swift');file.write_text(source)
   binpath=pathlib.Path(subprocess.check_output(['swift','build','-c',config,'--show-bin-path'],cwd=W,env=env,text=True).strip());mod=binpath/'Modules' if (binpath/'Modules').exists() else binpath;package='outside_consumer' if name=='external' else identity
   cmd=['swiftc','-swift-version','6','-warnings-as-errors','-package-name',package,'-module-name','ReducerOwnershipProbe','-I',str(mod),'-O' if config=='release' else '-Onone','-parse-as-library','-c',str(file),'-o',str(O/(config+'-'+name+'.o'))]

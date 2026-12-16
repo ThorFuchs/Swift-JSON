@@ -10,7 +10,7 @@ import Foundation
 import JSONSchemaExamples
 import JSONPatch
 import JSONStreaming
-import JSONHTML
+import JSONRendering
 import JSONInspection
 
 func inspectArray<Source: AsyncSequence>(_ source: Source) async throws -> UInt64

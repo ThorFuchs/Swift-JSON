@@ -11,8 +11,8 @@ let package = Package(
         .executableTarget(name: "DXCSchema", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON")]),
         .executableTarget(name: "DXCTransform", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONTransform", package: "Swift-JSON")]),
         .executableTarget(name: "DXCInspection", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
-        .executableTarget(name: "DXCNavigation", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONNavigation", package: "Swift-JSON")]),
-        .executableTarget(name: "DXCHTML", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONHTML", package: "Swift-JSON")]),
+        .executableTarget(name: "DXCNavigation", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
+        .executableTarget(name: "DXCHTML", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONRendering", package: "Swift-JSON")]),
         .executableTarget(name: "DXCExamples", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchemaExamples", package: "Swift-JSON")]),
     ],
     swiftLanguageModes: [.v6]

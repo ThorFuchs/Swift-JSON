@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Read-only array evidence over the canonical traversal ledger.
 /// Import the opt-in JSONInspection product. Each invocation admits the entire

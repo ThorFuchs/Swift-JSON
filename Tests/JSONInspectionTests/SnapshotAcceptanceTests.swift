@@ -3,7 +3,6 @@ import Foundation
 import Synchronization
 import Testing
 import JSON
-import JSONNavigation
 import JSONInspection
 
 private func snapshot(_ text: String) throws -> JSONStructuralSnapshot {

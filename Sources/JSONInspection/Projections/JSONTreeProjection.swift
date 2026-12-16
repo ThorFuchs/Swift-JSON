@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Checked projection refusals; positions are local to the captured source.
 public enum JSONProjectionFailure: Error, Sendable, Equatable {

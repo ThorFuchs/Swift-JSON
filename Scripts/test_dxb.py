@@ -15,53 +15,7 @@ import qualify_dxb as runner
 from test_discovery import DISCOVERY, check_dxb
 
 
-class GraphControls(unittest.TestCase):
-    def setUp(self):
-        self.spec=json.loads(graph.SPEC.read_text())
-        self.graphs={}
-        for a in self.spec['additions']:
-            g=self.graphs.setdefault(a['graph'],{'module':{'name':a['graph'].split('.')[0]},'metadata':{'generator':'fixture'},'symbols':[],'relationships':[]})
-            if not any(s['identifier']['precise']==a['owner_id'] for s in g['symbols']):
-                g['symbols'].append({'identifier':{'precise':a['owner_id']},'kind':{'identifier':'swift.struct'},'pathComponents':[a['owner']],'accessLevel':'public','location':{'uri':a['source']}})
-        self.baseline={'schema_version':1,'scope':'DX-A documentation-only','graphs':graph.inventory(self.graphs)}
-        for a in self.spec['additions']:
-            g=self.graphs[a['graph']];sid='fixture:'+a['id']
-            types=[{'kind':'typeIdentifier','preciseIdentifier':v,'spelling':''} for v in a['type_ids']]
-            s={'identifier':{'precise':sid},'kind':{'identifier':'swift.method'},'accessLevel':'public','location':{'uri':a['source']},'pathComponents':[a['owner'],a['method']], 'names':{'title':a['method']},'docComment':{'lines':[{'text':'fixture'}]},'declarationFragments':[{'kind':'text','spelling':a['declaration']},*types], 'functionSignature':{'parameters':[],'returns':types}}
-            if a['swift_extension'] is not None:s['swiftExtension']=a['swift_extension']
-            g['symbols'].append(s);g['relationships'].append({'kind':'memberOf','source':sid,'target':a['owner_id']})
-    def run_graph(self): return graph.verify(self.graphs,self.spec,self.baseline)
-    def first(self):
-        return next(s for s in self.graphs['JSON.symbols.json']['symbols'] if s['identifier']['precise']=='fixture:B01.1')
-    def test_exact_additions(self): self.assertEqual(len(self.run_graph()['additions']),11)
-    def test_missing(self):
-        self.graphs['JSON.symbols.json']['symbols'].remove(self.first())
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_extra(self):
-        s=copy.deepcopy(self.first());s['pathComponents'][-1]='unexpected()';s['identifier']['precise']='fixture:unexpected';self.graphs['JSON.symbols.json']['symbols'].append(s)
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_changed_signature(self):
-        self.first()['declarationFragments'][0]['spelling']+='?'
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_type_id(self):
-        self.first()['declarationFragments'][1]['preciseIdentifier']='wrong'
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_relocated(self):
-        self.first()['location']['uri']='Sources/JSON/Wrong.swift'
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_availability(self):
-        self.first()['availability']=[{'domain':'macOS','introduced':{'major':27}}]
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_new_relation(self):
-        self.graphs['JSON.symbols.json']['relationships'].append({'kind':'conformsTo','source':'fixture:B01.1','target':'wrong'})
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_old_symbol_change(self):
-        self.graphs['JSON.symbols.json']['symbols'][0]['kind']['identifier']='swift.class'
-        with self.assertRaises(ValueError): self.run_graph()
-    def test_duplicate_identity(self):
-        self.graphs['JSON.symbols.json']['symbols'].append(copy.deepcopy(self.first()))
-        with self.assertRaises(ValueError): self.run_graph()
-
+# The 1.x additive public-graph guards were retired for 2.0 (#180): 2.0 changes the public API on purpose.
 
 class DiscoveryControls(unittest.TestCase):
     def test_exact(self): self.assertTrue(check_dxb({'function_names':DISCOVERY['dxb_function_ids']}))

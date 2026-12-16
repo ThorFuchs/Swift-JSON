@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Explicit physical arrays and direct string fields for a source-bound directed simple graph.
 ///

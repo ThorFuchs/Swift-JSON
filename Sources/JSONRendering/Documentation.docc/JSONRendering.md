@@ -1,4 +1,4 @@
-# ``JSONHTML``
+# ``JSONRendering``
 
 Exact JSON as structured forms/cards or highlighted syntax in a standalone HTML document.
 

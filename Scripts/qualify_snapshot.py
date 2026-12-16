@@ -67,7 +67,7 @@ def main():
             binpath = pathlib.Path(run(config + '-binpath', ['swift', 'build', '-c', config, '--show-bin-path']).strip())
             modules = binpath / 'Modules' if (binpath / 'Modules').is_dir() else binpath
             objects = []
-            for module in ['JSON', 'JSONNavigation', 'JSONInspection']:
+            for module in ['JSON', 'JSONInspection']:
                 aggregate = binpath / (module + '.o')
                 selected = [aggregate] if aggregate.is_file() else sorted((binpath / (module + '.build')).glob('*.o'))
                 if not selected:
@@ -84,7 +84,7 @@ def main():
                 raise ValueError('Changed three-fence guide inventory')
             for index, fence in enumerate(fences):
                 file = output / ('guide-' + str(index) + '.swift')
-                file.write_text('import Foundation\nimport JSON\nimport JSONNavigation\nimport JSONInspection\n'
+                file.write_text('import Foundation\nimport JSON\nimport JSONInspection\nimport JSONInspection\n'
                     '@main struct Guide { static func main() throws {\n' + fence + '\n} }\n')
                 binary = output / ('guide-' + config + '-' + str(index))
                 run(config + '-guide-' + str(index), common + ['-parse-as-library', str(file), *objects, '-o', str(binary)])
@@ -93,8 +93,8 @@ def main():
                 ('core-import-isolation', 'import JSON\nlet x = JSONStructuralSnapshotBuilder.self\n', 'cannot find'),
                 ('scope-isolation', 'import JSON\nlet x = JSONReadScope.self\n', 'cannot find'),
                 ('meter-isolation', 'import JSON\nlet x = JSONWorkMeter.self\n', 'cannot find'),
-                ('capability-isolation', 'import JSONNavigation\nlet x = JSONTraversalContext.self\n', 'cannot find'),
-                ('reducer-isolation', 'import JSONNavigation\nlet x = JSONTraversalOwnedReducer.self\n', 'cannot find'),
+                ('capability-isolation', 'import JSONInspection\nlet x = JSONTraversalContext.self\n', 'cannot find'),
+                ('reducer-isolation', 'import JSONInspection\nlet x = JSONTraversalOwnedReducer.self\n', 'cannot find'),
                 ('record-is-readonly', 'import JSONInspection\nfunc change(_ x: inout JSONStructuralRecord) { x.subtreeEndExclusive = 7 }\n', 'setter is inaccessible'),
                 ('source-is-readonly', 'import JSON\nimport JSONInspection\nfunc change(_ x: inout JSONStructuralSnapshot) { x.document = .init(root: .null) }\n', "'let' constant"),
                 ('snapshot-is-unforgeable', 'import JSON\nimport JSONInspection\nlet x = JSONStructuralSnapshot(document: .init(root: .null), records: [])\n', 'initializer is inaccessible'),

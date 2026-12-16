@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import JSON
-import JSONNavigation
 import JSONInspection
 
 // Shared scenario inputs are also executed by the distinct-package public consumer.

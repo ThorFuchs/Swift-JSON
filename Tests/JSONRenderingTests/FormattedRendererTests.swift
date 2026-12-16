@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-@testable import JSONHTML
+@testable import JSONRendering
 
 // The revision changes direct defaults; these unchanged exact-syntax invariants
 // explicitly select the original formatted syntax contract.

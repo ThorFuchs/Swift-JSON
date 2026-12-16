@@ -5,5 +5,5 @@ let package = Package(name: "NavigationQualification", platforms: [.macOS("27.0"
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [.executableTarget(name: "NavigationConsumer", dependencies: [
         .product(name: "JSON", package: "Swift-JSON"),
-        .product(name: "JSONNavigation", package: "Swift-JSON")
+        .product(name: "JSONInspection", package: "Swift-JSON")
     ], path: ".", exclude: ["README.md"], sources: ["Consumer.swift"])], swiftLanguageModes: [.v6])

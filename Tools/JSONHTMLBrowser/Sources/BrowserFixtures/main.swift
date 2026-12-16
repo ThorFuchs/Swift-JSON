@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import JSON
-import JSONHTML
+import JSONRendering
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -31,7 +31,7 @@ var fixtures: [(String, JSON, JSONHTMLRenderingOptions)] = [
     ("formatted", exact, .init(layout: .syntax, presentation: .formatted)),
     ("annotated", exact, annotations),
     ("annotated-formatted", exact, formattedAnnotations)]
-let enrichmentURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Tests/JSONHTMLTests/Fixtures/Enrichment/media.json")
+let enrichmentURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Tests/JSONRenderingTests/Fixtures/Enrichment/media.json")
 guard case .object(let media) = try JSONParser().parse(Array(Data(contentsOf: enrichmentURL))) else { fatalError("Missing pinned media object") }
 let previews = try object([
     JSONMember("message", value: .string("**Bold** and *italic*, [inert link](https://example.invalid/a_(b)) and $x_i^2$.")),

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// A finite batch request policy refusal; ordinary selection errors retain core paths.
 public enum JSONInspectionBatchFailure: Error, Sendable, Equatable {

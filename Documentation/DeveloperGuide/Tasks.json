@@ -131,7 +131,7 @@
     },
     {
       "id": "render-inspection",
-      "owner": "JSONHTML",
+      "owner": "JSONRendering",
       "tier": "Everyday",
       "title": "Render standalone inspection HTML",
       "description": "Render an exact value as standalone HTML and verify that a script-shaped string is escaped as data.",
@@ -140,11 +140,11 @@
       "target": "GuideRenderInspection",
       "imports": [
         "JSON",
-        "JSONHTML"
+        "JSONRendering"
       ],
       "products": [
         "JSON",
-        "JSONHTML"
+        "JSONRendering"
       ],
       "marker": "DX-A render-inspection PASS"
     },
@@ -169,7 +169,7 @@
     },
     {
       "id": "typed-traversal",
-      "owner": "JSONNavigation",
+      "owner": "JSONInspection",
       "tier": "Control",
       "title": "Traverse one typed subtree",
       "description": "Collect a small subtree with a finite record cap and explicitly check complete traversal.",
@@ -178,11 +178,11 @@
       "target": "GuideTypedTraversal",
       "imports": [
         "JSON",
-        "JSONNavigation"
+        "JSONInspection"
       ],
       "products": [
         "JSON",
-        "JSONNavigation"
+        "JSONInspection"
       ],
       "marker": "DX-A typed-traversal PASS"
     },
@@ -422,7 +422,7 @@
     },
     {
       "id": "render-static",
-      "owner": "JSONHTML",
+      "owner": "JSONRendering",
       "tier": "Control",
       "title": "Choose script-free static output",
       "description": "Select the existing formatted presentation explicitly instead of depending on interactive defaults.",
@@ -431,11 +431,11 @@
       "target": "GuideRenderStatic",
       "imports": [
         "JSON",
-        "JSONHTML"
+        "JSONRendering"
       ],
       "products": [
         "JSON",
-        "JSONHTML"
+        "JSONRendering"
       ],
       "marker": "DX-A render-static PASS"
     },

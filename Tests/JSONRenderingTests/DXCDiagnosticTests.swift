@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 import Testing
 
 @Test func dxcRenderingDiagnosticFamiliesAndResourceMetrics() throws {

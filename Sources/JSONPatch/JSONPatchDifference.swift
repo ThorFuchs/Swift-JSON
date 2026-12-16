@@ -24,7 +24,7 @@ extension JSONPatch {
     /// - Values of different kinds, and unequal scalars, are replaced. A root
     ///   change replaces the root through the empty Pointer.
     ///
-    /// The result contains no `test`, `move` or `copy` operations. JSONHTML's
+    /// The result contains no `test`, `move` or `copy` operations. JSONRendering's
     /// difference view uses the same comparison.
     ///
     /// - Returns: A patch whose application to `source` yields a value equal to `target`.

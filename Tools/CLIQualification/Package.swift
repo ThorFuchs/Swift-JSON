@@ -7,6 +7,6 @@ let package = Package(name: "CLIQualification", platforms: [.macOS("27.0"), .iOS
     targets: [.executableTarget(name: "ProviderConsumer", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON")]), .target(name: "CLIMobileConsumer", dependencies: [
         .product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"),
         .product(name: "JSONStreaming", package: "Swift-JSON"), .product(name: "JSONPatch", package: "Swift-JSON"),
-        .product(name: "JSONHTML", package: "Swift-JSON")]), .executableTarget(name: "CLIExactCompare", dependencies: [
+        .product(name: "JSONRendering", package: "Swift-JSON")]), .executableTarget(name: "CLIExactCompare", dependencies: [
         .product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONStreaming", package: "Swift-JSON")])],
     swiftLanguageModes: [.v6])

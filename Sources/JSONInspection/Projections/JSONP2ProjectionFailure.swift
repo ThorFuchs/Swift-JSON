@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Exact set and numeric matrix shape, capacity and coordinate refusals.
 ///

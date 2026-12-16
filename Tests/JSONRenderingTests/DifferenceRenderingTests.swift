@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-import JSONHTML
+import JSONRendering
 
 private func parse(_ text: String) throws -> JSON { try JSONParser().parse(text) }
 private func page(_ source: String, _ target: String, options: JSONHTMLRenderingOptions = .init()) throws -> String {

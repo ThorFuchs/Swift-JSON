@@ -2,7 +2,7 @@
 import Foundation
 import JSON
 import Testing
-@testable import JSONHTML
+@testable import JSONRendering
 #if canImport(AppKit)
 import AppKit
 #elseif canImport(UIKit)

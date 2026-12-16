@@ -6,7 +6,7 @@ import JSONPatch
 import JSONSchema
 import JSONTransform
 import JSONStreaming
-import JSONHTML
+import JSONRendering
 
 struct Chunks: AsyncSequence, Sendable {
     typealias Element = JSONByteChunk

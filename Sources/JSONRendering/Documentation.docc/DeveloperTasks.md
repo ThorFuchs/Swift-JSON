@@ -1,4 +1,4 @@
-# Developer tasks for JSONHTML
+# Developer tasks for JSONRendering
 
 Runnable public examples using the shipped 1.11.0 surface.
 
@@ -12,14 +12,14 @@ Start with the smallest public operation and a complete example.
 
 ### Render standalone inspection HTML
 
-Products: `JSON`, `JSONHTML`. Imports: `JSON`, `JSONHTML`.
+Products: `JSON`, `JSONRendering`. Imports: `JSON`, `JSONRendering`.
 
 Render an exact value as standalone HTML and verify that a script-shaped string is escaped as data.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
@@ -38,14 +38,14 @@ Choose explicit limits, reports, plans, policies and evidence when they matter.
 
 ### Choose script-free static output
 
-Products: `JSON`, `JSONHTML`. Imports: `JSON`, `JSONHTML`.
+Products: `JSON`, `JSONRendering`. Imports: `JSON`, `JSONRendering`.
 
 Select the existing formatted presentation explicitly instead of depending on interactive defaults.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONHTML
+import JSONRendering
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }

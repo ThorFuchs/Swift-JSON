@@ -2,7 +2,7 @@
 // Compiled as an external module by Scripts/qualify_navigation.py; no private imports.
 import Foundation
 import JSON
-import JSONNavigation
+import JSONInspection
 
 @main struct NavigationConsumer {
     static func main() throws {

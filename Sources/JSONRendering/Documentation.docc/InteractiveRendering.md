@@ -4,7 +4,7 @@ Explore complete exact JSON without a browser-side JSON model.
 
 ```swift
 import JSON
-import JSONHTML
+import JSONRendering
 
 let root = try JSONParser().parse(#"{"amount":9007199254740993,"items":[null,-0.00e+2]}"#)
 let renderer = JSONHTMLRenderer(options: .init(

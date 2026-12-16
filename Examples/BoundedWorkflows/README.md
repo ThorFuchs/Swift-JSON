@@ -1,7 +1,7 @@
 # Bounded structural workflows
 
 A public SwiftPM consumer for the unreleased 1.8 source. It imports JSON,
-JSONSchema, JSONNavigation, JSONInspection, JSONPatch and JSONTransform; no private
+JSONSchema, JSONInspection, JSONPatch and JSONTransform; no private
 meter/runtime module or external dependency is used. Swift6.4/language6 and the
 supported platform baselines still apply. Released1.7 does not supply the new APIs.
 

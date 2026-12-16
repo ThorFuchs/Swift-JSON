@@ -23,7 +23,7 @@ compatibility or performance claim follows. See the
 
 ## Historical N1 candidate WASI scope
 
-The opt-in JSONNavigation product candidate keeps the same full-language Swift6.4
+The opt-in JSONInspection product candidate keeps the same full-language Swift6.4
 wasm32-unknown-wasip1 scope and empty dependency graph. Exact discovery is481
 functions/288 parameters, including39 Navigation functions, with all49 core cap
 outcomes and existing independent policies. CLI runtime remains a separate scope.

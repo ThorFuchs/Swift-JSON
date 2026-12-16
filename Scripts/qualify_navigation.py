@@ -33,8 +33,8 @@ def pack_catalog(catalog, output):
             records.append((path.relative_to(output).as_posix(), path.read_bytes()))
     if not records:
         raise ValueError('Empty experimental DocC catalogue')
-    archive = output / 'JSONNavigation-DocC.tar.gz'
-    manifest = output / 'JSONNavigation-DocC.MANIFEST.sha256'
+    archive = output / 'JSONInspection-DocC.tar.gz'
+    manifest = output / 'JSONInspection-DocC.MANIFEST.sha256'
     manifest.write_text(''.join(hashlib.sha256(data).hexdigest() + '  ' + name + '\n' for name, data in records))
     with archive.open('wb') as stream:
         with gzip.GzipFile(fileobj=stream, mode='wb', filename='', mtime=0) as zipped:
@@ -83,12 +83,12 @@ def main():
 
     try:
         for config in ['debug', 'release']:
-            run(config + '-build', ['swift', 'build', '-c', config, '--target', 'JSONNavigation'])
+            run(config + '-build', ['swift', 'build', '-c', config, '--target', 'JSONInspection'])
             # Build settings are interrogated, never inferred from a user's checkout name.
             binpath = pathlib.Path(run(config + '-binpath', ['swift', 'build', '-c', config, '--show-bin-path']).strip())
             modules = binpath / 'Modules' if (binpath / 'Modules').is_dir() else binpath
             objects = []
-            for module in ['JSON', 'JSONNavigation']:
+            for module in ['JSON', 'JSONInspection']:
                 aggregate = binpath / (module + '.o')
                 selected = [aggregate] if aggregate.is_file() else sorted((binpath / (module + '.build')).glob('*.o'))
                 if not selected:
@@ -104,13 +104,13 @@ def main():
                 raise ValueError('Missing cumulative resource observations')
             receipt.setdefault('consumer_results', {})[config] = {'cases': observed, 'work_units': int(resource[1]),
                 'logical_retained_bytes': int(resource[2]), 'peak_logical_retained_bytes': int(resource[3]), 'admitted_nodes': int(resource[4])}
-            guide = ROOT / 'Sources/JSONNavigation/Documentation.docc/Traversal.md'
+            guide = ROOT / 'Sources/JSONInspection/Documentation.docc/Traversal.md'
             fences = re.findall(r'```swift\n(.*?)\n```', guide.read_text(), re.S)
             if len(fences) != 3:
                 raise ValueError('Changed three-fence compiled guide inventory')
             for index, fence in enumerate(fences):
                 file = output / ('guide-' + str(index) + '.swift')
-                file.write_text('import JSON\nimport JSONNavigation\n@main struct Guide { static func main() throws {\n' + fence + '\n} }\n')
+                file.write_text('import JSON\nimport JSONInspection\n@main struct Guide { static func main() throws {\n' + fence + '\n} }\n')
                 binary = output / ('guide-' + config + '-' + str(index))
                 run(config + '-guide-' + str(index) + '-compile', common + ['-parse-as-library', str(file), *objects, '-o', str(binary)])
                 run(config + '-guide-' + str(index) + '-run', [str(binary)])
@@ -118,7 +118,7 @@ def main():
                 ('core-import-isolation', 'import JSON\nlet x = JSONTraversal.self\n', 'cannot find'),
                 ('private-meter-isolation', 'import JSON\nlet x = JSONWorkMeter.self\n', 'cannot find'),
                 ('cursor-cross-task-rejection', 'import JSON\nfunc cross(_ cursor: JSONReadCursor) { let f: @Sendable () throws -> JSON = { try cursor.requiredValue() }; _ = f }\n', 'non-Sendable'),
-                ('no-missing-kind', 'import JSONNavigation\nlet x = JSONTraversalKind.missing\n', 'has no member'),
+                ('no-missing-kind', 'import JSONInspection\nlet x = JSONTraversalKind.missing\n', 'has no member'),
             ]
             for name, source, expected in probes:
                 file = output / (name + '.swift')
@@ -129,19 +129,19 @@ def main():
             # Standalone extraction from an optimized serialized module omits source
             # locations. SwiftPM emits source-aware graphs during real compilation.
             run('symbol-graph', ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public'])
-            for path in (ROOT / '.build/out/symbolgraph').glob('JSONNavigation*.symbols.json'):
+            for path in (ROOT / '.build/out/symbolgraph').glob('JSONInspection*.symbols.json'):
                 shutil.copyfile(path, graphs / path.name)
             import documentation_catalog
             # The public site separately qualifies the complete catalog inventory.
-            documentation_catalog.CATALOGS = ('JSONNavigation',)
+            documentation_catalog.CATALOGS = ('JSONInspection',)
             coverage = documentation_catalog.verify_comments(documentation_catalog.public_symbols(graphs))
             receipt['experimental_api_coverage'] = coverage
             if coverage['errors']:
                 raise ValueError('Undocumented experimental API: ' + str(coverage['errors']))
-            run('docc', ['xcrun', 'docc', 'convert', str(ROOT / 'Sources/JSONNavigation/Documentation.docc'),
-                '--additional-symbol-graph-dir', str(graphs), '--output-dir', str(output / 'JSONNavigation.doccarchive'),
-                '--fallback-bundle-identifier', 'org.swift-json.JSONNavigation', '--warnings-as-errors'])
-            receipt['compiled_docc'] = pack_catalog(output / 'JSONNavigation.doccarchive', output)
+            run('docc', ['xcrun', 'docc', 'convert', str(ROOT / 'Sources/JSONInspection/Documentation.docc'),
+                '--additional-symbol-graph-dir', str(graphs), '--output-dir', str(output / 'JSONInspection.doccarchive'),
+                '--fallback-bundle-identifier', 'org.swift-json.JSONInspection', '--warnings-as-errors'])
+            receipt['compiled_docc'] = pack_catalog(output / 'JSONInspection.doccarchive', output)
         receipt['status'] = 'passed'
     except (OSError, ValueError, tarfile.TarError, subprocess.TimeoutExpired) as error:
         receipt['status'] = 'failed'; receipt['error'] = str(error)

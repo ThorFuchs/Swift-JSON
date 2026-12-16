@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 import JSON
-import JSONNavigation
+import JSONInspection
 @testable import JSONInspection
 
 // Test-only typed fixture adapter: no production wire decoder and no store verdict logic.

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
-import JSONNavigation
 
 /// Deterministic row sampling, independent of mandatory full-source admission.
 public enum JSONShapeSampling: Sendable {
