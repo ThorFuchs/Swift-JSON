@@ -160,7 +160,7 @@ extension JSONParser {
         try state.meter.require(.inputBytes, count); try state.meter.work(count); try state.meter.retain(count)
         let bytes = [UInt8](data)
         // The parser writes a flat tape instead of JSON values; the decoder reads it in place.
-        let tape = try JSONBufferParser(bytes, sink: JSONTapeSink(capacity: bytes.count / 8)).parse(meter: &state.meter)
+        let tape = try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONTapeSink(capacity: bytes.count / 8)).parse(meter: &state.meter)
         let result = try JSONNativeDecoder(tape: tape, state: state, codingPath: []).decode(type)
         try state.check(); return result
     }

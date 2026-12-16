@@ -164,3 +164,29 @@ private func integrationDirectory() throws -> URL {
     _ = try CLIArguments(["--version", "--json"], context: &context)
     #expect(context.used(.totalInputBytes) == 0)
 }
+@Test func cliJSONCFlagReadsCommentedInputsAndWritesStrictJSON() throws {
+    let root = try integrationDirectory()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let input = root.appendingPathComponent("settings.jsonc"), output = root.appendingPathComponent("out.json")
+    try Data("// editor settings\n{\n  \"tabs\": 4, /* spaces */\n  \"files\": [\"a\", \"b\",],\n}\n".utf8).write(to: input)
+    var context = try CLIJobContext()
+    let format = try CLIArguments(["format", "--compact", "--jsonc", input.path, "--output", output.path], context: &context)
+    #expect(try CLIEngine.execute(format, context: &context) == 0)
+    #expect(try Data(contentsOf: output) == Data("{\"tabs\":4,\"files\":[\"a\",\"b\"]}\n".utf8))
+    var strict = try CLIJobContext()
+    let rejected = try CLIArguments(["format", "--compact", input.path, "--output", output.path, "--overwrite"], context: &strict)
+    #expect(throws: JSONFailure.self) { _ = try CLIEngine.execute(rejected, context: &strict) }
+
+    try Data("1 // one\n2/* two */3\n// end".utf8).write(to: input)
+    var stream = try CLIJobContext()
+    let cat = try CLIArguments(["stream", "cat", "--jsonc", input.path, "--output", output.path, "--overwrite"], context: &stream)
+    #expect(try CLIEngine.execute(cat, context: &stream) == 0)
+    #expect(try Data(contentsOf: output) == Data("1\n2\n3\n".utf8))
+    #expect(stream.used(.totalRecords) == 3)
+
+    try Data("[ /* rows */ {\"id\": 1}, {\"id\": 2}, ]".utf8).write(to: input)
+    var query = try CLIJobContext()
+    let path = try CLIArguments(["jsonpath", "$[*].id", "--jsonc", input.path, "--output", output.path, "--overwrite"], context: &query)
+    #expect(try CLIEngine.execute(path, context: &query) == 0)
+    #expect(try Data(contentsOf: output) == Data("{\"path\":\"$[0]['id']\",\"value\":1}\n{\"path\":\"$[1]['id']\",\"value\":2}\n".utf8))
+}

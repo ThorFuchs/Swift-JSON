@@ -2,7 +2,9 @@
 import Foundation
 /// An immutable strict UTF-8 parser with invocation-owned state.
 ///
-/// Each call accepts exactly one root, trailing JSON whitespace and EOF. Duplicate
+/// Each call accepts exactly one root, trailing JSON whitespace and EOF. With
+/// ``JSONParsingOptions/syntax`` set to ``JSONSyntax/jsonc``, comments count as
+/// whitespace and one trailing comma may close an array or object. Duplicate
 /// decoded keys, BOMs, malformed UTF-8 and unpaired surrogate escapes fail. Calls may
 /// run concurrently; limits and cancellation apply to the work owned by each call.
 public struct JSONParser: Sendable {
@@ -80,13 +82,13 @@ public struct JSONParser: Sendable {
         return .init(result: value, statistics: meter.statistics())
     }
     package func parse(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws -> JSON {
-        try JSONBufferParser(bytes, sink: JSONValueSink()).parse(meter: &meter)
+        try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONValueSink()).parse(meter: &meter)
     }
     /// The byte-at-a-time grammar the streaming adapters use; the differential tests
     /// hold `JSONBufferParser` to its results and failures.
     package func parseWithTokenMachine(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws -> JSON {
         try meter.require(.inputBytes, UInt64(bytes.count))
-        var machine = JSONTokenMachine(), assembler = JSONValueAssembler(), index = 0
+        var machine = JSONTokenMachine(syntax: options.syntax), assembler = JSONValueAssembler(), index = 0
         var result: JSON?
         while index < bytes.count {
             if let event = try machine.next(in: bytes, index: &index, meter: &meter),

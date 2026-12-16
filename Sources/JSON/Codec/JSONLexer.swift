@@ -11,7 +11,7 @@ package struct JSONToken: Sendable {
 
 /// Scalar reference lexer. It never repairs UTF-8 or incomplete escapes.
 package struct JSONLexer {
-    private enum Mode { case idle, string, number, literal([UInt8], Int) }
+    private enum Mode { case idle, string, number, literal([UInt8], Int), commentStart, lineComment, blockComment(Bool) }
     private enum Escape { case normal, escaped, unicode(Int, UInt32), lowSlash, lowU, lowDigits(Int, UInt32) }
     private var mode: Mode = .idle
     private var escape: Escape = .normal
@@ -22,7 +22,14 @@ package struct JSONLexer {
     private var utf8Remaining = 0
     private var scalar: UInt32 = 0
     private var minimum: UInt32 = 0
+    private let syntax: JSONSyntax
+    package init(syntax: JSONSyntax = .strict) { self.syntax = syntax }
     package var idle: Bool { if case .idle = mode { return true }; return false }
+    /// No token or block comment is pending: EOF here needs no validation beyond the grammar's.
+    /// A line comment ends at EOF; an open block comment or lone `/` does not.
+    package var settled: Bool {
+        switch mode { case .idle, .lineComment: return utf8Remaining == 0; default: return false }
+    }
     package static func whitespace(_ b: UInt8) -> Bool { b == 32 || b == 9 || b == 10 || b == 13 }
     private func failure(_ offset: UInt64, _ code: JSONFailure.Code = .invalidSyntax) -> JSONFailure {
         .init(.syntax, code: code, location: .init(byteOffset: offset))
@@ -49,6 +56,7 @@ package struct JSONLexer {
         case .idle:
             if Self.whitespace(byte) { return (nil, true) }
             start = offset
+            if byte == 47 && syntax.allowsComments { mode = .commentStart; return (nil, true) }
             let punctuation: JSONTokenKind?
             switch byte {
             case 123: punctuation = .leftObject
@@ -75,6 +83,22 @@ package struct JSONLexer {
                 return (.init(kind: kind, start: start, end: offset + 1), true)
             }
             mode = .literal(expected, index + 1); return (nil, true)
+        case .commentStart:
+            switch byte {
+            case 47: mode = .lineComment
+            case 42: mode = .blockComment(false)
+            default: throw failure(start)
+            }
+            return (nil, true)
+        case .lineComment:
+            if utf8Remaining == 0 && (byte == 10 || byte == 13) { mode = .idle; return (nil, true) }
+            try commentByte(byte, offset: offset); return (nil, true)
+        case .blockComment(let star):
+            if utf8Remaining == 0 {
+                if star && byte == 47 { mode = .idle; return (nil, true) }
+                mode = .blockComment(byte == 42)
+            }
+            try commentByte(byte, offset: offset); return (nil, true)
         case .number:
             if (48...57).contains(byte) || byte == 46 || byte == 101 || byte == 69 || byte == 43 || byte == 45 {
                 try meter.require(.numberTokenBytes, UInt64(bytes.count) + 1); try meter.retain(1); bytes.append(byte); return (nil, true)
@@ -145,6 +169,24 @@ package struct JSONLexer {
             return (nil, true)
         }
     }
+    /// Comment text is unrestricted valid UTF-8, checked like string text but not kept.
+    private mutating func commentByte(_ byte: UInt8, offset: UInt64) throws {
+        if utf8Remaining > 0 {
+            guard (128...191).contains(byte) else { throw failure(offset, .invalidUTF8) }
+            scalar = (scalar << 6) | UInt32(byte & 63); utf8Remaining -= 1
+            if utf8Remaining == 0 {
+                guard scalar >= minimum, scalar <= 0x10ffff, !(0xd800...0xdfff).contains(scalar) else { throw failure(offset, .invalidUTF8) }
+            }
+            return
+        }
+        guard byte >= 128 else { return }
+        switch byte {
+        case 194...223: utf8Remaining = 1; scalar = UInt32(byte & 31); minimum = 0x80
+        case 224...239: utf8Remaining = 2; scalar = UInt32(byte & 15); minimum = 0x800
+        case 240...244: utf8Remaining = 3; scalar = UInt32(byte & 7); minimum = 0x10000
+        default: throw failure(offset, .invalidUTF8)
+        }
+    }
     private mutating func finishNumber(end: UInt64, meter: inout JSONWorkMeter) throws -> JSONToken {
         let number: JSONNumber
         do {
@@ -160,6 +202,12 @@ package struct JSONLexer {
         switch mode {
         case .idle: return nil
         case .number: return try finishNumber(end: offset, meter: &meter)
+        case .lineComment:
+            guard utf8Remaining == 0 else { throw failure(offset, .unexpectedEOF) }
+            mode = .idle; return nil
+        case .blockComment:
+            guard utf8Remaining == 0 else { throw failure(offset, .unexpectedEOF) }
+            throw failure(start, .unterminatedComment)
         default: throw failure(offset, .unexpectedEOF)
         }
     }
