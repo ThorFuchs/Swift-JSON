@@ -12,6 +12,7 @@ must not be converted to false or an empty store.
 ```swift
 import JSON
 import JSONSchema
+import JSONInspection
 
 func validatedStore(document: JSONDocument, schema: CompiledJSONSchema,
                     profile: JSONStoreProfile) throws -> JSONConfiguredStore? {
