@@ -41,6 +41,17 @@ from the 1.13.0 tag, only on request.
 - CLI Developer Surface epic #137: CLI01 distribution and discoverability (#160)
   and CLI02 structural diff and patch commands (#161) first.
 - Developer Kit for 2.0 (#157), successor of the unpublished kit 0.5.0.
+- Merge patch generation (RFC 7396, #167), also as `swift-json diff --merge`.
+- I-JSON profile (RFC 7493, #168).
+
+## 2.2.0 — First binary format
+
+[Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3).
+
+- `JSONCBOR` (#169): CBOR (RFC 8949) on the same value model, limits and errors,
+  with exact bignums and decimal fractions, deterministic encoding, a defined
+  CBOR/JSON mapping and Codable. Binary formats are products of this package
+  (maintainer decision, 16 December 2026); MessagePack can follow on demand.
 
 ## Later
 
@@ -51,5 +62,10 @@ from the 1.13.0 tag, only on request.
   candidate for a separate package next to Swift-JSON.
 - A macOS 14 / iOS 17 floor (#80, closed) only when a consumer needs it.
 
-Out of scope as before: JSON5/HJSON, comment-preserving round trips, YAML/CSV/TOML
-engines, network schema retrieval and LLM integration in the executable.
+Watched, not planned: JSON Schema "v1" (the announced stable successor of
+2020-12) once published, Draft-07 support if a consumer needs it, and the JSON
+Structure Internet-Draft.
+
+Out of scope: JSON5/HJSON, comment-preserving round trips, YAML/CSV/TOML engines,
+JWT/JOSE, JSON-LD, BSON, Amazon Ion, JSON Type Definition, network schema
+retrieval and LLM integration in the executable.
