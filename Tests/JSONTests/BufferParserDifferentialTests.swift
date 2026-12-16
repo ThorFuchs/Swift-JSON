@@ -217,3 +217,43 @@ private func referenceNumberParse(_ bytes: [UInt8], meter: inout JSONWorkMeter) 
         if actual != expected { break }
     }
 }
+
+/// Replaces some parsed numbers by constructed ones (no lexeme), which the writer
+/// formats differently from preserved lexemes.
+private func strippingLexemes(_ value: JSON, _ rng: inout SplitMix) -> JSON {
+    switch value {
+    case .number(let number) where rng.below(2) == 0: return .number(JSONNumber(components: number.components))
+    case .array(let values): return .array(values.map { strippingLexemes($0, &rng) })
+    case .object(let object):
+        return .object(JSONObject(admitted: object.members.map { JSONMember($0.key, value: strippingLexemes($0.value, &rng)) }, index: object.exactIndex))
+    default: return value
+    }
+}
+
+@Test func bufferWriterMatchesCursorBytesAndFailures() throws {
+    var rng = SplitMix(state: 0x00_57_21_7E)
+    var written = 0
+    for case_ in 0..<8_000 {
+        guard let parsed = try? JSONParser().parse(Array(value(&rng, depth: 0).utf8)) else { continue }
+        let json = strippingLexemes(parsed, &rng)
+        var options = JSONWritingOptions(indentation: rng.pick([nil, nil, 0, 2, 4, 8]),
+                                         keyOrder: rng.pick([.insertion, .scalar]),
+                                         numberStyle: rng.pick([.normalized, .preserved]),
+                                         indentationUnit: rng.pick([.spaces, .tabs]))
+        options.writesPlainConstructedIntegers = rng.below(2) == 0
+        if case_ % 3 == 0 { options.limits[.outputBytes] = UInt64(rng.below(120)) }
+        let writer = JSONWriter(options: options)
+        func run(_ body: (inout JSONWorkMeter) throws -> [UInt8]) -> String {
+            do {
+                var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+                return String(decoding: try body(&meter), as: UTF8.self)
+            } catch { return "\(error)" }
+        }
+        let expected = run { try writer.writeWithCursor(json, meter: &$0) }
+        let actual = run { try writer.write(json, meter: &$0) }
+        #expect(actual == expected)
+        if actual != expected { break }
+        written += 1
+    }
+    #expect(written > 3_000)
+}

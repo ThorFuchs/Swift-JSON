@@ -62,6 +62,13 @@ public struct JSONWriter: Sendable {
     package func write(_ value: JSON, meter: inout JSONWorkMeter, admitted: Bool = false) throws -> [UInt8] {
         if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
         if !admitted { try JSONAdmission.value(value, meter: &meter) }
+        return try JSONBufferWriter(options: options).write(value, meter: &meter)
+    }
+    /// The one-byte-at-a-time cursor the streaming sinks use; the differential tests
+    /// hold `JSONBufferWriter` to its bytes and failures.
+    package func writeWithCursor(_ value: JSON, meter: inout JSONWorkMeter, admitted: Bool = false) throws -> [UInt8] {
+        if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
+        if !admitted { try JSONAdmission.value(value, meter: &meter) }
         var cursor = JSONWritingCursor(value: value, options: options)
         var bytes: [UInt8] = []
         while let byte = try cursor.next(meter: &meter) {

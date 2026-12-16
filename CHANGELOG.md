@@ -14,6 +14,10 @@
 - Parse complete documents with a new buffer parser instead of feeding the byte-at-a-time token machine. Each token is lexed with tight loops over the input, the work meter is charged once per token or run, and values are built directly, with one exact-key index per object for both duplicate detection and the result. Grammar, failure codes, byte offsets and per-byte ceilings are unchanged; a differential test holds the new parser to the token machine on 20,000 generated, partly malformed inputs. Streaming adapters keep the token machine. Linux, release, 274 KB feed: parse 14 ms -> 5.9 ms, Codable decode 27 ms -> 12 ms; 10,000 coordinate pairs: parse 20 ms -> 14 ms.
 - Charge number parsing and key hashing in bulk instead of per byte or digit. `numericWorkUnits` per number drop accordingly, so large coordinate files fit the `.balanced` numeric quota more easily.
 
+## Unreleased (2.0.0)
+
+- Write complete values with a new buffer writer instead of pulling one byte at a time from the writing cursor. Strings with nothing to escape are copied as one run, and output is charged per run. Bytes, failures and the `outputBytes` failure point are unchanged for every writing option; a differential test holds the new writer to the cursor on 8,000 generated values. Streaming sinks, HTML and canonical writing keep the cursor. Linux, release, 274 KB feed: Codable encode 29 ms -> 13 ms; 10,000 coordinate pairs: 85 ms -> 39 ms.
+
 ## 1.13.0 — Public content digest and Apple platform floors (2026-12-14)
 
 - Add `JSONSHA256` (bounded, streaming, `~Copyable`) and `JSONSHA256Digest` to `JSON` (admission H01). Budgets accumulate across updates in the `core` domain; cancellation is checked inside the loop. Content digest only, no security claims.
