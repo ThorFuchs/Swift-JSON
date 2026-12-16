@@ -14,7 +14,7 @@ private func closureFailure(_ category: JSONFailure.Category, _ code: JSONFailur
 
 @Test func qaCoreNumericTextPreservesLexemesAndFallsBackUnderInclusiveOutputCaps() throws {
     let parsed = try JSONNumber(parsing: "-12.00e3")
-    #expect(try parsed.numericText(style: .normalized) == "-12e3")
+    #expect(try parsed.numericText(style: .normalized) == "-12000")
     #expect(try parsed.numericText(style: .preserved) == "-12.00e3")
     #expect(try JSONNumber(integer: -12).numericText(style: .preserved) == "-12")
     var limits = JSONLimits.balanced; limits[.outputBytes] = 8

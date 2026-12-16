@@ -24,11 +24,9 @@ public struct JSONWritingOptions: Sendable {
     public var keyOrder: KeyOrder
     /// Normalized decimal spelling or original lexemes when available.
     public var numberStyle: JSONNumberTextStyle
-    /// Opt-in ordinary decimal spelling for constructed integral values of at
-    /// most 21 digits (excluding sign), in preserved writer mode only.
-    /// Original parsed lexemes, normalized mode and canonical RFC 8785 output
-    /// remain unchanged. Values exceeding this bound retain compact exponent
-    /// spelling. The same writer meter charges every emitted byte.
+    /// Kept for source compatibility. Since 2.0 the normalized spelling already
+    /// writes integers of at most 21 digits in plain decimal notation, so this
+    /// option no longer changes any output.
     public var writesPlainConstructedIntegers: Bool = false
     /// Space or tab units; compact output ignores this choice.
     public var indentationUnit: JSONIndentationUnit

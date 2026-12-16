@@ -211,6 +211,12 @@ package final class JSONNativeEncoder: Encoder {
         if type == ObjectIdentifier(UInt64.self), let value = value as? UInt64 { return .number(JSONNumber(integer: value)) }
         if type == ObjectIdentifier(JSON.self), let value = value as? JSON { return value }
         if type == ObjectIdentifier(JSONNumber.self), let value = value as? JSONNumber { return .number(value) }
+        // Foundation's JSON coders write Decimal as a number and URL as its absolute string (#165).
+        if type == ObjectIdentifier(Decimal.self), var decimal = value as? Decimal {
+            guard !decimal.isNaN else { throw EncodingError.invalidValue(decimal, .init(codingPath: path(), debugDescription: "NaN Decimal")) }
+            return .number(try JSONNumber.parse(JSONDecimalBridge.text(&decimal), meter: &state.meter))
+        }
+        if type == ObjectIdentifier(URL.self), let url = value as? URL { return .string(url.absoluteString) }
         if type == ObjectIdentifier(Data.self), state.options.dataStrategy == .base64, let data = value as? Data {
             let encoded = try JSONBase64.encode(data, meter: &state.meter)
             try state.meter.release(encoded.bytes)

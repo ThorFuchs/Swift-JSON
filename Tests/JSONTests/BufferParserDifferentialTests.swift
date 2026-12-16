@@ -371,6 +371,22 @@ private func randomNumberText(_ rng: inout SplitMix) -> String {
         #expect(fromInteger == integerText && fromInteger.hashValue == integerText.hashValue, "\(integer)")
         #expect(fromInteger.components == .integer(integer), "\(integer)")
     }
+    // 2.0 normalized spelling: for a Double's shortest digits it is exactly the
+    // ECMAScript (RFC 8785) spelling; for any number it parses back to the same value,
+    // and the compact-size count matches the bytes.
+    for _ in 0..<5_000 {
+        let double = Double(bitPattern: rng.next())
+        guard double.isFinite else { continue }
+        let number = try JSONNumber(parsing: double.description, limits: limits)
+        var meter = try JSONWorkMeter(limits: limits, domain: .core)
+        #expect(try number.numericText(limits: limits) == number.canonicalText(policy: .preserving, meter: &meter), "\(double)")
+    }
+    for _ in 0..<5_000 {
+        let number = try JSONNumber(parsing: randomNumberText(&rng), limits: limits)
+        let text = try number.numericText(limits: limits)
+        #expect(try JSONNumber(parsing: text, limits: limits) == number, "\(text)")
+        #expect(number.normalizedByteCount == UInt64(text.utf8.count), "\(text)")
+    }
     for value in [UInt64.max, 10_000_000_000_000_000_000, 9_999_999_999_999_999_999, 1 << 63] {
         let number = JSONNumber(integer: value)
         let parsed = try JSONNumber(parsing: String(value), limits: limits)
@@ -392,6 +408,7 @@ private indirect enum EncodingProbe: Encodable {
     enum Scalar {
         case bool(Bool), string(String), double(Double), float(Float), int(Int), int8(Int8), int16(Int16)
         case int32(Int32), int64(Int64), uint(UInt), uint8(UInt8), uint16(UInt16), uint32(UInt32), uint64(UInt64), null
+        case decimal(Decimal), url(URL)
     }
     struct Key: CodingKey {
         let stringValue: String
@@ -424,6 +441,8 @@ private indirect enum EncodingProbe: Encodable {
             case .uint32(let v): try c.encode(v)
             case .uint64(let v): try c.encode(v)
             case .null: try c.encodeNil()
+            case .decimal(let v): try c.encode(v)
+            case .url(let v): try c.encode(v)
             }
         case .keyed(let members, let typed):
             var c = encoder.container(keyedBy: Key.self)
@@ -490,6 +509,10 @@ private func randomProbe(_ rng: inout SplitMix, depth: Int) -> EncodingProbe {
         case 11: return .uint16(UInt16(truncatingIfNeeded: rng.next()))
         case 12: return .uint32(UInt32(truncatingIfNeeded: rng.next()))
         case 13: return .uint64(rng.next() >> rng.below(64))
+        case 14 where rng.below(3) == 0:
+            return .decimal(rng.pick([Decimal(string: "0.1")!, Decimal(string: "-12.50")!, Decimal(string: "123456789012345678901234567890")!, Decimal(0)]))
+        case 14 where rng.below(2) == 0:
+            return .url(rng.pick([URL(string: "https://example.com/a?b=c")!, URL(string: "file:///tmp/x")!]))
         default: return .null
         }
     }
@@ -594,4 +617,23 @@ private func nonfinitePath(_ probe: EncodingProbe) -> [String]? {
         }
     }
     #expect(compared > 1_000 && failures > 20)
+}
+
+@Test func codableDecimalAndURLUseFoundationJSONForms() throws {
+    struct Model: Codable, Equatable { let amount: Decimal; let link: URL; let values: [Decimal] }
+    let model = Model(amount: Decimal(string: "0.1")!, link: URL(string: "https://example.com/p?q=1")!,
+                      values: [Decimal(string: "-12.50")!, Decimal(string: "123456789012345678901234567890")!])
+    let native = try JSONWriter().encode(model)
+    let text = String(decoding: native, as: UTF8.self)
+    #expect(text == #"{"amount":0.1,"link":"https://example.com/p?q=1","values":[-12.5,1.2345678901234567890123456789e+29]}"#, "\(text)")
+    #expect(try JSONParser().decode(Model.self, from: native) == model)
+    #expect(try JSONParser().decode(Model.self, from: Foundation.JSONEncoder().encode(model)) == model)
+    #expect(try Foundation.JSONDecoder().decode(Model.self, from: native) == model)
+    #expect(throws: DecodingError.self) {
+        try JSONParser().decode(Model.self, from: Data(#"{"amount":"x","link":"https://a","values":[]}"#.utf8))
+    }
+    #expect(throws: DecodingError.self) {
+        try JSONParser().decode(Model.self, from: Data(#"{"amount":1e400,"link":"https://a","values":[]}"#.utf8))
+    }
+    #expect(throws: EncodingError.self) { try JSONWriter().encode([Decimal.nan]) }
 }

@@ -96,10 +96,9 @@ public struct JSONPreview: Sendable, Equatable {
                 case .boolean(let v): try push(.raw((v ? "true" : "false").utf8.makeIterator()), meter: &meter)
                 case .string(let text): try quote(text, meter: &meter)
                 case .number(let number):
-                    let c = number.components
-                    if c.exponent != 0 { try push(.raw(String(c.exponent).utf8.makeIterator()), meter: &meter); try push(.byte(101), meter: &meter) }
-                    try push(.digits(c.digits, 0), meter: &meter)
-                    if c.negative { try push(.byte(45), meter: &meter) }
+                    var spelled: [UInt8] = []
+                    number.appendNormalized(to: &spelled)
+                    try push(.raw(String(decoding: spelled, as: UTF8.self).utf8.makeIterator()), meter: &meter)
                 case .array(let array):
                     if depth == options.maxDepth { complete = false; try quote("[...]", meter: &meter) }
                     else { try push(.array(array, 0, depth + 1), meter: &meter); try push(.byte(91), meter: &meter) }

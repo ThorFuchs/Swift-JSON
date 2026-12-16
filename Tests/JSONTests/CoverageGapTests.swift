@@ -90,7 +90,8 @@ private func gapAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.Code
 @Test func qaPreviewScalarEscapesAndNormalizedNumbersAreStrictWhenComplete() throws {
     let cases: [(JSON, String)] = [(.null, "null"), (.boolean(true), "true"), (.boolean(false), "false"),
         (.string("\"\\\n\t\u{0}"), #""\"\\\u000a\u0009\u0000""#),
-        (try JSONParser().parse("-12.00e3"), "-12e3")]
+        (try JSONParser().parse("-12.00e3"), "-12000"), (try JSONParser().parse("1.5e-7"), "1.5e-7"),
+        (try JSONParser().parse("0.000001"), "0.000001"), (try JSONParser().parse("1e21"), "1e+21")]
     for (value, expected) in cases {
         let preview = try JSONPreview.render(value)
         #expect(preview.complete && preview.text == expected)

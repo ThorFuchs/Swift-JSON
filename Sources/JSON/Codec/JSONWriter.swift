@@ -121,16 +121,7 @@ package enum JSONCompactSize {
     }
     package static func number(_ number: JSONNumber, options: JSONWritingOptions) -> UInt64 {
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme { return UInt64(lexeme.utf8.count) }
-        let c = number.components
-        var bytes = UInt64(c.digits.count) &+ (c.negative ? 1 : 0)
-        if options.numberStyle == .preserved, options.writesPlainConstructedIntegers,
-           number.originalLexeme == nil, c.exponent > 0,
-           c.digits.count <= 21, c.exponent <= Int64(21 - c.digits.count) {
-            bytes &+= UInt64(c.exponent)
-        } else if c.exponent != 0 {
-            bytes &+= 1 &+ UInt64(String(c.exponent).utf8.count)
-        }
-        return bytes
+        return number.normalizedByteCount
     }
 }
 
@@ -275,21 +266,10 @@ package struct JSONWritingCursor {
                         try push(.text(text.utf8.makeIterator(), .number), meter: &meter)
                     } else if options.numberStyle == .preserved, let lexeme = number.originalLexeme { try push(.text(lexeme.utf8.makeIterator(), .number), meter: &meter) }
                     else {
-                        let c = number.components
-                        // Preserve the established normalized and original-lexeme
-                        // behavior unless explicitly requested for constructed integers.
-                        // Bound the expansion before conversion/allocation: at most
-                        // 21 decimal digits, and meter each emitted zero via the cursor.
-                        if options.numberStyle == .preserved, options.writesPlainConstructedIntegers,
-                           number.originalLexeme == nil, c.exponent > 0,
-                           c.digits.count <= 21, c.exponent <= Int64(21 - c.digits.count) {
-                            try push(.zeros(Int(c.exponent)), meter: &meter)
-                        } else if c.exponent != 0 {
-                            try push(.text(String(c.exponent).utf8.makeIterator(), .number), meter: &meter)
-                            try push(.byte(101, .number), meter: &meter)
-                        }
-                        try push(.digits(c.digits, 0), meter: &meter)
-                        if c.negative { try push(.byte(45, .number), meter: &meter) }
+                        // Normalized spelling (also for preserved style without a lexeme).
+                        var spelled: [UInt8] = []
+                        number.appendNormalized(to: &spelled)
+                        try push(.text(String(decoding: spelled, as: UTF8.self).utf8.makeIterator(), .number), meter: &meter)
                     }
                 case .array(let values):
                     try push(.byte(93), meter: &meter)

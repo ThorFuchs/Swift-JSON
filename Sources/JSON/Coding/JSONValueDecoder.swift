@@ -91,6 +91,21 @@ package final class JSONNativeDecoder: Decoder {
             guard let date = try? strategy.parse(string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid ISO-8601 date")) }
             try state.meter.checkpoint(); return date as! T
         }
+        // Foundation's JSON coders treat Decimal as a JSON number and URL as its
+        // absolute string; the types' own Codable forms are structural (#165).
+        if type == Decimal.self {
+            guard case .number(let number) = value else { throw mismatch(type) }
+            do { return try number.decimalValue(policy: .rounded, meter: &state.meter) as! T }
+            catch let error as JSONFailure where error.category == .conversion {
+                throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Decimal cannot represent JSON number", underlyingError: error))
+            }
+        }
+        if type == URL.self {
+            guard case .string(let string) = value else { throw mismatch(type) }
+            try state.meter.work(UInt64(string.utf8.count))
+            guard let url = URL(string: string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid URL string")) }
+            return url as! T
+        }
         let result = try T(from: self)
         // Dictionary's String equality normalizes canonically equivalent keys.
         // Its standard Decodable implementation is caller projection work; never

@@ -236,34 +236,10 @@ package struct JSONBufferWriter: ~Copyable {
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme {
             try meter.work(UInt64(lexeme.utf8.count)); bytes.append(contentsOf: lexeme.utf8); return
         }
-        let negative: Bool, digitCount: Int, exponent: Int64
-        if let s = number.small {
-            negative = s.negative; exponent = s.exponent
-            if negative { bytes.append(45) }
-            let start = bytes.count
-            s.appendDigits(to: &bytes)
-            digitCount = bytes.count - start
-            try meter.work(UInt64(digitCount))
-        } else {
-            let c = number.components
-            negative = c.negative; digitCount = c.digits.count; exponent = c.exponent
-            try meter.work(UInt64(digitCount))
-            if negative { bytes.append(45) }
-            for digit in c.digits { bytes.append(digit &+ 48) }
-        }
-        // Same expansion bound as the cursor: at most 21 decimal digits in all.
-        if options.numberStyle == .preserved, options.writesPlainConstructedIntegers,
-           number.originalLexeme == nil, exponent > 0,
-           digitCount <= 21, exponent <= Int64(21 - digitCount) {
-            try meter.work(UInt64(exponent))
-            bytes.append(contentsOf: repeatElement(48, count: Int(exponent)))
-        } else if exponent != 0 {
-            bytes.append(101); appendInteger(exponent)
-        }
-    }
-    /// Appends a decimal integer without building a String.
-    private mutating func appendInteger(_ value: Int64) {
-        if value < 0 { bytes.append(45) }
-        SmallDecimal(negative: false, coefficient: value.magnitude, exponent: 0).appendDigits(to: &bytes)
+        // Normalized spelling (also for preserved style without a lexeme); plain
+        // constructed integers need no separate rule, as they already print plain.
+        let start = bytes.count
+        number.appendNormalized(to: &bytes)
+        try meter.work(UInt64(bytes.count - start))
     }
 }

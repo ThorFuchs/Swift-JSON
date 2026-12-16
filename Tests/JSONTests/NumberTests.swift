@@ -38,7 +38,7 @@ func negativeZeroHasOneIdentity(text: String) throws {
 }
 @Test func hugeExponentHasCompactStorageAndOutput() throws {
     let value = try JSONNumber(parsing: "1e1000000")
-    #expect(try value.numericText() == "1e1000000")
+    #expect(try value.numericText() == "1e+1000000")
     #expect(throws: JSONFailure.self) { try value.integer(as: Int64.self) }
 }
 @Test(arguments: ["", "+1", "01", "-", "1.", ".1", "1e", "1e+", "NaN", "1 2"])

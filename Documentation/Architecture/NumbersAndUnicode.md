@@ -9,17 +9,16 @@ No arbitrary-precision public arithmetic surface is exposed.
 Equivalent decimal spellings compare mathematically: 1, 1.0 and 1e0 share one
 identity. Integers beyond binary64 precision remain distinct. Negative zero and
 positive zero share mathematical identity. Parsed numbers may retain original
-lexemes for preserved writing; normalized writing emits coefficient/exponent form.
-Large exponents do not allocate a dense run of zeros.
+lexemes for preserved writing. Since 2.0, normalized writing uses plain decimal
+notation with the ECMAScript layout: `0.1`, `100`, `2.5`, and an exponent only
+beyond 21 integer digits or below 10^-6 (`1e+22`, `1.5e-7`). For a Double's
+shortest digits this equals the RFC 8785 spelling. Zero expansion is bounded by
+the 21-digit rule, so large exponents never allocate a dense run of zeros.
+1.x always wrote coefficient/exponent form (`1e-1`, `1e2`).
 
-The proposed opt-in `JSONWritingOptions.writesPlainConstructedIntegers`
-retains parsed lexemes in preserved writer mode, but writes constructed integral
-numbers of at most 21 decimal digits in ordinary decimal notation. This is a
-bounded interoperability option for typed consumers. It does not change the
-default normalized or preserved modes, `numericText`, RFC 8785, mathematical
-identity, parser grammar or the number storage. Every appended zero is emitted
-through the existing writer cursor under the same cumulative meter. The option
-is a development candidate pending native and API review, not a released API.
+`JSONWritingOptions.writesPlainConstructedIntegers` writes constructed integers
+in plain notation in preserved mode. Since the 2.0 normalized spelling is already
+plain for those values, the option no longer changes any output.
 
 JSONKey equality and hashing examine exact UTF-8 scalar spelling. Composed é and
 e followed by a combining acute accent are distinct keys and string values.

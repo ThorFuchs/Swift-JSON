@@ -64,7 +64,7 @@ import Testing
     }
     #expect(String(decoding: keys, as: UTF8.self) == #""key""n""#)
     #expect(String(decoding: strings, as: UTF8.self) == #""value""#)
-    #expect(String(decoding: numbers, as: UTF8.self) == "125e-1")
+    #expect(String(decoding: numbers, as: UTF8.self) == "12.5")
 }
 
 
@@ -76,13 +76,13 @@ import Testing
                              .number(try JSONNumber(parsing: "6e4")),
                              .number(try JSONNumber(parsing: "1.25e2"))])
     var options = JSONWritingOptions(numberStyle: .preserved)
-    #expect(try JSONWriter(options: options).writeString(values) == "[1e1,608e1,6e4,-6e4,6e4,1.25e2]")
+    #expect(try JSONWriter(options: options).writeString(values) == "[10,6080,60000,-60000,6e4,1.25e2]")
     options.writesPlainConstructedIntegers = true
     let bytes = try JSONWriter(options: options).write(values)
     #expect(String(decoding: bytes, as: UTF8.self) == "[10,6080,60000,-60000,6e4,1.25e2]")
     #expect(try JSONParser().parseWithReport(Array(bytes)).result == values)
     options.numberStyle = .normalized
-    #expect(try JSONWriter(options: options).writeString(values) == "[1e1,608e1,6e4,-6e4,6e4,125]")
+    #expect(try JSONWriter(options: options).writeString(values) == "[10,6080,60000,-60000,60000,125]")
 }
 
 @Test func plainConstructedIntegerExpansionIsFiniteAndMetered() throws {
@@ -92,7 +92,7 @@ import Testing
     var options = JSONWritingOptions(numberStyle: .preserved)
     options.writesPlainConstructedIntegers = true
     #expect(try JSONWriter(options: options).writeString(.number(boundary)) == "100000000000000000000")
-    #expect(try JSONWriter(options: options).writeString(.number(beyond)) == "1e21")
+    #expect(try JSONWriter(options: options).writeString(.number(beyond)) == "1e+21")
     #expect(try JSONWriter(options: options).writeString(.number(JSONNumber(integer: Int64.min))) == String(Int64.min))
     #expect(try JSONWriter(options: options).writeString(.number(JSONNumber(integer: UInt64.max))) == String(UInt64.max))
 
@@ -100,7 +100,10 @@ import Testing
     let value = JSON.number(JSONNumber(integer: 60_000))
     #expect(throws: JSONFailure.self) { try JSONWriter(options: options).write(value) }
     options.writesPlainConstructedIntegers = false
-    #expect(try JSONWriter(options: options).writeString(value) == "6e4")
+    // 2.0 normalized spelling is plain decimal too, so the option no longer shortens it.
+    #expect(throws: JSONFailure.self) { try JSONWriter(options: options).write(value) }
+    options.limits[.outputBytes] = 5
+    #expect(try JSONWriter(options: options).writeString(value) == "60000")
 }
 
 
@@ -109,7 +112,7 @@ import Testing
     let encoded = try JSONValueEncoder().encode(Payload(count: 60_000))
     #expect(encoded.objectValue?["count"]?.numberValue?.originalLexeme == nil)
     var options = JSONWritingOptions(numberStyle: .preserved)
-    #expect(try JSONWriter(options: options).writeString(encoded) == #"{"count":6e4}"#)
+    #expect(try JSONWriter(options: options).writeString(encoded) == #"{"count":60000}"#)
     options.writesPlainConstructedIntegers = true
     let bytes = try JSONWriter(options: options).write(encoded)
     #expect(String(decoding: bytes, as: UTF8.self) == #"{"count":60000}"#)

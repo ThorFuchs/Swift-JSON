@@ -10,14 +10,16 @@ public enum JSONNumberConversionPolicy: Sendable {
 }
 /// The decimal spelling used when writing an exact number.
 public enum JSONNumberTextStyle: Sendable {
-    /// Render normalized coefficient and exponent, with one zero identity.
+    /// Plain decimal notation (`0.1`, `100`, `2.5`) with the ECMAScript layout:
+    /// an exponent (`1e+22`, `1.5e-7`) only beyond 21 integer digits or below 10^-6.
+    /// One spelling per value; zero is `0`.
     case normalized
     /// Use the original admitted lexeme when available, otherwise normalized text.
     case preserved
 }
 
 extension JSONNumber {
-    /// Renders the exact number without exponent-sized zero expansion.
+    /// Renders the exact number; zero expansion is bounded by the 21-digit layout rule.
     ///
     /// Preserved style falls back to normalized spelling when there is no original lexeme.
     /// - Returns: Admitted numeric text.
@@ -31,7 +33,6 @@ extension JSONNumber {
         return try numericText(style: style, meter: &meter)
     }
     package func numericText(style: JSONNumberTextStyle = .normalized, meter: inout JSONWorkMeter) throws -> String {
-        let c = components
         var output: [UInt8] = []
         func append(_ byte: UInt8, meter: inout JSONWorkMeter) throws {
             try meter.work(subsystem: .numericWorkUnits)
@@ -40,12 +41,9 @@ extension JSONNumber {
         if style == .preserved, let lexeme = originalLexeme {
             for byte in lexeme.utf8 { try append(byte, meter: &meter) }
         } else {
-            if c.negative { try append(45, meter: &meter) }
-            for digit in c.digits { try append(digit + 48, meter: &meter) }
-            if c.exponent != 0 {
-                try append(101, meter: &meter)
-                for byte in String(c.exponent).utf8 { try append(byte, meter: &meter) }
-            }
+            var spelled: [UInt8] = []
+            appendNormalized(to: &spelled)
+            for byte in spelled { try append(byte, meter: &meter) }
         }
         // The result String and its construction buffer overlap until this call returns.
         try meter.work(UInt64(output.count), subsystem: .numericWorkUnits)
