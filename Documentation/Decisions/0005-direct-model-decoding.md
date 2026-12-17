@@ -1,0 +1,51 @@
+# ADR 0005: Direct model decoding with JSONReader and JSONDecodable
+
+- Status: accepted for 2.0.0 (owner decision 2026-12-17: direct macro path in 2.0)
+
+## Context
+
+Codable decoding goes through `Decoder` existentials, generic container boxes,
+coding-key strings and a tape of the whole input. Swift-JSON's Codable path now
+costs about what Foundation's `JSONDecoder` costs; the remaining overhead is in
+Codable itself. swift-serialization ("New Codable") and Rust's serde show the
+faster shape: macro-generated code that the parser drives in one pass. An
+architecture spike measured 3-6x fewer instructions than Foundation on twitter,
+citm_catalog and canada with that shape.
+
+## Decision
+
+1. The core `JSON` product gets `JSONDecodable` (`static func decode(from:
+   inout JSONReader) throws -> Self`) and `JSONReader`, a non-copyable reader over
+   a complete buffer. Models ask it for values in document order; objects match
+   member names through a static `JSONFieldTable` (declaration order first, then
+   one hash probe), with a `JSONObjectState` bitset for duplicate fields.
+2. `@JSONCodable` in a separate Swift-JSON-Macros package generates the
+   conformances (swift-syntax stays out of the core). Hand-written conformances
+   use the same API.
+3. The reader shares the lexer of the complete-buffer parser and charges the
+   same ceilings at the same points, so it accepts the documents the Codable path
+   accepts: grammar and JSONC syntax, duplicate keys in every object (also skipped
+   ones), depth, node, member, item, text and number ceilings. It keeps no tape,
+   so it retains less and may admit slightly more at the `retainedBytes` ceiling.
+   Work totals are implementation-defined (D3).
+4. Failures keep the Codable path's shape. When decoding fails, the parser checks
+   the input once more, and its syntax or resource failure wins as on the Codable
+   path; otherwise a `DecodingError` with the reader's coding path stands. Model
+   failures are reported in document order.
+5. Unknown members are skipped by default; `JSONCodingOptions.unknownMembers =
+   .reject` fails at the first one.
+6. `JSONParser.decode` picks the direct path for `JSONDecodable` types, also when
+   they are `Decodable` too. `throws` stays untyped until the 2.0 typed-throws
+   work (#170) settles the error type; cancellation stays `CancellationError`.
+7. Date, Data and key strategies, the encoder (`JSONEncodable`) and the macro
+   package follow in later 2.0 steps and share their strategies with the
+   Codable facade.
+
+## Consequences
+
+Model decoding no longer needs Codable for speed: on Linux the hand-written
+conformances decode twitter in 40M instructions, citm_catalog in 89M and canada in
+220M (Foundation 71M, 231M, 432M). The reader is public API and must stay stable
+for generated code: new reader methods are additive. A differential test holds the
+reader to the Codable path on valid, invalid and mutated inputs and on a sweep of
+every grammar and text ceiling.

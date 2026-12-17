@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+
+/// A type that decodes itself straight from a ``JSONReader``, without `Decoder`
+/// containers, coding-key strings or an intermediate tree.
+///
+/// `@JSONCodable` (Swift-JSON-Macros) generates conformances. A hand-written one
+/// reads exactly one value:
+///
+/// ```swift
+/// extension Point: JSONDecodable {
+///     static let fields = JSONFieldTable(["x", "y"])
+///     static func decode(from reader: inout JSONReader) throws -> Point {
+///         var x: Double?, y: Double?
+///         var object = try reader.beginObject()
+///         while let field = try reader.nextField(in: fields, &object) {
+///             switch field {
+///             case 0: x = try reader.decode(Double.self)
+///             case 1: y = try reader.decode(Double.self)
+///             default: try reader.skipValue()
+///             }
+///         }
+///         guard let x else { throw reader.missingField(0, in: fields) }
+///         guard let y else { throw reader.missingField(1, in: fields) }
+///         return Point(x: x, y: y)
+///     }
+/// }
+/// ```
+public protocol JSONDecodable {
+    /// Reads one value of this type from `reader`.
+    static func decode(from reader: inout JSONReader) throws -> Self
+}
+
+extension JSONParser {
+    /// Decodes a `JSONDecodable` model straight from the input bytes.
+    ///
+    /// The model reads the input in one pass. Accepted inputs, limits and failures are
+    /// those of Codable decoding; `coding.unknownMembers` decides about members the
+    /// model does not know. Date and Data strategies do not apply.
+    /// - Returns: The decoded model.
+    /// - Throws: `JSONFailure` for syntax, admission or configuration failure,
+    ///   `DecodingError` for model failures, caller errors, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - type: The target Swift type.
+    ///   - data: The strict UTF-8 input bytes.
+    ///   - coding: Limits (intersected with the facade's) and the unknown-member policy.
+    public func decode<T: JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
+        try JSONReader.decode(type, from: [UInt8](data), syntax: options.syntax,
+                              limits: try options.limits.intersection(coding.limits),
+                              rejectsUnknownMembers: coding.unknownMembers == .reject)
+    }
+    /// Decodes a model that is both `Decodable` and `JSONDecodable` on the direct path.
+    ///
+    /// - Returns: The decoded model.
+    /// - Throws: As ``decode(_:from:coding:)-JSONDecodable``.
+    ///
+    /// - Parameters:
+    ///   - type: The target Swift type.
+    ///   - data: The strict UTF-8 input bytes.
+    ///   - coding: Limits (intersected with the facade's) and the unknown-member policy.
+    public func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
+        try JSONReader.decode(type, from: [UInt8](data), syntax: options.syntax,
+                              limits: try options.limits.intersection(coding.limits),
+                              rejectsUnknownMembers: coding.unknownMembers == .reject)
+    }
+}
+
+// MARK: Library conformances
+
+extension Bool: JSONDecodable {
+    /// Reads a JSON boolean.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Bool { try reader.decode(Bool.self) }
+}
+extension String: JSONDecodable {
+    /// Reads a JSON string.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> String { try reader.decode(String.self) }
+}
+extension Double: JSONDecodable {
+    /// Reads a JSON number rounded to the nearest finite value.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Double { try reader.decode(Double.self) }
+}
+extension Float: JSONDecodable {
+    /// Reads a JSON number rounded to the nearest finite value.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Float { try reader.decode(Float.self) }
+}
+extension Int: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int { try reader.decode(Int.self) }
+}
+extension Int8: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int8 { try reader.decode(Int8.self) }
+}
+extension Int16: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int16 { try reader.decode(Int16.self) }
+}
+extension Int32: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int32 { try reader.decode(Int32.self) }
+}
+extension Int64: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int64 { try reader.decode(Int64.self) }
+}
+extension UInt: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt { try reader.decode(UInt.self) }
+}
+extension UInt8: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt8 { try reader.decode(UInt8.self) }
+}
+extension UInt16: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt16 { try reader.decode(UInt16.self) }
+}
+extension UInt32: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt32 { try reader.decode(UInt32.self) }
+}
+extension UInt64: JSONDecodable {
+    /// Reads an exact JSON integer in range.
+    @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt64 { try reader.decode(UInt64.self) }
+}
+extension JSONNumber: JSONDecodable {
+    /// Reads an exact JSON number with its original spelling.
+    public static func decode(from reader: inout JSONReader) throws -> JSONNumber { try reader.decodeNumber() }
+}
+extension JSON: JSONDecodable {
+    /// Reads any JSON value.
+    public static func decode(from reader: inout JSONReader) throws -> JSON { try reader.decodeJSON() }
+}
+extension Optional: JSONDecodable where Wrapped: JSONDecodable {
+    /// Reads null as nil, any other value as `Wrapped`.
+    @inlinable public static func decode(from reader: inout JSONReader) throws -> Wrapped? {
+        if try reader.decodeNil() { return nil }
+        return try Wrapped.decode(from: &reader)
+    }
+}
+extension Array: JSONDecodable where Element: JSONDecodable {
+    /// Reads a JSON array of `Element` values.
+    @inlinable public static func decode(from reader: inout JSONReader) throws -> [Element] {
+        try reader.beginArray()
+        var result: [Element] = []
+        while try reader.nextElement() { result.append(try Element.decode(from: &reader)) }
+        return result
+    }
+}
+extension Dictionary: JSONDecodable where Key == String, Value: JSONDecodable {
+    /// Reads a JSON object; fails when Swift String equality would merge distinct keys.
+    @inlinable public static func decode(from reader: inout JSONReader) throws -> [String: Value] {
+        _ = try reader.beginObject()
+        var result: [String: Value] = [:]
+        var members = 0
+        while let key = try reader.nextKey() {
+            result[key] = try Value.decode(from: &reader)
+            members &+= 1
+        }
+        guard result.count == members else {
+            throw reader.dataCorrupted("String dictionary cannot preserve scalar-distinct JSON keys")
+        }
+        return result
+    }
+}
