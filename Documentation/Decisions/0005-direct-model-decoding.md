@@ -37,9 +37,12 @@ citm_catalog and canada with that shape.
 6. `JSONParser.decode` picks the direct path for `JSONDecodable` types, also when
    they are `Decodable` too. `throws` stays untyped until the 2.0 typed-throws
    work (#170) settles the error type; cancellation stays `CancellationError`.
-7. Date, Data and key strategies, the encoder (`JSONEncodable`) and the macro
-   package follow in later 2.0 steps and share their strategies with the
-   Codable facade.
+7. `Date` and `Data` follow `JSONCodingOptions.dateStrategy` and `dataStrategy`;
+   `URL` and `Decimal` use Foundation's JSON forms, as on the Codable path. A field
+   type that is only `Decodable` is read through the Codable decoder for that
+   value (`JSONReader.decode(_:)` picks it by overload), with the same strategies,
+   `userInfo` and coding path. The encoder (`JSONEncodable`) and the macro package
+   follow in later 2.0 steps.
 
 ## Consequences
 

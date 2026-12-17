@@ -245,3 +245,78 @@ private func parseTape(_ bytes: [UInt8], _ limits: JSONLimits) throws {
         #expect(direct(JSON.self, bytes, JSONParser()) == expected, "\(text)")
     }
 }
+
+/// A type with only a Codable conformance, read through the Codable bridge.
+private struct DRLegacy: Codable, Equatable {
+    var code: Int
+    var label: String?
+}
+private struct DRFoundationTypes: Codable, Equatable, JSONDecodable {
+    var when: Date
+    var blob: Data
+    var link: URL
+    var amount: Decimal
+    var legacy: DRLegacy?
+    var history: [Date]
+
+    static let fields = JSONFieldTable(["when", "blob", "link", "amount", "legacy", "history"])
+    static func decode(from reader: inout JSONReader) throws -> DRFoundationTypes {
+        var when: Date?, blob: Data?, link: URL?, amount: Decimal?, legacy: DRLegacy?, history: [Date]?
+        var object = try reader.beginObject()
+        while let field = try reader.nextField(in: fields, &object) {
+            switch field {
+            case 0: when = try reader.decode(Date.self)
+            case 1: blob = try reader.decode(Data.self)
+            case 2: link = try reader.decode(URL.self)
+            case 3: amount = try reader.decode(Decimal.self)
+            case 4: legacy = try reader.decode(DRLegacy?.self)
+            case 5: history = try reader.decode([Date].self)
+            default: try reader.skipValue()
+            }
+        }
+        guard let when else { throw reader.missingField(0, in: fields) }
+        guard let blob else { throw reader.missingField(1, in: fields) }
+        guard let link else { throw reader.missingField(2, in: fields) }
+        guard let amount else { throw reader.missingField(3, in: fields) }
+        guard let history else { throw reader.missingField(5, in: fields) }
+        return DRFoundationTypes(when: when, blob: blob, link: link, amount: amount, legacy: legacy, history: history)
+    }
+}
+private func codable<T: Decodable & Equatable>(_ type: T.Type, _ bytes: [UInt8], coding: JSONCodingOptions) -> Outcome<T> {
+    do { return .ok(try JSONParser().decode(type, from: Data(bytes), coding: coding)) } catch { return .failed(describe(error)) }
+}
+
+@Test func directReaderMatchesCodableForFoundationTypesAndStrategies() throws {
+    let texts: [(String, String, String)] = [
+        // (when, blob, history) per strategy family; the rest is shared.
+        ("1000.5", #""AQID""#, "[0,-1.5]"),
+        ("0", "[0,255]", "[1]"),
+        (#""2026-12-17T10:20:30.250+01:00""#, "[1,2,3]", #"["1970-01-01T00:00:00.000Z"]"#),
+        (#""not a date""#, #""@@""#, "[true]"),
+        ("\"\(String(repeating: "9", count: 130))\"", "[256]", "{}"),
+    ]
+    let rest = [
+        #""link":"https://example.com/a?b=c","amount":12.3400,"legacy":{"code":7,"label":"x"}"#,
+        #""link":"https://example.com","amount":-1e3,"legacy":null"#,
+        #""link":"","amount":1,"legacy":{"code":"7"}"#,
+        #""link":"https://example.com","amount":"1","legacy":{"label":"x"}"#,
+        #""link":"https://example.com","amount":1e999999,"legacy":{"code":1,"code":2}"#,
+    ]
+    let strategies: [(JSONCodingOptions.DateStrategy, JSONCodingOptions.DataStrategy)] = [
+        (.deferredToDate, .base64), (.secondsSince1970, .deferredToData), (.iso8601, .base64), (.iso8601, .deferredToData),
+    ]
+    var accepted = 0
+    for (date, data) in strategies {
+        let coding = JSONCodingOptions(dateStrategy: date, dataStrategy: data)
+        for (when, blob, history) in texts {
+            for tail in rest {
+                let bytes = Array(#"{"when":\#(when),"blob":\#(blob),"history":\#(history),\#(tail)}"#.utf8)
+                let expected = codable(DRFoundationTypes.self, bytes, coding: coding)
+                if expected.accepted { accepted += 1 }
+                #expect(direct(DRFoundationTypes.self, bytes, JSONParser(), coding: coding) == expected,
+                        "\(date) \(data) \(String(decoding: bytes, as: UTF8.self))")
+            }
+        }
+    }
+    #expect(accepted >= 6)
+}

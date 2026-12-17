@@ -28,7 +28,8 @@ public struct JSONReader: ~Copyable {
     private var lexer: JSONBufferLexer
     private var meter: JSONWorkMeter
     private let limits: JSONLimits
-    private let rejectsUnknownMembers: Bool
+    private let coding: JSONCodingOptions
+    private var rejectsUnknownMembers: Bool { coding.unknownMembers == .reject }
     private var frames: [JSONReaderFrame] = []
     /// The keys of open objects that matched no field (and all dictionary keys), for
     /// exact duplicate detection; each frame owns the suffix from its `keysStart`.
@@ -37,12 +38,12 @@ public struct JSONReader: ~Copyable {
     private var finished = false
     private var bytes: [UInt8] { lexer.bytes }
 
-    package init(_ bytes: [UInt8], syntax: JSONSyntax, limits: JSONLimits, rejectsUnknownMembers: Bool = false) throws {
+    package init(_ bytes: [UInt8], syntax: JSONSyntax, limits: JSONLimits, coding: JSONCodingOptions = .init()) throws {
         var meter = try JSONWorkMeter(limits: limits, domain: .coding)
         try Self.admit(bytes, meter: &meter)
         self.meter = meter
         lexer = JSONBufferLexer(bytes, syntax: syntax)
-        self.limits = limits; self.rejectsUnknownMembers = rejectsUnknownMembers
+        self.limits = limits; self.coding = coding
     }
 
     /// The input admission of `JSONParser.decode`: the copied input, then the parser's own.
@@ -54,9 +55,9 @@ public struct JSONReader: ~Copyable {
 
     /// Decodes one complete document, then requires EOF after trailing whitespace.
     package static func decode<T: JSONDecodable>(_ type: T.Type, from bytes: [UInt8], syntax: JSONSyntax = .strict,
-                                                 limits: JSONLimits, rejectsUnknownMembers: Bool = false) throws -> T {
+                                                 limits: JSONLimits, coding: JSONCodingOptions = .init()) throws -> T {
         do {
-            var reader = try JSONReader(bytes, syntax: syntax, limits: limits, rejectsUnknownMembers: rejectsUnknownMembers)
+            var reader = try JSONReader(bytes, syntax: syntax, limits: limits, coding: coding)
             let value = try T.decode(from: &reader)
             try reader.finish()
             return value
@@ -400,6 +401,73 @@ public struct JSONReader: ~Copyable {
     public mutating func decode(_ type: UInt32.Type) throws -> UInt32 { try decodeInteger(UInt32.self) }
     /// Reads an exact integer in `UInt64` range.
     public mutating func decode(_ type: UInt64.Type) throws -> UInt64 { try decodeInteger(UInt64.self) }
+    /// Reads a `Date` with the configured `JSONCodingOptions.dateStrategy`.
+    public mutating func decode(_ type: Date.Type) throws -> Date {
+        switch coding.dateStrategy {
+        case .deferredToDate: return Date(timeIntervalSinceReferenceDate: try decodeFloatingPoint(Double.self))
+        case .secondsSince1970: return Date(timeIntervalSince1970: try decodeFloatingPoint(Double.self))
+        case .iso8601:
+            guard try peek() == 34 else { throw typeMismatch(Date.self) }
+            let string = try decodeString()
+            var length = 0
+            for _ in string.utf8 {
+                try meter.work(); length += 1
+                guard length <= 128 else { throw dataCorrupted("ISO-8601 text exceeds fixed format capacity") }
+            }
+            try meter.checkpoint()
+            let style = Date.ISO8601FormatStyle().year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true)
+            guard let date = try? style.parse(string) else { throw dataCorrupted("Invalid ISO-8601 date") }
+            try meter.checkpoint(); return date
+        }
+    }
+    /// Reads `Data` with the configured `JSONCodingOptions.dataStrategy`.
+    public mutating func decode(_ type: Data.Type) throws -> Data {
+        switch coding.dataStrategy {
+        case .base64:
+            guard try peek() == 34 else { throw typeMismatch(Data.self) }
+            let string = try decodeString()
+            do { return try JSONBase64.decode(string, meter: &meter) }
+            catch let error as JSONFailure where error.category != .resource {
+                throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid base64", underlyingError: error))
+            }
+        case .deferredToData: return Data(try [UInt8].decode(from: &self))
+        }
+    }
+    /// Reads a `URL` from its absolute string, as Foundation's JSON decoder does.
+    public mutating func decode(_ type: URL.Type) throws -> URL {
+        guard try peek() == 34 else { throw typeMismatch(URL.self) }
+        let string = try decodeString()
+        try meter.work(UInt64(string.utf8.count))
+        guard let url = URL(string: string) else { throw dataCorrupted("Invalid URL string") }
+        return url
+    }
+    /// Reads a `Decimal` from a JSON number, rounded as Foundation's JSON decoder does.
+    public mutating func decode(_ type: Decimal.Type) throws -> Decimal {
+        let number = try decodeNumber()
+        do { return try number.decimalValue(policy: .rounded, meter: &meter) }
+        catch let error as JSONFailure where error.category == .conversion {
+            throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Decimal cannot represent JSON number", underlyingError: error))
+        }
+    }
+    /// Reads a `Decodable` value that has no `JSONDecodable` conformance through the
+    /// Codable decoder, with the configured strategies, `userInfo` and coding path.
+    public mutating func decode<T: Decodable>(_ type: T.Type) throws -> T {
+        _ = try peek()
+        let start = lexer.index
+        try skipValue()
+        let path = codingPath
+        // Admitted while skipping; the Codable decoder reads a tape of the value under
+        // a scratch budget, as `decodeJSON()` builds its value.
+        var scratch = try JSONWorkMeter(limits: limits, domain: .coding)
+        let tape = try JSONBufferParser(Array(bytes[start..<lexer.index]), syntax: lexer.syntax, sink: JSONTapeSink()).parse(meter: &scratch)
+        let state = JSONCodingState(options: coding, meter: scratch)
+        let result = try JSONNativeDecoder(tape: tape, state: state, codingPath: path).decode(type)
+        try state.check(); return result
+    }
+    /// Reads a type that is both `Decodable` and `JSONDecodable` through its direct conformance.
+    @inline(__always) public mutating func decode<T: Decodable & JSONDecodable>(_ type: T.Type) throws -> T {
+        try T.decode(from: &self)
+    }
     /// Reads a nested model.
     @inline(__always) public mutating func decode<T: JSONDecodable>(_ type: T.Type) throws -> T {
         try T.decode(from: &self)

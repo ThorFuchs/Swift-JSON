@@ -36,7 +36,7 @@ extension JSONParser {
     ///
     /// The model reads the input in one pass. Accepted inputs, limits and failures are
     /// those of Codable decoding; `coding.unknownMembers` decides about members the
-    /// model does not know. Date and Data strategies do not apply.
+    /// model does not know; date and data strategies apply as on the Codable path.
     /// - Returns: The decoded model.
     /// - Throws: `JSONFailure` for syntax, admission or configuration failure,
     ///   `DecodingError` for model failures, caller errors, or cancellation.
@@ -48,7 +48,7 @@ extension JSONParser {
     public func decode<T: JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
         try JSONReader.decode(type, from: [UInt8](data), syntax: options.syntax,
                               limits: try options.limits.intersection(coding.limits),
-                              rejectsUnknownMembers: coding.unknownMembers == .reject)
+                              coding: coding)
     }
     /// Decodes a model that is both `Decodable` and `JSONDecodable` on the direct path.
     ///
@@ -62,7 +62,7 @@ extension JSONParser {
     public func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
         try JSONReader.decode(type, from: [UInt8](data), syntax: options.syntax,
                               limits: try options.limits.intersection(coding.limits),
-                              rejectsUnknownMembers: coding.unknownMembers == .reject)
+                              coding: coding)
     }
 }
 
@@ -163,4 +163,20 @@ extension Dictionary: JSONDecodable where Key == String, Value: JSONDecodable {
         }
         return result
     }
+}
+extension Date: JSONDecodable {
+    /// Reads a date with the configured date strategy.
+    public static func decode(from reader: inout JSONReader) throws -> Date { try reader.decode(Date.self) }
+}
+extension Data: JSONDecodable {
+    /// Reads data with the configured data strategy.
+    public static func decode(from reader: inout JSONReader) throws -> Data { try reader.decode(Data.self) }
+}
+extension URL: JSONDecodable {
+    /// Reads a URL from its absolute string.
+    public static func decode(from reader: inout JSONReader) throws -> URL { try reader.decode(URL.self) }
+}
+extension Decimal: JSONDecodable {
+    /// Reads a decimal from a JSON number.
+    public static func decode(from reader: inout JSONReader) throws -> Decimal { try reader.decode(Decimal.self) }
 }
