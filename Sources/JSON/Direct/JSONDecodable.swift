@@ -180,3 +180,108 @@ extension Decimal: JSONDecodable {
     /// Reads a decimal from a JSON number.
     public static func decode(from reader: inout JSONReader) throws -> Decimal { try reader.decode(Decimal.self) }
 }
+
+// MARK: Library JSONEncodable conformances
+
+extension Bool: JSONEncodable {
+    /// Writes a JSON boolean.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension String: JSONEncodable {
+    /// Writes a JSON string.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Double: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Float: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Int: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Int8: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Int16: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Int32: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Int64: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension UInt: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension UInt8: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension UInt16: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension UInt32: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension UInt64: JSONEncodable {
+    /// Writes a JSON number.
+    @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension JSONNumber: JSONEncodable {
+    /// Writes the exact number.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension JSON: JSONEncodable {
+    /// Writes the value.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Date: JSONEncodable {
+    /// Writes a date with the configured date strategy.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Data: JSONEncodable {
+    /// Writes data with the configured data strategy.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension URL: JSONEncodable {
+    /// Writes the absolute string.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Decimal: JSONEncodable {
+    /// Writes a JSON number.
+    public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
+}
+extension Optional: JSONEncodable where Wrapped: JSONEncodable {
+    /// Writes nil as null.
+    @inlinable public func encode(to emitter: inout JSONEmitter) throws {
+        if let value = self { try value.encode(to: &emitter) } else { try emitter.encodeNil() }
+    }
+}
+extension Array: JSONEncodable where Element: JSONEncodable {
+    /// Writes a JSON array.
+    @inlinable public func encode(to emitter: inout JSONEmitter) throws {
+        try emitter.beginArray()
+        for element in self { try element.encode(to: &emitter) }
+        try emitter.endArray()
+    }
+}
+extension Dictionary: JSONEncodable where Key == String, Value: JSONEncodable {
+    /// Writes a JSON object in the dictionary's iteration order (or sorted, per the writing options).
+    @inlinable public func encode(to emitter: inout JSONEmitter) throws {
+        try emitter.beginObject()
+        for (key, value) in self { try emitter.writeKey(key); try value.encode(to: &emitter) }
+        try emitter.endObject()
+    }
+}

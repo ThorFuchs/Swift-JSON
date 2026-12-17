@@ -1,4 +1,4 @@
-# ADR 0005: Direct model decoding with JSONReader and JSONDecodable
+# ADR 0005: Direct model coding with JSONReader/JSONDecodable and JSONEmitter/JSONEncodable
 
 - Status: accepted for 2.0.0 (owner decision 2026-12-17: direct macro path in 2.0)
 
@@ -41,14 +41,22 @@ citm_catalog and canada with that shape.
    `URL` and `Decimal` use Foundation's JSON forms, as on the Codable path. A field
    type that is only `Decodable` is read through the Codable decoder for that
    value (`JSONReader.decode(_:)` picks it by overload), with the same strategies,
-   `userInfo` and coding path. The encoder (`JSONEncodable`) and the macro package
-   follow in later 2.0 steps.
+   `userInfo` and coding path. The macro package follows in a later 2.0 step.
+8. Encoding mirrors decoding: `JSONEncodable` (`func encode(to: inout JSONEmitter)`)
+   writes straight to bytes through `JSONEmitter`, with pre-quoted field names from
+   the `JSONFieldTable`. The bytes equal `JSONWriter.encode` of the Codable model
+   for every writing option (indentation, sorted keys, number spelling); sorted
+   objects are reordered when they close. The emitter keeps no value tree and
+   charges no more than the Codable path, so it succeeds whenever that path does,
+   and still enforces depth, node, member, item, text, output and retained-byte
+   ceilings. `JSONWriter.encode` picks it for `JSONEncodable` types.
 
 ## Consequences
 
 Model decoding no longer needs Codable for speed: on Linux the hand-written
 conformances decode twitter in 40M instructions, citm_catalog in 89M and canada in
-220M (Foundation 71M, 231M, 432M). The reader is public API and must stay stable
+220M (Foundation 71M, 231M, 432M) and encode them in 18M, 39M and 183M (Foundation
+56M, 177M, 537M). The reader is public API and must stay stable
 for generated code: new reader methods are additive. A differential test holds the
 reader to the Codable path on valid, invalid and mutated inputs and on a sweep of
 every grammar and text ceiling.

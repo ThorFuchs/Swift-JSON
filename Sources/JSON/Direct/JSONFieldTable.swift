@@ -10,6 +10,8 @@
 public final class JSONFieldTable: Sendable {
     let names: [String]
     let keys: [[UInt8]]
+    /// Each name as a JSON string token (quoted and escaped), for writing.
+    let quotedKeys: [[UInt8]]
     private let slots: [Int32]
     private let mask: Int
 
@@ -20,6 +22,12 @@ public final class JSONFieldTable: Sendable {
         precondition(Set(names).count == names.count, "JSONFieldTable names must be distinct")
         self.names = names
         keys = names.map { Array($0.utf8) }
+        quotedKeys = keys.map { key in
+            var quoted: [UInt8] = [34]
+            for byte in key { Self.appendEscaped(byte, to: &quoted) }
+            quoted.append(34)
+            return quoted
+        }
         var capacity = 8
         while capacity < keys.count * 2 { capacity <<= 1 }
         var slots = [Int32](repeating: -1, count: capacity)
@@ -30,6 +38,16 @@ public final class JSONFieldTable: Sendable {
         }
         self.slots = slots; mask = capacity - 1
     }
+
+    /// Appends one UTF-8 byte of string content with JSON escaping, as the writer escapes.
+    @inline(__always) static func appendEscaped(_ byte: UInt8, to bytes: inout [UInt8]) {
+        switch byte {
+        case 34, 92: bytes.append(92); bytes.append(byte)
+        case 0...31: bytes.append(contentsOf: [92, 117, 48, 48, hex[Int(byte >> 4)], hex[Int(byte & 15)]])
+        default: bytes.append(byte)
+        }
+    }
+    private static let hex: [UInt8] = Array("0123456789abcdef".utf8)
 
     /// The number of fields.
     public var count: Int { keys.count }
