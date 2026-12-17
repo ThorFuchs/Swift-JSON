@@ -30,7 +30,7 @@ classifies every value as literal, as it runs no preview pipeline.
 
 Values are listed like this: a value, then its object members in insertion order
 or its array elements in index order, each followed by its own descendants. Walk
-the ``JSON`` value in the same order to pair each value with its preview.
+the `JSON` value in the same order to pair each value with its preview.
 
 Inline text arrives as ``JSONHTMLInlineNode`` trees: text, strong, emphasis, links
 (inert unless activated and validated), admitted `data:` images, never-loaded image

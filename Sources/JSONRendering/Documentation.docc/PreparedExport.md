@@ -28,9 +28,9 @@ and string escape spellings are not reconstructed. Markdown uses a fence longer
 than any backtick run, and its body is unchanged. HTML remains script-free and
 expanded, with no interactive controls, external assets or hidden JSON values.
 
-On Apple platforms importing JSONRendering enables the package's single JSON Transferable
-conformance. Direct JSON, HTML, plain text and Markdown requests use fixed finite
-profiles. Only JSON imports; the immutable wrapper is export-only. Prepared transfer
+On Apple platforms `JSON` itself is Transferable in the core product, with native
+JSON (import and export) and UTF-8 text. For HTML, Markdown, RTF or PDF, transfer a
+prepared JSONExportDocument; the immutable wrapper is export-only. Prepared transfer
 closures guard both advertisement and exact selection and never render PDF or
 mutate a shared cache. Generic text subtype negotiation belongs to the system;
 select a format explicitly when recipient choice matters. CoreTransferable wraps

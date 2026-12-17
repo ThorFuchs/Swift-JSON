@@ -33,14 +33,11 @@ opening and rich-editor paste compatibility are separate qualification claims.
 
 ## Apple transfer boundary
 
-Importing JSONRendering on supported Apple SDKs introduces the package's sole
-`JSON: Transferable` conformance. Its declaration needs no `@retroactive` because
-the compiler recognizes the same-package ownership exception. Compilation with
-warnings as errors and an independent consumer qualify this placement.
-
-Direct representations are JSON, static HTML, UTF-8 plain text, Markdown in that
-order. Only JSON imports. Every direct request gets fixed finite defaults and its
-own invocation. The prepared wrapper is export-only in JSON, HTML, RTF, text, Markdown, PDF order, with
+Since 2.0 the core product owns `JSON: Transferable` (Sources/JSON/Value/JSONTransferable.swift),
+so drag and drop works without JSONRendering. Its representations are native JSON
+(import and export) and UTF-8 text, both written with one tab per level and preserved
+numbers, the same bytes as the default export artifacts. Rich formats need a prepared
+JSONExportDocument. The prepared wrapper is export-only in JSON, HTML, RTF, text, Markdown, PDF order, with
 conditions for available/selected artifacts and matching filename extensions.
 Closures additionally guard selection: the SDK's generic-text helper can try a
 hidden statically declared representation before reaching the selected subtype.
