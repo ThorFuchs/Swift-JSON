@@ -106,12 +106,10 @@ There is no unlimited or device-specific widening preset.
 
 ## Qualification and remaining scope
 
-`Scripts/ci.py --lane export` runs fixed-count debug/release behavior tests and the
-independent five-product consumer, verifies all six fixture hashes, compiles
-WebPage declarations on macOS/iPhoneOS/iPhoneSimulator and builds the public mobile
-consumers. It records actual commands, exits, source manifest and toolchain.
-The consumer records 65 outcomes and eight artifacts, including explicit opt-in RTF
-and A4, US Letter and continuous PDFs. It tests native import, exact selected exports,
+The export behavior tests run in `swift test` on every native CI lane. The
+separate export consumer package and its `--lane export` were retired in the 2.0
+script cleanup; the last version is in the
+[historical tree](https://github.com/ThorFuchs/Swift-JSON/tree/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Tools/JSONHTMLExport). It tests native import, exact selected exports,
 discovery, suggested filenames, immutable selection and cumulative reports.
 SDK builds do not establish simulator/device/share-sheet/drag/drop qualification.
 

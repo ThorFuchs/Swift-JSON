@@ -4,6 +4,7 @@
 import json
 import hashlib
 import os
+import re
 import pathlib
 import sys
 import tempfile
@@ -291,6 +292,8 @@ class ReleaseGuideTests(unittest.TestCase):
 if __name__ == '__main__':
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    passed = result.wasSuccessful() and result.testsRun == 24
+    # Every test method in this file must run; a misnamed or shadowed method fails here.
+    declared = len(re.findall(r'^    def test_', pathlib.Path(__file__).read_text(), re.MULTILINE))
+    passed = result.wasSuccessful() and result.testsRun == declared > 0
     print('DOCUMENTATION_SITE_TESTS ' + ('passed' if passed else 'failed') + ' cases=' + str(result.testsRun))
     sys.exit(0 if passed else 1)

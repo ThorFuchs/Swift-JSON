@@ -36,10 +36,12 @@ class SourceBindings(unittest.TestCase):
 
     def test_exact_source_population(self):
         actual=guide.check(self.root)
-        self.assertEqual(len(actual),24)
-        self.assertEqual(len({t['owner'] for t in actual}),12)
-        self.assertEqual(len({t['target'] for t in actual}),24)
-        self.assertEqual(len({t['marker'] for t in actual}),24)
+        registry=json.loads((self.root/guide.GUIDE/'Tasks.json').read_bytes())['tasks']
+        self.assertTrue(actual)
+        self.assertEqual(len(actual),len(registry))
+        self.assertEqual({t['owner'] for t in actual},set(guide.PRODUCTS))
+        self.assertEqual(len({t['target'] for t in actual}),len(actual))
+        self.assertEqual(len({t['marker'] for t in actual}),len(actual))
 
     def test_missing_task_rejected(self):
         self.edit_registry(lambda t:t.pop())
@@ -177,8 +179,10 @@ class ExecutionControls(unittest.TestCase):
     def test_exact_marker_population_in_mock_runner(self):
         code,r=self.run_case('ok')
         self.assertEqual(code,0)
-        self.assertEqual(len(r['commands']),50)
-        self.assertEqual(len(r['markers']),48)
+        tasks=guide.check()
+        # One build plus one run per task in each of Debug and Release.
+        self.assertEqual(len(r['commands']),2*len(tasks)+2)
+        self.assertEqual(len(r['markers']),2*len(tasks))
 
     def test_wrong_marker_holds(self):
         code,r=self.run_case('bad-marker')

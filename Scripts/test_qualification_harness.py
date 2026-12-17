@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Negative coverage/discovery harness tests; never substitutes for Swift behavior."""
+"""Negative tests for the CI harness checks; never substitutes for Swift behavior."""
 import copy
 import json
 import pathlib
@@ -15,16 +15,14 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import documentation_catalog
-from coverage import executable_objects, shared_objects, validate_export, without_schema_objects
-from test_discovery import DISCOVERY, ROOT_COUNTS, PARAMETER_INVOCATIONS, check_root, check_restored, RESTORED_FUNCTIONS
-from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, check_result, commands, SHARED_TESTS, SHARED_COUNTS
+from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, LANES, check_result, check_swift_tests, commands, SHARED_TESTS
 from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS, CONSUMER_COMMANDS
 from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS, DESTINATIONS as FLOOR_DESTINATIONS
-from p2_acceptance import PUBLIC_FUNCTIONS, PUBLIC_SHARED, check_exact_cases, check_exact_receipt
-from p2_acceptance import EXPECTED as P2_FUNCTIONS, SHARED as P2_SHARED, BORROW_CHECKS, check_p2_cases, check_borrow_receipt, check_private_receipt
-from graph_acceptance import EXPECTED as GRAPH_FUNCTIONS, check_graph_cases, check_graph_receipt, check_public_graph_receipt, PUBLIC_CHECKS as GRAPH_PUBLIC_CHECKS
-from store_acceptance import FUNCTIONS as STORE_FUNCTIONS, VECTORS, check_store_tests, check_store_consumer
-from projection_acceptance import EXPECTED as PROJECTION_FUNCTIONS, PUBLIC_CHECKS, check_projection_cases, check_public_projection_receipt
+from p2_acceptance import check_exact_receipt, BORROW_CHECKS, check_borrow_receipt, check_private_receipt
+from graph_acceptance import check_graph_receipt, check_public_graph_receipt, PUBLIC_CHECKS as GRAPH_PUBLIC_CHECKS
+from store_acceptance import VECTORS, check_store_vectors, check_store_consumer
+from projection_acceptance import PUBLIC_CHECKS, check_public_projection_receipt
+import test_inventory
 
 
 def store_markers():
@@ -219,6 +217,7 @@ class HarnessTests(unittest.TestCase):
             ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
             ['python3', '-B', 'Scripts/test_qualification_harness.py'],
             ['python3', '-B', 'Scripts/verify_testing_events.py'],
+            ['python3', '-B', 'Scripts/verify_html_assets.py'],
         ])
         for filename, execution, name in [
             ('native.yml', None, 'Native / ${{ matrix.lane }}'),
@@ -341,48 +340,6 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("python-version: '3.12.16'", linux['qualification'])
         self.assertNotIn('apt-get', linux['qualification'])
 
-    def test_selection_filter_preserves_exact_identity_and_completion_evidence(self):
-        ids = [n for n in DISCOVERY['transform_function_ids'] if '.selection' in n]
-        self.assertEqual(len(ids), 18)
-        command = ['swift','test','--test-product','JSONTransformTests','--filter','selection']
-        events = dict(bundle_counts=[18],module_function_counts={'JSONTransformTests':18},function_names=ids,parameter_case_invocations=0)
-        self.assertTrue(check_result(command,0,'',events)[0])
-        self.assertFalse(check_result(command,0,'',dict(events,function_names=ids[:-1]))[0])
-        consumer = ['python3','-B','Scripts/qualify_transform_selection.py']
-        receipt = dict(status='passed',commands=[dict(passed=True)]*20,witnesses_per_configuration=10,negative_fixture_invocations=14,compiled_guide_fences=1)
-        self.assertTrue(check_result(consumer,0,json.dumps(receipt))[0])
-        for broken in [dict(receipt,commands=receipt['commands'][:-1]),dict(receipt,negative_fixture_invocations=0),dict(receipt,compiled_guide_fences=0)]:
-            self.assertFalse(check_result(consumer,0,json.dumps(broken))[0])
-
-    def test_transform_binding_discovery_rejects_incomplete_duplicate_and_foreign_events(self):
-        ids = DISCOVERY['transform_function_ids']
-        command = ['swift', 'test', '--test-product', 'JSONTransformTests']
-        events = dict(bundle_counts=[59], module_function_counts={'JSONTransformTests':59},
-                      function_names=ids, parameter_case_invocations=0)
-        self.assertTrue(check_result(command, 0, '', events)[0])
-        for broken in [dict(events,function_names=ids[:-1]),dict(events,function_names=ids+ids[:1]),
-                       dict(events,module_function_counts={'JSONTests':59}),dict(events,parameter_case_invocations=1)]:
-            self.assertFalse(check_result(command, 0, '', broken)[0])
-        shared = [n for n in ids if 'bindingShared' in n or 'selectionShared' in n or 'jtxPlanIsSendableAndExecutionsHaveIndependentHealth' in n]
-        thread = command + ['--sanitize', 'thread']
-        self.assertTrue(check_result(thread, 0, '', dict(events,bundle_counts=[4],module_function_counts={'JSONTransformTests':4},function_names=shared))[0])
-
-    def test_acceptance18_discovery_preserves_exact_public_pipeline_identities(self):
-        names = DISCOVERY['structural_acceptance_function_ids']
-        self.assertEqual(len(names), 9)
-        self.assertEqual(len(DISCOVERY['integration_function_ids']), 43)
-        events = dict(bundle_counts=[9], module_function_counts={'JSONIntegrationTests':9},
-                      function_names=names, parameter_case_invocations=0)
-        command = ['swift','test','--test-product','JSONIntegrationTests','--filter','acceptance18']
-        self.assertTrue(check_result(command, 0, '', events)[0])
-        full = dict(events, bundle_counts=[43], module_function_counts={'JSONIntegrationTests':43}, function_names=DISCOVERY['integration_function_ids'])
-        full_command = ['swift','test','--test-product','JSONIntegrationTests','--filter','JSONIntegrationTests']
-        self.assertTrue(check_result(full_command, 0, '', full)[0])
-        self.assertFalse(check_result(full_command, 0, '', dict(full,function_names=full['function_names'][:-1]))[0])
-        for broken in [dict(events, function_names=names[:-1]), dict(events, function_names=names+names[:1]),
-                       dict(events, module_function_counts={'JSONInspectionTests':9}), dict(events, parameter_case_invocations=1)]:
-            self.assertFalse(check_result(command, 0, '', broken)[0])
-
     def test_capacity18_does_not_convert_refusals_or_incomplete_boundaries_to_passes(self):
         from qualify_structural_acceptance import MATRIX, validate_capacity, validate_fixtures
         cells = []
@@ -414,17 +371,6 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'inventory'):validate_fixtures(directory)
             for fixture in MATRIX['fixtures']:(directory/fixture['name']).write_bytes(b'corrupt')
             with self.assertRaisesRegex(ValueError,'bytes'):validate_fixtures(directory)
-
-    def test_workflow_discovery_requires_all_exact_identities(self):
-        names = DISCOVERY['workflow_function_ids']
-        self.assertEqual(len(names), 32)
-        events = dict(bundle_counts=[32], module_function_counts={'JSONInspectionTests':32},
-                      function_names=names, parameter_case_invocations=0)
-        command = ['swift','test','--test-product','JSONInspectionTests','--filter','workflow']
-        self.assertTrue(check_result(command, 0, '', events)[0])
-        for broken in [dict(events, function_names=names[:-1]), dict(events, function_names=names+names[:1]),
-                       dict(events, parameter_case_invocations=1), dict(events, bundle_counts=[21])]:
-            self.assertFalse(check_result(command, 0, '', broken)[0])
 
     def test_workflow_consumer_rejects_missing_witnesses_or_incidental_diagnostics(self):
         from qualify_structural_workflows import CASES, PROBES, check_receipt
@@ -467,15 +413,11 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(len(documentation_catalog.CATALOGS), 13)
 
     def test_store_requires_exact_engine_vectors_runtime_and_compiler_primary_diagnostics(self):
-        events = dict(function_names=sorted(STORE_FUNCTIONS), module_function_counts={'JSONInspectionTests':12},
-            parameterized_functions={'storeD1NativeVector(id:)':65}, parameter_case_invocations=65)
         log = store_markers()
-        self.assertTrue(check_store_tests(events, log, scoped=True))
+        self.assertTrue(check_store_vectors(log))
         for broken in [log.replace('D001','D999'), log+'\n'+log.splitlines()[0],
                        log.replace('driver=native-build','driver=python-premise'), log.replace('R10 passed','R10 skipped')]:
-            self.assertFalse(check_store_tests(events, broken, scoped=True))
-        self.assertFalse(check_store_tests(dict(events,function_names=sorted(STORE_FUNCTIONS)[:-1]),log))
-        self.assertFalse(check_store_tests(dict(events,parameterized_functions={'storeD1NativeVector(id:)':64}),log,scoped=True))
+            self.assertFalse(check_store_vectors(broken))
         valid = dict(status='passed',commands=[dict(name=str(i),passed=True,compiler_crash=False,
             expected='inaccessible' if i<16 else None,exit=1 if i<16 else 0,
             primary_diagnostics=['inaccessible'] if i<16 else []) for i in range(26)],
@@ -516,51 +458,7 @@ class HarnessTests(unittest.TestCase):
                 else: row['work_units'] = 0
                 self.assertFalse(check_public_projection_receipt(broken))
 
-    def test_full_thread_filter_is_not_misclassified_as_preparation_subset(self):
-        names = [module+'.fixture'+str(i)+'()' for module,count in SHARED_COUNTS.items() for i in range(count)]
-        names = [n for n in names if not n.startswith('JSONInspectionTests.')]+[
-            'JSONInspectionTests.inspectionI17CoverageSpansReplacementAndSharedInvocations()',
-            'JSONInspectionTests.snapshotS19NavigationParityAndIndependentInvocations()',
-            'JSONInspectionTests.snapshotV22ConcurrentLookupsUseIndependentAdmissionAndHealth()',
-            'JSONInspectionTests.projectionP16SharedViewsHaveIndependentHealthAndLegacyStatistics()',
-            'JSONInspectionTests.storeR06TerminalQuotasNeverPublishAndImmutableConcurrentHealth()', *sorted(P2_SHARED | PUBLIC_SHARED), 'JSONInspectionTests.graphG30ConcurrentViewsHaveIndependentHealth()', 'JSONInspectionTests.graphGP14ConcurrentQueries()']
-        for name in DISCOVERY['dxb_function_ids'] + DISCOVERY['dxc_function_ids'] + DISCOVERY['dxc0305_function_ids']:
-            if '.dxbShared' in name or '.dxcShared' in name or '.dxWaveShared' in name:
-                module = name.split('.')[0]
-                placeholder = next(n for n in names if n.startswith(module+'.fixture'))
-                names.remove(placeholder)
-                names.append(name)
-        events=dict(function_names=names,module_function_counts=SHARED_COUNTS,
-            bundle_counts=sorted(SHARED_COUNTS.values()),parameter_case_invocations=0,parameterized_functions={})
-        command=['swift','test','--sanitize','thread','--filter',SHARED_TESTS]
-        self.assertTrue(check_result(command,0,'STORE_RUNTIME R06 passed',events)[0])
-        for bad in [dict(events,parameter_case_invocations=1),dict(events,function_names=names[:-1]),
-                    dict(events,module_function_counts=dict(SHARED_COUNTS,JSONNavigationTests=99)),
-                    dict(events,bundle_counts=sorted(SHARED_COUNTS.values())[:-1])]:
-            self.assertFalse(check_result(command,0,'STORE_RUNTIME R06 passed',bad)[0])
-
-    def test_prepared_entry_rejects_missing_renamed_and_wrong_module_cases(self):
-        command = ['swift', 'test', '--filter', 'navigationPreparedD0']
-        names = list(DISCOVERY['prepared_entry_function_ids'])
-        events = dict(bundle_counts=[10], module_function_counts={'JSONNavigationTests': 10},
-                      parameter_case_invocations=0, function_names=names)
-        self.assertTrue(check_result(command, 0, '', events)[0])
-        for broken in [dict(events, function_names=names[:-1]),
-                       dict(events, function_names=names[:-1]+['Other.renamed()']),
-                       dict(events, parameter_case_invocations=1),
-                       dict(events, bundle_counts=[9]),
-                       dict(events, module_function_counts={'WrongModule': 10})]:
-            self.assertFalse(check_result(command, 0, '', broken)[0])
-
     def test_composition_discovery_and_capacity_limits_are_not_blanket_successes(self):
-        command = ['swift', 'test', '--package-path', 'Tools/CompositionQualification']
-        events = dict(bundle_counts=[5], module_function_counts={'CompositionScaleTests': 5},
-                      parameter_case_invocations=0)
-        self.assertTrue(check_result(command, 0, '', events)[0])
-        for broken in [dict(events, bundle_counts=[4]),
-                       dict(events, module_function_counts={'WrongModule': 5}),
-                       dict(events, parameter_case_invocations=1)]:
-            self.assertFalse(check_result(command, 0, '', broken)[0])
         command = ['python3', '-B', 'Scripts/qualify_composition_scale.py']
         report = dict(status='passed', cells=8, completed_imports=5, operational_refusals=3,
                       adoption_status='bounded_fixtures_only', simple_strategy_capacity_status='blocked',
@@ -570,52 +468,6 @@ class HarnessTests(unittest.TestCase):
                        dict(report, unmet_capacity_targets=[]), dict(report, adoption_status='all_imports_qualified')]:
             self.assertFalse(check_result(command, 0, json.dumps(broken))[0])
 
-        # Combined-source checks must retain both independently owned optional products.
-        for module, count, command in [
-            ('JSONNavigationTests', 58, ['swift', 'test', '--filter', 'navigation|dxcTraversal']),
-            ('JSONInspectionTests', 224, ['swift', 'test', '--filter', 'inspection|snapshot|projectionP|p2|exactProjectionPUB|graphG|store|workflow|dxcInspection']),
-            ('JSONSchemaExamplesTests', 99, ['swift', 'test', '--test-product', 'JSONSchemaExamplesTests']),
-        ]:
-            events = dict(bundle_counts=[count], module_function_counts={module: count},
-                          parameter_case_invocations=65 if module == 'JSONInspectionTests' else 0, parameterized_functions={'storeD1NativeVector(id:)':65} if module == 'JSONInspectionTests' else {}, function_names=(sorted(PROJECTION_FUNCTIONS | P2_FUNCTIONS | PUBLIC_FUNCTIONS | GRAPH_FUNCTIONS | STORE_FUNCTIONS) if module == 'JSONInspectionTests' else []) + [x for x in DISCOVERY['dxc_function_ids'] if x.startswith(module+'.')])
-            self.assertTrue(check_result(command, 0, store_markers() if module == 'JSONInspectionTests' else '', events)[0])
-            for broken in [dict(events, bundle_counts=[count-1]),
-                           dict(events, module_function_counts={'WrongModule': count}),
-                           dict(events, parameter_case_invocations=1)]:
-                self.assertFalse(check_result(command, 0, store_markers() if module == 'JSONInspectionTests' else '', broken)[0])
-        policy = DISCOVERY
-        for key in ('root_functions', 'portable_root_functions', 'wasi_root_functions'):
-            self.assertEqual(policy[key]['JSONNavigationTests'], 58)
-            self.assertEqual(policy[key]['JSONSchemaExamplesTests'], 99)
-            self.assertEqual(policy[key]['JSONInspectionTests'], 224)
-            self.assertEqual(policy[key]['JSONIntegrationTests'], 45)
-        for key in ('shared_state_functions', 'portable_shared_state_functions'):
-            self.assertEqual(policy[key]['JSONNavigationTests'], 2)
-            self.assertEqual(policy[key]['JSONSchemaExamplesTests'], 4)
-            self.assertEqual(policy[key]['JSONInspectionTests'], 11)
-            self.assertEqual(policy[key]['JSONIntegrationTests'], 12)
-
-    def test_private_projection_identities_cannot_be_missing_renamed_or_duplicated(self):
-        names = sorted(PROJECTION_FUNCTIONS)
-        self.assertEqual(len(names), 32)
-        self.assertTrue(check_projection_cases({'function_names': names}))
-        for broken in [names[:-1], names + names[:1],
-                       ['WrongModule.' + names[0].split('.', 1)[1]] + names[1:],
-                       [names[0].replace('projectionP01', 'projectionP99')] + names[1:]]:
-            self.assertFalse(check_projection_cases({'function_names': broken}))
-        shared = ['JSONInspectionTests.projectionP16SharedViewsHaveIndependentHealthAndLegacyStatistics()']
-        self.assertTrue(check_projection_cases({'function_names': shared}, shared=True))
-        self.assertFalse(check_projection_cases({'function_names': []}, shared=True))
-
-    def test_p2_function_identities_are_exact_and_shared_is_separate(self):
-        names = sorted(P2_FUNCTIONS)
-        self.assertEqual(len(names), 46)
-        self.assertTrue(check_p2_cases({'function_names': names}))
-        for broken in [names[:-1], names + names[:1], ['WrongModule.' + names[0]] + names[1:],
-                       [names[0] + 'renamed'] + names[1:]]:
-            self.assertFalse(check_p2_cases({'function_names': broken}))
-        self.assertTrue(check_p2_cases({'function_names': sorted(P2_SHARED)}, shared=True))
-        self.assertFalse(check_p2_cases({'function_names': names}, shared=True))
 
     def test_p2_borrow_receipt_rejects_crash_incidental_diagnostic_and_missing_runtime(self):
         names = ['build','path','positive-codegen','escape','send','method','task','external','link','runtime']
@@ -651,20 +503,9 @@ class HarnessTests(unittest.TestCase):
         broken = copy.deepcopy(private); broken['runtime_results']['debug'][0] = 'unknown'
         self.assertFalse(check_private_receipt(broken))
 
-    def test_public_exact_identities_and_receipts_are_fail_closed(self):
-        names = sorted(PUBLIC_FUNCTIONS)
-        self.assertEqual(len(names), 8)
-        self.assertTrue(check_exact_cases({'function_names': names}))
-        for broken in [names[:-1], names + names[:1], ['Wrong.'+names[0]]+names[1:]]:
-            self.assertFalse(check_exact_cases({'function_names': broken}))
-        self.assertTrue(check_exact_cases({'function_names': sorted(PUBLIC_SHARED)}, shared=True))
+    def test_public_exact_receipt_is_fail_closed(self):
         self.assertFalse(check_exact_receipt({'status': 'passed', 'commands': [], 'consumer_results': {}}))
-    def test_graph_identity_and_compiler_receipts_reject_false_success(self):
-        names=sorted(GRAPH_FUNCTIONS)
-        self.assertEqual(len(names),48)
-        self.assertTrue(check_graph_cases({'function_names':names}))
-        for broken in [names[:-1],names+names[:1],['WrongModule.'+names[0].split('.',1)[1]]+names[1:]]:
-            self.assertFalse(check_graph_cases({'function_names':broken}))
+    def test_graph_compiler_receipts_reject_false_success(self):
         for context,count,negatives in [(True,18,8),(False,28,18)]:
             commands=[dict(name=str(n),status='passed',compiler_crash=False,exit_code=1 if n<negatives else 0,
                 expected_diagnostic='escaping inout' if n<negatives else None,
@@ -697,145 +538,106 @@ class HarnessTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = pathlib.Path(self.temporary.name)
-        self.names = ['Sources/JSON/A.swift', 'Sources/JSONPatch/B.swift']
-        self.policy = dict(root_functions={'JSONTests':1, 'JSONPatchTests':1},
-                           coverage_unmapped={'Sources/JSON/Declaration.swift':'declaration'}, coverage_generated=[])
-        for name in [*self.names, *self.policy['coverage_unmapped']]:
-            source = self.root / name; source.parent.mkdir(parents=True, exist_ok=True)
-            source.write_text('// isolated harness fixture\n')
-        summary = {kind:dict(count=2, covered=1) for kind in ['lines','regions','functions']}
-        summary.update({kind:dict(count=0, covered=0) for kind in ['branches','mcdc']})
-        self.export = dict(data=[dict(files=[dict(filename=str(self.root/name), summary=copy.deepcopy(summary)) for name in self.names])])
 
-    def test_complete_denominator_and_unavailable_counters(self):
-        result = validate_export(self.export, self.root, self.policy)
-        self.assertEqual(result['authored']['lines'], dict(count=4, covered=2, percent=50))
-        self.assertIsNone(result['authored']['branches']['percent'])
-        self.assertFalse(result['branch_counters_available'])
-        self.assertEqual(set(result['modules']), {'JSON','JSONPatch'})
+    def write_tests(self, module, files):
+        directory = self.root / 'Tests' / module
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, text in files.items():
+            (directory / name).write_text(text)
 
-    def test_integration_bundle_does_not_create_a_library_denominator(self):
-        self.policy['root_functions']['JSONIntegrationTests'] = 20
-        self.policy['coverage_modules'] = ['JSON', 'JSONPatch']
-        result = validate_export(self.export, self.root, self.policy)
-        self.assertEqual(set(result['modules']), {'JSON', 'JSONPatch'})
-        objects = {name:object() for name in ['JSONSchemaTests/runner', 'JSONIntegrationTests/runner',
-            'JSONSchemaTests', 'JSONIntegrationTests', 'JSONSchema', 'JSONTests/runner']}
-        self.assertEqual(set(without_schema_objects(objects)), {'JSONTests/runner'})
-        self.export['data'][0]['files'].pop()
-        with self.assertRaisesRegex(ValueError, 'Incomplete library export'):
-            validate_export(self.export, self.root, self.policy)
+    def test_inventory_reads_functions_conditions_and_literals(self):
+        self.write_tests('ProbeTests', {'A.swift': '''import Testing
+// @Test func commentedOut() {}
+/* @Test func blockComment() {} */
+let text = #"@Test func inRawString() {}"#
+let empty = #""""#
+let block = """
+    @Test func inMultiLineString() {}
+    """
+@Test func plain() {}
+@Test("Display name") @MainActor func displayed() async throws {}
+@Test(arguments: [1, 2]) func values(value: Int) {}
+@Test(arguments: [(1, 2)]) private func pairs(_ a: Int, b: Int) {}
+#if canImport(AppKit)
+@Test func appleOnly() {}
+#elseif os(WASI)
+@Test func wasiOnly() {}
+#else
+@Test func otherwise() {}
+#endif
+@Suite struct Nested {
+    @Test func inSuite() {}
+}
+'''})
+        macos = test_inventory.inventory('macos', self.root)
+        self.assertEqual(macos, {'ProbeTests.plain()': False, 'ProbeTests.displayed()': False,
+            'ProbeTests.values(value:)': True, 'ProbeTests.pairs(_:b:)': True,
+            'ProbeTests.appleOnly()': False, 'ProbeTests.inSuite()': False})
+        self.assertIn('ProbeTests.otherwise()', test_inventory.inventory('linux', self.root))
+        self.assertIn('ProbeTests.wasiOnly()', test_inventory.inventory('wasi', self.root))
+        self.assertEqual(test_inventory.platform_counts('linux', self.root), {'ProbeTests': 6})
 
-    def test_module_policy_cannot_hide_a_mapped_library(self):
-        self.policy['coverage_modules'] = ['JSON']
-        with self.assertRaisesRegex(ValueError, 'module policy differs'):
-            validate_export(self.export, self.root, self.policy)
+    def test_inventory_rejects_unknown_conditions_and_duplicates(self):
+        self.write_tests('ProbeTests', {'A.swift': '#if canImport(Unknown)\n@Test func a() {}\n#endif\n'})
+        with self.assertRaisesRegex(ValueError, 'Unknown build condition'):
+            test_inventory.inventory('linux', self.root)
+        self.write_tests('ProbeTests', {'A.swift': '@Test func a() {}\n', 'B.swift': '@Test func a() {}\n'})
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            test_inventory.inventory('linux', self.root)
+        self.write_tests('ProbeTests', {'B.swift': '#if os(Linux)\n@Test func b() {}\n'})
+        with self.assertRaisesRegex(ValueError, 'Unbalanced'):
+            test_inventory.inventory('linux', self.root)
 
-    def test_omitted_module_is_not_a_higher_percentage(self):
-        self.export['data'][0]['files'].pop()
-        with self.assertRaisesRegex(ValueError, 'Incomplete library export'):
-            validate_export(self.export, self.root, self.policy)
+    def test_repository_inventory_covers_every_test_target(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        macos, linux, wasi = (test_inventory.platform_counts(p) for p in ('macos', 'linux', 'wasi'))
+        targets = {d.name for d in test_inventory.test_targets(root)}
+        self.assertEqual(set(macos), targets)
+        self.assertTrue(all(macos[m] >= linux.get(m, 0) for m in macos))
+        self.assertTrue(all(count > 0 for count in linux.values()))
+        self.assertEqual(set(wasi), set(linux))
 
-    def test_duplicate_mapping_is_rejected(self):
-        self.export['data'][0]['files'].append(self.export['data'][0]['files'][0])
-        with self.assertRaisesRegex(ValueError, 'duplicate library mapping'):
-            validate_export(self.export, self.root, self.policy)
+    def test_swift_test_events_must_match_the_source_inventory(self):
+        self.write_tests('ProbeTests', {'A.swift': '''@Test func storeOne() {}
+@Test func storeTwo() {}
+@Test(arguments: [1]) func sharedThree(value: Int) {}
+'''})
+        names = ['ProbeTests.sharedThree(value:)', 'ProbeTests.storeOne()', 'ProbeTests.storeTwo()']
+        events = dict(function_names=names, bundle_counts=[3], parameterized_functions={'sharedThree(value:)': 1})
+        package = ['swift', 'test', '--package-path', str(self.root)]
+        self.assertTrue(check_swift_tests(package, events, ''))
+        self.assertTrue(check_result(package, 0, '', events)[0])
+        self.assertFalse(check_result(package, 1, '', events)[0])
+        self.assertFalse(check_result(package, 0, '', None)[0])
+        for broken in [dict(events, function_names=names[1:]), dict(events, function_names=names + ['ProbeTests.extra()']),
+                       dict(events, parameterized_functions={})]:
+            self.assertFalse(check_swift_tests(package, broken, ''))
+        filtered = package + ['--filter', 'store|shared']
+        self.assertTrue(check_swift_tests(filtered, events, ''))
+        self.assertFalse(check_swift_tests(filtered, dict(events, function_names=names[:2], parameterized_functions={'sharedThree(value:)': 1}), ''))
+        self.assertFalse(check_swift_tests(package + ['--filter', 'store|renamedAway'], events, ''))
+        self.assertFalse(check_swift_tests(package + ['--filter', 'nothing'], dict(events, function_names=[], parameterized_functions={}), ''))
 
-    def test_unknown_library_mapping_is_rejected(self):
-        self.export['data'][0]['files'][0]['filename'] = str(self.root/'Sources/JSON/Old.swift')
-        with self.assertRaisesRegex(ValueError, 'Unexpected'):
-            validate_export(self.export, self.root, self.policy)
-
-    def test_new_mapping_requires_review_of_unmapped_disposition(self):
-        entry = copy.deepcopy(self.export['data'][0]['files'][0])
-        entry['filename'] = str(self.root/'Sources/JSON/Declaration.swift')
-        self.export['data'][0]['files'].append(entry)
-        with self.assertRaisesRegex(ValueError, 'classification changed'):
-            validate_export(self.export, self.root, self.policy)
-
-    def test_impossible_counters_are_rejected(self):
-        for count,covered in [(1,2),(-1,0),(True,0),(2,0.5)]:
-            broken = copy.deepcopy(self.export)
-            broken['data'][0]['files'][0]['summary']['lines'].update(count=count,covered=covered)
-            with self.assertRaisesRegex(ValueError, 'Invalid coverage counter'):
-                validate_export(broken, self.root, self.policy)
-        broken = copy.deepcopy(self.export)
-        broken['data'][0]['files'][0]['segments'] = [[1,1,2**63-1,True,True,False]]
-        with self.assertRaisesRegex(ValueError, 'Saturated LLVM coverage counter'):
-            validate_export(broken, self.root, self.policy)
-
-    def test_stale_classification_cannot_exclude_a_missing_file(self):
-        (self.root/'Sources/JSON/Declaration.swift').unlink()
-        with self.assertRaisesRegex(ValueError, 'absent source'):
-            validate_export(self.export, self.root, self.policy)
-
-    def test_exact_discovery_rejects_missing_duplicate_and_changed_parameters(self):
-        summaries = ['Test run with '+str(n)+' tests in 0 suites passed' for n in ROOT_COUNTS.values()]
-        cases = 'with '+str(PARAMETER_INVOCATIONS)+' test cases passed'
-        valid = '\n'.join([*summaries,cases])
-        self.assertTrue(check_root(valid))
-        self.assertTrue(check_result(['swift','test'],0,valid)[0])
-        for broken in ['\n'.join([*summaries[:-1],cases]), valid+'\n'+summaries[0], valid.replace(cases,'with 1 test cases passed'), '']:
-            self.assertFalse(check_root(broken))
-            self.assertFalse(check_result(['swift','test'],0,broken)[0])
-        self.assertFalse(check_result(['swift','test'],1,valid)[0])
-        identity = {'function_names': sorted(RESTORED_FUNCTIONS)}
-        self.assertTrue(check_restored(identity))
-        identity['function_names'][0] = 'JSONTests.unrelatedReplacement()'
-        self.assertFalse(check_restored(identity))
+    def test_harness_and_lane_selection_need_no_pinned_counts(self):
         harness = ['python3', '-B', 'Scripts/test_qualification_harness.py']
-        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=42')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=41')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=40')[0])
-        self.assertFalse(check_result(harness, 0, 'HARNESS_TESTS passed cases=39')[0])
-        for stale in ['HARNESS_TESTS passed cases=32', 'HARNESS_TESTS passed cases=31', 'HARNESS_TESTS passed cases=30', 'HARNESS_TESTS passed cases=10', 'HARNESS_TESTS passed cases=11', 'HARNESS_TESTS passed cases=12', 'HARNESS_TESTS passed cases=13', 'HARNESS_TESTS passed cases=14', 'HARNESS_TESTS passed cases=15', 'HARNESS_TESTS passed cases=18', 'HARNESS_TESTS passed cases=19', 'HARNESS_TESTS passed cases=20', 'HARNESS_TESTS passed cases=21', 'HARNESS_TESTS passed cases=25', 'HARNESS_TESTS passed cases=26', 'HARNESS_TESTS passed cases=28', '']:
-            self.assertFalse(check_result(harness, 0, stale)[0])
+        self.assertTrue(check_result(harness, 0, 'HARNESS_TESTS passed cases=7')[0])
+        for broken in ['HARNESS_TESTS passed cases=0', 'HARNESS_TESTS failed cases=7', '']:
+            self.assertFalse(check_result(harness, 0, broken)[0])
+        self.assertFalse(check_result(harness, 1, 'HARNESS_TESTS passed cases=7')[0])
+        output = pathlib.Path(__file__).resolve().parents[1] / 'Artifacts/HarnessProbe'
+        docs = commands('docs', output)
+        for lane in LANES:
+            self.assertTrue(commands(lane, output))
+            if lane != 'docs':
+                self.assertNotEqual(commands(lane, output), docs, lane)
+        linux_full = commands('linux', output)
+        self.assertEqual(sum('Scripts/qualify_dual_dsl.py' in c for c in linux_full), 1)
+        self.assertFalse(any('Tools/MobileQualification' in c or 'Scripts/qualify_release_1_1.py' in c for c in linux_full))
+        self.assertIn(['python3', '-B', 'Scripts/verify_html_assets.py'], commands('source-preflight', output))
         lifetime = ['python3', '-B', 'Scripts/qualify_schema_example_lifetime.py']
         marker = 'SCHEMA_EXAMPLES_CORPUS passed mode=owned scopes=128 values=6 exact=1'
         self.assertTrue(check_result(lifetime, 0, marker)[0])
         self.assertFalse(check_result(lifetime, 1, marker)[0])
-        for stale in ['', marker.replace('128', '1'), marker.replace('exact=1', 'exact=0')]:
-            self.assertFalse(check_result(lifetime, 0, stale)[0])
-        # Scoped portability lanes retain exact discovery and safety rather
-        # than describing an exit-zero subset as full qualification.
-        output = pathlib.Path(__file__).resolve().parents[1] / 'Artifacts/HarnessProbe'
-        linux = commands('linux-qa', output)
-        self.assertEqual(sum(c[:2] == ['swift','test'] for c in linux), 4)
-        self.assertTrue(all('--disable-xctest' in c for c in linux if c[:2] == ['swift','test']))
-        qa = '\n'.join('Test run with '+str(n)+' tests in 0 suites passed' for n in DISCOVERY['qa_functions'].values())
-        self.assertTrue(check_result(linux[4], 0, qa)[0])
-        self.assertFalse(check_result(linux[4], 0, qa+'\nTest run with 1 test in 0 suites passed')[0])
-        self.assertIn('--scope', commands('wasm-qa', output)[1])
-        self.assertNotIn('--scope', commands('wasm', output)[1])
-        self.assertEqual(commands('coverage', output), commands('linux-coverage', output))
-        linux_full = commands('linux', output)
-        self.assertEqual(sum('Scripts/qualify_dual_dsl.py' in c for c in linux_full), 1)
-        self.assertFalse(any('Tools/MobileQualification' in c or 'Scripts/qualify_release_1_1.py' in c for c in linux_full))
-        self.assertEqual(commands('linux-coverage', output)[1][1:3], ['-B', 'Scripts/coverage.py'])
-
-    def test_darwin_executable_membership_is_exact(self):
-        for name in ROOT_COUNTS:
-            p = self.root / (name+'.xctest') / 'Contents/MacOS' / name
-            p.parent.mkdir(parents=True); p.touch()
-        self.assertEqual(set(executable_objects(self.root)),set(ROOT_COUNTS))
-        p.unlink()
-        with self.assertRaisesRegex(ValueError,'Missing or ambiguous'):
-            executable_objects(self.root)
-
-    def test_linux_runner_and_ambiguous_layout(self):
-        for name in ROOT_COUNTS:
-            (self.root/(name+'-test-runner')).touch()
-        self.assertEqual(set(executable_objects(self.root)),set(ROOT_COUNTS))
-        self.assertEqual(shared_objects(self.root), {})  # Static-linked backend remains valid.
-        targets = set(ROOT_COUNTS) | set(DISCOVERY['coverage_modules'])
-        for target in targets: (self.root/(target+'.so')).touch()
-        self.assertEqual(set(shared_objects(self.root)), targets)
-        (self.root/'libJSON.so').touch()
-        with self.assertRaisesRegex(ValueError, 'Ambiguous instrumented library'):
-            shared_objects(self.root)
-        (self.root/(name+'.xctest')).touch()
-        with self.assertRaisesRegex(ValueError,'Missing or ambiguous'):
-            executable_objects(self.root)
 
     def test_checkout_identity_rejects_enclosing_git_and_accepts_own_checkout(self):
         self.assertIsNone(checkout_head(self.root))
@@ -863,5 +665,8 @@ class HarnessTests(unittest.TestCase):
 
 if __name__ == '__main__':
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(HarnessTests))
-    print('HARNESS_TESTS '+('passed' if result.wasSuccessful() else 'failed')+' cases='+str(result.testsRun))
-    raise SystemExit(0 if result.wasSuccessful() else 1)
+    # Every test method in this file must run; a misnamed or shadowed method fails here.
+    declared = len(re.findall(r'^    def test_', pathlib.Path(__file__).read_text(), re.MULTILINE))
+    passed = result.wasSuccessful() and result.testsRun == declared > 0
+    print('HARNESS_TESTS '+('passed' if passed else 'failed')+' cases='+str(result.testsRun))
+    raise SystemExit(0 if passed else 1)

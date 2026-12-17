@@ -3,11 +3,6 @@
 import json,pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 POLICY=json.loads((ROOT/'Documentation/Qualification/GraphCases.json').read_text())
-EXPECTED=frozenset(POLICY['functions']) | frozenset(POLICY['public_functions'])
-SHARED=frozenset({'JSONInspectionTests.graphG30ConcurrentViewsHaveIndependentHealth()', 'JSONInspectionTests.graphGP14ConcurrentQueries()'})
-def check_graph_cases(events,shared=False):
- names=[n for n in events['function_names'] if n.startswith('JSONInspectionTests.graphG')]
- return len(names)==len(set(names)) and set(names)==(SHARED if shared else EXPECTED)
 def check_graph_receipt(data,context=False):
  commands=data.get('commands',[]);expected_count=18 if context else 28;negative_count=8 if context else 18
  if data.get('status')!='passed' or len(commands)!=expected_count or len({c.get('name') for c in commands})!=expected_count:return False
