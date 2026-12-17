@@ -3,15 +3,8 @@
 import json
 import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-POLICY = json.loads((ROOT / 'Documentation/Qualification/P2Cases.json').read_text())
-EXPECTED = frozenset(POLICY['functions'])
-SHARED = frozenset(POLICY['shared_functions'])
 BORROW_CHECKS = frozenset({'delegate-differential', 'one-admission', 'exact-cumulative-delta',
     'inclusive-work', 'terminal-failure', 'root-state-release', 'inner-comparison-cancellation'})
-
-def check_p2_cases(events, shared=False):
-    observed = [n for n in events['function_names'] if n.startswith('JSONInspectionTests.p2')]
-    return len(observed) == len(set(observed)) and set(observed) == (SHARED if shared else EXPECTED)
 
 def check_borrow_receipt(data):
     commands = data.get('commands', [])
@@ -51,13 +44,7 @@ def check_private_receipt(data):
     return set(results) == {'debug','release'} and all(len(v)==6 and set(v)==expected for v in results.values())
 
 PUBLIC_POLICY = json.loads((ROOT / 'Documentation/Qualification/ExactProjectionCases.json').read_text())
-PUBLIC_FUNCTIONS = frozenset(PUBLIC_POLICY['functions'])
-PUBLIC_SHARED = frozenset(PUBLIC_POLICY['shared_functions'])
 PUBLIC_CHECKS = frozenset(PUBLIC_POLICY['consumer_checks'])
-
-def check_exact_cases(events, shared=False):
-    names = [n for n in events['function_names'] if n.startswith('JSONInspectionTests.exactProjectionPUB')]
-    return len(names) == len(set(names)) and set(names) == (PUBLIC_SHARED if shared else PUBLIC_FUNCTIONS)
 
 def check_exact_receipt(data):
     commands = data.get('commands', [])

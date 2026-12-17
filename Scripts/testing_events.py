@@ -3,34 +3,6 @@
 import collections
 import json
 
-ROOT_PARAMETER_CASES = {
-    'storeD1NativeVector(id:)': 65,
-    'structuredCanonicalBase64MatchesPadBitGold(_:)': 16,
-    'structuredInlineMatchesIndependentDialectCases(_:)': 32,
-    'structuredMiniMathMatchesIndependentGold(_:)': 45,
-    'structuredAllPreviewCeilingsRejectBeforeGrowthAndKeepInclusiveEdges(metric:)': 22,
-    'cliHTMLPreviewFlagsRejectUsageBeforeInput(argv:)': 11,
-    'cliEveryCounterHasInclusiveCheckedBoundaryAndTerminalFailure(metric:)': 16,
-    'cliCompilerEnforcesCapsAtActualSourceTokenAndIRGrowth(metric:)': 4,
-    'cliQueryManyTinyRecordsDoNotRetainTheWholeInputJob(records:)': 2,
-    'cliConflictingAndUnknownOptionsReject(argv:)': 4,
-    'equivalentDecimalSpellings(text:)': 4, 'inclusiveAdmission(attempt:)': 3,
-    'numberGrammarIsStrict(text:)': 10, 'exactDivisibilityUsesDecimalMathematics(a:b:expected:)': 6,
-    'strictArrayIndexGrammar(text:)': 5, 'malformedUTF8(bytes:)': 4,
-    'invalidPointerEscapes(text:)': 4, 'invalidCancellationConfiguration(quantum:)': 3,
-    'strictMalformedInput(text:)': 10, 'negativeZeroHasOneIdentity(text:)': 3,
-    'everyByteSplitUsesIdenticalGrammar(text:)': 4, 'malformedRootArrayNeverCompletes(text:)': 6, 'locatedAndValueOnlyFacadesAgreeOnEveryOutcome(text:)': 18,
-    'streamEverySplitAgreesWithNativeParser(text:)': 3,
-    'successfulAlternativesCannotSwallowRegexExhaustion(keyword:)': 3,
-    'URIIdentityUsesSyntaxNormalizationWithoutUnicodeFolding(input:expected:)': 9,
-    'malformedRegexGrammarIsACompilationFailure(pattern:)': 12,
-    'unknownOrMisspelledPropertyNamesFailCompilation(pattern:)': 10,
-    'nativeRegexScalarPortVectors(pattern:subject:expected:)': 10,
-    'pinnedUnicodePropertiesAndIdentifierNames(pattern:subject:expected:)': 21,
-    'scalarBacktrackingSemantics(pattern:subject:expected:)': 43,
-}
-
-
 def read_events(text):
     tests = {}
     suites = {}

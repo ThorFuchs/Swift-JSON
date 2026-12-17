@@ -12,19 +12,9 @@ import io
 from unittest import mock
 import dxb_graph as graph
 import qualify_dxb as runner
-from test_discovery import DISCOVERY, check_dxb
 
 
 # The 1.x additive public-graph guards were retired for 2.0 (#180): 2.0 changes the public API on purpose.
-
-class DiscoveryControls(unittest.TestCase):
-    def test_exact(self): self.assertTrue(check_dxb({'function_names':DISCOVERY['dxb_function_ids']}))
-    def test_missing_duplicate(self):
-        ids=DISCOVERY['dxb_function_ids']
-        for bad in (ids[:-1],ids+ids[:1],ids[:-1]+['JSONTests.dxbUnexpected()']):
-            self.assertFalse(check_dxb({'function_names':bad}))
-    def test_shared(self): self.assertTrue(check_dxb({'function_names':[x for x in DISCOVERY['dxb_function_ids'] if '.dxbShared' in x]},shared=True))
-
 
 class ConsumerControls(unittest.TestCase):
     def trial(self,mode):

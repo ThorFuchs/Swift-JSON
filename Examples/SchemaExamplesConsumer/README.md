@@ -25,7 +25,7 @@ corpus, policy and trace identities and no private meters.
 Run the foundational acceptance matrix from the repository root after building:
 
 ```sh
-python3 -B Scripts/ci.py --lane schema-examples-construction
+python3 -B Scripts/qualify_schema_example_generation.py --output .build/schema-example-generation
 ```
 
 The separate public G3 mode evaluates 24 must-generate schemas across two profiles
@@ -38,7 +38,7 @@ success counts. Fixture hashes and the G0 numeric correction are explicit.
 Run the advanced acceptance layer after the current public consumer build:
 
 ```sh
-python3 -B Scripts/ci.py --lane schema-examples-advanced
+python3 -B Scripts/qualify_schema_example_advanced.py --output .build/schema-example-advanced
 ```
 
 This retains the foundational checks and adds 10 G4 must-generate schemas and
