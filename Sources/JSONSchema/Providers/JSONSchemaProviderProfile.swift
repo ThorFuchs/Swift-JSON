@@ -67,27 +67,33 @@ public enum JSONSchemaProviderMetric: String, Sendable {
 }
 
 /// Fixed diagnostic codes; rejected payloads are never retained as messages.
-public enum JSONSchemaProviderIssueCode: String, Sendable {
+public struct JSONSchemaProviderIssueCode: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    /// The stable spelling of this value.
+    public let rawValue: String
+    /// Creates a value from its stable spelling; unknown spellings stay representable.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// The stable spelling.
+    public var description: String { rawValue }
     /// A strict Responses schema must declare an object root without a root union.
-    case objectRootRequired
+    public static let objectRootRequired = Self(rawValue: "objectRootRequired")
     /// An object must explicitly forbid additional properties.
-    case closedObjectRequired
+    public static let closedObjectRequired = Self(rawValue: "closedObjectRequired")
     /// All declared properties must be explicitly required; absence is not rewritten as null.
-    case allPropertiesRequired
+    public static let allPropertiesRequired = Self(rawValue: "allPropertiesRequired")
     /// The declaration lies outside the documented subset.
-    case unsupportedKeyword
+    public static let unsupportedKeyword = Self(rawValue: "unsupportedKeyword")
     /// The declaration or combination has not been qualified by this revision.
-    case unverifiedDeclaration
+    public static let unverifiedDeclaration = Self(rawValue: "unverifiedDeclaration")
     /// A format has not been qualified by this profile.
-    case unsupportedFormat
+    public static let unsupportedFormat = Self(rawValue: "unsupportedFormat")
     /// External reference export has no qualified bundling policy.
-    case externalReference
+    public static let externalReference = Self(rawValue: "externalReference")
     /// A reference/combinator cycle provides no qualified productive declaration.
-    case nonProductiveReference
+    public static let nonProductiveReference = Self(rawValue: "nonProductiveReference")
     /// A frozen provider ceiling or explicitly documented conservative local rule was exceeded.
-    case profileCapacity
+    public static let profileCapacity = Self(rawValue: "profileCapacity")
     /// A Boolean schema is outside the strict subset, except object closure declarations.
-    case booleanSchema
+    public static let booleanSchema = Self(rawValue: "booleanSchema")
 }
 
 /// One exact typed schema location and fixed explanation, with no rejected value payload.
@@ -111,6 +117,7 @@ public struct JSONSchemaProviderIssue: Sendable {
         case .nonProductiveReference: "A reference/combinator cycle has no qualified productive declaration."
         case .profileCapacity: "A frozen ceiling or conservative UTF-8/declaration-depth rule was exceeded."
         case .booleanSchema: "Boolean schemas are outside this strict subset."
+        default: "This declaration is outside the selected provider profile."
         }
     }
 }
