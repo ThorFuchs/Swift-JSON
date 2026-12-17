@@ -78,66 +78,87 @@ public struct JSONNumber: Sendable, Hashable {
     /// Charges the same totals and peak as `parseStorage` in bulk; nil sends the
     /// token to `parseStorage` (any malformed or near-limit token goes there).
     package static func parseShort(_ bytes: [UInt8], _ start: Int, _ end: Int, meter: inout JSONWorkMeter) throws -> Storage? {
-        let count = end - start
-        guard count > 0, count <= 64 else { return nil }
-        var index = start
-        let negative = bytes[index] == 45
-        if negative { index += 1 }
-        guard index < end else { return nil }
-        var digitCount = 0, fractional = 0, first = -1, last = -1, pendingZeros = 0
-        var coefficient: UInt64 = 0
-        @inline(__always) func digit(_ value: UInt8) {
-            if value != 0 {
-                if first < 0 { first = digitCount }
-                if digitCount - first < 19 {
-                    for _ in 0..<pendingZeros { coefficient &*= 10 }
-                    coefficient = coefficient &* 10 &+ UInt64(value)
+        guard end - start <= 64, let scan = TokenScan(bytes, start, end), scan.end == end else { return nil }
+        return try scan.charge(meter: &meter)
+    }
+    /// One pass over a short number token starting at `start`, up to the first byte
+    /// that cannot continue it (before `limit`). No charges: `charge` makes them.
+    package struct TokenScan {
+        package let end: Int
+        let negative: Bool
+        let coefficient: UInt64
+        let count: Int, digitCount: Int, kept: Int, exponentRun: Int
+        let exponent: Int, adjusted: Int, normalized: Int
+        @inline(__always)
+        package init?(_ bytes: [UInt8], _ start: Int, _ limit: Int) {
+            var index = start
+            guard index < limit else { return nil }
+            let negative = bytes[index] == 45
+            if negative { index += 1 }
+            guard index < limit else { return nil }
+            // Every digit goes into the coefficient: with at most 19 digits it cannot
+            // overflow. Longer tokens (even with few significant digits) take parseStorage.
+            var digitCount = 0, fractional = 0, leading = 0
+            var coefficient: UInt64 = 0
+            if bytes[index] == 48 { digitCount = 1; leading = 1; index += 1 }
+            else {
+                guard bytes[index] &- 49 < 9 else { return nil }
+                while index < limit, case let value = bytes[index] &- 48, value < 10 {
+                    coefficient = coefficient &* 10 &+ UInt64(value); digitCount += 1; index += 1
                 }
-                pendingZeros = 0; last = digitCount
-            } else if first >= 0 { pendingZeros += 1 }
-            digitCount += 1
-        }
-        if bytes[index] == 48 { digit(0); index += 1 }
-        else {
-            guard bytes[index] &- 49 < 9 else { return nil }
-            while index < end, bytes[index] &- 48 < 10 { digit(bytes[index] &- 48); index += 1 }
-        }
-        if index < end && bytes[index] == 46 {
-            index += 1
-            let before = digitCount
-            while index < end, bytes[index] &- 48 < 10 { digit(bytes[index] &- 48); index += 1 }
-            fractional = digitCount - before
-            guard fractional > 0 else { return nil }
-        }
-        var exponent = 0, exponentRun = 0
-        if index < end && (bytes[index] | 0x20) == 101 {
-            index += 1
-            var minus = false
-            if index < end && (bytes[index] == 43 || bytes[index] == 45) { minus = bytes[index] == 45; index += 1 }
-            while index < end, bytes[index] &- 48 < 10 {
-                exponent = exponent * 10 + Int(bytes[index] &- 48); exponentRun += 1; index += 1
-                guard exponentRun <= 6 else { return nil }
             }
-            guard exponentRun > 0 else { return nil }
-            if minus { exponent = -exponent }
+            if index < limit && bytes[index] == 46 {
+                index += 1
+                let before = digitCount
+                while index < limit, case let value = bytes[index] &- 48, value < 10 {
+                    coefficient = coefficient &* 10 &+ UInt64(value); digitCount += 1; index += 1
+                    if coefficient == 0 { leading += 1 }
+                }
+                fractional = digitCount - before
+                guard fractional > 0 else { return nil }
+            }
+            guard digitCount <= 19 else { return nil }
+            var exponent = 0, exponentRun = 0
+            if index < limit && (bytes[index] | 0x20) == 101 {
+                index += 1
+                var minus = false
+                if index < limit && (bytes[index] == 43 || bytes[index] == 45) { minus = bytes[index] == 45; index += 1 }
+                while index < limit, case let value = bytes[index] &- 48, value < 10 {
+                    exponent = exponent * 10 + Int(value); exponentRun += 1; index += 1
+                    guard exponentRun <= 6 else { return nil }
+                }
+                guard exponentRun > 0 else { return nil }
+                if minus { exponent = -exponent }
+            }
+            // Trailing zeros leave the coefficient; `leading` counts the zeros before
+            // the first significant digit.
+            var trailing = 0
+            if coefficient != 0 {
+                while coefficient % 10 == 0 { coefficient /= 10; trailing += 1 }
+            }
+            let adjusted = exponent - fractional
+            self.end = index; self.negative = negative; self.coefficient = coefficient
+            count = index - start; self.digitCount = digitCount; self.exponentRun = exponentRun
+            self.exponent = exponent; self.adjusted = adjusted
+            if coefficient == 0 { kept = 1; normalized = 0 }
+            else { kept = digitCount - trailing - leading; normalized = adjusted + trailing }
         }
-        guard index == end else { return nil }
-        let kept = first < 0 ? 1 : last - first + 1
-        guard kept <= 19 else { return nil }
-        let adjusted = exponent - fractional
-        let normalized = first < 0 ? 0 : adjusted + (digitCount - 1 - last)
-        // Every ceiling parseStorage checks must hold with room to spare.
-        let exponentLimit = meter.limits[.absoluteExponent]
-        let retainedPeak = UInt64(2 * count + digitCount + kept)
-        guard UInt64(count) <= meter.limits[.numberTokenBytes], UInt64(digitCount) <= meter.limits[.numberDigits],
-              UInt64(exponent.magnitude) <= exponentLimit, UInt64(adjusted.magnitude) <= exponentLimit,
-              UInt64(normalized.magnitude) <= exponentLimit,
-              retainedPeak <= JSONBufferHeadroom.of(meter, .retainedBytes) else { return nil }
-        try meter.work(UInt64(2 * count + 2 * digitCount + exponentRun), subsystem: .numericWorkUnits)
-        try meter.retain(retainedPeak)
-        try meter.release(UInt64(count + digitCount))
-        if first < 0 { return .small(.zero) }
-        return .small(.init(negative: negative, coefficient: coefficient, exponent: Int64(normalized)))
+        /// Checks every ceiling `parseStorage` checks, with room to spare, and charges
+        /// its totals and peak in bulk; nil when the token must take `parseStorage`.
+        @inline(__always)
+        package func charge(meter: inout JSONWorkMeter) throws -> Storage? {
+            let exponentLimit = meter.limits[.absoluteExponent]
+            let retainedPeak = UInt64(2 * count + digitCount + kept)
+            guard UInt64(count) <= meter.limits[.numberTokenBytes], UInt64(digitCount) <= meter.limits[.numberDigits],
+                  UInt64(exponent.magnitude) <= exponentLimit, UInt64(adjusted.magnitude) <= exponentLimit,
+                  UInt64(normalized.magnitude) <= exponentLimit,
+                  retainedPeak <= JSONBufferHeadroom.of(meter, .retainedBytes) else { return nil }
+            try meter.work(UInt64(2 * count + 2 * digitCount + exponentRun), subsystem: .numericWorkUnits)
+            try meter.retain(retainedPeak)
+            try meter.release(UInt64(count + digitCount))
+            if coefficient == 0 { return .small(.zero) }
+            return .small(.init(negative: negative, coefficient: coefficient, exponent: Int64(normalized)))
+        }
     }
     /// Checks one token and charges it exactly as `parse` does, without keeping the lexeme.
     package static func parseStorage<C: Collection>(_ bytes: C, meter: inout JSONWorkMeter) throws -> Storage where C.Element == UInt8 {
