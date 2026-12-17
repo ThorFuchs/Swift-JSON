@@ -37,8 +37,9 @@ and CI are the evidence ([ADR 0001](Documentation/Decisions/0001-lean-process.md
 - **Concurrency:** checked `Sendable`, invocation-owned mutable state, no blanket
   unsafe annotations or flags, no `MainActor` library isolation.
 - **Tests:** meaningful Swift Testing cases, public consumers and pinned
-  independent fixtures. Keep policy exclusions separate from successes. Some
-  scripts pin test counts; update them when you add or remove tests.
+  independent fixtures. Keep policy exclusions separate from successes. CI
+  derives the expected test functions from the sources
+  (`Scripts/test_inventory.py`); no count needs bumping when you add a test.
 - **Licensing:** Apache-2.0 for original work. Keep upstream notices and record
   adaptations in `Documentation/Architecture/ExtractionManifest.json`.
 - **Decisions:** short ADRs in `Documentation/Decisions/` for public API,

@@ -12,7 +12,6 @@ import unittest
 from unittest import mock
 import dxc_graph as graph
 import qualify_dxc as runner
-from test_discovery import DISCOVERY, check_dxc
 
 
 # The 1.x additive public-graph guards were retired for 2.0 (#180): 2.0 changes the public API on purpose.
@@ -28,15 +27,6 @@ class GuideControls(unittest.TestCase):
                 doc=root/'Sources'/catalog/'Documentation.docc'
                 self.assertEqual((doc/'LocationInterop.md').read_text().count('```swift\n'+source+'```'),1)
                 self.assertEqual((doc/(catalog+'.md')).read_text().count('- <doc:LocationInterop>'),1)
-
-
-class DiscoveryControls(unittest.TestCase):
-    def test_exact(self):self.assertTrue(check_dxc({'function_names':DISCOVERY['dxc_function_ids']}))
-    def test_missing_duplicate_unexpected(self):
-        ids=DISCOVERY['dxc_function_ids']
-        for bad in (ids[:-1],ids+ids[:1],ids[:-1]+['JSONTests.dxcUnexpected()']):
-            self.assertFalse(check_dxc({'function_names':bad}))
-    def test_shared(self):self.assertTrue(check_dxc({'function_names':[x for x in DISCOVERY['dxc_function_ids'] if '.dxcShared' in x]},shared=True))
 
 
 class ConsumerControls(unittest.TestCase):

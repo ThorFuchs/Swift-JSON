@@ -52,9 +52,4 @@ JSON tree node (including its possible dynamic search result), eight per outline
 and four per print/scalar syntax run. It conservatively covers generated document
 nodes and bounded enhancement nodes, not browser internal allocations.
 
-`Scripts/ci.py --lane browser` checks eight native fixtures and 37 pinned Chromium,
-Firefox and WebKit cases using file/local HTTP, scripting on/off, keyboard, search,
-exact downloads, clipboard outcomes, mobile viewports and complete print content.
-Playwright WebKit is not native Safari; viewports are not physical device tests.
-Native Safari, VoiceOver and the final 1.3 platform matrix remain separate release
-qualification. Typed diagnostics/source mapping and prepared transfer/RTF/PDF APIs are documented in <doc:DiagnosticAnnotations>, <doc:PreparedExport> and <doc:PDFPreparation>.
+Native Safari, VoiceOver and real browsers are not part of the automated tests. Typed diagnostics/source mapping and prepared transfer/RTF/PDF APIs are documented in <doc:DiagnosticAnnotations>, <doc:PreparedExport> and <doc:PDFPreparation>.
