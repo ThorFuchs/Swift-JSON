@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.14.0 — Faster parsing and cheaper resource accounting (2026-12-17)
+
+Maintenance release from `release/1.x` (1.13.0 plus #150 and #154); `main` is the 2.0 line.
 
 - Make the private work meter cheap on its hot path: fixed raw ledgers instead of copy-on-write arrays, inlined fast paths for `work`, `charge`, `require` and `retain`, and no dynamic exclusivity tracking for invocation-confined state. Cancellation is observed once per `cancellationQuantum` of work and at each public builder append, no longer on every `retain`.
 - Charge byte runs in bulk instead of one meter call per byte (input copy, text admission, writer and payload copies, Base64, numeric digits, HTML, Schema URIs). Long text comparisons charge per cancellation quantum.
@@ -8,9 +10,6 @@
 - JSON Patch keeps a running footprint of the staged document (nodes, text, retained bytes, exact compact output size) and updates it only along each operation's edited paths, instead of re-admitting and re-sizing the whole document after every operation. A patch now costs O(operations x edited paths) rather than O(operations x document). Added values are admitted at their insertion depth. 50 replace operations on a 54 KB document: 380 ms -> 0.6 ms. Patch `workUnits` shrink accordingly; capacities and failures are unchanged.
 - `JSONWriter.encode` no longer admits the freshly encoded tree a second time before writing; node and text ceilings are no longer charged twice for one encode.
 - Encode unkeyed Codable containers in linear time: appending an element no longer copies and re-charges every earlier element. Encoding 10,000 coordinate pairs drops from 2.2 s to 0.28 s on Linux; reported `workUnits` for arrays shrink accordingly.
-
-## Unreleased
-
 - Parse complete documents with a new buffer parser instead of feeding the byte-at-a-time token machine. Each token is lexed with tight loops over the input, the work meter is charged once per token or run, and values are built directly, with one exact-key index per object for both duplicate detection and the result. Grammar, failure codes, byte offsets and per-byte ceilings are unchanged; a differential test holds the new parser to the token machine on 20,000 generated, partly malformed inputs. Streaming adapters keep the token machine. Linux, release, 274 KB feed: parse 14 ms -> 5.9 ms, Codable decode 27 ms -> 12 ms; 10,000 coordinate pairs: parse 20 ms -> 14 ms.
 - Charge number parsing and key hashing in bulk instead of per byte or digit. `numericWorkUnits` per number drop accordingly, so large coordinate files fit the `.balanced` numeric quota more easily.
 
