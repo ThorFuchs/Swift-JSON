@@ -146,6 +146,7 @@ public struct JSONStoreFailureCode: RawRepresentable, Hashable, Sendable, Custom
     /// The stable spelling of this value.
     public let rawValue: String
     /// Creates a value from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
     public init(rawValue: String) { self.rawValue = rawValue }
     /// The stable spelling.
     public var description: String { rawValue }
@@ -216,6 +217,7 @@ public struct JSONStoreFailureDomain: RawRepresentable, Hashable, Sendable, Cust
     /// The stable spelling of this value.
     public let rawValue: String
     /// Creates a value from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
     public init(rawValue: String) { self.rawValue = rawValue }
     /// The stable spelling.
     public var description: String { rawValue }
