@@ -47,6 +47,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Control | [Observe rows without inferring a schema](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Choose script-free static output](../../Sources/JSONRendering/Documentation.docc/DeveloperTasks.md) | JSON, JSONRendering |
 | Control | [Distinguish syntax, resource and access failures](../../Sources/JSON/Documentation.docc/DeveloperTasks.md) | JSON |
+| Control | [Check a schema for guided generation](../../Sources/JSONFoundationModels/Documentation.docc/DeveloperTasks.md) | JSON, JSONFoundationModels |
 | Expert | [Certify the complete root array](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
 | Expert | [Capture a snapshot and project a physical tree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Expert | [Build a directed graph and traverse reachability](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
@@ -697,6 +698,34 @@ print("DX-A bounded-errors PASS")
 **Boundary.** JSONDiagnostic recognizes core failures, access causes and CancellationError; other product-specific errors retain their own typed contracts. The diagnostic is not a universal error adapter.
 
 [Product guide: JSON](../../Sources/JSON/Documentation.docc/QuickEntryPoints.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideBoundedErrors/main.swift)
+
+### Check a schema for guided generation
+
+Products: `JSON`, `JSONFoundationModels`. Imports: `JSON`, `JSONFoundationModels`.
+
+Prove that a JSON Schema only uses declarations that Foundation Models guided generation understands.
+
+```swift
+// SPDX-License-Identifier: Apache-2.0
+import JSON
+import JSONFoundationModels
+
+struct WitnessFailure: Error {}
+func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
+let recipe = try JSONParser().parse("""
+{"type": "object", "properties": {"name": {"type": "string"}, "minutes": {"type": "integer", "minimum": 1}},
+ "required": ["name"], "additionalProperties": false}
+""")
+try JSONGenerationSchemaProfile.check(recipe)
+let open = try JSONParser().parse(#"{"type": "object", "properties": {}, "required": []}"#)
+do { try JSONGenerationSchemaProfile.check(open); try expect(false) }
+catch let failure as JSONGenerationFailure { try expect(failure.reason == .unsupportedSchema) }
+print("DX-A generation-schema PASS")
+```
+
+**Boundary.** The profile check is bounded and platform-independent; converting to GenerationSchema and GeneratedContent needs the FoundationModels framework and rejects values the framework would change.
+
+[Product guide: JSONFoundationModels](../../Sources/JSONFoundationModels/Documentation.docc/GuidedGeneration.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideGenerationSchema/main.swift)
 
 ## Expert
 

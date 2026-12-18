@@ -29,7 +29,8 @@ let package = Package(
         .executable(name: "GuideInspectionGraph", targets: ["GuideInspectionGraph"]),
         .executable(name: "GuideInspectionStore", targets: ["GuideInspectionStore"]),
         .executable(name: "GuideRenderStatic", targets: ["GuideRenderStatic"]),
-        .executable(name: "GuideBoundedErrors", targets: ["GuideBoundedErrors"])
+        .executable(name: "GuideBoundedErrors", targets: ["GuideBoundedErrors"]),
+        .executable(name: "GuideGenerationSchema", targets: ["GuideGenerationSchema"])
     ],
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [
@@ -56,7 +57,8 @@ let package = Package(
         .executableTarget(name: "GuideInspectionGraph", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
         .executableTarget(name: "GuideInspectionStore", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONInspection", package: "Swift-JSON")]),
         .executableTarget(name: "GuideRenderStatic", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONRendering", package: "Swift-JSON")]),
-        .executableTarget(name: "GuideBoundedErrors", dependencies: [.product(name: "JSON", package: "Swift-JSON")])
+        .executableTarget(name: "GuideBoundedErrors", dependencies: [.product(name: "JSON", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideGenerationSchema", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONFoundationModels", package: "Swift-JSON")])
     ],
     swiftLanguageModes: [.v6]
 )

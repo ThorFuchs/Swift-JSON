@@ -83,6 +83,7 @@ Choose the products your application needs:
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
 | **JSONSchemaDSL** | Trusted authored Draft 2020-12 documents using the native compiler/validator |
 | **JSONPatch** | Staged RFC 6902 JSON Patch and RFC 7396 Merge Patch |
+| **JSONFoundationModels** | Since 2.0: exact values for Foundation Models `GeneratedContent`, `GenerationSchema` from and to JSON Schema, and a generation schema profile check |
 
 `JSONSchema`, `JSONStreaming`, `JSONPatch`, `JSONRendering` and opt-in `JSONBridges` build on `JSON`. The package-private
 `JSONRegexRuntime` is an implementation detail and has no public product. The root
@@ -623,8 +624,9 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONPath](Sources/JSONPath/Documentation.docc/JSONPath.md),
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
-[JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/) and
-[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/).
+[JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
+[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
+[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
 The site tracks `main` and publishes only after the complete required Native CI matrix passes.
 For the exact 1.13.0 interface, use its
 [tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.13.0/Sources)
