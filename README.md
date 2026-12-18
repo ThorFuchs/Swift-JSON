@@ -532,8 +532,8 @@ are caller work. See [streaming](Documentation/Architecture/Streaming.md) and
 var limits = JSONLimits.conservative
 limits[.inputBytes] = 1_048_576
 limits[.workUnits] = 2_000_000
-let report = try JSONParser(options: .init(limits: limits))
-    .parseWithReport(Array(#"{"ready":true}"#.utf8))
+let report = try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits))
+    .parse(Array(#"{"ready":true}"#.utf8), statistics: &statistics) }
 precondition(report.result.objectValue?["ready"] == true)
 precondition(report.statistics[.workUnits] > 0)
 ```

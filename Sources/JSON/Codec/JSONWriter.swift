@@ -20,7 +20,7 @@ public struct JSONWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
-    public func write(_ value: JSON) throws -> Data { try writeWithReport(value).result }
+    public func write(_ value: JSON) throws -> Data { try writeReport(value).result }
     /// Writes strict JSON and charges the additional owned String result.
     ///
     /// - Returns: Complete UTF-8 JSON text.
@@ -36,7 +36,17 @@ public struct JSONWriter: Sendable {
     /// - Parameter value: The exact root to admit and write.
     /// - Returns: Complete UTF-8 JSON text and cumulative writing statistics.
     /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
-    public func writeStringWithReport(_ value: JSON) throws -> JSONOperationReport<String> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func writeString(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> String {
+        let report = try writeStringReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Writes strict JSON text and reports the same operation, including the owned String copy.
+    /// - Parameter value: The exact root to admit and write.
+    /// - Returns: Complete UTF-8 JSON text and cumulative writing statistics.
+    /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
+    package func writeStringReport(_ value: JSON) throws -> JSONOperationReport<String> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
         let result = try writeString(value, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
@@ -53,7 +63,20 @@ public struct JSONWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
-    public func writeWithReport(_ value: JSON) throws -> JSONOperationReport<Data> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> Data {
+        let report = try writeReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Writes strict JSON with successful operation accounting.
+    ///
+    /// - Returns: Owned bytes and counts; output bytes are charged before growth.
+    /// - Throws: Resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and write as strict UTF-8 JSON.
+    package func writeReport(_ value: JSON) throws -> JSONOperationReport<Data> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
         let bytes = try write(value, meter: &meter)
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))

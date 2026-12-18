@@ -80,32 +80,32 @@ private struct PayloadPair: Codable { let a: JSONCodablePayload; let b: JSONCoda
 }
 @Test func payloadInclusiveOwnedBudgetsAndEnvelopeExpansionAreChecked() throws {
     let root = try JSONParser().parse("0.1")
-    let made = try JSONCodablePayload.preservingWithReport(root)
+    let made = try JSONCodablePayload.preservingReport(root)
     let work = made.statistics[.workUnits]
     var limits = JSONLimits.balanced; limits[.workUnits] = work
-    #expect(try JSONCodablePayload.preservingWithReport(root, limits: limits).statistics[.workUnits] == work)
+    #expect(try JSONCodablePayload.preservingReport(root, limits: limits).statistics[.workUnits] == work)
     limits[.workUnits] = work - 1
     #expect(throws: JSONFailure.self) { try JSONCodablePayload(preserving: root, limits: limits) }
     limits = .balanced; limits[.stringBytes] = 3 // Inner 0.1 fits; MC4x does not.
     #expect(throws: JSONFailure.self) { try JSONCodablePayload(preserving: root, limits: limits) }
     limits = .balanced; limits[.outputBytes] = 4 // Inner fits; fixed envelope does not.
     #expect(throws: JSONFailure.self) { try JSONCodablePayload(preserving: root, limits: limits) }
-    let opened = try made.result.valueWithReport()
+    let opened = try made.result.valueReport()
     limits = .balanced; limits[.retainedBytes] = opened.statistics.peakLogicalRetainedBytes
     #expect(try preserved(made.result.value(limits: limits)) == preserved(root))
     limits[.retainedBytes] -= 1
     #expect(throws: JSONFailure.self) { try made.result.value(limits: limits) }
-    #expect(try made.result.valueWithReport(limits: .offline).statistics[.workUnits] == opened.statistics[.workUnits])
+    #expect(try made.result.valueReport(limits: .offline).statistics[.workUnits] == opened.statistics[.workUnits])
 }
 @Test func payloadNativeCompositionUsesOneCumulativeMeter() throws {
     let payload = try JSONCodablePayload(preserving: JSONParser().parse("[0.1,9007199254740993,null]"))
-    let single = try JSONValueEncoder().encodeWithReport(payload)
+    let single = try JSONValueEncoder().encodeReport(payload)
     let pair = PayloadPair(a: payload, b: payload)
-    let both = try JSONValueEncoder().encodeWithReport(pair)
+    let both = try JSONValueEncoder().encodeReport(pair)
     #expect(both.statistics[.workUnits] > single.statistics[.workUnits])
     var limits = JSONLimits.balanced; limits[.workUnits] = single.statistics[.workUnits]
     #expect(throws: JSONFailure.self) { try JSONValueEncoder(options: .init(limits: limits)).encode(pair) }
-    let opened = try JSONValueDecoder().decodeWithReport(JSONCodablePayload.self, from: single.result)
+    let opened = try JSONValueDecoder().decodeReport(JSONCodablePayload.self, from: single.result)
     limits = .balanced; limits[.workUnits] = opened.statistics[.workUnits] - 1
     #expect(throws: JSONFailure.self) { try JSONValueDecoder(options: .init(limits: limits)).decode(JSONCodablePayload.self, from: single.result) }
     #expect(opened.statistics[.nodes] > 3)
@@ -129,7 +129,7 @@ private struct InterruptingPayload: Encodable {
 @Test func payloadCaughtOperationalFailureStaysTerminalAndCorruptionDoesNot() throws {
     let payload = try JSONCodablePayload(preserving: JSONParser().parse("[0.1,9007199254740993,null]"))
     let envelope = try JSONValueEncoder().encode(payload)
-    let report = try JSONValueDecoder().decodeWithReport(JSONCodablePayload.self, from: envelope)
+    let report = try JSONValueDecoder().decodeReport(JSONCodablePayload.self, from: envelope)
     var limits = JSONLimits.balanced; limits[.workUnits] = report.statistics[.workUnits] - 1
     #expect(throws: JSONFailure.self) { try JSONValueDecoder(options: .init(limits: limits)).decode(CatchingPayload.self, from: envelope) }
     let corrupt = try JSONParser().parse(#"{"format":"swift-json-value","version":2,"utf8Base64":"bnVsbA=="}"#)
@@ -145,7 +145,7 @@ private struct InterruptingPayload: Encodable {
     let payload = try JSONCodablePayload(preserving: .string(String(repeating: "é", count: 1024)))
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        return try payload.valueWithReport()
+        return try payload.valueReport()
     }
     await #expect(throws: CancellationError.self) { try await task.value }
     let inOwnedLoop = Task { try JSONValueEncoder().encode(InterruptingPayload(payload: payload)) }

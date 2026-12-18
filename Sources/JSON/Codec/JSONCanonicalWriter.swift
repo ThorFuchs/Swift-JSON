@@ -53,7 +53,7 @@ public struct JSONCanonicalWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and canonicalize.
-    public func write(_ value: JSON) throws -> Data { try writeWithReport(value).result }
+    public func write(_ value: JSON) throws -> Data { try writeReport(value).result }
     /// Writes RFC 8785 canonical bytes with successful operation accounting.
     ///
     /// - Returns: Owned canonical bytes and counts; output bytes are charged before growth.
@@ -62,7 +62,21 @@ public struct JSONCanonicalWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and canonicalize.
-    public func writeWithReport(_ value: JSON) throws -> JSONOperationReport<Data> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> Data {
+        let report = try writeReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Writes RFC 8785 canonical bytes with successful operation accounting.
+    ///
+    /// - Returns: Owned canonical bytes and counts; output bytes are charged before growth.
+    /// - Throws: Inexact conversion for a number the policy refuses or for a value
+    ///   outside the finite binary64 range; resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and canonicalize.
+    package func writeReport(_ value: JSON) throws -> JSONOperationReport<Data> {
         var meter = try JSONWorkMeter(limits: limits, domain: .writing)
         let bytes = try write(value, meter: &meter)
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
