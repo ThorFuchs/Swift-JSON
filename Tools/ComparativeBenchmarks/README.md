@@ -27,6 +27,13 @@ with conformances in the shape `@JSONCodable` generates, written by hand in
 `swiftjson` column stays the Codable path. Fixtures are generated
 deterministically; no third-party corpus is redistributed.
 
+Module workloads run for Swift-JSON alone on a 100-post feed (~54 KB), because
+no competitor offers the same operations with the same guarantees:
+`render` (interactive HTML), `schemaCompile` and `validate` (JSON Schema 2020-12),
+`canonical` (RFC 8785), `jsonpath` (`$..handle`), `patch` (50 replace operations),
+`diff` (structural difference to a 99-post feed) and `snapshot` (structural
+inspection records). Names are `<operation>.feed100.swiftjson`.
+
 Before timing, every library must round-trip the fixture exactly. A library that
 fails is reported as `EXCLUDED` and not measured. IkigaJSON 2.5.4 is excluded
 from `decode.geo10k` because it returns neighbouring doubles (for example
