@@ -56,7 +56,12 @@ package struct JSONWorkMeter: ~Copyable {
     private let ceilings: JSONLedger
     private let health: JSONMeterHealth
     private let trackAcceptedCapacities: Bool
-    package private(set) var domain: JSONOperationDomain
+    package private(set) var domain: JSONOperationDomain { didSet { facts = DomainFacts(domain) } }
+    /// The domain, classified once: it is an open string-backed value, and comparing
+    /// strings on every charge cost more than the charge itself.
+    private var facts: DomainFacts
+    /// Whether the operation is a streaming one, which also counts scanned nodes.
+    package var isStreaming: Bool { facts.streaming }
     private let counters: JSONLedger
     private let retired: JSONLedger
     private var peak: UInt64 = 0
@@ -82,7 +87,7 @@ package struct JSONWorkMeter: ~Copyable {
     }
     private init(validatedLimits limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool) {
         health = JSONMeterHealth()
-        self.limits = limits; self.domain = domain
+        self.limits = limits; self.domain = domain; facts = DomainFacts(domain)
         self.trackAcceptedCapacities = trackAcceptedCapacities || domain == .coding
         counters = JSONLedger(); retired = JSONLedger(); ceilings = JSONLedger()
         refreshLimitCache()
@@ -153,7 +158,7 @@ package struct JSONWorkMeter: ~Copyable {
     @inline(__always)
     package mutating func charge(_ metric: JSONResourceMetric, _ amount: UInt64 = 1) throws {
         let index = metric.index, current = counters[index], next = current &+ amount
-        if domain != .schemaCompilation, metric != .retainedBytes,
+        if !facts.schemaCompilation, metric != .retainedBytes,
            next >= current, next <= ceilings[index], retired[index] <= UInt64.max &- next, !health.hasFailed {
             if trackAcceptedCapacities && metric.isAcceptedCapacity {
                 let observed = health.observed
@@ -168,7 +173,7 @@ package struct JSONWorkMeter: ~Copyable {
         let next = try adding(metric, used(metric), amount)
         let (_, reportOverflow) = retired[metric.index].addingReportingOverflow(next)
         guard !reportOverflow else { throw violation(metric, nil, overflow: true) }
-        if metric == .nodes && domain == .schemaCompilation {
+        if metric == .nodes && facts.schemaCompilation {
             let schemaNext = try adding(.schemaNodes, used(.schemaNodes), amount)
             let (_, overflow) = retired[JSONResourceMetric.schemaNodes.index].addingReportingOverflow(schemaNext)
             guard !overflow else { throw violation(.schemaNodes, nil, overflow: true) }
@@ -184,11 +189,11 @@ package struct JSONWorkMeter: ~Copyable {
         // Fast path: core work plus the domain quota and an optional subsystem quota,
         // inside the current cancellation quantum. Limits and cancellation take the slow path.
         // Staged evaluation work only exists while compiling (see workSlow).
-        if !(compilingEvaluation && domain == .schemaCompilation), !health.hasFailed {
+        if !(compilingEvaluation && facts.schemaCompilation), !health.hasFailed {
             let quantum = ceilings[JSONResourceMetric.cancellationQuantum.index]
             if amount < quantum, sinceCancellationCheck < quantum &- amount,
                let core = admissible(JSONResourceMetric.workUnits.index, amount) {
-                let domainIndex = domain.workQuotaIndex
+                let domainIndex = facts.workQuotaIndex
                 let domainNext = domainIndex < 0 ? 0 : admissible(domainIndex, amount)
                 let subsystemNext = subsystem.map { admissible($0.index, amount) } ?? 0
                 if let domainNext, let subsystemNext {
@@ -211,17 +216,10 @@ package struct JSONWorkMeter: ~Copyable {
     @inline(never)
     private mutating func workSlow(_ amount: UInt64, subsystem: JSONResourceMetric?) throws {
         let total = try adding(.workUnits, used(.workUnits), amount)
-        let domainMetric: JSONResourceMetric?
-        switch domain {
-        case .schemaCompilation: domainMetric = .compileWorkUnits
-        case .schemaEvaluation: domainMetric = .evaluationWorkUnits
-        case .patch: domainMetric = .patchWorkUnits
-        case .streaming: domainMetric = .totalWorkUnits
-        default: domainMetric = nil
-        }
+        let domainMetric = facts.workQuota
         let domainNext = try domainMetric.map { try adding($0, used($0), amount) }
         let subsystemNext = try subsystem.map { try adding($0, used($0), amount) }
-        let stagedEvaluation = try compilingEvaluation && domain == .schemaCompilation ? adding(.evaluationWorkUnits, used(.evaluationWorkUnits), amount) : nil
+        let stagedEvaluation = try compilingEvaluation && facts.schemaCompilation ? adding(.evaluationWorkUnits, used(.evaluationWorkUnits), amount) : nil
         // Report totals include retired record/search work. Admit their sums
         // before committing any counter, just as charge() does for capacities.
         try requireReportSum(.workUnits, total)
@@ -245,7 +243,7 @@ package struct JSONWorkMeter: ~Copyable {
     @inline(__always)
     package mutating func retain(_ bytes: UInt64) throws {
         let index = JSONResourceMetric.retainedBytes.index, current = counters[index], next = current &+ bytes
-        if domain != .schemaCompilation, next >= current, next <= ceilings[index], !health.hasFailed {
+        if !facts.schemaCompilation, next >= current, next <= ceilings[index], !health.hasFailed {
             counters[index] = next; if next > peak { peak = next }; return
         }
         try retainSlow(bytes)
@@ -254,7 +252,7 @@ package struct JSONWorkMeter: ~Copyable {
     private mutating func retainSlow(_ bytes: UInt64) throws {
         if let failure = health.failure { throw failure }
         let retained = try adding(.retainedBytes,used(.retainedBytes),bytes)
-        let plan = try domain == .schemaCompilation ? adding(.compiledPlanBytes,used(.compiledPlanBytes),bytes) : nil
+        let plan = try facts.schemaCompilation ? adding(.compiledPlanBytes,used(.compiledPlanBytes),bytes) : nil
         // Admit both ceilings atomically before any compiler-owned allocation, including scratch.
         if let plan { counters[JSONResourceMetric.compiledPlanBytes.index] = plan }
         counters[JSONResourceMetric.retainedBytes.index] = retained; peak = max(peak,retained)
@@ -286,7 +284,7 @@ package struct JSONWorkMeter: ~Copyable {
     /// Only live ownership is refunded; work and lifetime admission remain monotonic.
     package mutating func release(_ bytes: UInt64) throws {
         guard bytes <= used(.retainedBytes) else { throw JSONFailure(.configuration, code: .invalidLimits) }
-        if domain == .schemaCompilation {
+        if facts.schemaCompilation {
             guard bytes <= used(.compiledPlanBytes) else { throw JSONFailure(.configuration,code: .invalidLimits) }
             counters[JSONResourceMetric.compiledPlanBytes.index] = counters[JSONResourceMetric.compiledPlanBytes.index] - bytes
         }
@@ -357,17 +355,26 @@ package struct JSONWorkMeter: ~Copyable {
     }
 }
 
-extension JSONOperationDomain {
-    /// Ledger index of the operation-domain work quota charged with core work, or -1.
-    @inline(__always)
-    fileprivate var workQuotaIndex: Int {
-        switch self {
-        case .schemaCompilation: JSONResourceMetric.compileWorkUnits.index
-        case .schemaEvaluation: JSONResourceMetric.evaluationWorkUnits.index
-        case .patch: JSONResourceMetric.patchWorkUnits.index
-        case .streaming: JSONResourceMetric.totalWorkUnits.index
-        default: -1
+/// What the meter's hot paths need to know about an operation domain.
+private struct DomainFacts {
+    let schemaCompilation: Bool
+    let streaming: Bool
+    /// The operation-domain work quota charged with core work, if any.
+    let workQuota: JSONResourceMetric?
+    /// Ledger index of `workQuota`, or -1.
+    let workQuotaIndex: Int
+
+    init(_ domain: JSONOperationDomain) {
+        schemaCompilation = domain == .schemaCompilation
+        streaming = domain == .streaming
+        switch domain {
+        case .schemaCompilation: workQuota = .compileWorkUnits
+        case .schemaEvaluation: workQuota = .evaluationWorkUnits
+        case .patch: workQuota = .patchWorkUnits
+        case .streaming: workQuota = .totalWorkUnits
+        default: workQuota = nil
         }
+        workQuotaIndex = workQuota?.index ?? -1
     }
 }
 

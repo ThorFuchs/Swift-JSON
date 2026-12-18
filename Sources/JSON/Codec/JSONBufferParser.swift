@@ -71,7 +71,7 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
             }
         }
         try meter.charge(.nodes)
-        if meter.domain == .streaming { try meter.charge(.totalScannedNodes) }
+        if meter.isStreaming { try meter.charge(.totalScannedNodes) }
     }
     /// The slot a finished value takes in its parent: one member or array slot.
     private mutating func place(meter: inout JSONWorkMeter) throws {
