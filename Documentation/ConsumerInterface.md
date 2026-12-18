@@ -18,15 +18,15 @@ server authorization, session/version/transport policy or all MCP semantics.
 The following actual methods compile in the consumer:
 
 ```swift
-JSONParser(options: JSONParsingOptions(limits: limits))
-    .parseWithReport(bytes) // bytes: [UInt8], report result: JSON
+JSONOperationReport.collecting { statistics in try JSONParser(options: JSONParsingOptions(limits: limits))
+    .parse(bytes, statistics: &statistics) } // bytes: [UInt8], report result: JSON
 JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: JSONSchemaOptions(limits: limits))
     .compile(raw, retrievalURI: nil, registry: .empty, statistics: &statistics) }
     // raw: JSON, report result: CompiledJSONSchema
 JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: JSONSchemaOptions(limits: limits, output: .flag))
     .validate(instance, against: plan, statistics: &statistics) }
-JSONWriter(options: JSONWritingOptions(limits: limits))
-    .writeWithReport(instance) // result: Foundation.Data
+JSONOperationReport.collecting { statistics in try JSONWriter(options: JSONWritingOptions(limits: limits))
+    .write(instance, statistics: &statistics) } // result: Foundation.Data
 ```
 
 The compiler raw overload includes document admission in its meter. The

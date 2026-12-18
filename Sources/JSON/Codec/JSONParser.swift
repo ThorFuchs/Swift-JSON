@@ -35,14 +35,34 @@ public struct JSONParser: Sendable {
     /// - Parameter text: The encoded input text to admit.
     /// - Returns: The complete strict root and cumulative parsing statistics.
     /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
-    public func parseTextWithReport(_ text: String) throws -> JSONOperationReport<JSON> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func parseText(_ text: String, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try parseTextReport(text)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Parses text and reports the successful operation, including the UTF-8 copy.
+    /// - Parameter text: The encoded input text to admit.
+    /// - Returns: The complete strict root and cumulative parsing statistics.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
+    package func parseTextReport(_ text: String) throws -> JSONOperationReport<JSON> {
         try copyAndParseWithReport(text.utf8)
     }
     /// Parses owned Data and reports the successful operation, including its byte copy.
     /// - Parameter data: The input bytes supplied by the caller.
     /// - Returns: The complete strict root and cumulative parsing statistics.
     /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
-    public func parseDataWithReport(_ data: Data) throws -> JSONOperationReport<JSON> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func parseData(_ data: Data, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try parseDataReport(data)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Parses owned Data and reports the successful operation, including its byte copy.
+    /// - Parameter data: The input bytes supplied by the caller.
+    /// - Returns: The complete strict root and cumulative parsing statistics.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
+    package func parseDataReport(_ data: Data) throws -> JSONOperationReport<JSON> {
         try copyAndParseWithReport(data)
     }
     private func copyAndParse<C: Collection>(_ input: C) throws -> JSON where C.Element == UInt8 {
@@ -68,7 +88,7 @@ public struct JSONParser: Sendable {
     ///
     /// - Parameters:
     ///   - bytes: The UTF-8 bytes supplied by the caller.
-    public func parse(_ bytes: [UInt8]) throws -> JSON { try parseWithReport(bytes).result }
+    public func parse(_ bytes: [UInt8]) throws -> JSON { try parseReport(bytes).result }
     /// Parses owned UTF-8 bytes and returns successful parsing accounting.
     ///
     /// - Returns: A certified root and versioned charged counts.
@@ -76,7 +96,20 @@ public struct JSONParser: Sendable {
     ///
     /// - Parameters:
     ///   - bytes: The UTF-8 bytes supplied by the caller.
-    public func parseWithReport(_ bytes: [UInt8]) throws -> JSONOperationReport<JSON> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func parse(_ bytes: [UInt8], statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try parseReport(bytes)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Parses owned UTF-8 bytes and returns successful parsing accounting.
+    ///
+    /// - Returns: A certified root and versioned charged counts.
+    /// - Throws: Syntax, resource or configuration failure, or cancellation; no report exists on failure.
+    ///
+    /// - Parameters:
+    ///   - bytes: The UTF-8 bytes supplied by the caller.
+    package func parseReport(_ bytes: [UInt8]) throws -> JSONOperationReport<JSON> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .parsing)
         let value = try parse(bytes, meter: &meter)
         return .init(result: value, statistics: meter.statistics())

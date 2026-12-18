@@ -58,7 +58,7 @@ var limits = JSONLimits.balanced
 limits[.numericWorkUnits] = JSONLimits.offline[.numericWorkUnits]
 limits[.workUnits] = JSONLimits.offline[.workUnits]
 let parser = JSONParser(options: .init(limits: limits))
-let report = try parser.parseDataWithReport(data)
+let report = try JSONOperationReport.collecting { statistics in try parser.parseData(data, statistics: &statistics) }
 ```
 
 Inspect successful `report.statistics[.numericWorkUnits]` and `.workUnits`, or

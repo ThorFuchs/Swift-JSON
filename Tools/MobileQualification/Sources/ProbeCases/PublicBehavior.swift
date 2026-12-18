@@ -68,7 +68,7 @@ private struct RecoveringData: Decodable {
 }
 private func acceptanceWave() throws {
     var limits = JSONLimits.balanced; limits[.retainedBytes] = 32
-    let recovered = try JSON.string("AAAA!").decodeWithReport(RecoveringData.self, coding: .init(limits: limits))
+    let recovered = try JSONOperationReport.collecting { statistics in try JSON.string("AAAA!").decode(RecoveringData.self, coding: .init(limits: limits), statistics: &statistics) }
     try verify(recovered.result.rejected == 100 && recovered.statistics[.retainedBytes] == 0, "ordinary corruption releases scratch")
     try verify(recovered.statistics[.workUnits] > 100 && recovered.statistics.peakLogicalRetainedBytes <= 32, "failed work remains cumulative")
     let members = (0..<33).map { JSONMember("k\($0)", value: .number(JSONNumber(integer: $0))) } + [.init("é", value: 1), .init("e\u{301}", value: 2)]
