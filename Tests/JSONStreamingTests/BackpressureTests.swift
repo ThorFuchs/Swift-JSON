@@ -14,7 +14,7 @@ import JSONStreaming
 @Test func awaitedSinkProducesIdenticalBytesAndStatistics() async throws {
     let value = try JSONParser().parse(#"{"é":"controls\n\t","array":[1e3,true,null]}"#)
     let sink = SinkBytes()
-    let stats = try await JSONAsyncWriter(chunkSize: 3).writeWithReport(value) { try await sink.accept($0) }
+    let stats = try await JSONAsyncWriter(chunkSize: 3).writeReport(value) { try await sink.accept($0) }
     let bytes = await sink.bytes, calls = await sink.calls
     #expect(bytes == Array(try JSONWriter().write(value)))
     #expect(stats[.outputBytes] == UInt64(bytes.count) && calls == (bytes.count + 2) / 3)

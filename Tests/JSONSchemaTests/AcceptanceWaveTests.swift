@@ -30,7 +30,7 @@ import JSONSchema
         let value = try JSONCodablePayload(preserving: .object(object)).value()
         #expect(try JSONSchemaValidator().validate(value, against: plan).isValid)
         for invalid in [try object.setting(1, for: "e\u{301}"), try object.setting(.null, for: "unknown"), try object.removing("é")] {
-            let report = try JSONSchemaValidator().validateWithReport(.object(invalid), against: plan)
+            let report = try JSONSchemaValidator().validateReport(.object(invalid), against: plan)
             #expect(!report.result.isValid)
             #expect(report.statistics[.evaluationWorkUnits] > 0)
         }
@@ -43,7 +43,7 @@ import JSONSchema
     let schema = try JSONParser().parse(#"{"patternProperties":{"^k[0-9]+$":true}}"#)
     let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(schema))
     let instance = JSON.object(try JSONObject(members: (0..<64).map { .init("k\($0)", value: .null) }))
-    let report = try JSONSchemaValidator().validateWithReport(instance, against: plan)
+    let report = try JSONSchemaValidator().validateReport(instance, against: plan)
     #expect(report.result.isValid && report.statistics[.aggregateRegexWorkUnits] > 0)
     var limits = JSONLimits.balanced
     limits[.aggregateRegexWorkUnits] = report.statistics[.aggregateRegexWorkUnits]

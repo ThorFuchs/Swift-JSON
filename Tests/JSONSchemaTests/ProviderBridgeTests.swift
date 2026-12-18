@@ -11,8 +11,8 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
 
 @Test func providerResponsesEnvelopesAndAllNativeTextDataReportsAgree() throws {
     let schema = try providerSchema(), tool = OpenAIJSONSchemaBridge(profile: .openAIResponsesFunctionV1)
-    let format = try formatBridge.responseFormatWithReport(schema, name: "summary", description: "Exact 🦊")
-    let function = try tool.functionToolWithReport(schema, name: "summary", description: "Exact 🦊")
+    let format = try formatBridge.responseFormatReport(schema, name: "summary", description: "Exact 🦊")
+    let function = try tool.functionToolReport(schema, name: "summary", description: "Exact 🦊")
     #expect(try JSONPointer(parsing: "/schema").resolve(in: format.result) == schema.raw)
     #expect(try JSONPointer(parsing: "/parameters").resolve(in: function.result) == schema.raw)
     #expect(format.result.objectValue?[JSONKey("type")] == .string("json_schema"))
@@ -25,8 +25,8 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
         let value = try isTool ? bridge.functionTool(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormat(schema, name: "summary", description: "Exact 🦊")
         let data = try isTool ? bridge.functionToolData(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatData(schema, name: "summary", description: "Exact 🦊")
         let text = try isTool ? bridge.functionToolString(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatString(schema, name: "summary", description: "Exact 🦊")
-        let dr = try isTool ? bridge.functionToolDataWithReport(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatDataWithReport(schema, name: "summary", description: "Exact 🦊")
-        let sr = try isTool ? bridge.functionToolStringWithReport(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatStringWithReport(schema, name: "summary", description: "Exact 🦊")
+        let dr = try isTool ? bridge.functionToolDataReport(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatDataReport(schema, name: "summary", description: "Exact 🦊")
+        let sr = try isTool ? bridge.functionToolStringReport(schema, name: "summary", description: "Exact 🦊") : bridge.responseFormatStringReport(schema, name: "summary", description: "Exact 🦊")
         #expect(try JSONParser().parse(data) == value)
         #expect(try JSONParser().parse(text) == value)
         #expect(dr.result == data && sr.result == text)
@@ -37,7 +37,7 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
 @Test func providerOptionalityNullabilityClosureAndRootRemainDistinct() throws {
     let optional = try providerSchema(##"{"type":"object","properties":{"value":{"type":"integer"}},"additionalProperties":false}"##)
     let raw = optional.raw
-    let check = try formatBridge.checkWithReport(optional)
+    let check = try formatBridge.checkReport(optional)
     #expect(!check.result.isCompatible && check.result.issues.contains { $0.code == .allPropertiesRequired })
     #expect(throws: JSONSchemaProviderFailure.self) { _ = try formatBridge.responseFormat(optional, name: "summary") }
     #expect(optional.raw == raw)
@@ -129,7 +129,7 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
         switch metric { case .schemaNodes: limits.schemaNodes = 0; case .referenceEdges: limits.referenceEdges = 0; case .declarations: limits.declarations = 0; case .metadataBytes: limits.metadataBytes = 0 }
         #expect(throws: JSONSchemaProviderFailure.self) { _ = try OpenAIJSONSchemaBridge(profile: .openAIResponsesFormatV1, limits: limits).responseFormat(schema, name: "x") }
     }
-    let measured = try formatBridge.checkWithReport(schema)
+    let measured = try formatBridge.checkReport(schema)
     for metric in [JSONSchemaProviderMetric.schemaNodes, .referenceEdges, .declarations] {
         var limits = JSONSchemaProviderLimits()
         let used: UInt64
@@ -162,7 +162,7 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
         #expect(throws: JSONSchemaProviderFailure.self) { _ = try formatBridge.responseFormat(schema, name: bad) }
     }
     #expect(throws: JSONSchemaProviderFailure.self) { _ = try formatBridge.functionTool(schema, name: "x") }
-    let measured = try formatBridge.responseFormatDataWithReport(schema, name: "x")
+    let measured = try formatBridge.responseFormatDataReport(schema, name: "x")
     var limits = JSONSchemaProviderLimits(); limits.json[.workUnits] = measured.statistics[.workUnits]
     #expect(try OpenAIJSONSchemaBridge(profile: .openAIResponsesFormatV1, limits: limits).responseFormatData(schema, name: "x") == measured.result)
     limits.json[.workUnits] -= 1

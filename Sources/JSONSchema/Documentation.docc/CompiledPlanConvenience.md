@@ -11,7 +11,7 @@ let after = try plan.validate(42)
 precondition(before.isValid && after.isValid)
 let invalid = try plan.validate(-1)
 precondition(!invalid.isValid)
-let report = try JSONSchemaValidator().validateWithReport(42, against: plan)
+let report = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validate(42, against: plan, statistics: &statistics) }
 precondition(report.result.isValid && report.statistics[.evaluationWorkUnits] > 0)
 ```
 

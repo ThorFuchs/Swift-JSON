@@ -10,9 +10,9 @@ let document = try JSONSchemaDocument(JSONParser().parse(
     #"{"type":"object","properties":{"topic":{"type":"string"}},"required":["topic"],"additionalProperties":false}"#
 ))
 let bridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesFormatV1)
-let checked = try bridge.checkWithReport(document)
+let checked = try JSONOperationReport.collecting { statistics in try bridge.check(document, statistics: &statistics) }
 if checked.result.isCompatible {
-    let fragment = try bridge.responseFormatWithReport(document, name: "summary")
+    let fragment = try JSONOperationReport.collecting { statistics in try bridge.responseFormat(document, name: "summary", statistics: &statistics) }
     // The caller inserts fragment.result at Responses text.format.
     // statistics reports this complete helper operation's cumulative work.
     _ = fragment.statistics[.workUnits]

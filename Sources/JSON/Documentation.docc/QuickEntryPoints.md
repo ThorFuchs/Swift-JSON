@@ -24,7 +24,7 @@ let object = try after.read { try $0.requiredObject() }
 precondition(object.containsKey("label") && !object.containsKey("missing"))
 let label = try after.presence(of: "label").map { try $0.decode(String.self) }
 precondition(label.fold(absent: { "missing" }, null: { "null" }, value: { $0 }) == "null")
-let scoped = try after.readWithReport { try $0["n"].requiredInteger(as: UInt64.self) }
+let scoped = try JSONOperationReport.collecting { statistics in try after.read(statistics: &statistics) { try $0["n"].requiredInteger(as: UInt64.self) } }
 precondition(scoped.result == 9_007_199_254_740_993 && scoped.statistics[.workUnits] > 0)
 ```
 
@@ -36,7 +36,7 @@ wraps its admitted result without another admission or meter. Callback work is
 caller work. `number(parsing:)` keeps strict decimal tokens and their lexemes.
 
 Pointer parsing is an explicit separate operation. `value(at:)` delegates only
-resolution and does not hide a parse with a fresh quota. Use `readWithReport` for
+resolution and does not hide a parse with a fresh quota. Use `read(limits:statistics:_:)` for
 selection, conversion and native model projection under one scoped meter.
 An escaped read cursor remains invalid after scope exit; no new cursor API is added.
 

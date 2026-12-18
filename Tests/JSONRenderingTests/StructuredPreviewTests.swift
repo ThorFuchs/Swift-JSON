@@ -73,7 +73,7 @@ private func unwrapSingleRows(_ source: String) -> String {
     }
     let publicReport = try JSONHTMLRenderer(
         options: .init(layout: .structured, presentation: .formatted)
-    ).renderStringWithReport(.string("\\(" + item.source + "\\)"))
+    ).renderStringReport(.string("\\(" + item.source + "\\)"))
     #expect(publicReport.statistics.renderedJSONNodes == 1)
     if item.expected == "converted" {
         #expect(
@@ -139,7 +139,7 @@ private func unwrapSingleRows(_ source: String) -> String {
             let report = try JSONHTMLRenderer(
                 options: .init(layout: layout, presentation: presentation)
             )
-            .renderStringWithReport(.array([.null]))
+            .renderStringReport(.array([.null]))
             #expect(report.statistics.renderedJSONNodes == 2)
             #expect(report.statistics.operation[.nodes] == 2)
             #expect(report.result.contains("<script>") == (presentation == .interactive))
@@ -227,7 +227,7 @@ private func unwrapSingleRows(_ source: String) -> String {
     options.effectivePreviewHints = [
         .init(path: [.key("é")], kind: .color(units: .integer8, order: .rgb))
     ]
-    let report = try JSONHTMLRenderer(options: options).renderStringWithReport(root)
+    let report = try JSONHTMLRenderer(options: options).renderStringReport(root)
     #expect(report.statistics.previewIssues == 2)
     #expect(report.result.contains("<strong>bold</strong>"))
     #expect(report.result.components(separatedBy: "<svg class=\"color-swatch\"").count - 1 == 2)  // one unique hinted array, two representations
@@ -275,7 +275,7 @@ private func unwrapSingleRows(_ source: String) -> String {
     }
     var options = JSONHTMLRenderingOptions(layout: .structured, presentation: .interactive)
     options.previewPolicy.maxImagePreviews = 1
-    let report = try JSONHTMLRenderer(options: options).renderStringWithReport(.string(png))
+    let report = try JSONHTMLRenderer(options: options).renderStringReport(.string(png))
     #expect(report.statistics.imagePreviews == 1 && report.statistics.decodedImageBytes > 0)
     #expect(report.result.components(separatedBy: "<img ").count - 1 == 2)
     #expect(report.result.contains("img-src data:"))
@@ -318,7 +318,7 @@ private func unwrapSingleRows(_ source: String) -> String {
 @Test func structuredGlobalWorkOutputRetentionFailureIsNotLiteralFallback() throws {
     let root: JSON = .string("**text** $\\frac{x}{y}$")
     let renderer = JSONHTMLRenderer(options: .init(layout: .structured, presentation: .formatted))
-    let measured = try renderer.renderWithReport(root)
+    let measured = try renderer.renderReport(root)
     for metric in [JSONResourceMetric.workUnits, .outputBytes, .retainedBytes] {
         var limits = JSONLimits.balanced
         limits[metric] =
@@ -384,9 +384,9 @@ private func unwrapSingleRows(_ source: String) -> String {
     let root = try JSONParser().parse(
         ##"{"color":"#369c","text":"**bold** $x_i^2$","records":[{"x":true},null]}"##)
     let renderer = JSONHTMLRenderer()
-    let expected = try renderer.renderWithReport(root)
+    let expected = try renderer.renderReport(root)
     try await withThrowingTaskGroup(of: JSONHTMLRenderReport<Data>.self) { group in
-        for _ in 0..<12 { group.addTask { try renderer.renderWithReport(root) } }
+        for _ in 0..<12 { group.addTask { try renderer.renderReport(root) } }
         var count = 0
         for try await actual in group {
             #expect(actual.result == expected.result && actual.statistics == expected.statistics)
@@ -497,7 +497,7 @@ func structuredAllPreviewCeilingsRejectBeforeGrowthAndKeepInclusiveEdges(metric:
                 }
             } else {
                 #expect(
-                    try JSONHTMLRenderer(options: options).renderWithReport(.null).statistics
+                    try JSONHTMLRenderer(options: options).renderReport(.null).statistics
                         .renderedJSONNodes == 1)
             }
         }

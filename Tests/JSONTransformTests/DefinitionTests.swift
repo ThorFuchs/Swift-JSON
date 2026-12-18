@@ -135,7 +135,7 @@ private let dotDefinition = #"{"definition":"swift-json-transform-source","versi
 }
 
 @Test func bindingD09CompileReportsPreserveExistingPlanBehaviorAndBudget() throws {
-    let report = try JSONTransformProgram.compileWithReport("[$n, .]", variables: ["n"])
+    let report = try JSONTransformProgram.compileReport("[$n, .]", variables: ["n"])
     #expect(report.statistics.domain == .core && report.statistics[.workUnits] > 0)
     var limits = JSONTransformLimits(); limits[.workUnits] = report.statistics[.workUnits]
     let old = try JSONTransformProgram.compile("[$n, .]", variables: ["n"], limits: limits)

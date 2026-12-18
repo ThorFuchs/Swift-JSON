@@ -49,7 +49,7 @@ For opt-in Detailed diagnostics, use
 The immutable ``JSONDetailedValidationResult`` retains actual application
 occurrences, reference targets, instance locations and relevant error or
 annotation evidence. It does not expose a recursive public node model.
-Call `output()` or `outputWithReport()` on that result to materialize exact
+Call `output()` or `output(statistics:)` on that result to materialize exact
 JSON with a separate bounded core operation. Complete payload-free unary
 structural wrappers collapse; the root, local payloads, branching and
 incomplete evidence remain. Successful output contains annotations only
@@ -60,12 +60,11 @@ have an empty annotation collection. Invalid output retains errors only.
 import JSON
 import JSONSchema
 
-let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
-    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
-).result
-let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
-    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
-let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+let diagnosticSchema = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#), statistics: &statistics) }.result
+let diagnosticReport = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validateDetailed(
+    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema, statistics: &statistics) }
+let diagnosticOutput = try JSONOperationReport.collecting { statistics in try diagnosticReport.result.output(statistics: &statistics) }
 let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
 precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
 precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
@@ -85,7 +84,7 @@ final dynamic targets without an evaluation scope.
 
 ## Cumulative public work reports
 
-The compiler's raw JSON `compileWithReport` overload includes document admission
+The compiler's raw JSON `compile(_:retrievalURI:registry:statistics:)` overload includes document admission
 and compilation in one meter. Its document overload begins after construction.
 Use parser, compiler, validator and writer reports to carry a checked remaining
 work allowance across separate public calls. WorkUnits includes subsystem work;

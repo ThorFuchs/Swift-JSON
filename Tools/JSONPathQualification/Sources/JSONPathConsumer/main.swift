@@ -9,8 +9,8 @@ let compiler = JSONPathCompiler()
 let evaluator = JSONPathEvaluator()
 let root = try JSONParser().parse(#"{"limit":9007199254740992,"items":[{"n":9007199254740993,"name":"Luna"},{"n":9007199254740992,"name":"Bella"},{"n":9007199254740994,"name":"Amigo"}]}"#)
 let query = "$.items[?@.n > $.limit && match(@.name,'[A-Za-z]+')].n"
-let compiled = try compiler.compileWithReport(query)
-let report = try evaluator.evaluateWithReport(root, using: compiled.result)
+let compiled = try JSONOperationReport.collecting { statistics in try compiler.compile(query, statistics: &statistics) }
+let report = try JSONOperationReport.collecting { statistics in try evaluator.evaluate(root, using: compiled.result, statistics: &statistics) }
 sendable(compiler); sendable(evaluator); sendable(compiled); sendable(report)
 precondition(compiler.limits == .balanced && evaluator.limits == .balanced)
 precondition(report.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])

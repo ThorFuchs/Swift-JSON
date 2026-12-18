@@ -93,7 +93,7 @@ private struct TransferProbe: JSONTraversalOwnedReducer {
         #expect(invalidated.withLock { $0 })
     }
     // Ordinary read/visit/N2 have no ownership transfer: their refunds are unchanged.
-    #expect(try document.readWithReport { _ in true }.statistics[.retainedBytes] == 0)
+    #expect(try document.readReport { _ in true }.statistics[.retainedBytes] == 0)
     #expect(try JSONTraversal(document: document).visit { _, _ in .continue }.statistics[.retainedBytes] == 0)
     let shape = try JSONShapeInspector(document: document).inspectArray()
     #expect(shape.statistics[.retainedBytes] == 256)

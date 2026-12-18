@@ -211,7 +211,7 @@ private func oracleRefuses(_ metric: JSONResourceMetric,_ body: () throws -> Voi
 
     let many = try validator.validateDetailed(input,against: branching)
     #expect(!many.isValid && many.diagnosticsComplete)
-    let report = try many.outputWithReport(limits: .offline)
+    let report = try many.outputReport(limits: .offline)
     let expected = (0..<depth).map { level in
         witness(String(repeating: "/properties/next/$ref",count: level) + "/required",
             String(repeating: "/next",count: level),.string("required"),absolute: "https://e.test/deep#/required")

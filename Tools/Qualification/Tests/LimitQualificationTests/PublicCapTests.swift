@@ -20,9 +20,9 @@ private struct OneChunk: AsyncSequence {
 
 @Test func publicOperationsReachEveryActiveResourceCap() async throws {
     let raw = try JSONParser().parse(#"{"properties":{"a":{"pattern":"(a)"}}}"#)
-    let plan = try JSONSchemaCompiler().compileWithReport(raw).result
+    let plan = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(raw, statistics: &statistics) }.result
     let instance = try JSONParser().parse(#"{"a":"a"}"#)
-    let invalid = try JSONSchemaCompiler().compileWithReport(JSON.boolean(false)).result
+    let invalid = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(JSON.boolean(false), statistics: &statistics) }.result
     let patch = try JSONPatch(json: JSONParser().parse(#"[{"op":"add","path":"/a","value":1}]"#))
     var reached = Set<JSONResourceMetric>()
     for metric in JSONResourceMetric.allCases {
@@ -50,7 +50,7 @@ private struct OneChunk: AsyncSequence {
             case .schemaDocuments, .schemaBytes, .schemaNodes, .referenceEdges, .compileWorkUnits,
                  .compiledPlanBytes, .regexPatternBytes, .aggregateRegexPatternBytes, .regexProgramInstructions,
                  .regexCompileWorkUnits, .regexCaptureGroups:
-                _ = try JSONSchemaCompiler(options: .init(limits: limits)).compileWithReport(raw)
+                _ = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: .init(limits: limits)).compile(raw, statistics: &statistics) }
             case .evaluationWorkUnits, .evaluationFrames, .annotationEntries, .annotationBytes,
                  .regexSearchWorkUnits, .aggregateRegexWorkUnits, .regexRetainedBytes:
                 _ = try JSONSchemaValidator(options: .init(limits: limits)).validate(instance, against: plan)

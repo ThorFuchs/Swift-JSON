@@ -29,7 +29,7 @@ private enum Acceptance18Error: Error { case expectedFailure, removed }
 
 @Test func acceptance18A01SchemaStoreTransformKeepsExactGoldenBytes() throws {
     let source = try acceptance18Source(), schema = try acceptance18Plan()
-    let verdict = try JSONSchemaValidator().validateWithReport(source.root, against: schema)
+    let verdict = try JSONSchemaValidator().validateReport(source.root, against: schema)
     #expect(verdict.result.isValid && verdict.statistics[.evaluationWorkUnits] > 0)
     let store = try acceptance18Store(source)
     let start = try #require(store.lookup(collection: "u", id: "é").result)

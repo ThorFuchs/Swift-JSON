@@ -77,7 +77,7 @@ extension JSONSchemaDocument {
     ///   - pointer: The optional document Pointer; nil selects the root.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     public func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONSchemaNodeView {
-        try nodeWithReport(at: pointer, limits: limits).result
+        try nodeReport(at: pointer, limits: limits).result
     }
     /// Inspects a declaration with bounded traversal and successful accounting.
     ///
@@ -87,7 +87,21 @@ extension JSONSchemaDocument {
     /// - Parameters:
     ///   - pointer: The optional document Pointer; nil selects the root.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func nodeWithReport(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSchemaNodeView> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSONSchemaNodeView {
+        let report = try nodeReport(at: pointer, limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Inspects a declaration with bounded traversal and successful accounting.
+    ///
+    /// - Returns: Raw declarations and optional compiled resource/target information.
+    /// - Throws: Pointer/schema-kind errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - pointer: The optional document Pointer; nil selects the root.
+    ///   - limits: Finite inclusive capacities and work quotas for this call.
+    package func nodeReport(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSchemaNodeView> {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
         let admitted = try JSONPointer.decodedTokens(pointer?.tokens ?? [], meter: &meter)
         let selected = try admitted.resolve(in: raw, meter: &meter)

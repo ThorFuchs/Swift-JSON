@@ -73,12 +73,12 @@ public enum Probes {
         let value = try JSONValueEncoder(options: options).encode(model)
         try require(try JSONValueDecoder(options: options).decode(Model.self, from: value) == model, "Native Codable")
         var escaped: JSONReadCursor?
-        let report = try value.readWithReport(limits: limits) { root in
+        let report = try JSONOperationReport.collecting { statistics in try value.read(limits: limits, statistics: &statistics) { root in
             escaped = root
             let integer = try root["count"].requiredInteger(as: UInt64.self)
             let projection = try root.decode(Model.self, coding: options)
             return (integer, projection)
-        }
+        } }
         try require(report.result.0 == model.count && report.result.1 == model, "Scoped projection")
         try require(report.statistics[.workUnits] > 0 && report.statistics[.retainedBytes] == 0, "Cumulative scope accounting")
         try rejects(.configuration) { _ = try escaped!.requiredObject() }
@@ -195,7 +195,7 @@ extension Probes {
     }
     public static func awaitedSink() async throws {
         let sink = Sink(), value = try parse("[1,2,3]")
-        let statistics = try await JSONAsyncWriter(options: .init(limits: limits), chunkSize: 2).writeWithReport(value) { await sink.accept($0) }
+        let statistics = try await (JSONOperationReport.collecting { statistics in try await JSONAsyncWriter(options: .init(limits: limits), chunkSize: 2).write(value, statistics: &statistics) { await sink.accept($0) } }).statistics
         let bytes = await sink.bytes, calls = await sink.calls
         try require(try JSONParser(options: .init(limits: limits)).parse(bytes) == value, "Awaited output")
         try require(calls == 4 && statistics[.outputBytes] == 7, "Sink accounting")
@@ -245,7 +245,7 @@ extension Probes {
     public static func htmlRenderingAndExports() async throws {
         let source = #"{"é":9007199254740993,"e\u0301":-0.00e+2,"end":"LAST-CONTENT-SENTINEL</script>"}"#
         let root = try parse(source)
-        let formatted = try JSONHTMLRenderer().renderStringWithReport(root)
+        let formatted = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer().renderString(root, statistics: &statistics) }
         try require(formatted.result.contains("9007199254740993") && formatted.result.contains("-0.00e+2")
             && formatted.result.contains("&lt;/script&gt;") && formatted.statistics.operation[.workUnits] > 0, "Static exact HTML")
         print("CASE formatted_html_exact_scalars passed")

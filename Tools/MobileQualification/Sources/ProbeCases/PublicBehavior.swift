@@ -29,13 +29,13 @@ public struct FrozenFixtures: Decodable {
 public func exactBytes(_ value: JSON) throws -> Data { try JSONWriter(options: .init(numberStyle: .preserved)).write(value) }
 public func publicBehavior() throws {
     let value = try JSONParser().parse(#"{"count":9007199254740993,"é":1,"é":2,"items":[0.1,null]}"#)
-    let report = try value.readWithReport { root in
+    let report = try JSONOperationReport.collecting { statistics in try value.read(statistics: &statistics) { root in
         try verify(root["count"].requiredInteger(as: UInt64.self) == 9007199254740993, "exact integer")
         try verify(root["é"].requiredInteger(as: Int.self) == 1 && root["é"].requiredInteger(as: Int.self) == 2, "scalar key identity")
         do { _ = try root["items"][0].requiredDouble(policy: .exact); throw ProbeFailure.assertion("exact binary refusal") }
         catch let error as JSONAccessFailure { try verify(error.cause.category == .conversion, "conversion classification") }
         try verify(root["items"][0].requiredDouble(policy: .rounded) == 0.1, "finite rounded binary bridge")
-    }
+    } }
     try verify(report.statistics[.workUnits] > 0 && report.statistics[.numericWorkUnits] > 0, "public cumulative counts")
     let registry = try JSONSchemaRegistry.draft2020_12()
     try verify(registry.documents.count == 9, "packaged pinned schemas with CryptoKit")
@@ -117,7 +117,7 @@ public func streamAndCancellation() async throws {
     } catch let error as JSONFailure { try verify(error.category == .syntax, "operational syntax error") }
     let end = try await bad.next(); try verify(end == nil, "terminal pull")
     let sink = Sink(), value = try JSONParser().parse(#"{"x":[0.1,null,"é"]}"#)
-    let statistics = try await JSONAsyncWriter(chunkSize: 3).writeWithReport(value) { await sink.accept($0) }
+    let statistics = try await (JSONOperationReport.collecting { statistics in try await JSONAsyncWriter(chunkSize: 3).write(value, statistics: &statistics) { await sink.accept($0) } }).statistics
     let written = await sink.bytes
     try verify(written == Array(JSONWriter().write(value)) && statistics[.outputBytes] == UInt64(written.count), "awaited sink")
     let task = Task {

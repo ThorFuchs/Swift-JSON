@@ -13,7 +13,7 @@ public struct CompiledJSONSchema: Sendable {
     /// Evaluates an instance using this immutable offline plan without recompiling it.
     ///
     /// Delegates to `JSONSchemaValidator.validate(_:against:)`; each call owns its
-    /// state and one cumulative evaluation budget. Use `validateWithReport(_:options:)`
+    /// state and one cumulative evaluation budget. Use `validateReport(_:options:)`
     /// for successful accounting. Compilation options are not evaluation defaults.
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
@@ -27,10 +27,22 @@ public struct CompiledJSONSchema: Sendable {
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
     ///   - options: Evaluation, diagnostic and format policies forwarded unchanged.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: A completed verdict and evaluation statistics.
     /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
-    public func validateWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult> {
-        try JSONSchemaValidator(options: options).validateWithReport(instance, against: self)
+    public func validate(_ instance: JSON, options: JSONSchemaOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONValidationResult {
+        let report = try validateReport(instance, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Evaluates with the existing validation options and reports cumulative work.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - options: Evaluation, diagnostic and format policies forwarded unchanged.
+    /// - Returns: A completed verdict and evaluation statistics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    package func validateReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONValidationResult> {
+        try JSONSchemaValidator(options: options).validateReport(instance, against: self)
     }
     /// Evaluates once with explicit Detailed capture, regardless of the legacy output choice.
     /// - Parameters:
@@ -46,10 +58,23 @@ public struct CompiledJSONSchema: Sendable {
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
     ///   - options: Evaluation and diagnostic policies; Detailed selects its own capture format.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: A completed verdict, captured diagnostics and successful evaluation statistics.
     /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
-    public func validateDetailedWithReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult> {
-        try JSONSchemaValidator(options: options).validateDetailedWithReport(instance, against: self)
+    public func validateDetailed(_ instance: JSON, options: JSONSchemaOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONDetailedValidationResult {
+        let report = try validateDetailedReport(instance, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Captures Detailed diagnostics and reports the one evaluation's cumulative work.
+    /// Output materialization remains a separate bounded operation.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - options: Evaluation and diagnostic policies; Detailed selects its own capture format.
+    /// - Returns: A completed verdict, captured diagnostics and successful evaluation statistics.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    package func validateDetailedReport(_ instance: JSON, options: JSONSchemaOptions = .init()) throws -> JSONOperationReport<JSONDetailedValidationResult> {
+        try JSONSchemaValidator(options: options).validateDetailedReport(instance, against: self)
     }
     /// Inspects one raw object or boolean declaration, optionally at a document Pointer.
     ///
@@ -60,7 +85,7 @@ public struct CompiledJSONSchema: Sendable {
     ///   - pointer: The optional document Pointer; nil selects the root.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     public func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONSchemaNodeView {
-        try nodeWithReport(at: pointer, limits: limits).result
+        try nodeReport(at: pointer, limits: limits).result
     }
     /// Inspects a declaration with bounded traversal and successful accounting.
     ///
@@ -70,7 +95,21 @@ public struct CompiledJSONSchema: Sendable {
     /// - Parameters:
     ///   - pointer: The optional document Pointer; nil selects the root.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func nodeWithReport(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSchemaNodeView> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSONSchemaNodeView {
+        let report = try nodeReport(at: pointer, limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Inspects a declaration with bounded traversal and successful accounting.
+    ///
+    /// - Returns: Raw declarations and optional compiled resource/target information.
+    /// - Throws: Pointer/schema-kind errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - pointer: The optional document Pointer; nil selects the root.
+    ///   - limits: Finite inclusive capacities and work quotas for this call.
+    package func nodeReport(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSONSchemaNodeView> {
         var meter = try JSONWorkMeter(limits: limits,domain: .core)
         let admitted = try JSONPointer.decodedTokens(pointer?.tokens ?? [],meter: &meter)
         let raw = try admitted.resolve(in: document.raw,meter: &meter)

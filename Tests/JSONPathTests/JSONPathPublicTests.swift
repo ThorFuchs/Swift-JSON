@@ -7,15 +7,15 @@ import Testing
     let compiler = JSONPathCompiler()
     let evaluator = JSONPathEvaluator()
     let root = try JSONParser().parse(#"{"0":null,"é":9007199254740993,"e\u0301":2}"#)
-    let compiled = try compiler.compileWithReport("$['0','é','é']")
-    let report = try evaluator.evaluateWithReport(root, using: compiled.result)
+    let compiled = try compiler.compileReport("$['0','é','é']")
+    let report = try evaluator.evaluateReport(root, using: compiled.result)
     #expect(compiled.statistics[.compileWorkUnits] > 0)
     #expect(report.statistics[.nodes] == 4)
     #expect(report.result.map(\.location) == [[.key("0")], [.key("é")], [.key("é")]])
     #expect(report.result.map(\.value) == [.null, .number(JSONNumber(integer: Int64(9007199254740993))), .number(JSONNumber(integer: Int64(9007199254740993)))])
     let simple = try evaluator.evaluate(root, using: compiler.compile("$['0','é','é']"))
     #expect(simple.map(\.normalizedPath) == report.result.map(\.normalizedPath))
-    #expect(try evaluator.evaluateWithReport(root, using: compiled.result).statistics == report.statistics)
+    #expect(try evaluator.evaluateReport(root, using: compiled.result).statistics == report.statistics)
 }
 
 @Test func pathPublicErrorsDistinguishSyntaxPolicyAndResources() throws {
@@ -43,11 +43,11 @@ import Testing
     let compiler = JSONPathCompiler(), evaluator = JSONPathEvaluator()
     let plan = try compiler.compile("$[?@ > 1]")
     let root = try JSONParser().parse("[0,1,2,3]")
-    let expected = try evaluator.evaluateWithReport(root, using: plan)
+    let expected = try evaluator.evaluateReport(root, using: plan)
     try await withThrowingTaskGroup(of: Bool.self) { group in
         for _ in 0..<4 {
             group.addTask {
-                let result = try evaluator.evaluateWithReport(root, using: plan)
+                let result = try evaluator.evaluateReport(root, using: plan)
                 return result.statistics == expected.statistics && result.result.map(\.normalizedPath) == ["$[2]", "$[3]"]
             }
         }

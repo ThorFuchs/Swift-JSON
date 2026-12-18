@@ -4,7 +4,7 @@ import JSON
 import Testing
 
 private func resourcePlan(_ text: String) throws -> CompiledJSONSchema {
-    try JSONSchemaCompiler().compileWithReport(JSONParser().parse(text)).result
+    try JSONSchemaCompiler().compileReport(JSONParser().parse(text)).result
 }
 private func resourceRefuses(_ metric: JSONResourceMetric,_ body: () throws -> Void) throws {
     do { try body(); Issue.record("Expected resource refusal: \(metric)") }
@@ -19,7 +19,7 @@ private struct D02QualificationFailure: Error {
 @Test func d02DetailedCaptureExactBoundariesAndSpeculativeCharges() throws {
     let plan = try resourcePlan(#"{"anyOf":[{"allOf":[false,false]},true]}"#)
     let instance = JSON.null
-    let report = try JSONSchemaValidator().validateDetailedWithReport(instance,against: plan)
+    let report = try JSONSchemaValidator().validateDetailedReport(instance,against: plan)
     #expect(report.result.isValid && report.result.diagnosticsComplete)
     #expect(report.statistics[.issues] == 2 && report.statistics[.diagnosticBytes] > 0)
     let output = try report.result.output()
@@ -35,7 +35,7 @@ private struct D02QualificationFailure: Error {
         #expect(amount > 0)
         var limits = JSONLimits.balanced
         limits[metric] = amount
-        let exact = try JSONSchemaValidator(options: .init(limits: limits)).validateDetailedWithReport(instance,against: plan)
+        let exact = try JSONSchemaValidator(options: .init(limits: limits)).validateDetailedReport(instance,against: plan)
         #expect(exact.result.isValid && exact.result.diagnosticsComplete)
         #expect(exact.statistics == report.statistics)
         limits[metric] -= 1
@@ -53,13 +53,13 @@ private struct D02QualificationFailure: Error {
 
     let annotationPlan = try resourcePlan(#"{"title":"retained annotation"}"#)
     let annotation = try JSONSchemaValidator(options: .init(collectAnnotations: true))
-        .validateDetailedWithReport(instance,against: annotationPlan)
+        .validateDetailedReport(instance,against: annotationPlan)
     for metric in [JSONResourceMetric.annotationEntries,.annotationBytes] {
         let amount = annotation.statistics[metric]
         #expect(amount > 0)
         var limits = JSONLimits.balanced; limits[metric] = amount
         let exact = try JSONSchemaValidator(options: .init(limits: limits,collectAnnotations: true))
-            .validateDetailedWithReport(instance,against: annotationPlan)
+            .validateDetailedReport(instance,against: annotationPlan)
         #expect(exact.statistics == annotation.statistics)
         limits[metric] -= 1
         try resourceRefuses(metric) {
@@ -148,7 +148,7 @@ private struct D02QualificationFailure: Error {
     let instance = JSON.null
     let options = JSONSchemaOptions()
     let validator = JSONSchemaValidator(options: options)
-    let complete = try validator.validateDetailedWithReport(instance,against: plan)
+    let complete = try validator.validateDetailedReport(instance,against: plan)
     #expect(!complete.result.isValid && complete.result.diagnosticsComplete)
     let threshold = complete.statistics[.workUnits]*3/4
     let task = Task.detached { () throws -> UInt64 in
@@ -179,7 +179,7 @@ private struct D02QualificationFailure: Error {
     }
     let admittedBeforeCancellation = try await task.value
     #expect(admittedBeforeCancellation > 0)
-    let replay = try validator.validateDetailedWithReport(instance,against: plan)
+    let replay = try validator.validateDetailedReport(instance,against: plan)
     #expect(replay.statistics == complete.statistics)
     #expect(try replay.result.output() == complete.result.output())
     let cancelledOutput = Task.detached {
@@ -226,12 +226,12 @@ private struct D02QualificationFailure: Error {
     let valid = try JSONParser().parse(#"{"next":{"next":null,"label":"aba"},"label":"bbb"}"#)
     let invalid = try JSONParser().parse(#"{"next":null,"label":"ab!"}"#)
     let validator = JSONSchemaValidator(options: .init(collectAnnotations: true))
-    let positive = try validator.validateDetailedWithReport(valid,against: plan)
-    let negative = try validator.validateDetailedWithReport(invalid,against: plan)
+    let positive = try validator.validateDetailedReport(valid,against: plan)
+    let negative = try validator.validateDetailedReport(invalid,against: plan)
     #expect(positive.result.isValid && !negative.result.isValid)
     #expect(positive.result.diagnosticsComplete && negative.result.diagnosticsComplete)
-    let positiveOutput = try positive.result.outputWithReport()
-    let negativeOutput = try negative.result.outputWithReport()
+    let positiveOutput = try positive.result.outputReport()
+    let negativeOutput = try negative.result.outputReport()
     let count = try await withThrowingTaskGroup(of: Bool.self) { group in
         for index in 0..<32 {
             group.addTask {
@@ -240,16 +240,16 @@ private struct D02QualificationFailure: Error {
                 let expectedOutput = isValid ? positiveOutput : negativeOutput
                 // Repeatedly materialize the SAME immutable captured value
                 // across tasks, as well as running a fresh shared-plan capture.
-                let replay = try expected.result.outputWithReport()
-                let actual = try validator.validateDetailedWithReport(isValid ? valid : invalid,against: plan)
-                let output = try actual.result.outputWithReport()
+                let replay = try expected.result.outputReport()
+                let actual = try validator.validateDetailedReport(isValid ? valid : invalid,against: plan)
+                let output = try actual.result.outputReport()
                 var tight = JSONLimits.balanced
                 tight[.outputBytes] = expectedOutput.statistics[.outputBytes]-1
                 do { _ = try expected.result.output(limits: tight); return false }
                 catch let failure as JSONFailure {
                     guard failure.resource?.metric == .outputBytes else { return false }
                 }
-                let afterRefusal = try expected.result.outputWithReport()
+                let afterRefusal = try expected.result.outputReport()
                 return actual.result.isValid == isValid && actual.result.diagnosticsComplete
                     && actual.statistics == expected.statistics
                     && replay.result == expectedOutput.result && replay.statistics == expectedOutput.statistics
@@ -278,7 +278,7 @@ private struct D02QualificationFailure: Error {
         settings[.cancellationQuantum] = 1
         return settings
     }()
-    let baseline = try result.outputWithReport(limits: limits)
+    let baseline = try result.outputReport(limits: limits)
     let totalWork = baseline.statistics[.workUnits]
     let totalBytes = baseline.statistics[.outputBytes]
     let totalNodes = baseline.statistics[.nodes]
@@ -341,7 +341,7 @@ private struct D02QualificationFailure: Error {
         }
         let observed = try await task.value
         #expect(observed >= threshold && observed < totalWork)
-        let replay = try result.outputWithReport(limits: limits)
+        let replay = try result.outputReport(limits: limits)
         #expect(replay.result == baseline.result && replay.statistics == baseline.statistics)
         print("D02_OUTPUT_CANCELLATION phase=\(phase) progress=\(observed) total=\(totalWork) terminal=1 replay=1")
     }

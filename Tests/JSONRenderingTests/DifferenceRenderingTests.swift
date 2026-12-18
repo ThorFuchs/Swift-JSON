@@ -78,7 +78,7 @@ private func download(_ html: String, named name: String) throws -> String {
 
 @Test func differenceRenderingIsBoundedAndReported() throws {
     let source = try parse(#"{"a":[1,2,3],"b":"x"}"#), target = try parse(#"{"a":[1,3],"b":"y","c":true}"#)
-    let report = try JSONHTMLRenderer().renderDifferenceWithReport(from: source, to: target)
+    let report = try JSONHTMLRenderer().renderDifferenceReport(from: source, to: target)
     #expect(report.statistics.documentBytes == UInt64(report.result.count))
     #expect(report.statistics.outlineEntries == 3)
     var options = JSONHTMLRenderingOptions()

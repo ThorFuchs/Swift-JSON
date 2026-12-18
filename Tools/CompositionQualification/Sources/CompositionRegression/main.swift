@@ -16,7 +16,7 @@ let data = Data(bytes)
 let root = try JSONParser().parse(bytes)
 let schema = try JSONSchemaDocument(JSONParser().parse(#"{"type":"object","properties":{"n":{"type":"integer"},"s":{"type":"string"}},"required":["n"]}"#))
 let parserProbe = try JSONParser().parseWithReport(bytes)
-let schemaProbe = try JSONSchemaCompiler().compileWithReport(schema)
+let schemaProbe = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(schema, statistics: &statistics) }
 let clock = ContinuousClock()
 func seconds(_ duration: Duration) -> Double { Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18 }
 func measure(_ name: String, iterations: Int, work: UInt64 = 0, peak: UInt64 = 0, _ operation: () throws -> Void) throws -> Sample {

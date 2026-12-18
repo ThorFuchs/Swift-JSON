@@ -30,7 +30,7 @@ extension JSONHTMLRenderer {
     ///   - source: The earlier value.
     ///   - target: The later value.
     public func renderDifference(from source: JSON, to target: JSON) throws -> Data {
-        try renderDifferenceWithReport(from: source, to: target).result
+        try renderDifferenceReport(from: source, to: target).result
     }
 
     /// Renders the difference with cumulative successful accounting, including the final Data copy.
@@ -42,7 +42,22 @@ extension JSONHTMLRenderer {
     /// - Parameters:
     ///   - source: The earlier value.
     ///   - target: The later value.
-    public func renderDifferenceWithReport(from source: JSON, to target: JSON) throws -> JSONHTMLRenderReport<Data> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func renderDifference(from source: JSON, to target: JSON, statistics: inout JSONHTMLStatistics) throws -> Data {
+        let report = try renderDifferenceReport(from: source, to: target)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders the difference with cumulative successful accounting, including the final Data copy.
+    ///
+    /// See ``renderDifference(from:to:)`` for the view.
+    ///
+    /// - Returns: Complete HTML bytes and rendering statistics.
+    /// - Throws: HTML or core resource/configuration failure, or cancellation.
+    /// - Parameters:
+    ///   - source: The earlier value.
+    ///   - target: The later value.
+    package func renderDifferenceReport(from source: JSON, to target: JSON) throws -> JSONHTMLRenderReport<Data> {
         var meter = try JSONWorkMeter(limits: options.limits.core, domain: .writing)
         let retainedAtEntry = meter.used(.retainedBytes)
         let document: JSONHTMLDocumentBuffer

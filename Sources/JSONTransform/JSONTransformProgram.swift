@@ -32,9 +32,25 @@ public struct JSONTransformProgram: Sendable {
     ///   - source: Exact query source in the existing dialect.
     ///   - variables: Declared ASCII names without dollar prefixes.
     ///   - limits: Finite compilation policy shared by validation and compilation.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: The immutable program and this compilation's native statistics.
     /// - Throws: The same typed compilation, configuration and operational failures as compile.
-    public static func compileWithReport(_ source: String, variables: Set<String> = [],
+    public static func compile(_ source: String, variables: Set<String> = [],
+                                         limits: JSONTransformLimits = .init(), statistics: inout JSONOperationStatistics) throws -> Self {
+        let report = try Self.compileReport(source, variables: variables, limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Compiles with the same compiler and returns actual successful native work.
+    /// Compilation is independent of later execution. Statistics are data, not a
+    /// selection-completion witness or a charge for caller-owned work.
+    /// - Parameters:
+    ///   - source: Exact query source in the existing dialect.
+    ///   - variables: Declared ASCII names without dollar prefixes.
+    ///   - limits: Finite compilation policy shared by validation and compilation.
+    /// - Returns: The immutable program and this compilation's native statistics.
+    /// - Throws: The same typed compilation, configuration and operational failures as compile.
+    package static func compileReport(_ source: String, variables: Set<String> = [],
                                          limits: JSONTransformLimits = .init()) throws -> JSONOperationReport<Self> {
         do {
             var context = try TransformRuntimeContext(limits: limits.runtime)

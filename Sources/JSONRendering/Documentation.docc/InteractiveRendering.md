@@ -10,7 +10,7 @@ let root = try JSONParser().parse(#"{"amount":9007199254740993,"items":[null,-0.
 let renderer = JSONHTMLRenderer(options: .init(
     title: "Exact values", presentation: .interactive,
     initiallyExpandedDepth: 2, outlineDepth: 3))
-let report = try renderer.renderWithReport(root)
+let report = try JSONHTMLRenderReport.collecting { statistics in try renderer.render(root, statistics: &statistics) }
 ```
 
 Structured interactive inspection is the direct renderer default; layout and presentation are independent. Containers use native `details`/`summary` elements

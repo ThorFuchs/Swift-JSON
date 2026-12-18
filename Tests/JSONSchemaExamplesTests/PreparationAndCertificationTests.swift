@@ -51,7 +51,7 @@ private func generator(_ text: String, options: JSONSchemaExampleOptions = .init
     let result = try prepared.generate()
     #expect(result.value == .string("ok") && result.attempts == 2)
     let compiled = try JSONSchemaCompiler().compile(prepared.document)
-    let finalOnly = try JSONSchemaValidator().validateWithReport(.string("ok"), against: compiled)
+    let finalOnly = try JSONSchemaValidator().validateReport(.string("ok"), against: compiled)
     #expect(result.statistics[.evaluationWorkUnits] > finalOnly.statistics[.evaluationWorkUnits])
     let again = try prepared.generate()
     #expect(again.statistics == result.statistics && again.value == result.value)

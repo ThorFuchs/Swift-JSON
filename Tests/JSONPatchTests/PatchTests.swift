@@ -51,7 +51,7 @@ private func patch(_ text: String) throws -> JSONPatch { try JSONPatch(json: par
     let path = try JSONPointer(parsing: "/0")
     let patch = try JSONPatch(operations: Array(repeating: .replace(path: path,value: 1),count: 1_000))
     var limits = JSONLimits.balanced; limits[.retainedBytes] = 1024
-    let report = try patch.applyingWithReport(to: .document(.array([1])),options: .init(limits: limits))
+    let report = try patch.applyingReport(to: .document(.array([1])),options: .init(limits: limits))
     #expect(report.result == .document(.array([1])))
     #expect(report.statistics[.operations] == 1_000 && report.statistics[.patchWorkUnits] > 1_000)
     #expect(report.statistics.peakLogicalRetainedBytes < 1024)

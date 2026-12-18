@@ -78,7 +78,7 @@ private func expectResource(_ error: any Error, metric: JSONResourceMetric, code
     // Compare the same normalized parsed representation the generator certifies;
     // native integer construction does not retain the parser's number lexeme.
     for value in [try JSONParser().parse("1"), try JSONParser().parse("2"), .string("ok")] {
-        let report = try JSONSchemaValidator().validateWithReport(value, against: plan)
+        let report = try JSONSchemaValidator().validateReport(value, against: plan)
         evaluation += report.statistics[.evaluationWorkUnits]
         issues += report.statistics[.issues]; diagnostics += report.statistics[.diagnosticBytes]
     }

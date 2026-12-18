@@ -76,7 +76,7 @@ private func gapCompilation(_ category: JSONSchemaCompilationFailure.Category, _
     #expect(issue.absoluteKeywordLocation?.string == "https://e.test/root#/properties/~1~0/type")
     #expect(result.issues.contains { $0.instanceLocation.tokens == [JSONKey("é")] })
     #expect(!result.issues.contains { $0.instanceLocation.tokens == [JSONKey("e\u{301}")] })
-    let output = try result.outputWithReport(.basic)
+    let output = try result.outputReport(.basic)
     let errors = try #require(try output.result.requiredMember("errors").arrayValue)
     #expect(errors.count == 2)
     let escaped = try #require(errors.first { $0.objectValue?["instanceLocation"] == .string("/~1~0") })
@@ -116,7 +116,7 @@ private func gapCompilation(_ category: JSONSchemaCompilationFailure.Category, _
     var limits = JSONLimits.balanced; limits[.diagnosticBytes] = 0
     do { _ = try JSONSchemaValidator(options:.init(limits:limits)).validate(value,against:plan); Issue.record("Expected diagnostic refusal") }
     catch let failure as JSONFailure { #expect(failure.category == .resource && failure.resource?.metric == .diagnosticBytes) }
-    let report = try JSONSchemaValidator(options:.init(limits:limits,diagnosticPolicy:.bestEffort)).validateWithReport(value,against:plan)
+    let report = try JSONSchemaValidator(options:.init(limits:limits,diagnosticPolicy:.bestEffort)).validateReport(value,against:plan)
     #expect(!report.result.isValid && !report.result.diagnosticsComplete && report.result.issues.isEmpty)
     #expect(report.statistics[.diagnosticBytes] == 0 && report.statistics[.evaluationWorkUnits] > 0)
 }
@@ -154,7 +154,7 @@ private func gapCompilation(_ category: JSONSchemaCompilationFailure.Category, _
     let plan = try gapPlan(#"{"allOf":[{"properties":{"/~":false}},false]}"#)
     let value = try JSONParser().parse(#"{"/~":null}"#)
     var limits = JSONLimits.balanced; limits[.diagnosticBytes] = 0
-    let report = try JSONSchemaValidator(options:.init(limits:limits,diagnosticPolicy:.bestEffort)).validateWithReport(value,against:plan)
+    let report = try JSONSchemaValidator(options:.init(limits:limits,diagnosticPolicy:.bestEffort)).validateReport(value,against:plan)
     #expect(!report.result.isValid && !report.result.diagnosticsComplete)
     #expect(report.result.issues.isEmpty && report.statistics[.diagnosticBytes] == 0)
     limits[.evaluationWorkUnits] = report.statistics[.evaluationWorkUnits] - 1

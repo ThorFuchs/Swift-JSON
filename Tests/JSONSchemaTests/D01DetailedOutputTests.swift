@@ -5,7 +5,7 @@ import JSONSchema
 import Testing
 
 private func d01OutputPlan(_ schema: String) throws -> CompiledJSONSchema {
-    try JSONSchemaCompiler().compileWithReport(JSONParser().parse(schema)).result
+    try JSONSchemaCompiler().compileReport(JSONParser().parse(schema)).result
 }
 private func d01Output(_ schema: String,_ instance: String = "null",
                        options: JSONSchemaOptions = .init()) throws -> JSONDetailedValidationResult {
@@ -71,12 +71,12 @@ private func d01OutputRefuses(_ metric: JSONResourceMetric,_ body: () throws -> 
 @Test func d01DetailedOutputIndependentResourceBoundariesAndRepeatedMaterialization() throws {
     let plan = try d01OutputPlan(#"{"allOf":[false,false]}"#)
     let validator = JSONSchemaValidator(options: .init(output: .flag,diagnosticPolicy: .bestEffort))
-    let captured = try validator.validateDetailedWithReport(.null,against: plan)
+    let captured = try validator.validateDetailedReport(.null,against: plan)
     #expect(captured.statistics[.nodes] == 1)
-    let output = try captured.result.outputWithReport()
+    let output = try captured.result.outputReport()
     let bytes = try JSONWriter().write(output.result)
     #expect(output.statistics[.outputBytes] == UInt64(bytes.count))
-    let repeated = try captured.result.outputWithReport()
+    let repeated = try captured.result.outputReport()
     #expect(repeated.result == output.result && repeated.statistics == output.statistics)
     var exact = JSONLimits.balanced
     exact[.outputBytes] = UInt64(bytes.count)

@@ -27,6 +27,10 @@ public struct JSONHTMLStatistics: Sendable, Equatable {
     public let imagePreviews: UInt64
     /// Logical admitted raster bytes, not browser decoding or process RSS.
     public let decodedImageBytes: UInt64
+    /// Creates empty statistics, to pass as the `statistics:` argument of a render call.
+    public init() {
+        self.init(operation: .init(), nodes: 0, dom: 0, bytes: 0, outline: 0, metadata: 0, copyBytes: 0, annotations: 0)
+    }
     package init(operation: JSONOperationStatistics, nodes: UInt64, dom: UInt64, bytes: UInt64, outline: UInt64, metadata: UInt64, copyBytes: UInt64, annotations: UInt64, shortened: Bool = false, previewIssues: UInt64 = 0, imagePreviews: UInt64 = 0, imageBytes: UInt64 = 0) {
         self.operation = operation; renderedJSONNodes = nodes
         domNodeUpperBound = dom; documentBytes = bytes
@@ -48,3 +52,19 @@ public struct JSONHTMLRenderReport<Result> {
     }
 }
 extension JSONHTMLRenderReport: Sendable where Result: Sendable {}
+extension JSONHTMLRenderReport {
+    /// Runs one render call that takes a `statistics:` argument and pairs its result with them.
+    ///
+    /// ```swift
+    /// let report = try JSONHTMLRenderReport.collecting { statistics in
+    ///     try renderer.render(value, statistics: &statistics)
+    /// }
+    /// ```
+    /// - Parameter operation: The render call; it receives the statistics to fill.
+    /// - Throws: Whatever the render call throws; no report is produced on failure.
+    public static func collecting(_ operation: (inout JSONHTMLStatistics) throws -> Result) rethrows -> Self {
+        var statistics = JSONHTMLStatistics()
+        let result = try operation(&statistics)
+        return .init(result: result, statistics: statistics)
+    }
+}

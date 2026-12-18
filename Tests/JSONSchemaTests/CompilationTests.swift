@@ -6,14 +6,14 @@ import JSON
 @Test func rawCompilationReportIncludesDocumentAdmissionWithoutResettingWork() throws {
     let raw = try JSONParser().parse(#"{"type":"integer","minimum":9007199254740993}"#)
     let document = try JSONSchemaDocument(raw)
-    let existing = try JSONSchemaCompiler().compileWithReport(document)
-    let composed = try JSONSchemaCompiler().compileWithReport(raw)
+    let existing = try JSONSchemaCompiler().compileReport(document)
+    let composed = try JSONSchemaCompiler().compileReport(raw)
     #expect(composed.statistics[.workUnits] > existing.statistics[.workUnits])
     #expect(composed.statistics.domain == .schemaCompilation && composed.statistics.accountingVersion == 1)
     #expect(try JSONSchemaValidator().validate(.number(JSONNumber(parsing: "9007199254740993")), against: composed.result).isValid)
     var limits = JSONLimits.balanced; limits[.workUnits] = composed.statistics[.workUnits] - 1
-    #expect(throws: JSONFailure.self) { try JSONSchemaCompiler(options: .init(limits: limits)).compileWithReport(raw) }
-    #expect(throws: JSONSchemaCompilationFailure.self) { try JSONSchemaCompiler().compileWithReport(JSON.null) }
+    #expect(throws: JSONFailure.self) { try JSONSchemaCompiler(options: .init(limits: limits)).compileReport(raw) }
+    #expect(throws: JSONSchemaCompilationFailure.self) { try JSONSchemaCompiler().compileReport(JSON.null) }
 }
 
 private func schemaInput(_ text: String, uri: String? = nil) throws -> JSONSchemaDocument {
@@ -62,7 +62,7 @@ private func schemaInput(_ text: String, uri: String? = nil) throws -> JSONSchem
     var limits = JSONLimits.balanced; limits[.compiledPlanBytes] = 1
     #expect(throws: JSONFailure.self) { try JSONSchemaCompiler(options: .init(limits: limits)).compile(schemaInput("true")) }
     let input = try schemaInput(#"{"pattern":"(a|b)+","title":"bounded"}"#)
-    let baseline = try JSONSchemaCompiler().compileWithReport(input)
+    let baseline = try JSONSchemaCompiler().compileReport(input)
     let live = baseline.statistics[.compiledPlanBytes]
     #expect(live > 0)
     limits = .balanced; limits[.compiledPlanBytes] = live/2
@@ -92,10 +92,10 @@ private func schemaInput(_ text: String, uri: String? = nil) throws -> JSONSchem
 @Test func exactPatternSharingPreservesIdentityQuotasAndExclusiveSearches() throws {
     let one = try schemaInput(#"{"pattern":"é"}"#)
     let many = try schemaInput(#"{"allOf":[{"pattern":"é"},{"pattern":"é"},{"pattern":"é"}]}"#)
-    let compiler = JSONSchemaCompiler(), a = try compiler.compileWithReport(one), b = try compiler.compileWithReport(many)
+    let compiler = JSONSchemaCompiler(), a = try compiler.compileReport(one), b = try compiler.compileReport(many)
     #expect(a.statistics[.regexProgramInstructions] == b.statistics[.regexProgramInstructions])
     #expect(b.statistics[.aggregateRegexPatternBytes] > a.statistics[.aggregateRegexPatternBytes])
-    let distinct = try compiler.compileWithReport(schemaInput(#"{"allOf":[{"pattern":"é"},{"pattern":"e\u0301"}]}"#))
+    let distinct = try compiler.compileReport(schemaInput(#"{"allOf":[{"pattern":"é"},{"pattern":"e\u0301"}]}"#))
     #expect(distinct.statistics[.regexProgramInstructions] > a.statistics[.regexProgramInstructions])
     #expect(try JSONSchemaValidator().validate("é",against: distinct.result).isValid == false)
     #expect(try JSONSchemaValidator().validate("é",against: b.result).isValid)

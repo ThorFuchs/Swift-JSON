@@ -108,7 +108,7 @@ func structuralCapacity(output: URL) throws {
             }
             let singles = try sumSingles(count) { index in
                 switch operation {
-                case "path-batch": return try document.readWithReport { try $0["records"][index % 8]["amount"].requiredValue() }
+                case "path-batch": return try JSONOperationReport.collecting { statistics in try document.read(statistics: &statistics) { try $0["records"][index % 8]["amount"].requiredValue() } }
                 case "snapshot-batch": return try snapshot.value(for: ordinals[index])
                 default: return try store.value(at: positions[index])
                 }
