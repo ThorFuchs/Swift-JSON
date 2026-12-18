@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 /// Exclusive iterator state; no global buffers or detached producer.
-final class JSONStreamInput<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
+final class JSONStreamInput<Upstream: AsyncIteratorProtocol> where Upstream.Element: JSONByteBlock {
     var upstream: Upstream
     var meter: JSONWorkMeter
     var bytes: [UInt8] = []
@@ -14,15 +14,16 @@ final class JSONStreamInput<Upstream: AsyncIteratorProtocol> where Upstream.Elem
         self.upstream = upstream; meter = try JSONWorkMeter(limits: limits, domain: .streaming)
     }
     var liveChunkBytes: UInt64 { UInt64(bytes.count) }
-    func ensureBytes() async throws -> Bool {
+    func ensureBytes(isolation: isolated (any Actor)? = #isolation) async throws -> Bool {
         if index < bytes.count { return true }
         try meter.release(UInt64(bytes.count)); bytes = []; index = 0
         while !eof {
             try meter.checkpoint(); try meter.work()
-            guard let chunk = try await upstream.next() else { try meter.checkpoint(); eof = true; return false }
+            guard let block = try await upstream.next(isolation: isolation) else { try meter.checkpoint(); eof = true; return false }
+            let chunk = block.jsonBytes
             try meter.checkpoint(); try meter.require(.chunkBytes, UInt64(chunk.count))
             try meter.charge(.totalInputBytes, UInt64(chunk.count))
-            for byte in chunk.bytes { try meter.work(); try meter.retain(1); bytes.append(byte) }
+            for byte in chunk { try meter.work(); try meter.retain(1); bytes.append(byte) }
             if !bytes.isEmpty { return true }
         }
         return false

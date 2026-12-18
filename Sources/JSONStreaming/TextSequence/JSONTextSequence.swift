@@ -16,7 +16,7 @@ import JSON
 ///
 /// Failures report the absolute byte offset, the one-based text number as `record`,
 /// and the line and column within the text.
-public struct JSONTextSequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct JSONTextSequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// Each complete JSON text, in order.
     public typealias Element = JSON
     let source: Source
@@ -45,7 +45,19 @@ public struct JSONTextSequence<Source: AsyncSequence>: AsyncSequence where Sourc
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next JSON text's value, or nil at the end of input.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> JSON? {
+        public mutating func next() async throws -> JSON? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+
+        ///
+
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+
+        /// - Returns: The next result, or nil after termination.
+
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSON? {
             if driver == nil { driver = try JSONTextSequenceDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()
         }
@@ -53,7 +65,7 @@ public struct JSONTextSequence<Source: AsyncSequence>: AsyncSequence where Sourc
 }
 extension JSONTextSequence: Sendable where Source: Sendable {}
 
-private final class JSONTextSequenceDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
+private final class JSONTextSequenceDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element: JSONByteBlock {
     static var separator: UInt8 { 0x1E }
     let input: JSONStreamInput<Upstream>
     let skipMalformed: Bool
@@ -63,7 +75,7 @@ private final class JSONTextSequenceDriver<Upstream: AsyncIteratorProtocol> wher
     init(upstream: Upstream, options: JSONTextSequenceOptions) throws {
         input = try JSONStreamInput(upstream: upstream, limits: options.limits); skipMalformed = options.malformedTexts == .skip
     }
-    func next() async throws -> JSON? {
+    func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSON? {
         guard !terminal else { return nil }
         do {
             try input.meter.checkpoint(); try input.meter.require(.pendingValues, 1)

@@ -4,7 +4,7 @@ import JSON
 ///
 /// A single document is yielded only after trailing whitespace and EOF. Multiple
 /// roots require real whitespace separation. Iterator-lifetime budgets are cumulative.
-public struct JSONValueSequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct JSONValueSequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// The event or complete value yielded by this sequence, as declared below.
     public typealias Element = JSON
     let source: Source
@@ -34,7 +34,19 @@ public struct JSONValueSequence<Source: AsyncSequence>: AsyncSequence where Sour
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next event/value, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> JSON? {
+        public mutating func next() async throws -> JSON? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+
+        ///
+
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+
+        /// - Returns: The next result, or nil after termination.
+
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSON? {
             if driver == nil { driver = try JSONEventDriver(upstream: source!, options: options); source = nil }
             let driver = driver!
             do {

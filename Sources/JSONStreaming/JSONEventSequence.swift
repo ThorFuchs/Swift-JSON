@@ -5,7 +5,7 @@ import JSON
 /// Syntax events are provisional until a completion event certifies the framing
 /// boundary. Each iterator pulls serially and stops after failure or cancellation.
 /// The sequence is Sendable when its source is; iterators require exclusive access.
-public struct JSONEventSequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct JSONEventSequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// The event or complete value yielded by this sequence, as declared below.
     public typealias Element = JSONEvent
     let source: Source
@@ -33,14 +33,26 @@ public struct JSONEventSequence<Source: AsyncSequence>: AsyncSequence where Sour
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next event/value, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> JSONEvent? {
+        public mutating func next() async throws -> JSONEvent? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+
+        ///
+
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+
+        /// - Returns: The next result, or nil after termination.
+
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSONEvent? {
             if driver == nil { driver = try JSONEventDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()
         }
     }
 }
 extension JSONEventSequence: Sendable where Source: Sendable {}
-final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
+final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element: JSONByteBlock {
     let input: JSONStreamInput<Upstream>
     let options: JSONStreamingOptions
     var machine: JSONTokenMachine
@@ -52,7 +64,7 @@ final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Elem
         input = try JSONStreamInput(upstream: upstream, limits: options.limits)
     }
     func summary() -> JSONStreamSummary { .init(records: input.meter.used(.totalRecords), statistics: input.meter.statistics()) }
-    func next() async throws -> JSONEvent? {
+    func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSONEvent? {
         guard !terminal else { return nil }
         do {
             try input.meter.checkpoint(); try input.meter.require(.pendingEvents, 1)

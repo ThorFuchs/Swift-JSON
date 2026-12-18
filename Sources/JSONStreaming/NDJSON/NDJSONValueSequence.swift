@@ -4,7 +4,7 @@ import JSON
 ///
 /// Blank and malformed records fail without recovery. A valid final record may omit
 /// the final LF. Errors report absolute bytes and one-based physical record positions.
-public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// The event or complete value yielded by this sequence, as declared below.
     public typealias Element = JSON
     let source: Source
@@ -52,19 +52,31 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next event/value, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> JSON? {
+        public mutating func next() async throws -> JSON? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+
+        ///
+
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+
+        /// - Returns: The next result, or nil after termination.
+
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSON? {
             if driver == nil { driver = try NDJSONDriver(upstream: source!, limits: limits); source = nil }
             return try await driver!.next()
         }
     }
 }
 extension NDJSONValueSequence: Sendable where Source: Sendable {}
-private final class NDJSONDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
+private final class NDJSONDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element: JSONByteBlock {
     let input: JSONStreamInput<Upstream>
     var terminal = false, resetOnNext = false
     var offset: UInt64 = 0, record: UInt64 = 1
     init(upstream: Upstream, limits: JSONLimits) throws { input = try JSONStreamInput(upstream: upstream, limits: limits) }
-    func next() async throws -> JSON? {
+    func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSON? {
         guard !terminal else { return nil }
         var line: [UInt8] = []
         let start = offset
