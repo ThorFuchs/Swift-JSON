@@ -55,7 +55,7 @@ extension JSONParser {
     /// Decodes a model that is both `Decodable` and `JSONDecodable` on the direct path.
     ///
     /// - Returns: The decoded model.
-    /// - Throws: As ``decode(_:from:coding:)-JSONDecodable``.
+    /// - Throws: As the `JSONDecodable`-only overload: `JSONFailure` for input failures, `DecodingError` for model failures.
     ///
     /// - Parameters:
     ///   - type: The target Swift type.
