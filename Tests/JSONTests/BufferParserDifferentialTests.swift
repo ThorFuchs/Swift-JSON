@@ -880,3 +880,97 @@ private func wideObject(_ rng: inout SplitMix) -> String {
     // Decorations break most inputs; the corpus must still keep enough successes.
     #expect(failures > checked / 5 && checked - failures > checked / 50, "\(failures) of \(checked)")
 }
+
+// MARK: - Keyed lookup by stored key hashes
+
+/// Reads its members in a caller-chosen order, with absent keys and every integer width.
+private struct ShuffledProbe: Decodable, Equatable {
+    struct Key: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+    nonisolated(unsafe) static var order: [String] = []
+    var values: [String: String] = [:]
+    var present: [String] = []
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: Key.self)
+        for name in Self.order {
+            let key = Key(stringValue: name)
+            guard container.contains(key) else { continue }
+            present.append(name)
+            switch name.utf8.reduce(0, { $0 &+ Int($1) }) % 7 {
+            case 0: values[name] = String(describing: try container.decode(UInt8.self, forKey: key))
+            case 1: values[name] = String(describing: try container.decode(Int16.self, forKey: key))
+            case 2: values[name] = String(describing: try container.decode(UInt32.self, forKey: key))
+            case 3: values[name] = String(describing: try container.decode(UInt.self, forKey: key))
+            case 4: values[name] = String(describing: try container.decode(Int8.self, forKey: key))
+            case 5: values[name] = String(describing: try container.decode(UInt16.self, forKey: key))
+            default: values[name] = String(describing: try container.decodeIfPresent(Int.self, forKey: key))
+            }
+        }
+    }
+}
+
+@Test func keyedLookupMatchesFoundationInAnyOrder() throws {
+    var rng = SplitMix(state: 0x4B_E7)
+    var decoded = 0, failed = 0
+    for _ in 0..<600 {
+        let count = 1 + rng.below(rng.below(2) == 0 ? 12 : 60)
+        let names = (0..<count).map { "m\($0)" + (rng.below(5) == 0 ? "é" : "") }
+        let values = ["0", "7", "100", "null", "-3", "200", "70000", "-129", "4294967296", "1.5", "\"x\""]
+        let wrong = rng.below(3) == 0
+        let text = "{" + names.map { "\"\($0)\":" + values[rng.below(wrong && rng.below(count) == 0 ? values.count : 3)] }.joined(separator: ",") + "}"
+        var order = names + ["absent", "m\(count + 3)"]
+        for index in order.indices.reversed() { order.swapAt(index, rng.below(index + 1)) }
+        if rng.below(2) == 0 { order.sort() }
+        ShuffledProbe.order = order
+        let data = Data(text.utf8)
+        let foundation = Result { try Foundation.JSONDecoder().decode(ShuffledProbe.self, from: data) }
+        let native = Result { try JSONParser().decode(ShuffledProbe.self, from: data) }
+        switch (foundation, native) {
+        case (.success(let a), .success(let b)): #expect(a == b, "\(text)"); decoded += 1
+        case (.failure, .failure): failed += 1
+        default: Issue.record("\(foundation) vs \(native): \(text)")
+        }
+    }
+    #expect(decoded > 50 && failed > 50, "\(decoded) decoded, \(failed) failed")
+}
+
+@Test func keyedLookupComparesBytesWhenStoredHashesCollide() throws {
+    // Two keys whose FNV-1a hashes share the low 32 bits the tape stores.
+    var seen: [UInt32: String] = [:]
+    var pair: (String, String)? = nil
+    for index in 0..<2_000_000 {
+        let key = "c\(index)"
+        let low = UInt32(truncatingIfNeeded: JSONTape.keyHash(key))
+        if let other = seen[low] { pair = (other, key); break }
+        seen[low] = key
+    }
+    let (first, second) = try #require(pair)
+    struct Model: Decodable, Equatable {
+        struct Key: CodingKey {
+            var stringValue: String
+            var intValue: Int? { nil }
+            init(stringValue: String) { self.stringValue = stringValue }
+            init?(intValue: Int) { nil }
+        }
+        nonisolated(unsafe) static var names: [String] = []
+        var values: [Int] = []
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: Key.self)
+            values = try Self.names.map { try container.decode(Int.self, forKey: Key(stringValue: $0)) }
+        }
+    }
+    let filler = (0..<20).map { "\"f\($0)\":0" }.joined(separator: ",")
+    for wide in [false, true] {
+        let members = "\"\(first)\":1,\"\(second)\":2" + (wide ? "," + filler : "")
+        Model.names = [second, first, second]
+        #expect(try JSONParser().decode(Model.self, from: Data("{\(members)}".utf8)).values == [2, 1, 2])
+        Model.names = [first + "x"]
+        #expect(throws: DecodingError.self) { try JSONParser().decode(Model.self, from: Data("{\(members)}".utf8)) }
+        // Duplicate detection still compares bytes, not hashes.
+        #expect(throws: (any Error).self) { try JSONParser().decode(Model.self, from: Data("{\(members),\"\(first)\":3}".utf8)) }
+    }
+}
