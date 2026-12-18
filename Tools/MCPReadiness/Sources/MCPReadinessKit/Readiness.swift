@@ -132,11 +132,11 @@ public func runReadiness() throws -> ReadinessReceipt {
 
 public func runCumulativeOperation(limits: JSONLimits) throws -> RemainingWork {
     var account = try RemainingWork(limits: limits)
-    let raw = try account.perform("parse schema") { try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: $0)).parse(Array(#"{"type":"integer","minimum":9007199254740993}"#.utf8), statistics: &statistics) } }
+    let raw = try account.perform("parse schema") { limits in try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits)).parse(Array(#"{"type":"integer","minimum":9007199254740993}"#.utf8), statistics: &statistics) } }
     let plan = try account.perform("admit and compile raw schema") { limits in try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: .init(limits: limits)).compile(raw, registry: .empty, statistics: &statistics) } }
-    let instance = try account.perform("parse instance") { try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: $0)).parse(Array("9.007199254740993e15".utf8), statistics: &statistics) } }
+    let instance = try account.perform("parse instance") { limits in try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits)).parse(Array("9.007199254740993e15".utf8), statistics: &statistics) } }
     let result = try account.perform("evaluate") { limits in try JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: .init(limits: limits, output: .flag)).validate(instance, against: plan, statistics: &statistics) } }
     try require(result.isValid, "Composed operation returned false")
-    _ = try account.perform("write") { try JSONOperationReport.collecting { statistics in try JSONWriter(options: .init(limits: $0)).write(instance, statistics: &statistics) } }
+    _ = try account.perform("write") { limits in try JSONOperationReport.collecting { statistics in try JSONWriter(options: .init(limits: limits)).write(instance, statistics: &statistics) } }
     return account
 }

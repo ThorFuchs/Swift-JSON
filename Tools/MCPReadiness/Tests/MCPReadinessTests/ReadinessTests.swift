@@ -26,7 +26,7 @@ import MCPReadinessKit
 @Test func failedStagePermanentlyTerminatesTheCallerAccount() throws {
     var limits = JSONLimits.balanced; limits[.workUnits] = 1
     var account = try RemainingWork(limits: limits)
-    #expect(throws: JSONFailure.self) { try account.perform("parse") { try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: $0)).parse(Array("[1,2]".utf8), statistics: &statistics) } } }
+    #expect(throws: JSONFailure.self) { try account.perform("parse") { limits in try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits)).parse(Array("[1,2]".utf8), statistics: &statistics) } } }
     #expect(account.terminated && account.stages.isEmpty)
-    #expect(throws: RemainingWork.Failure.self) { try account.perform("retry") { try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: $0)).parse(Array("null".utf8), statistics: &statistics) } } }
+    #expect(throws: RemainingWork.Failure.self) { try account.perform("retry") { limits in try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits)).parse(Array("null".utf8), statistics: &statistics) } } }
 }

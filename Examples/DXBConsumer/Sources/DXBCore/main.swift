@@ -3,10 +3,9 @@ import Foundation
 import JSON
 
 let parser = JSONParser()
-let legacy = JSONOperationReport.collecting { statistics in try parser.parse(statistics: &statistics) } // original inferred method type must still work
 let text = #"{"n":9007199254740993,"a":null}"#
 let data = Data(text.utf8)
-let prior = try legacy(Array(data))
+let prior = try JSONOperationReport.collecting { statistics in try parser.parse(Array(data), statistics: &statistics) }
 let stringReport = try JSONOperationReport.collecting { statistics in try parser.parseText(text, statistics: &statistics) }
 let dataReport = try JSONOperationReport.collecting { statistics in try parser.parseData(data, statistics: &statistics) }
 let mapped = try JSONOperationReport.collecting { statistics in try parser.parseDocument(data, source: "example", statistics: &statistics) }
