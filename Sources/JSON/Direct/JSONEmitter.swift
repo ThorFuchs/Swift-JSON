@@ -20,6 +20,8 @@ import Foundation
 /// ```
 public protocol JSONEncodable {
     /// Writes this value as one JSON value.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     func encode(to emitter: inout JSONEmitter) throws
 }
 
@@ -114,6 +116,10 @@ public struct JSONEmitter: ~Copyable {
         .invalidValue(message, .init(codingPath: codingPath, debugDescription: "JSONEmitter misuse: " + message))
     }
     /// A Codable-shaped failure for a value that has no JSON form.
+    ///
+    /// - Parameters:
+    ///   - value: The value to write.
+    ///   - description: A description of the problem for the error context.
     public func invalidValue(_ value: Any, _ description: String) -> EncodingError {
         .invalidValue(value, .init(codingPath: codingPath, debugDescription: description))
     }
@@ -197,6 +203,10 @@ public struct JSONEmitter: ~Copyable {
     }
 
     /// Writes the key of field `field` of `table`; a value must follow.
+    ///
+    /// - Parameters:
+    ///   - field: The index of the field in `table`.
+    ///   - table: The field table of the model being coded.
     public mutating func writeKey(_ field: Int, in table: JSONFieldTable) throws {
         let key = table.keys[field]
         try beginKey(raw: key)
@@ -205,6 +215,8 @@ public struct JSONEmitter: ~Copyable {
         endKey()
     }
     /// Writes a member key (string-keyed dictionaries); a value must follow.
+    ///
+    /// - Parameter key: The member name to write.
     public mutating func writeKey(_ key: String) throws {
         try beginKey(raw: options.keyOrder == .scalar ? Array(key.utf8) : [])
         try quoted(key)
@@ -232,12 +244,16 @@ public struct JSONEmitter: ~Copyable {
         try beginValue(); bytes.append(contentsOf: [110, 117, 108, 108]); try flushIfNeeded()
     }
     /// Writes a Boolean.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Bool) throws {
         try beginValue()
         if value { bytes.append(contentsOf: [116, 114, 117, 101]) } else { bytes.append(contentsOf: [102, 97, 108, 115, 101]) }
         try flushIfNeeded()
     }
     /// Writes a string.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: String) throws {
         try beginValue()
         try meter.require(.stringBytes, UInt64(value.utf8.count))
@@ -264,6 +280,8 @@ public struct JSONEmitter: ~Copyable {
         bytes.append(34)
     }
     /// Writes an exact number in the configured spelling.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: JSONNumber) throws {
         try beginValue(); try number(value); try flushIfNeeded()
     }
@@ -276,10 +294,14 @@ public struct JSONEmitter: ~Copyable {
         try meter.work(UInt64(bytes.count - start))
     }
     /// Writes an integer.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encodeInteger<T: BinaryInteger>(_ value: T) throws {
         try beginValue(); try number(JSONNumber(integer: value)); try flushIfNeeded()
     }
     /// Writes a finite binary floating-point value with its shortest round-trip digits.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encodeFloatingPoint<T: BinaryFloatingPoint>(_ value: T) throws {
         guard value.isFinite else { throw invalidValue(value, "Nonfinite JSON number") }
         let number: JSONNumber
@@ -296,39 +318,69 @@ public struct JSONEmitter: ~Copyable {
         try encode(number)
     }
     /// Writes a `Double`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Double) throws { try encodeFloatingPoint(value) }
     /// Writes a `Float`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Float) throws { try encodeFloatingPoint(value) }
     /// Writes an `Int`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Int) throws { try encodeInteger(value) }
     /// Writes an `Int8`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Int8) throws { try encodeInteger(value) }
     /// Writes an `Int16`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Int16) throws { try encodeInteger(value) }
     /// Writes an `Int32`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Int32) throws { try encodeInteger(value) }
     /// Writes an `Int64`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Int64) throws { try encodeInteger(value) }
     /// Writes a `UInt`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: UInt) throws { try encodeInteger(value) }
     /// Writes a `UInt8`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: UInt8) throws { try encodeInteger(value) }
     /// Writes a `UInt16`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: UInt16) throws { try encodeInteger(value) }
     /// Writes a `UInt32`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: UInt32) throws { try encodeInteger(value) }
     /// Writes a `UInt64`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: UInt64) throws { try encodeInteger(value) }
 
     /// Writes a `Decimal` as a JSON number, as Foundation's JSON encoder does.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Decimal) throws {
         var decimal = value
         guard !decimal.isNaN else { throw invalidValue(decimal, "NaN Decimal") }
         try encode(try JSONNumber.parse(JSONDecimalBridge.text(&decimal), meter: &meter))
     }
     /// Writes a `URL` as its absolute string.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: URL) throws { try encode(value.absoluteString) }
     /// Writes `Data` with the configured `JSONCodingOptions.dataStrategy`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Data) throws {
         switch coding.dataStrategy {
         case .base64:
@@ -342,6 +394,8 @@ public struct JSONEmitter: ~Copyable {
         }
     }
     /// Writes a `Date` with the configured `JSONCodingOptions.dateStrategy`.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: Date) throws {
         switch coding.dateStrategy {
         case .deferredToDate: try encodeFloatingPoint(value.timeIntervalSinceReferenceDate)
@@ -358,6 +412,8 @@ public struct JSONEmitter: ~Copyable {
         }
     }
     /// Writes any `JSON` value.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode(_ value: JSON) throws {
         let base = depthBase
         if frames.count > 0 && base == 0 { depthBase = frames.count }
@@ -381,11 +437,17 @@ public struct JSONEmitter: ~Copyable {
         }
     }
     /// Writes a nested model.
+    ///
+    /// - Parameter value: The value to write.
     @inline(__always) public mutating func encode<T: JSONEncodable>(_ value: T) throws { try value.encode(to: &self) }
     /// Writes a type that is both `Encodable` and `JSONEncodable` through its direct conformance.
+    ///
+    /// - Parameter value: The value to write.
     @inline(__always) public mutating func encode<T: Encodable & JSONEncodable>(_ value: T) throws { try value.encode(to: &self) }
     /// Writes an `Encodable` value that has no `JSONEncodable` conformance through the
     /// Codable encoder, with the configured strategies, `userInfo` and coding path.
+    ///
+    /// - Parameter value: The value to write.
     public mutating func encode<T: Encodable>(_ value: T) throws {
         let path = codingPath
         let state = JSONCodingState(options: coding, meter: try JSONWorkMeter(limits: meter.limits, domain: .coding))

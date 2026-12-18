@@ -28,6 +28,8 @@ import Foundation
 /// ```
 public protocol JSONDecodable {
     /// Reads one value of this type from `reader`.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     static func decode(from reader: inout JSONReader) throws -> Self
 }
 
@@ -70,70 +72,104 @@ extension JSONParser {
 
 extension Bool: JSONDecodable {
     /// Reads a JSON boolean.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Bool { try reader.decode(Bool.self) }
 }
 extension String: JSONDecodable {
     /// Reads a JSON string.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> String { try reader.decode(String.self) }
 }
 extension Double: JSONDecodable {
     /// Reads a JSON number rounded to the nearest finite value.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Double { try reader.decode(Double.self) }
 }
 extension Float: JSONDecodable {
     /// Reads a JSON number rounded to the nearest finite value.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Float { try reader.decode(Float.self) }
 }
 extension Int: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int { try reader.decode(Int.self) }
 }
 extension Int8: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int8 { try reader.decode(Int8.self) }
 }
 extension Int16: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int16 { try reader.decode(Int16.self) }
 }
 extension Int32: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int32 { try reader.decode(Int32.self) }
 }
 extension Int64: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> Int64 { try reader.decode(Int64.self) }
 }
 extension UInt: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt { try reader.decode(UInt.self) }
 }
 extension UInt8: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt8 { try reader.decode(UInt8.self) }
 }
 extension UInt16: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt16 { try reader.decode(UInt16.self) }
 }
 extension UInt32: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt32 { try reader.decode(UInt32.self) }
 }
 extension UInt64: JSONDecodable {
     /// Reads an exact JSON integer in range.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inline(__always) public static func decode(from reader: inout JSONReader) throws -> UInt64 { try reader.decode(UInt64.self) }
 }
 extension JSONNumber: JSONDecodable {
     /// Reads an exact JSON number with its original spelling.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> JSONNumber { try reader.decodeNumber() }
 }
 extension JSON: JSONDecodable {
     /// Reads any JSON value.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> JSON { try reader.decodeJSON() }
 }
 extension Optional: JSONDecodable where Wrapped: JSONDecodable {
     /// Reads null as nil, any other value as `Wrapped`.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inlinable public static func decode(from reader: inout JSONReader) throws -> Wrapped? {
         if try reader.decodeNil() { return nil }
         return try Wrapped.decode(from: &reader)
@@ -141,6 +177,8 @@ extension Optional: JSONDecodable where Wrapped: JSONDecodable {
 }
 extension Array: JSONDecodable where Element: JSONDecodable {
     /// Reads a JSON array of `Element` values.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inlinable public static func decode(from reader: inout JSONReader) throws -> [Element] {
         try reader.beginArray()
         var result: [Element] = []
@@ -150,6 +188,8 @@ extension Array: JSONDecodable where Element: JSONDecodable {
 }
 extension Dictionary: JSONDecodable where Key == String, Value: JSONDecodable {
     /// Reads a JSON object; fails when Swift String equality would merge distinct keys.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     @inlinable public static func decode(from reader: inout JSONReader) throws -> [String: Value] {
         _ = try reader.beginObject()
         var result: [String: Value] = [:]
@@ -166,18 +206,26 @@ extension Dictionary: JSONDecodable where Key == String, Value: JSONDecodable {
 }
 extension Date: JSONDecodable {
     /// Reads a date with the configured date strategy.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> Date { try reader.decode(Date.self) }
 }
 extension Data: JSONDecodable {
     /// Reads data with the configured data strategy.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> Data { try reader.decode(Data.self) }
 }
 extension URL: JSONDecodable {
     /// Reads a URL from its absolute string.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> URL { try reader.decode(URL.self) }
 }
 extension Decimal: JSONDecodable {
     /// Reads a decimal from a JSON number.
+    ///
+    /// - Parameter reader: The reader positioned at the value to decode.
     public static func decode(from reader: inout JSONReader) throws -> Decimal { try reader.decode(Decimal.self) }
 }
 
@@ -185,92 +233,136 @@ extension Decimal: JSONDecodable {
 
 extension Bool: JSONEncodable {
     /// Writes a JSON boolean.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension String: JSONEncodable {
     /// Writes a JSON string.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Double: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Float: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Int: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Int8: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Int16: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Int32: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Int64: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension UInt: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension UInt8: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension UInt16: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension UInt32: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension UInt64: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inline(__always) public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension JSONNumber: JSONEncodable {
     /// Writes the exact number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension JSON: JSONEncodable {
     /// Writes the value.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Date: JSONEncodable {
     /// Writes a date with the configured date strategy.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Data: JSONEncodable {
     /// Writes data with the configured data strategy.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension URL: JSONEncodable {
     /// Writes the absolute string.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Decimal: JSONEncodable {
     /// Writes a JSON number.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     public func encode(to emitter: inout JSONEmitter) throws { try emitter.encode(self) }
 }
 extension Optional: JSONEncodable where Wrapped: JSONEncodable {
     /// Writes nil as null.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inlinable public func encode(to emitter: inout JSONEmitter) throws {
         if let value = self { try value.encode(to: &emitter) } else { try emitter.encodeNil() }
     }
 }
 extension Array: JSONEncodable where Element: JSONEncodable {
     /// Writes a JSON array.
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inlinable public func encode(to emitter: inout JSONEmitter) throws {
         try emitter.beginArray()
         for element in self { try element.encode(to: &emitter) }
@@ -279,6 +371,8 @@ extension Array: JSONEncodable where Element: JSONEncodable {
 }
 extension Dictionary: JSONEncodable where Key == String, Value: JSONEncodable {
     /// Writes a JSON object in the dictionary's iteration order (or sorted, per the writing options).
+    ///
+    /// - Parameter emitter: The emitter that receives the encoded value.
     @inlinable public func encode(to emitter: inout JSONEmitter) throws {
         try emitter.beginObject()
         for (key, value) in self { try emitter.writeKey(key); try value.encode(to: &emitter) }

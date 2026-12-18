@@ -106,14 +106,22 @@ public struct JSONReader: ~Copyable {
     }
 
     /// A Codable-shaped kind mismatch at the current value.
+    ///
+    /// - Parameter type: The type to decode.
     public func typeMismatch(_ type: Any.Type) -> DecodingError {
         JSONNativeDecoder.mismatch(type, path: codingPath)
     }
     /// A Codable-shaped failure for a required field that the object just read lacked.
+    ///
+    /// - Parameters:
+    ///   - field: The index of the field in `table`.
+    ///   - table: The field table of the model being coded.
     public func missingField(_ field: Int, in table: JSONFieldTable) -> DecodingError {
         .keyNotFound(JSONCodingKey(table.names[field]), .init(codingPath: codingPath, debugDescription: "Required JSON member absent"))
     }
     /// A Codable-shaped data failure at the current value.
+    ///
+    /// - Parameter description: A description of the problem for the error context.
     public func dataCorrupted(_ description: String) -> DecodingError {
         .dataCorrupted(.init(codingPath: codingPath, debugDescription: description))
     }
@@ -271,6 +279,10 @@ public struct JSONReader: ~Copyable {
     /// The field of the next member, or nil after the closing brace. Returns -1 for a
     /// member outside `table` (skip its value with ``skipValue()``). Leaves the reader
     /// at the member's value, which must be read or skipped before the next call.
+    ///
+    /// - Parameters:
+    ///   - table: The field table of the model being coded.
+    ///   - state: The object state that ``beginObject()`` returned.
     public mutating func nextField(in table: JSONFieldTable, _ state: inout JSONObjectState) throws -> Int? {
         guard let text = try memberKey() else { return nil }
         let field = text.decoded.map { table.field($0, 0, $0.count, expected: state.expected) }
@@ -349,6 +361,8 @@ public struct JSONReader: ~Copyable {
         return token
     }
     /// Reads an exact integer; fails unless the number is an integer in range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decodeInteger<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
         let (storage, _) = try numberToken(type)
         do { return try JSONNumber(storage: storage, lexeme: nil).integer(as: type, meter: &meter) }
@@ -357,6 +371,8 @@ public struct JSONReader: ~Copyable {
         }
     }
     /// Reads a number rounded to the nearest finite binary floating-point value.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decodeFloatingPoint<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type) throws -> T {
         let (storage, _) = try numberToken(type)
         let number = JSONNumber(storage: storage, lexeme: nil)
@@ -374,34 +390,64 @@ public struct JSONReader: ~Copyable {
         return JSONNumber(storage: storage, lexeme: String(decoding: bytes[range], as: UTF8.self))
     }
     /// Reads a boolean.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Bool.Type) throws -> Bool { try decodeBool() }
     /// Reads a string.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: String.Type) throws -> String { try decodeString() }
     /// Reads a number rounded to the nearest finite `Double`.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Double.Type) throws -> Double { try decodeFloatingPoint(Double.self) }
     /// Reads a number rounded to the nearest finite `Float`.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Float.Type) throws -> Float { try decodeFloatingPoint(Float.self) }
     /// Reads an exact integer in `Int` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Int.Type) throws -> Int { try decodeInteger(Int.self) }
     /// Reads an exact integer in `Int8` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Int8.Type) throws -> Int8 { try decodeInteger(Int8.self) }
     /// Reads an exact integer in `Int16` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Int16.Type) throws -> Int16 { try decodeInteger(Int16.self) }
     /// Reads an exact integer in `Int32` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Int32.Type) throws -> Int32 { try decodeInteger(Int32.self) }
     /// Reads an exact integer in `Int64` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Int64.Type) throws -> Int64 { try decodeInteger(Int64.self) }
     /// Reads an exact integer in `UInt` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: UInt.Type) throws -> UInt { try decodeInteger(UInt.self) }
     /// Reads an exact integer in `UInt8` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: UInt8.Type) throws -> UInt8 { try decodeInteger(UInt8.self) }
     /// Reads an exact integer in `UInt16` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: UInt16.Type) throws -> UInt16 { try decodeInteger(UInt16.self) }
     /// Reads an exact integer in `UInt32` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: UInt32.Type) throws -> UInt32 { try decodeInteger(UInt32.self) }
     /// Reads an exact integer in `UInt64` range.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: UInt64.Type) throws -> UInt64 { try decodeInteger(UInt64.self) }
     /// Reads a `Date` with the configured `JSONCodingOptions.dateStrategy`.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Date.Type) throws -> Date {
         switch coding.dateStrategy {
         case .deferredToDate: return Date(timeIntervalSinceReferenceDate: try decodeFloatingPoint(Double.self))
@@ -421,6 +467,8 @@ public struct JSONReader: ~Copyable {
         }
     }
     /// Reads `Data` with the configured `JSONCodingOptions.dataStrategy`.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Data.Type) throws -> Data {
         switch coding.dataStrategy {
         case .base64:
@@ -434,6 +482,8 @@ public struct JSONReader: ~Copyable {
         }
     }
     /// Reads a `URL` from its absolute string, as Foundation's JSON decoder does.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: URL.Type) throws -> URL {
         guard try peek() == 34 else { throw typeMismatch(URL.self) }
         let string = try decodeString()
@@ -442,6 +492,8 @@ public struct JSONReader: ~Copyable {
         return url
     }
     /// Reads a `Decimal` from a JSON number, rounded as Foundation's JSON decoder does.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode(_ type: Decimal.Type) throws -> Decimal {
         let number = try decodeNumber()
         do { return try number.decimalValue(policy: .rounded, meter: &meter) }
@@ -451,6 +503,8 @@ public struct JSONReader: ~Copyable {
     }
     /// Reads a `Decodable` value that has no `JSONDecodable` conformance through the
     /// Codable decoder, with the configured strategies, `userInfo` and coding path.
+    ///
+    /// - Parameter type: The type to decode.
     public mutating func decode<T: Decodable>(_ type: T.Type) throws -> T {
         _ = try peek()
         let start = lexer.index
@@ -465,10 +519,14 @@ public struct JSONReader: ~Copyable {
         try state.check(); return result
     }
     /// Reads a type that is both `Decodable` and `JSONDecodable` through its direct conformance.
+    ///
+    /// - Parameter type: The type to decode.
     @inline(__always) public mutating func decode<T: Decodable & JSONDecodable>(_ type: T.Type) throws -> T {
         try T.decode(from: &self)
     }
     /// Reads a nested model.
+    ///
+    /// - Parameter type: The type to decode.
     @inline(__always) public mutating func decode<T: JSONDecodable>(_ type: T.Type) throws -> T {
         try T.decode(from: &self)
     }
