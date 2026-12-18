@@ -75,16 +75,24 @@ extension JSONHTMLDocumentBuffer {
     }
     package mutating func base64(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws {
         let table = JSONHTMLInteractiveAssets.base64Alphabet
+        // Charge before building: the work per input group and per output byte and
+        // the scratch bytes; the metadata and document budgets follow in bulk.
+        let groups = (bytes.count + 2) / 3, count = groups * 4
+        try meter.work(UInt64(groups + count))
+        try meter.retain(UInt64(count))
+        var encoded: [UInt8] = []
+        encoded.reserveCapacity(count)
         var index = 0
         while index < bytes.count {
-            try meter.work()
             let a = bytes[index], b = index + 1 < bytes.count ? bytes[index + 1] : 0, c = index + 2 < bytes.count ? bytes[index + 2] : 0
-            try meter.retain(4)
-            for byte in [table[Int(a >> 2)], table[Int((a & 3) << 4 | b >> 4)], index + 1 < bytes.count ? table[Int((b & 15) << 2 | c >> 6)] : 61, index + 2 < bytes.count ? table[Int(c & 63)] : 61] {
-                try meter.work(); try addMetadata(meter: &meter); try appendByte(byte, meter: &meter)
-            }
-            try meter.release(4)
+            encoded.append(table[Int(a >> 2)])
+            encoded.append(table[Int((a & 3) << 4 | b >> 4)])
+            encoded.append(index + 1 < bytes.count ? table[Int((b & 15) << 2 | c >> 6)] : 61)
+            encoded.append(index + 2 < bytes.count ? table[Int(c & 63)] : 61)
             index += min(3, bytes.count - index)
         }
+        try addMetadata(UInt64(encoded.count), meter: &meter)
+        try append(contentsOf: encoded, meter: &meter)
+        try meter.release(UInt64(count))
     }
 }
