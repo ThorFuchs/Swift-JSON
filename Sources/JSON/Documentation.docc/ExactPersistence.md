@@ -36,5 +36,5 @@ conversion and retain the original data according to their own migration policy.
 ### Explicit wrapper
 
 - ``JSONCodablePayload``
-- ``JSONCodablePayload/preservingReport(_:limits:)``
-- ``JSONCodablePayload/valueReport(limits:)``
+- ``JSONCodablePayload/preserving(_:limits:statistics:)``
+- ``JSONCodablePayload/value(limits:statistics:)``
