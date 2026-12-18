@@ -357,6 +357,14 @@ package struct JSONTapeKey {
 /// storage, which every native Swift string has; others take the `utf8` view loop,
 /// which costs about ten times as much per byte.
 @safe enum JSONKeyBytes {
+    /// FNV-1a over `count` bytes at `start`.
+    @inline(__always) static func hash(_ bytes: [UInt8], _ start: Int, _ count: Int) -> UInt64 {
+        var hash: UInt64 = 14695981039346656037
+        var index = start
+        let end = start &+ count
+        while index < end { hash = (hash ^ UInt64(bytes[index])) &* 1099511628211; index &+= 1 }
+        return hash
+    }
     static func hash(_ key: String) -> UInt64 {
         var hash: UInt64 = 14695981039346656037
         let done: Void? = key.utf8.withContiguousStorageIfAvailable { buffer in
