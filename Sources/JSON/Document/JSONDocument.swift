@@ -73,7 +73,7 @@ extension JSONParser {
             }
         }
         guard let result else { throw JSONFailure(.syntax, code: .unexpectedEOF) }
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return .init(root: result, source: source, bytes: Data(bytes), map: mapping.finish())
     }
 }

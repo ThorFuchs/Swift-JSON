@@ -23,7 +23,7 @@ package enum JSONBase64 {
             try emit(c == nil ? 61 : digit((c ?? 0) & 63),meter: &meter)
         }
         let count = UInt64(bytes.count)
-        for _ in bytes { try meter.work() }
+        try meter.work(UInt64(bytes.count))
         try meter.retain(count); try meter.checkpoint()
         let text = String(decoding: bytes,as: UTF8.self)
         try meter.checkpoint(); try meter.release(count)
@@ -50,7 +50,7 @@ package enum JSONBase64 {
                 guard let w = value(d) else { throw malformed() }
                 try emit(z << 6 | w,meter: &meter)
             }
-            for _ in bytes { try meter.work() }
+            try meter.work(UInt64(bytes.count))
             try meter.retain(UInt64(bytes.count)); try meter.checkpoint()
             let result = Data(bytes)
             try meter.checkpoint(); try meter.release(UInt64(bytes.count))

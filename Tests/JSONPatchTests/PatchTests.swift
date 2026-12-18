@@ -56,3 +56,29 @@ private func patch(_ text: String) throws -> JSONPatch { try JSONPatch(json: par
     #expect(report.statistics[.operations] == 1_000 && report.statistics[.patchWorkUnits] > 1_000)
     #expect(report.statistics.peakLogicalRetainedBytes < 1024)
 }
+@Test func incrementalStagingKeepsDepthOutputAndNodeCapacitiesExact() throws {
+    // Patch tracks the staged document's footprint along edited paths only; the
+    // capacities it enforces must still match the full document exactly.
+    let input = try parse(#"{"a":{},"list":[1,"two"]}"#)
+    var limits = JSONLimits.balanced; limits[.maxDepth] = 2
+    #expect(throws: JSONFailure.self) { try patch(#"[{"op":"add","path":"/a/b","value":[]}]"#).applying(to: input, options: .init(limits: limits)) }
+    #expect(throws: JSONFailure.self) { try patch(#"[{"op":"copy","from":"/list","path":"/a/b"}]"#).applying(to: input, options: .init(limits: limits)) }
+    #expect(try patch(#"[{"op":"add","path":"/a/b","value":1}]"#).applying(to: input, options: .init(limits: limits)) == .document(try parse(#"{"a":{"b":1},"list":[1,"two"]}"#)))
+    // Each stage must fit, so the exact ceilings are the maxima over all stages.
+    let steps = [#"{"op":"add","path":"/list/1","value":"q\"x"}"#, #"{"op":"move","from":"/list/0","path":"/a/m"}"#, #"{"op":"copy","from":"/a","path":"/list/-"}"#, #"{"op":"remove","path":"/list/0"}"#, #"{"op":"replace","path":"/a/m","value":-1.5e3}"#]
+    var written: UInt64 = 0, nodes: UInt64 = 0, expected = input
+    func count(_ value: JSON) -> UInt64 {
+        switch value { case .array(let a): a.reduce(1) { $0 + count($1) }; case .object(let o): o.reduce(1) { $0 + count($1.value) }; default: 1 }
+    }
+    for end in 1...steps.count {
+        guard case .document(let stage) = try patch("[" + steps[..<end].joined(separator: ",") + "]").applying(to: input) else { Issue.record("removed"); return }
+        written = max(written, UInt64(try JSONWriter().write(stage).count)); nodes = max(nodes, count(stage)); expected = stage
+    }
+    let operations = try patch("[" + steps.joined(separator: ",") + "]")
+    for (metric, amount) in [(JSONResourceMetric.outputBytes, written), (.nodes, nodes)] {
+        limits = .balanced; limits[metric] = amount
+        #expect(try operations.applying(to: input, options: .init(limits: limits)) == .document(expected))
+        limits[metric] = amount - 1
+        #expect(throws: JSONFailure.self) { try operations.applying(to: input, options: .init(limits: limits)) }
+    }
+}

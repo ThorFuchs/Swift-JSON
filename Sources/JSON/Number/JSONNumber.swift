@@ -40,12 +40,12 @@ public struct JSONNumber: Sendable, Hashable {
         self = try Self.parse(text.utf8, meter: &meter)
     }
     package static func parse<C: Collection>(_ bytes: C, meter: inout JSONWorkMeter) throws -> Self where C.Element == UInt8 {
-        var input: [UInt8] = []
-        for byte in bytes {
-            try meter.work(subsystem: .numericWorkUnits)
-            try meter.require(.numberTokenBytes, UInt64(input.count) + 1)
-            try meter.retain(1); input.append(byte)
-        }
+        // Runs are charged in bulk. Per-byte ceilings (numberTokenBytes, numberDigits,
+        // retainedBytes) still fail at the same byte with the same attempted usage, so
+        // a run is first charged up to the ceiling and then one unit past it.
+        let input = Array(bytes)
+        try meter.work(UInt64(input.count), subsystem: .numericWorkUnits)
+        try chargeRun(.numberTokenBytes, 0, input.count, meter: &meter)
         var index = 0
         func invalid() -> JSONFailure { .init(.syntax, code: .invalidNumber) }
         guard !input.isEmpty else { throw invalid() }
@@ -53,27 +53,32 @@ public struct JSONNumber: Sendable, Hashable {
         if negative { index += 1 }
         guard index < input.count else { throw invalid() }
         var digits: [UInt8] = []
-        func appendDigit(_ byte: UInt8, meter: inout JSONWorkMeter) throws {
-            try meter.work(subsystem: .numericWorkUnits)
-            try meter.require(.numberDigits, UInt64(digits.count) + 1)
-            try meter.retain(1); digits.append(byte - 48)
+        digits.reserveCapacity(input.count)
+        /// Appends the digit run starting at `index`; returns its length.
+        func appendRun(meter: inout JSONWorkMeter) throws -> Int {
+            var end = index
+            while end < input.count && (48...57).contains(input[end]) { end += 1 }
+            let run = end - index
+            guard run > 0 else { return 0 }
+            try meter.work(UInt64(run), subsystem: .numericWorkUnits)
+            try chargeRun(.numberDigits, digits.count, run, meter: &meter)
+            for byte in input[index..<end] { digits.append(byte &- 48) }
+            index = end
+            return run
         }
         if input[index] == 48 {
-            try appendDigit(48, meter: &meter); index += 1
+            try meter.work(subsystem: .numericWorkUnits); try chargeRun(.numberDigits, 0, 1, meter: &meter)
+            digits.append(0); index += 1
         } else {
             guard (49...57).contains(input[index]) else { throw invalid() }
-            while index < input.count && (48...57).contains(input[index]) {
-                try appendDigit(input[index], meter: &meter); index += 1
-            }
+            _ = try appendRun(meter: &meter)
         }
         var fractional: Int64 = 0
         if index < input.count && input[index] == 46 {
             index += 1
-            let start = index
-            while index < input.count && (48...57).contains(input[index]) {
-                try appendDigit(input[index], meter: &meter); fractional += 1; index += 1
-            }
-            guard index > start else { throw invalid() }
+            let run = try appendRun(meter: &meter)
+            guard run > 0 else { throw invalid() }
+            fractional = Int64(run)
         }
         var exponent: Int64 = 0
         if index < input.count && (input[index] == 101 || input[index] == 69) {
@@ -85,7 +90,6 @@ public struct JSONNumber: Sendable, Hashable {
             let start = index
             var magnitude: UInt64 = 0
             while index < input.count && (48...57).contains(input[index]) {
-                try meter.work(subsystem: .numericWorkUnits)
                 let (scaled, overflow) = magnitude.multipliedReportingOverflow(by: 10)
                 guard !overflow else { throw JSONFailure(.resource, code: .counterOverflow,
                     resource: .init(domain: meter.domain, metric: .absoluteExponent,
@@ -93,6 +97,7 @@ public struct JSONNumber: Sendable, Hashable {
                 magnitude = try meter.adding(.absoluteExponent, scaled, UInt64(input[index] - 48))
                 index += 1
             }
+            try meter.work(UInt64(index - start), subsystem: .numericWorkUnits)
             guard index > start else { throw invalid() }
             exponent = minus ? -Int64(magnitude) : Int64(magnitude)
         }
@@ -102,26 +107,50 @@ public struct JSONNumber: Sendable, Hashable {
             resource: .init(domain: meter.domain, metric: .absoluteExponent, limit: meter.limits[.absoluteExponent], attemptedUsage: nil, overflow: true)) }
         exponent = adjusted
         try meter.require(.absoluteExponent, exponent.magnitude)
+        let digitCount = digits.count
         var first = 0
-        while first < digits.count && digits[first] == 0 { try meter.work(subsystem: .numericWorkUnits); first += 1 }
+        while first < digits.count && digits[first] == 0 { first += 1 }
+        try meter.work(UInt64(first), subsystem: .numericWorkUnits)
         let components: DecimalComponents
         if first == digits.count { try meter.retain(1); components = .init(negative: false, digits: [0], exponent: 0) }
         else {
             var end = digits.count
-            while end > first + 1 && digits[end - 1] == 0 {
-                try meter.work(subsystem: .numericWorkUnits); end -= 1
-                let (next, overflow) = exponent.addingReportingOverflow(1)
-                guard !overflow else { throw invalid() }; exponent = next
-            }
+            while end > first + 1 && digits[end - 1] == 0 { end -= 1 }
+            let trailing = digits.count - end
+            try meter.work(UInt64(trailing), subsystem: .numericWorkUnits)
+            let (next, overflow) = exponent.addingReportingOverflow(Int64(trailing))
+            guard !overflow else { throw invalid() }; exponent = next
             try meter.require(.absoluteExponent, exponent.magnitude)
-            var normalized: [UInt8] = []
-            for digit in digits[first..<end] { try meter.work(subsystem: .numericWorkUnits); try meter.retain(1); normalized.append(digit) }
-            components = .init(negative: negative, digits: normalized, exponent: exponent)
+            // Normalize in place: the digit buffer becomes the significand.
+            let kept = end - first
+            try meter.work(UInt64(kept), subsystem: .numericWorkUnits); try retainRun(UInt64(kept), meter: &meter)
+            digits.removeLast(trailing); digits.removeFirst(first)
+            components = .init(negative: negative, digits: digits, exponent: exponent)
         }
-        for _ in input { try meter.work(subsystem: .numericWorkUnits); try meter.retain(1) }
+        try meter.work(UInt64(input.count), subsystem: .numericWorkUnits); try retainRun(UInt64(input.count), meter: &meter)
         let lexeme = String(decoding: input, as: UTF8.self)
-        try meter.release(UInt64(input.count) + UInt64(digits.count))
+        try meter.release(UInt64(input.count) + UInt64(digitCount))
         return Self(components: components, lexeme: lexeme)
+    }
+    /// Charges a run as a per-byte loop would (`require(metric, current + k)`, then
+    /// `retain(1)` for each byte k), in bulk when both ceilings have room and byte by
+    /// byte otherwise, so a failure has the same metric and attempted usage.
+    private static func chargeRun(_ metric: JSONResourceMetric, _ current: Int, _ run: Int, meter: inout JSONWorkMeter) throws {
+        let total = UInt64(current) + UInt64(run)
+        let limit = meter.limits[.retainedBytes], used = meter.used(.retainedBytes)
+        if total <= meter.limits[metric] && UInt64(run) <= (limit > used ? limit - used : 0) {
+            try meter.require(metric, total); try meter.retain(UInt64(run)); return
+        }
+        for k in 1...max(run, 1) where run > 0 {
+            try meter.require(metric, UInt64(current + k)); try meter.retain(1)
+        }
+    }
+    /// Retains a run in bulk; past the retained ceiling it fails at the first byte over it.
+    private static func retainRun(_ bytes: UInt64, meter: inout JSONWorkMeter) throws {
+        let limit = meter.limits[.retainedBytes], used = meter.used(.retainedBytes)
+        let headroom = limit > used ? limit - used : 0
+        if bytes > headroom { try meter.retain(headroom); try meter.retain(1) }
+        else { try meter.retain(bytes) }
     }
     /// Whether the mathematical value is zero, regardless of its original sign or spelling.
     public var isZero: Bool { components.isZero }

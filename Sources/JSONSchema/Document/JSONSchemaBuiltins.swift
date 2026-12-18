@@ -82,7 +82,7 @@ extension JSONSchemaRegistry {
                 do { chunk = try handle.read(upToCount: amount) ?? Data() }
                 catch { throw JSONSchemaCompilationFailure(.metaSchema) }
                 guard !chunk.isEmpty else { throw JSONSchemaCompilationFailure(.metaSchema) }
-                for _ in chunk { try meter.work() }
+                try meter.work(UInt64(chunk.count))
                 data.append(chunk)
                 try meter.release(UInt64(amount))
             }

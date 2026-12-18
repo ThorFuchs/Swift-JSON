@@ -52,7 +52,7 @@ extension JSONHTMLRenderer {
             try meter.release(meter.used(.retainedBytes) - retainedAtEntry)
             throw error
         }
-        for _ in document.bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(document.bytes.count)); try meter.retain(UInt64(document.bytes.count))
         let result = Data(document.bytes)
         try meter.release(UInt64(document.bytes.count)); try meter.checkpoint()
         return .init(result: result, statistics: document.statistics(meter.statistics()))
@@ -84,7 +84,7 @@ extension JSONHTMLRenderer {
             func record(_ kind: DifferenceKind, meter: inout JSONWorkMeter) throws {
                 var location = path
                 if let pending { location.append(pending) }
-                for _ in location { try meter.work() }
+                try meter.work(UInt64(location.count))
                 try meter.retain(JSONLogicalWeights.frame + 16 * UInt64(location.count))
                 changes.append(.init(kind: kind, path: location))
             }

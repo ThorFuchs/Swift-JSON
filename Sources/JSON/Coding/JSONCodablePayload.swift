@@ -32,7 +32,7 @@ public struct JSONCodablePayload: Sendable, Codable {
         var meter = try JSONWorkMeter(limits: JSONLimits.balanced.intersection(limits), domain: .coding)
         let bytes = try JSONWriter(options: .init(numberStyle: .preserved)).write(value, meter: &meter)
         try envelopeCapacity(UInt64(bytes.count), meter: &meter)
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         let data = Data(bytes)
         try meter.release(UInt64(bytes.count)); try meter.checkpoint()
         return .init(result: Self(validated: data), statistics: meter.statistics())
@@ -53,7 +53,7 @@ public struct JSONCodablePayload: Sendable, Codable {
     }
     private static func admit(_ bytes: Data, meter: inout JSONWorkMeter) throws {
         try meter.require(.inputBytes, UInt64(bytes.count))
-        for _ in bytes { try meter.work(); try meter.retain(1) }
+        try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
     }
     private static func parse(_ bytes: Data, meter: inout JSONWorkMeter) throws -> JSON {
         var input: [UInt8] = []
