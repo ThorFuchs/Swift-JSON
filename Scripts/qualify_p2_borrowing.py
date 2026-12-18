@@ -84,7 +84,7 @@ struct Probe: JSONTraversalOwnedReducer {
    var reducer=Probe(mode:.compare,trace:trace)
    return try walk.inspectOwned(options:.init(depthLimit:0),reducer:&reducer)
   }
-  do { _=try await task.value;preconditionFailure() } catch is CancellationError { }
+  do { _=try await task.value;preconditionFailure() } catch let error as JSONFailure where error.isCancellation { }
   check(trace.state.withLock { $0.calls>=64 } && cleared.withLock { $0 })
   report("inner-comparison-cancellation")
   print("P2_BORROW_RUNTIME passed cases=7")
