@@ -77,8 +77,13 @@ digest hashes the ordered content manifest for `Package.swift` and every file in
 UTF-8 relative paths and SHA-256 file digests. It is a source-content identity,
 not a Git commit, binary digest, wall-clock build ID or assertion of publication.
 
-Generate with `python3 Scripts/generate_cli_identity.py`; CI runs `--check` and
-rejects stale output. Generation and the executable need no Git checkout, network,
+Generate with `python3 Scripts/generate_cli_identity.py`. The committed file is
+only kept current in release commits, so pull requests do not conflict on it:
+between releases `Scripts/ci.py` regenerates it before recording its source
+inputs, and a source checkout of `main` may report the identity of an earlier
+source state until you regenerate. Release candidates (tags, `release/*`
+branches, dispatched full CI, or `SWIFT_JSON_RELEASE_CANDIDATE=1`) must already
+carry the current value; CI rejects them otherwise. Generation and the executable need no Git checkout, network,
 timestamp or environment-derived version. Public subprocess acceptance runs both
 version forms from an owned temporary directory outside the checkout.
 

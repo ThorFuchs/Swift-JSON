@@ -3,6 +3,7 @@
 """Execute public native CI lanes with command, source and environment receipts."""
 import argparse, datetime, hashlib, json, os, pathlib, re, subprocess, sys
 from archive_candidate import files
+from generate_cli_identity import GENERATED as CLI_IDENTITY, rendered as cli_identity
 from qualify_native_reproduction import CONSUMER_COMMANDS, validate_consumer_reproduction
 from tarfile import TarError
 from preflight import collect, collect_linux
@@ -43,6 +44,30 @@ SHARED_TESTS += '|workflowSharedImmutablePlansHaveIndependentBatchAndStoreHealth
 SHARED_TESTS += '|acceptance18SharedPlansKeepIndependentCrossProductHealth'
 SHARED_TESTS += '|dxbShared|dxcShared|dxWaveShared'
 SHARED_TESTS += '|pathCancelledAndConcurrentPlanReuse|pathFilterPlanHasIndependentConcurrentInvocations|nestedFilterCancellationAndConcurrentReuseAreIndependent|regexCancellationAndIndependentConcurrentPlans|pathActiveNestedEvaluationCancellationCannotPublish|pathPublicFacadeCancellationAndIndependentReuse|d01DetailedLeafCancellationAndConcurrentReuse|d02DetailedSharedPlanAndResultHaveIndependentInvocations|d02DetailedActiveMaterializationCancellationIsTerminalAndResultReusable'
+
+def release_build():
+    """Tags, release branches and dispatched full qualification are release candidates."""
+    ref = os.environ.get('GITHUB_REF', '')
+    return (ref.startswith('refs/tags/') or ref.startswith('refs/heads/release/')
+            or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
+            or os.environ.get('SWIFT_JSON_RELEASE_CANDIDATE') == '1')
+
+def refresh_cli_identity():
+    """Brings the generated CLI source identity up to date before inputs are recorded.
+
+    The committed CLIBuildIdentity.swift is only kept current in release commits, so
+    that pull requests do not conflict on it. Between releases every lane regenerates
+    it here; release candidates must already carry the current value."""
+    path = ROOT / CLI_IDENTITY
+    expected = cli_identity()
+    if path.is_file() and path.read_text() == expected:
+        return 'current'
+    if release_build():
+        print('CLI_IDENTITY failed stale committed source identity on a release candidate; '
+              'run python3 -B Scripts/generate_cli_identity.py and commit the result', file=sys.stderr)
+        sys.exit(1)
+    path.write_text(expected)
+    return 'regenerated'
 
 def snapshot():
     return [{'path': p.relative_to(ROOT).as_posix(), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in files()]
@@ -390,6 +415,7 @@ def main():
         parser.error('--skip-host-measurements applies only to WASI lanes')
     output = ROOT / (args.output or '.build/ci/' + args.lane)
     output.mkdir(parents=True, exist_ok=True)
+    identity = refresh_cli_identity()
     inputs = snapshot()
     repository = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=ROOT, capture_output=True, text=True)
     is_checkout = repository.returncode == 0 and pathlib.Path(repository.stdout.strip()).resolve() == ROOT.resolve()
@@ -400,7 +426,7 @@ def main():
                        'os': sys.platform, 'python': sys.version, 'manifest_compiled': False}
     else:
         environment = collect_linux() if args.lane.startswith('linux') or (args.lane == 'composition' and sys.platform == 'linux') else collect()
-    receipt = {'schema_version': 1, 'lane': args.lane, 'status': 'blocked', 'environment': environment, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'git_commit': commit.stdout.strip() if commit is not None and commit.returncode == 0 else None, 'github_run_id': os.environ.get('GITHUB_RUN_ID'), 'source_inputs': inputs, 'source_manifest_sha256': hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(), 'commands': []}
+    receipt = {'schema_version': 1, 'lane': args.lane, 'status': 'blocked', 'environment': environment, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'git_commit': commit.stdout.strip() if commit is not None and commit.returncode == 0 else None, 'github_run_id': os.environ.get('GITHUB_RUN_ID'), 'source_inputs': inputs, 'source_manifest_sha256': hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(), 'cli_identity': identity, 'commands': []}
     def save():
         (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     save()

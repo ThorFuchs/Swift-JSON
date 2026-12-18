@@ -17,6 +17,10 @@ A change is done when its tests exist, `swift test` passes and CI is green. Do
 not add qualification dossiers, publication records or receipts to Git; tests
 and CI are the evidence ([ADR 0001](Documentation/Decisions/0001-lean-process.md)).
 
+Do not commit `Sources/JSONCLIEngine/CLIBuildIdentity.swift` in feature pull
+requests: `Scripts/ci.py` regenerates it, and only release preparation commits
+it (see `RELEASING.md`).
+
 ## Rules
 
 - **Products:** JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch,
