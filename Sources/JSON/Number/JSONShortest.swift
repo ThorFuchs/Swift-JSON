@@ -34,9 +34,11 @@ extension SmallDecimal {
         self.init(negative: negative, coefficient: coefficient, exponent: Int64(exponent))
     }
 
-    @inline(__always) private static func floorLog10Pow2(_ q: Int) -> Int { (q &* 661_971_961_083) >> 41 }
-    @inline(__always) private static func floorLog10ThreeQuartersPow2(_ q: Int) -> Int { (q &* 661_971_961_083 &- 274_743_187_321) >> 41 }
-    @inline(__always) private static func floorLog2Pow10(_ e: Int) -> Int { (e &* 913_124_641_741) >> 38 }
+    // The magic constants exceed Int32, so the products are computed in Int64:
+    // Int is 32 bits on watchOS arm64_32.
+    @inline(__always) private static func floorLog10Pow2(_ q: Int) -> Int { Int((Int64(q) &* 661_971_961_083) >> 41) }
+    @inline(__always) private static func floorLog10ThreeQuartersPow2(_ q: Int) -> Int { Int((Int64(q) &* 661_971_961_083 &- 274_743_187_321) >> 41) }
+    @inline(__always) private static func floorLog2Pow10(_ e: Int) -> Int { Int((Int64(e) &* 913_124_641_741) >> 38) }
 
     /// Rounds `g * cp / 2^127` to odd.
     @inline(__always) private static func roundToOdd(_ g1: UInt64, _ g0: UInt64, _ cp: UInt64) -> UInt64 {
