@@ -78,7 +78,7 @@ private func failure(_ text: String, skip: Bool = false, limits: JSONLimits = .b
     // Indented texts round-trip because their LF bytes are JSON whitespace.
     let pretty = try JSONTextSequenceWriter(options: .init(indentation: 2)).encode(values)
     #expect(try await read(String(decoding: pretty, as: UTF8.self)).values == values)
-    let report = try JSONTextSequenceWriter().encodeWithReport(values)
+    let report = try JSONTextSequenceWriter().encodeReport(values)
     #expect(report.statistics[.outputBytes] == UInt64(report.result.count))
 
     // The awaited writer emits the same bytes in bounded chunks.

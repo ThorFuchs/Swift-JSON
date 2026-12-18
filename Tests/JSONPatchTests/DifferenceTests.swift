@@ -107,7 +107,7 @@ private struct Generator {
 
 @Test func differenceIsBoundedReportedAndCancellable() async throws {
     let source = try parse(#"{"a":[1,2,3],"b":{"c":"x"}}"#), target = try parse(#"{"a":[1,3],"b":{"c":"y"},"d":true}"#)
-    let report = try JSONPatch.differenceWithReport(from: source, to: target)
+    let report = try JSONPatch.differenceReport(from: source, to: target)
     #expect(report.result.operations.count == 3)
     #expect(report.statistics.domain == .patch)
     #expect(report.statistics[.workUnits] > 0)

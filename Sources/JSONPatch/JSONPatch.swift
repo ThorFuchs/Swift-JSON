@@ -75,7 +75,7 @@ public struct JSONPatch: Sendable {
     /// - Parameters:
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
-    public func applying(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONPatchResult { try applyingWithReport(to: .document(value), options: options).result }
+    public func applying(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONPatchResult { try applyingReport(to: .document(value), options: options).result }
     /// Applies the patch to exclusively owned staging and returns only a complete result.
     ///
     /// - Throws: Patch/navigation/test errors, intermediate capacity failure, resource failure or cancellation.
@@ -83,15 +83,27 @@ public struct JSONPatch: Sendable {
     /// - Parameters:
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
-    public func applying(to value: JSONPatchResult, options: JSONPatchOptions = .init()) throws -> JSONPatchResult { try applyingWithReport(to: value, options: options).result }
+    public func applying(to value: JSONPatchResult, options: JSONPatchOptions = .init()) throws -> JSONPatchResult { try applyingReport(to: value, options: options).result }
+    /// Applies a patch to a present JSON document, with cumulative stage accounting.
+    /// - Parameters:
+    ///   - value: The present root, including JSON null.
+    ///   - options: The finite patch policy forwarded unchanged.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Returns: The complete result and statistics; root removal remains distinct from null.
+    /// - Throws: Patch/navigation/test errors, resource failure or cancellation; no partial result.
+    public func applying(to value: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONPatchResult {
+        let report = try applyingDocumentReport(to: value, options: options)
+        statistics = report.statistics
+        return report.result
+    }
     /// Applies a patch to a present JSON document, with cumulative stage accounting.
     /// - Parameters:
     ///   - value: The present root, including JSON null.
     ///   - options: The finite patch policy forwarded unchanged.
     /// - Returns: The complete result and statistics; root removal remains distinct from null.
     /// - Throws: Patch/navigation/test errors, resource failure or cancellation; no partial result.
-    public func applyingDocumentWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult> {
-        try applyingWithReport(to: JSONPatchResult.document(value), options: options)
+    package func applyingDocumentReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult> {
+        try applyingReport(to: JSONPatchResult.document(value), options: options)
     }
     /// Applies a patch with cumulative work and intermediate-stage admission.
     ///
@@ -101,7 +113,21 @@ public struct JSONPatch: Sendable {
     /// - Parameters:
     ///   - initial: The initial present or removed document state.
     ///   - options: The value configuration used by this facade or operation.
-    public func applyingWithReport(to initial: JSONPatchResult, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func applying(to initial: JSONPatchResult, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONPatchResult {
+        let report = try applyingReport(to: initial, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Applies a patch with cumulative work and intermediate-stage admission.
+    ///
+    /// - Returns: The complete result and charged counts; no partial result escapes on failure.
+    /// - Throws: Patch/navigation/test errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - initial: The initial present or removed document state.
+    ///   - options: The value configuration used by this facade or operation.
+    package func applyingReport(to initial: JSONPatchResult, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatchResult> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .patch)
         let result = try applying(to: initial, meter: &meter)
         return .init(result: result, statistics: meter.statistics())

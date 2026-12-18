@@ -27,7 +27,7 @@ public struct JSONTextSequenceWriter: Sendable {
     ///
     /// - Parameters:
     ///   - values: The exact roots, written in order, one text each.
-    public func encode(_ values: [JSON]) throws -> Data { try encodeWithReport(values).result }
+    public func encode(_ values: [JSON]) throws -> Data { try encodeReport(values).result }
     /// Encodes the values with one cumulative work ledger for the whole sequence.
     ///
     /// - Returns: The sequence bytes and the ledger's charged counts.
@@ -35,7 +35,20 @@ public struct JSONTextSequenceWriter: Sendable {
     ///
     /// - Parameters:
     ///   - values: The exact roots, written in order, one text each.
-    public func encodeWithReport(_ values: [JSON]) throws -> JSONOperationReport<Data> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func encode(_ values: [JSON], statistics: inout JSONOperationStatistics) throws -> Data {
+        let report = try encodeReport(values)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Encodes the values with one cumulative work ledger for the whole sequence.
+    ///
+    /// - Returns: The sequence bytes and the ledger's charged counts.
+    /// - Throws: Resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - values: The exact roots, written in order, one text each.
+    package func encodeReport(_ values: [JSON]) throws -> JSONOperationReport<Data> {
         var meter = try configuredMeter()
         var bytes: [UInt8] = []
         for value in values {
@@ -57,7 +70,20 @@ public struct JSONTextSequenceWriter: Sendable {
     ///   - value: The exact root to admit and write as one text.
     ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
     public func write(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws {
-        _ = try await writeWithReport(value, to: sink)
+        _ = try await writeReport(value, to: sink)
+    }
+    /// Writes one text in awaited chunks and records successful output accounting.
+    ///
+    /// `statistics` changes only after every handoff and final cancellation checkpoint succeeds.
+    /// - Throws: Sink errors, resource/configuration failure or cancellation; accepted bytes cannot be recalled.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and write as one text.
+    ///   - statistics: Receives the charged counts when the write succeeds; unchanged on failure.
+    ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics,
+                      to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws {
+        statistics = try await writeReport(value, to: sink)
     }
     /// Writes one text in awaited chunks and returns successful output accounting.
     ///
@@ -67,7 +93,7 @@ public struct JSONTextSequenceWriter: Sendable {
     /// - Parameters:
     ///   - value: The exact root to admit and write as one text.
     ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
-    public func writeWithReport(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws -> JSONOperationStatistics {
+    package func writeReport(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws -> JSONOperationStatistics {
         var meter = try configuredMeter()
         guard chunkSize > 0, UInt64(chunkSize) <= options.limits[.chunkBytes] else { throw JSONFailure(.configuration, code: .invalidLimits) }
         try JSONAdmission.value(value, meter: &meter)

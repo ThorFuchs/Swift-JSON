@@ -26,7 +26,7 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
         [.key("array"), .index(0)], [.key("array"), .key("0")],
         [.key("parent"), .key("missing"), .index(1)], []]
     for mode in [JSONHTMLPresentation.formatted, .interactive] {
-        let report = try annotated(paths.map { issue($0) }, mode: mode).renderStringWithReport(root)
+        let report = try annotated(paths.map { issue($0) }, mode: mode).renderStringReport(root)
         let expected: [(UInt64, Bool)] = [(1,false),(2,false),(3,false),(0,true),(5,false),(4,true),(6,true),(0,false)]
         for (index, outcome) in expected.enumerated() {
             let text = try diagnostic(index, in: report.result)
@@ -85,12 +85,12 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
     let renderer = annotated([issue([])])
     let bytes: (JSON) throws -> Data = renderer.render
     let text: (JSON) throws -> String = renderer.renderString
-    let byteReport: (JSON) throws -> JSONHTMLRenderReport<Data> = renderer.renderWithReport
-    let textReport: (JSON) throws -> JSONHTMLRenderReport<String> = renderer.renderStringWithReport
+    let byteReport: (JSON) throws -> JSONHTMLRenderReport<Data> = renderer.renderReport
+    let textReport: (JSON) throws -> JSONHTMLRenderReport<String> = renderer.renderStringReport
     let docBytes: (JSONDocument) throws -> Data = renderer.render
     let docText: (JSONDocument) throws -> String = renderer.renderString
-    let docByteReport: (JSONDocument) throws -> JSONHTMLRenderReport<Data> = renderer.renderWithReport
-    let docTextReport: (JSONDocument) throws -> JSONHTMLRenderReport<String> = renderer.renderStringWithReport
+    let docByteReport: (JSONDocument) throws -> JSONHTMLRenderReport<Data> = renderer.renderReport
+    let docTextReport: (JSONDocument) throws -> JSONHTMLRenderReport<String> = renderer.renderStringReport
     let document = JSONDocument(root: .null)
     #expect(try bytes(.null) == docBytes(document))
     #expect(try Array(text(.null).utf8) == Array(docText(document).utf8))
@@ -104,10 +104,10 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
         var limits = JSONHTMLLimits(); limits.maxAnnotations = count
         if count < 2 {
             #expect(throws: JSONHTMLFailure.limitExceeded(.annotations, limit: 1, attempted: 2)) { try annotated(annotations, limits: limits).render(.null) }
-        } else { #expect(try annotated(annotations, limits: limits).renderWithReport(.null).statistics.annotations == 2) }
+        } else { #expect(try annotated(annotations, limits: limits).renderReport(.null).statistics.annotations == 2) }
     }
     var limits = JSONHTMLLimits(); limits.maxAnnotations = 0
-    #expect(try annotated([], limits: limits).renderWithReport(.null).statistics.annotations == 0)
+    #expect(try annotated([], limits: limits).renderReport(.null).statistics.annotations == 0)
     #expect(throws: JSONHTMLFailure.self) { try annotated([issue([])], limits: limits).render(.null) }
     limits.maxAnnotations = UInt64.max
     #expect(throws: JSONHTMLFailure.invalidConfiguration) { try annotated([], limits: limits).render(.null) }
@@ -116,7 +116,7 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
 
 @Test func annotationHTMLBoundsMessagesAndFailedPathSuffixesCumulatively() throws {
     let annotations = [issue([.key("~/"), .index(123)], "message"), issue([], "other")]
-    let report = try annotated(annotations).renderWithReport(.null)
+    let report = try annotated(annotations).renderReport(.null)
     #expect(report.statistics.operation[.diagnosticBytes] == 17) // 7+2+3+5, both annotations and full failed path.
     for cap: UInt64 in [16,17,18] {
         var limits = JSONHTMLLimits(); limits.core[.diagnosticBytes] = cap
@@ -136,7 +136,7 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
     for mode in [JSONHTMLPresentation.formatted, .interactive] {
         let annotations = [issue([.key("a"), .index(1)])]
         let renderer = annotated(annotations, mode: mode)
-        let report = try renderer.renderWithReport(root), text = try renderer.renderStringWithReport(root)
+        let report = try renderer.renderReport(root), text = try renderer.renderStringReport(root)
         #expect(report.result == Data(text.result.utf8) && report.statistics == text.statistics)
         #expect(report.statistics.operation[.nodes] == 4 && report.statistics.renderedJSONNodes == 4)
         #expect(report.statistics.operation[.retainedBytes] == report.statistics.documentBytes)
@@ -204,9 +204,9 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
 @Test func sharedAnnotatedDocumentRendererHasIndependentConcurrentInvocations() async throws {
     let document = try JSONParser().parseDocument(Data(#"{"é":1,"é":[2,3]}"#.utf8))
     let renderer = annotated([issue([.key("é")]), issue([.key("é"), .index(1)]), issue([.key("absent")])])
-    let expected = try renderer.renderWithReport(document)
+    let expected = try renderer.renderReport(document)
     try await withThrowingTaskGroup(of: JSONHTMLRenderReport<Data>.self) { group in
-        for _ in 0..<16 { group.addTask { try renderer.renderWithReport(document) } }
+        for _ in 0..<16 { group.addTask { try renderer.renderReport(document) } }
         var count = 0
         for try await actual in group { #expect(actual.result == expected.result && actual.statistics == expected.statistics); count += 1 }
         #expect(count == 16)

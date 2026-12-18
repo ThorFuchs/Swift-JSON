@@ -23,7 +23,7 @@ import JSONInspection
         let exact = try document.root.read { try $0[0]["n"].requiredInteger(as: UInt64.self) }
         let number = try document.root.read { try $0[1]["n"].requiredNumber() }
         check("exact-numbers", exact == 9_007_199_254_740_993 && number.originalLexeme == "0.0100")
-        let admitted = try document.readWithReport { _ in true }
+        let admitted = try JSONOperationReport.collecting { statistics in try document.read(statistics: &statistics) { _ in true } }
         check("one-admission", full.statistics[.nodes] == admitted.statistics[.nodes] && prefix.statistics[.nodes] == admitted.statistics[.nodes] && prefix.result.sourceAdmissionComplete)
         let zero = try inspector.inspectArray(sampling: .prefix(maximumRows: 0), maximumColumns: 0)
         check("zero-prefix", zero.result.examinedRows == 0 && zero.result.observedAllObjects == nil && zero.result.observedUniformRowKind == nil)

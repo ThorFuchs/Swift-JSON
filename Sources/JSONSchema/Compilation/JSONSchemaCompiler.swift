@@ -23,7 +23,7 @@ public struct JSONSchemaCompiler: Sendable {
     ///   - document: The admitted schema document; its construction accounting precedes this call.
     ///   - registry: The immutable explicitly supplied offline resources.
     public func compile(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema {
-        try compileWithReport(document, registry: registry).result
+        try compileReport(document, registry: registry).result
     }
     /// Compiles an offline immutable plan with successful compilation accounting.
     ///
@@ -35,7 +35,23 @@ public struct JSONSchemaCompiler: Sendable {
     /// - Parameters:
     ///   - document: The admitted schema document; its construction accounting precedes this call.
     ///   - registry: The immutable explicitly supplied offline resources.
-    public func compileWithReport(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<CompiledJSONSchema> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func compile(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> CompiledJSONSchema {
+        let report = try compileReport(document, registry: registry)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Compiles an offline immutable plan with successful compilation accounting.
+    ///
+    /// The raw JSON overload includes document admission in the same meter. The document
+    /// overload starts after document construction; registry and helpers share compilation work.
+    /// - Returns: The plan and charged counts.
+    /// - Throws: Compilation errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - document: The admitted schema document; its construction accounting precedes this call.
+    ///   - registry: The immutable explicitly supplied offline resources.
+    package func compileReport(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<CompiledJSONSchema> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaCompilation)
         var state = JSONSchemaCompilation(options: options)
         let result = try state.compile(document, registry: registry, meter: &meter)
@@ -52,7 +68,24 @@ public struct JSONSchemaCompiler: Sendable {
     ///   - raw: The exact raw object or Boolean schema.
     ///   - retrievalURI: An optional absolute retrieval identity; this does not fetch resources.
     ///   - registry: The immutable explicitly supplied offline resources.
-    public func compileWithReport(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<CompiledJSONSchema> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func compile(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> CompiledJSONSchema {
+        let report = try compileReport(raw, retrievalURI: retrievalURI, registry: registry)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Compiles an offline immutable plan with successful compilation accounting.
+    ///
+    /// The raw JSON overload includes document admission in the same meter. The document
+    /// overload starts after document construction; registry and helpers share compilation work.
+    /// - Returns: The plan and charged counts.
+    /// - Throws: Compilation errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - raw: The exact raw object or Boolean schema.
+    ///   - retrievalURI: An optional absolute retrieval identity; this does not fetch resources.
+    ///   - registry: The immutable explicitly supplied offline resources.
+    package func compileReport(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<CompiledJSONSchema> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaCompilation)
         let document = try JSONSchemaDocument(raw, retrievalURI: retrievalURI, meter: &meter)
         var state = JSONSchemaCompilation(options: options)
@@ -67,7 +100,7 @@ public struct JSONSchemaCompiler: Sendable {
     /// - Returns: The immutable compiled plan; no separate document construction is required.
     /// - Throws: Compilation errors, resource failure or cancellation.
     public func compileRaw(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema {
-        try compileWithReport(raw, retrievalURI: retrievalURI, registry: registry).result
+        try compileReport(raw, retrievalURI: retrievalURI, registry: registry).result
     }
     /// Package composition borrows the enclosing ledger, including document admission.
     package func compile(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil,

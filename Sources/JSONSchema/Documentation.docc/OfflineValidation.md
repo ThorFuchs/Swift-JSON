@@ -64,7 +64,7 @@ basic issues. Complete diagnostic policy throws on retention exhaustion; best-ef
 policy marks diagnosticsComplete false while semantic evaluation still completes.
 Output adaptation is separately bounded and does not re-evaluate the instance.
 
-Raw compiler compileWithReport includes admission and compilation together.
+Raw compiler `compile(_:statistics:)` includes admission and compilation together.
 The document overload begins after construction. Public successful reports allow
 checked remaining-work composition; an error/cancellation ends that composition.
 

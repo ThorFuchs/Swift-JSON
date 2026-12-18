@@ -212,9 +212,9 @@ Flag/basic output uses collected issues and optional annotations. Complete outpu
 throws on diagnostic exhaustion. Best-effort output marks diagnosticsComplete false
 while semantic work continues; required evaluated-location state remains enforced.
 A flag result cannot be upgraded to invent basic issues. `output` and
-`outputWithReport` construct bounded JSON output without re-evaluating the instance.
+`output(statistics:)` construct bounded JSON output without re-evaluating the instance.
 
-Document and compiled `node`/`nodeWithReport` inspect immediate raw declarations at
+Document and compiled `node` (optionally with `statistics:`) inspect immediate raw declarations at
 an optional document Pointer. Compiled views may add resource identity and initial
 reference targets. Unknown metadata, exact numeric constraints and defaults remain
 raw declarations; inspection infers no effective schema, inserts no defaults and
@@ -233,7 +233,7 @@ accountingVersion, domain, metric counts and peakLogicalRetainedBytes. Capacity-
 predicates may report zero. Logical retention is not heap size, allocation count or
 RSS; work is not elapsed time or a quota inside caller callbacks.
 
-Owned composed helpers share one meter. Raw schema `compileWithReport` includes
+Owned composed helpers share one meter. Raw schema `compile(_:statistics:)` includes
 schema document admission; its document overload starts after construction. Across
 separate public calls, carry checked remaining work from successful reports and keep
 subsystem ceilings independently. WorkUnits includes subsystem work, so subtract it
@@ -243,7 +243,7 @@ and runnable consumer demonstrate this contract.
 
 ## Additive 1.1 candidate
 
-JSON and JSONDocument provide `read(limits:_:)` and `readWithReport(limits:_:)`
+JSON and JSONDocument provide `read(limits:_:)` and `read(limits:statistics:_:)`
 with synchronous non-Sendable JSONReadCursor. Throwing String/JSONKey/Int brackets,
 required kind/integer access, explicit Double/Decimal policies, raw/scalar/model
 presence and native projection share one active meter. Paths are typed and bounded;
@@ -284,7 +284,7 @@ Core exact values, native writer defaults and all 49 metrics retain their meanin
 
 ## Provider-specific schema fragments (1.4 development)
 
-`OpenAIJSONSchemaBridge(profile:limits:)` in JSONSchema provides `check`/`checkWithReport`,
+`OpenAIJSONSchemaBridge(profile:limits:)` in JSONSchema provides `check` (optionally with `statistics:`),
 `responseFormat`/`functionTool`, and their complete Data/String and WithReport forms.
 Profiles are `.openAIResponsesFormatV1` and `.openAIResponsesFunctionV1`; native JSON schemas,
 offline registries and exact typed issue paths stay authoritative. A compatible local check

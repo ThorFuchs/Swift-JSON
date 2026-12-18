@@ -31,7 +31,7 @@ import JSONStreaming
 @Test(StreamingTestPolicy.deadline) func qaStreamingWriterExactChunkAndIndentationBoundsHaveFiniteReports() async throws {
     var limits = JSONLimits.balanced; limits[.chunkBytes] = 4
     let sink = SinkBytes()
-    let stats = try await JSONAsyncWriter(options:.init(limits:limits,indentation:0),chunkSize:4).writeWithReport(.null) { try await sink.accept($0) }
+    let stats = try await JSONAsyncWriter(options:.init(limits:limits,indentation:0),chunkSize:4).writeReport(.null) { try await sink.accept($0) }
     let bytes = await sink.bytes, calls = await sink.calls
     #expect(bytes == Array("null".utf8) && calls == 1)
     #expect(stats[.outputBytes] == 4 && stats[.retainedBytes] == 0)

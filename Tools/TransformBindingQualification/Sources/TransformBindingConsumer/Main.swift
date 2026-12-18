@@ -31,7 +31,7 @@ func guideExample() throws {
         var limits = JSONTransformLimits(); limits[.workUnits] = 0
         do { _ = try definition.compile(limits: limits); preconditionFailure("Compile budget reset") }
         catch let error as JSONTransformFailure { precondition(error.category == .resource) }
-        let report = try JSONTransformProgram.compileWithReport("null,42")
+        let report = try JSONOperationReport.collecting { statistics in try JSONTransformProgram.compile("null,42", statistics: &statistics) }
         let output = try report.result.withExecution(input: .null) { execution in
             let first = try execution.next(), second = try execution.next(), end = try execution.next()
             precondition(first?.value == .null && second?.value == 42 && end == nil)

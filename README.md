@@ -153,7 +153,7 @@ import JSONPath
 
 let queryRoot = try JSONParser().parse(#"{"items":[{"n":12},{"n":8},{"n":15}]}"#)
 let queryPlan = try JSONPathCompiler().compile("$.items[?@.n >= 10].n")
-let queryReport = try JSONPathEvaluator().evaluateWithReport(queryRoot, using: queryPlan)
+let queryReport = try JSONOperationReport.collecting { statistics in try JSONPathEvaluator().evaluate(queryRoot, using: queryPlan, statistics: &statistics) }
 precondition(queryReport.result.map(\.normalizedPath) == ["$['items'][0]['n']", "$['items'][2]['n']"])
 ```
 
@@ -167,12 +167,11 @@ immutable and reusable; each invocation has its own finite budget. See
 import JSON
 import JSONSchema
 
-let diagnosticSchema = try JSONSchemaCompiler().compileWithReport(
-    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
-).result
-let diagnosticReport = try JSONSchemaValidator().validateDetailedWithReport(
-    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema)
-let diagnosticOutput = try diagnosticReport.result.outputWithReport()
+let diagnosticSchema = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#), statistics: &statistics) }.result
+let diagnosticReport = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validateDetailed(
+    JSONParser().parse(#"{"count":"bad"}"#), against: diagnosticSchema, statistics: &statistics) }
+let diagnosticOutput = try JSONOperationReport.collecting { statistics in try diagnosticReport.result.output(statistics: &statistics) }
 let diagnosticBytes = try JSONWriter().write(diagnosticOutput.result)
 precondition(!diagnosticReport.result.isValid && diagnosticReport.result.diagnosticsComplete)
 precondition(diagnosticOutput.result.objectValue?["valid"] == .boolean(false))
@@ -351,11 +350,11 @@ See the [release plan](Documentation/Architecture/Release1.1/Plan.md) and
 [qualification policy](Documentation/Architecture/Release1.1/QualificationPolicy.json).
 
 ```swift
-let scoped = try value.readWithReport { root in
+let scoped = try JSONOperationReport.collecting { statistics in try value.read(statistics: &statistics) { root in
     let exactCount = try root["count"].requiredInteger(as: UInt64.self)
     let optionalNote = try root.stringPresence(of: "note")
     return (exactCount, optionalNote)
-}
+} }
 precondition(scoped.result.0 == 9_007_199_254_740_993)
 precondition(scoped.result.1 == .null)
 precondition(scoped.statistics[.workUnits] > 0)
@@ -569,7 +568,7 @@ import JSON
 import JSONRendering
 
 let valueForHTML = try JSONParser().parse(#"{"amount":9007199254740993,"note":"**Hello** $x_i^2$"}"#)
-let interactiveHTML = try JSONHTMLRenderer().renderWithReport(valueForHTML)
+let interactiveHTML = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer().render(valueForHTML, statistics: &statistics) }
 precondition(interactiveHTML.statistics.copyJSONBytes > 0)
 let staticHTML = try JSONHTMLRenderer(options: .init(
     layout: .structured, presentation: .formatted, valueProfile: .complete)

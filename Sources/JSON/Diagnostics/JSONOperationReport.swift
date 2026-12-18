@@ -18,3 +18,31 @@ public struct JSONOperationReport<Result> {
     }
 }
 extension JSONOperationReport: Sendable where Result: Sendable {}
+extension JSONOperationReport {
+    /// Runs one operation that takes a `statistics:` argument and pairs its result with them.
+    ///
+    /// ```swift
+    /// let report = try JSONOperationReport.collecting { statistics in
+    ///     try patch.applying(to: document, statistics: &statistics)
+    /// }
+    /// ```
+    /// - Parameter operation: The operation; it receives the statistics to fill.
+    /// - Throws: Whatever the operation throws; no report is produced on failure.
+    public static func collecting(_ operation: (inout JSONOperationStatistics) throws -> Result) rethrows -> Self {
+        var statistics = JSONOperationStatistics()
+        let result = try operation(&statistics)
+        return .init(result: result, statistics: statistics)
+    }
+    /// Runs one asynchronous operation that takes a `statistics:` argument and pairs its result with them.
+    ///
+    /// - Parameters:
+    ///   - isolation: The caller's isolation, inherited by the operation.
+    ///   - operation: The operation; it receives the statistics to fill.
+    /// - Throws: Whatever the operation throws; no report is produced on failure.
+    public static func collecting(isolation: isolated (any Actor)? = #isolation,
+                                  _ operation: (inout JSONOperationStatistics) async throws -> Result) async rethrows -> Self {
+        var statistics = JSONOperationStatistics()
+        let result = try await operation(&statistics)
+        return .init(result: result, statistics: statistics)
+    }
+}

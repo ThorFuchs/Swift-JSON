@@ -9,7 +9,7 @@ import JSONRendering
 
 let value = try JSONParser().parse(#"{"message":"**Hello** $x_i^2$","amount":9007199254740993}"#)
 let options = JSONHTMLRenderingOptions(layout: .structured, presentation: .formatted)
-let report = try JSONHTMLRenderer(options: options).renderWithReport(value)
+let report = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer(options: options).render(value, statistics: &statistics) }
 ```
 
 Direct rendering defaults to structured, interactive inspection. Formatted presentation

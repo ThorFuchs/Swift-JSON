@@ -253,7 +253,7 @@ private func snapshotFailure(_ body: () throws -> Void) -> JSONFailure? {
     #expect(throws: JSONFailure.self) { _ = try scope.transferDocumentOwnership() }
     #expect(try scope.complete(source).statistics[.retainedBytes] == retained)
     #expect(scope.document == nil && scope.state == nil)
-    #expect(try document.readWithReport { _ in true }.statistics[.retainedBytes] == 0)
+    #expect(try document.readReport { _ in true }.statistics[.retainedBytes] == 0)
 }
 
 @Test func snapshotS24LookupsAreSeparateBoundedOperations() throws {

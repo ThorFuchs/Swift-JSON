@@ -27,7 +27,19 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Compatibility false for unsupported/unverified declarations.
     /// - Throws: Malformed schema, unresolved reference, resource/configuration failure or cancellation.
     public func check(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSONSchemaProviderCompatibility {
-        try checkWithReport(schema, registry: registry).result
+        try checkReport(schema, registry: registry).result
+    }
+    /// Checks compatibility with cumulative compilation/inspection accounting.
+    /// - Parameters:
+    ///   - schema: The exact admitted declaration to inspect.
+    ///   - registry: Immutable explicitly supplied offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Returns: Completed compatibility, including explicit issue truncation and charged work.
+    /// - Throws: Native compilation, finite resource, configuration or cancellation failures.
+    public func check(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> JSONSchemaProviderCompatibility {
+        let report = try checkReport(schema, registry: registry)
+        statistics = report.statistics
+        return report.result
     }
     /// Checks compatibility with cumulative compilation/inspection accounting.
     /// - Parameters:
@@ -35,7 +47,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - registry: Immutable explicitly supplied offline resources.
     /// - Returns: Completed compatibility, including explicit issue truncation and charged work.
     /// - Throws: Native compilation, finite resource, configuration or cancellation failures.
-    public func checkWithReport(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSONSchemaProviderCompatibility> {
+    package func checkReport(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSONSchemaProviderCompatibility> {
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits.json, domain: .schemaCompilation)
         let result = try check(schema.raw, retrievalURI: schema.retrievalURI, registry: registry, meter: &meter)
@@ -50,7 +62,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Native JSON with object-valued schema and strict true.
     /// - Throws: Profile/metadata errors, incompatible report, native error, resource failure or cancellation.
     public func responseFormat(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSON {
-        try responseFormatWithReport(schema, name: name, description: description, registry: registry).result
+        try responseFormatReport(schema, name: name, description: description, registry: registry).result
     }
     /// Returns one flat Responses function tool, not a Chat Completions wrapper.
     /// - Parameters:
@@ -61,7 +73,21 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Native JSON with type function, object parameters and strict true.
     /// - Throws: Profile/metadata errors, incompatible report, native error, resource failure or cancellation.
     public func functionTool(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSON {
-        try functionToolWithReport(parameters, name: name, description: description, registry: registry).result
+        try functionToolReport(parameters, name: name, description: description, registry: registry).result
+    }
+    /// Prepares a strict text-format fragment with complete owned accounting.
+    /// - Parameters:
+    ///   - schema: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Returns: Complete fragment and cumulative statistics.
+    /// - Throws: Strict rejection or operational/configuration failure; no successful partial report.
+    public func responseFormat(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try responseFormatReport(schema, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
     }
     /// Prepares a strict text-format fragment with complete owned accounting.
     /// - Parameters:
@@ -71,8 +97,22 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - registry: Explicit immutable offline resources.
     /// - Returns: Complete fragment and cumulative statistics.
     /// - Throws: Strict rejection or operational/configuration failure; no successful partial report.
-    public func responseFormatWithReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSON> {
+    package func responseFormatReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSON> {
         try valueReport(schema, name: name, description: description, registry: registry, purpose: .openAIResponsesFormatV1)
+    }
+    /// Prepares a strict function tool with complete owned accounting.
+    /// - Parameters:
+    ///   - parameters: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Returns: Complete tool and cumulative statistics.
+    /// - Throws: Strict rejection or operational/configuration failure; no successful partial report.
+    public func functionTool(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try functionToolReport(parameters, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
     }
     /// Prepares a strict function tool with complete owned accounting.
     /// - Parameters:
@@ -82,7 +122,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - registry: Explicit immutable offline resources.
     /// - Returns: Complete tool and cumulative statistics.
     /// - Throws: Strict rejection or operational/configuration failure; no successful partial report.
-    public func functionToolWithReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSON> {
+    package func functionToolReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<JSON> {
         try valueReport(parameters, name: name, description: description, registry: registry, purpose: .openAIResponsesFunctionV1)
     }
     /// Serializes the complete format fragment with the native preserved-number writer.
@@ -94,7 +134,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: UTF-8 bytes; this is not an HTTP request body wrapper.
     /// - Throws: Strict rejection or operational/configuration failure.
     public func responseFormatData(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> Data {
-        try responseFormatDataWithReport(schema, name: name, description: description, registry: registry).result
+        try responseFormatDataReport(schema, name: name, description: description, registry: registry).result
     }
     /// Serializes the complete function tool through the native writer.
     /// - Parameters:
@@ -105,7 +145,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Complete UTF-8 tool JSON bytes.
     /// - Throws: Strict rejection or operational/configuration failure.
     public func functionToolData(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> Data {
-        try functionToolDataWithReport(parameters, name: name, description: description, registry: registry).result
+        try functionToolDataReport(parameters, name: name, description: description, registry: registry).result
     }
     /// Serializes a text-format fragment and charges its owned String copy.
     /// - Parameters:
@@ -116,7 +156,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Complete strict UTF-8 JSON text.
     /// - Throws: Strict rejection or operational/configuration failure.
     public func responseFormatString(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> String {
-        try responseFormatStringWithReport(schema, name: name, description: description, registry: registry).result
+        try responseFormatStringReport(schema, name: name, description: description, registry: registry).result
     }
     /// Serializes a function tool and charges its owned String copy.
     /// - Parameters:
@@ -127,7 +167,21 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     /// - Returns: Complete strict UTF-8 JSON tool text.
     /// - Throws: Strict rejection or operational/configuration failure.
     public func functionToolString(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> String {
-        try functionToolStringWithReport(parameters, name: name, description: description, registry: registry).result
+        try functionToolStringReport(parameters, name: name, description: description, registry: registry).result
+    }
+    /// Produces bytes with one ledger through compilation, envelope, writing and Data copy.
+    /// - Parameters:
+    ///   - schema: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Returns: UTF-8 Data and cumulative accounting.
+    /// - Throws: Strict rejection or operational/configuration failure.
+    public func responseFormatData(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> Data {
+        let report = try responseFormatDataReport(schema, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
     }
     /// Produces bytes with one ledger through compilation, envelope, writing and Data copy.
     /// - Parameters:
@@ -137,7 +191,7 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - registry: Explicit immutable offline resources.
     /// - Returns: UTF-8 Data and cumulative accounting.
     /// - Throws: Strict rejection or operational/configuration failure.
-    public func responseFormatDataWithReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<Data> {
+    package func responseFormatDataReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<Data> {
         let (bytes, statistics) = try bytesReport(schema, name: name, description: description, registry: registry, purpose: .openAIResponsesFormatV1)
         return .init(result: Data(bytes), statistics: statistics)
     }
@@ -147,9 +201,23 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - name: Frozen endpoint-compatible name.
     ///   - description: Optional bounded metadata.
     ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: UTF-8 Data and cumulative accounting.
     /// - Throws: Strict rejection or operational/configuration failure.
-    public func functionToolDataWithReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<Data> {
+    public func functionToolData(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> Data {
+        let report = try functionToolDataReport(parameters, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Produces function bytes with one ledger through every owned phase.
+    /// - Parameters:
+    ///   - parameters: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    /// - Returns: UTF-8 Data and cumulative accounting.
+    /// - Throws: Strict rejection or operational/configuration failure.
+    package func functionToolDataReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<Data> {
         let (bytes, statistics) = try bytesReport(parameters, name: name, description: description, registry: registry, purpose: .openAIResponsesFunctionV1)
         return .init(result: Data(bytes), statistics: statistics)
     }
@@ -159,9 +227,23 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - name: Frozen endpoint-compatible name.
     ///   - description: Optional bounded metadata.
     ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: Complete text and cumulative accounting.
     /// - Throws: Strict rejection or operational/configuration failure.
-    public func responseFormatStringWithReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<String> {
+    public func responseFormatString(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> String {
+        let report = try responseFormatStringReport(schema, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Produces text with one ledger, including the overlapping owned UTF-8 String copy.
+    /// - Parameters:
+    ///   - schema: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    /// - Returns: Complete text and cumulative accounting.
+    /// - Throws: Strict rejection or operational/configuration failure.
+    package func responseFormatStringReport(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<String> {
         let (bytes, statistics) = try bytesReport(schema, name: name, description: description, registry: registry, purpose: .openAIResponsesFormatV1)
         return .init(result: String(decoding: bytes, as: UTF8.self), statistics: statistics)
     }
@@ -171,9 +253,23 @@ public struct OpenAIJSONSchemaBridge: Sendable {
     ///   - name: Frozen endpoint-compatible name.
     ///   - description: Optional bounded metadata.
     ///   - registry: Explicit immutable offline resources.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: Complete text and cumulative accounting.
     /// - Throws: Strict rejection or operational/configuration failure.
-    public func functionToolStringWithReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<String> {
+    public func functionToolString(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> String {
+        let report = try functionToolStringReport(parameters, name: name, description: description, registry: registry)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Produces function text with one ledger, including its overlapping owned copy.
+    /// - Parameters:
+    ///   - parameters: Exact admitted source schema.
+    ///   - name: Frozen endpoint-compatible name.
+    ///   - description: Optional bounded metadata.
+    ///   - registry: Explicit immutable offline resources.
+    /// - Returns: Complete text and cumulative accounting.
+    /// - Throws: Strict rejection or operational/configuration failure.
+    package func functionToolStringReport(_ parameters: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSONOperationReport<String> {
         let (bytes, statistics) = try bytesReport(parameters, name: name, description: description, registry: registry, purpose: .openAIResponsesFunctionV1)
         return .init(result: String(decoding: bytes, as: UTF8.self), statistics: statistics)
     }

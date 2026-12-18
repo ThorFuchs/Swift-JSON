@@ -129,7 +129,7 @@ import JSON
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
 let root = try JSON.parse(#"{"n":9007199254740993,"note":null}"#)
-let n = try root.readWithReport { try $0["n"].requiredInteger(as: UInt64.self) }
+let n = try JSONOperationReport.collecting { statistics in try root.read(statistics: &statistics) { try $0["n"].requiredInteger(as: UInt64.self) } }
 try expect(n.result == 9_007_199_254_740_993 && n.statistics[.workUnits] > 0)
 try expect(root.presence(of: "note") == .null && root.presence(of: "missing") == .absent)
 let text = try JSONWriter().writeString(root)
@@ -212,7 +212,7 @@ import JSONSchema
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
 let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(JSON.parse(#"{"type":"integer","minimum":0}"#)))
-let valid = try JSONSchemaValidator().validateWithReport(42, against: plan)
+let valid = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validate(42, against: plan, statistics: &statistics) }
 let invalid = try JSONSchemaValidator().validateDetailed(-1, against: plan)
 try expect(valid.result.isValid && !invalid.isValid)
 print("DX-A schema-plan PASS")
@@ -237,7 +237,7 @@ struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
 let root = try JSON.parse(#"{"items":[{"n":12},{"n":8}]}"#)
 let plan = try JSONPathCompiler().compile("$.items[0,0].n")
-let result = try JSONPathEvaluator().evaluateWithReport(root, using: plan)
+let result = try JSONOperationReport.collecting { statistics in try JSONPathEvaluator().evaluate(root, using: plan, statistics: &statistics) }
 try expect(result.result.map(\.value) == [12, 12])
 try expect(result.result.first?.location == [.key("items"), .index(0), .key("n")])
 print("DX-A query-occurrences PASS")
@@ -432,16 +432,15 @@ import JSONSchema
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
 
-let schema = try JSONSchemaCompiler().compileWithReport(
-    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#)
-).result
+let schema = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(
+    JSONParser().parse(#"{"properties":{"count":{"type":"number"}}}"#), statistics: &statistics) }.result
 let instance = try JSON.parse(#"{"count":"bad"}"#)
 let validator = JSONSchemaValidator(options: .init(output: .basic))
 let basic = try validator.validate(instance, against: schema)
 let basicOutput = try basic.output(.basic)
 try expect(!basic.isValid && basicOutput.objectValue?["valid"] == .boolean(false))
-let report = try validator.validateDetailedWithReport(instance, against: schema)
-let output = try report.result.outputWithReport()
+let report = try JSONOperationReport.collecting { statistics in try validator.validateDetailed(instance, against: schema, statistics: &statistics) }
+let output = try JSONOperationReport.collecting { statistics in try report.result.output(statistics: &statistics) }
 let bytes = try JSONWriter().write(output.result)
 try expect(!report.result.isValid && report.result.diagnosticsComplete)
 try expect(output.result.objectValue?["valid"] == .boolean(false))

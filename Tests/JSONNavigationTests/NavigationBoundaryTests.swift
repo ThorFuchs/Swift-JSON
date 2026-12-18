@@ -193,7 +193,7 @@ private func navigationFailure(_ body: () throws -> Void) -> JSONFailure? {
 
 @Test func navigationCancellationInsideOwnedFilteredLoop() async throws {
     let document = JSONDocument(root: .array(Array(repeating: .null, count: 1000)))
-    let admitted = try document.readWithReport { _ in () }.statistics[.workUnits]
+    let admitted = try document.readReport { _ in () }.statistics[.workUnits]
     let task = Task {
         var walk = JSONTraversal(document: document)
         walk.checkpointObserver = { work in

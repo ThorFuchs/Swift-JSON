@@ -46,7 +46,7 @@ private func sameVerdict(_ a: JSONValidationResult, _ b: JSONValidationResult) t
 }
 
 @Test func e2PlanOperationalFailureAndCancellationNeverBecomeFalse() async throws {
-    let cycle = try JSONSchemaCompiler().compileWithReport(JSON.parse(##"{"anyOf":[true,{"$ref":"#"}]}"##)).result
+    let cycle = try JSONSchemaCompiler().compileReport(JSON.parse(##"{"anyOf":[true,{"$ref":"#"}]}"##)).result
     #expect(throws: JSONSchemaEvaluationFailure.self) { try cycle.validate(.null) }
     #expect(throws: JSONSchemaEvaluationFailure.self) { try JSONSchemaValidator().validate(.null, against: cycle) }
     let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(true))

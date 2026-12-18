@@ -16,7 +16,7 @@ private func gapAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.Code
 
 @Test func qaReadWrongKindProjectionsRecoverWithinOneScope() throws {
     let value = try JSONParser().parse(#"{"value":true,"good":17}"#)
-    let report = try value.readWithReport { root in
+    let report = try value.readReport { root in
         let wrong = try root["value"]
         gapAccess([.key("value")]) { _ = try wrong.requiredString() }
         gapAccess([.key("value")]) { _ = try wrong.requiredNumber() }
@@ -47,12 +47,12 @@ private func gapAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.Code
 
 @Test func qaReadFailedDecimalProjectionReleasesTemporaryRetention() throws {
     let value = try JSONParser().parse("999999999999999999999999999999999999999")
-    let once = try value.readWithReport { root in
+    let once = try value.readReport { root in
         gapAccess([], .inexactConversion) { _ = try root.requiredDecimal(policy: .exact) }
         return try root.requiredNumber()
     }
     var limits = JSONLimits.balanced; limits[.retainedBytes] = once.statistics.peakLogicalRetainedBytes
-    let repeated = try value.readWithReport(limits: limits) { root in
+    let repeated = try value.readReport(limits: limits) { root in
         for _ in 0..<32 { gapAccess([], .inexactConversion) { _ = try root.requiredDecimal(policy: .exact) } }
         return try root.requiredNumber()
     }

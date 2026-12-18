@@ -20,7 +20,7 @@ public struct JSONMergePatch: Sendable {
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
     public func applying(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSON {
-        try applyingWithReport(to: value, options: options).result
+        try applyingReport(to: value, options: options).result
     }
     /// Applies a patch with cumulative work and intermediate-stage admission.
     ///
@@ -30,7 +30,21 @@ public struct JSONMergePatch: Sendable {
     /// - Parameters:
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
-    public func applyingWithReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSON> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func applying(to value: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try applyingReport(to: value, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Applies a patch with cumulative work and intermediate-stage admission.
+    ///
+    /// - Returns: The complete result and charged counts; no partial result escapes on failure.
+    /// - Throws: Patch/navigation/test errors, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The value supplied by the caller.
+    ///   - options: The value configuration used by this facade or operation.
+    package func applyingReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSON> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .patch)
         try JSONAdmission.value(value, meter: &meter,owned: true)
         try meter.resetValueBounds(); try JSONAdmission.value(patch, meter: &meter)

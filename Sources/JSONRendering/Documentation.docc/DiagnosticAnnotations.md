@@ -14,7 +14,7 @@ options.annotations = [
     .init(path: [.key("missing"), .index(0)], severity: .error, message: "Required value is absent")
 ]
 let renderer = JSONHTMLRenderer(options: options)
-let report = try renderer.renderStringWithReport(document)
+let report = try JSONHTMLRenderReport.collecting { statistics in try renderer.renderString(document, statistics: &statistics) }
 precondition(report.statistics.annotations == 2)
 ```
 

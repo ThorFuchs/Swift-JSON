@@ -106,7 +106,7 @@ private func sendable<T: Sendable>(_ value: T) { _ = value }
             catch JSONP2ProjectionFailure.elementLimitExceeded(limit: 3) { }
         }
         try check("cumulative-reports") {
-            let admitted = try source.root.readWithReport { _ in true }
+            let admitted = try JSONOperationReport.collecting { statistics in try source.root.read(statistics: &statistics) { _ in true } }
             for stats in [built.statistics, matrixBuilt.statistics, try set.member(at: 0).statistics, try matrix.element(row: 0, column: 0).statistics] {
                 try expect(stats[.nodes] == admitted.statistics[.nodes] && stats[.workUnits] > 0)
             }

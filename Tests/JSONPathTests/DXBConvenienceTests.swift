@@ -11,8 +11,8 @@ private func dxbPathFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
 @Test func dxbPathPlanPreservesOccurrencesTypedPathsAndReports() throws {
     let root = try JSON.parse(#"{"0":null,"é":1,"e\u0301":2,"n":9007199254740993}"#)
     let plan = try JSONPathCompiler().compile("$['0','0','é','e\u{301}','n']")
-    let expected = try JSONPathEvaluator().evaluateWithReport(root, using: plan)
-    let actual = try plan.evaluateWithReport(root)
+    let expected = try JSONPathEvaluator().evaluateReport(root, using: plan)
+    let actual = try plan.evaluateReport(root)
     #expect(actual.statistics == expected.statistics)
     #expect(actual.result.map(\.value) == expected.result.map(\.value))
     #expect(actual.result.map(\.location) == expected.result.map(\.location))
@@ -27,17 +27,17 @@ private func dxbPathFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
 @Test func dxbPathPlanReadmissionAndInclusiveLimits() throws {
     let root = try JSON.parse("[1,2,null]")
     let plan = try JSONPathCompiler(limits: .offline).compile("$[0,0,2]")
-    let full = try plan.evaluateWithReport(root)
+    let full = try plan.evaluateReport(root)
     for (metric, amount) in [(JSONResourceMetric.workUnits, full.statistics[.workUnits]),
                              (.retainedBytes, full.statistics.peakLogicalRetainedBytes),
                              (.outputBytes, full.statistics[.outputBytes])] {
         #expect(amount > 0)
         var limits = JSONLimits.balanced; limits[metric] = amount
-        #expect(try plan.evaluateWithReport(root, limits: limits).statistics == full.statistics)
+        #expect(try plan.evaluateReport(root, limits: limits).statistics == full.statistics)
         limits[metric] -= 1
-        let failure = try dxbPathFailure { try JSONPathEvaluator(limits: limits).evaluateWithReport(root, using: plan) }
+        let failure = try dxbPathFailure { try JSONPathEvaluator(limits: limits).evaluateReport(root, using: plan) }
         #expect(failure?.resource?.metric == metric)
-        #expect(try dxbPathFailure { try plan.evaluateWithReport(root, limits: limits) } == failure)
+        #expect(try dxbPathFailure { try plan.evaluateReport(root, limits: limits) } == failure)
         #expect(try dxbPathFailure { try plan.evaluate(root, limits: limits) } == failure)
     }
     var limits = JSONLimits.balanced; limits[.compiledPlanBytes] = 0
@@ -48,17 +48,17 @@ private func dxbPathFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
 @Test func dxbSharedPathPlanCancellationAndIndependentReuse() async throws {
     let plan = try JSONPathCompiler().compile("$[*]")
     let root = try JSON.parse("[1,null,2]")
-    let expected = try plan.evaluateWithReport(root)
+    let expected = try plan.evaluateReport(root)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
         #expect(throws: CancellationError.self) { try plan.evaluate(root) }
-        #expect(throws: CancellationError.self) { try plan.evaluateWithReport(root) }
+        #expect(throws: CancellationError.self) { try plan.evaluateReport(root) }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in
         for _ in 0..<4 {
             group.addTask {
-                let actual = try plan.evaluateWithReport(root)
+                let actual = try plan.evaluateReport(root)
                 return actual.statistics == expected.statistics && actual.result.map(\.normalizedPath) == expected.result.map(\.normalizedPath)
             }
         }

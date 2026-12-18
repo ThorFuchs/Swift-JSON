@@ -82,8 +82,8 @@ private func body(_ html: String) throws -> [UInt8] {
 @Test func formattedHTMLDataAndStringReportsShareOneAdmissionAndCopyBudget() throws {
     let root: JSON = .array([true, .null, .string("x")])
     let renderer = syntaxRenderer()
-    let data = try renderer.renderWithReport(root)
-    let text = try renderer.renderStringWithReport(root)
+    let data = try renderer.renderReport(root)
+    let text = try renderer.renderStringReport(root)
     #expect(data.result == Data(text.result.utf8))
     #expect(data.statistics == text.statistics)
     #expect(data.statistics.renderedJSONNodes == 4)
@@ -96,7 +96,7 @@ private func body(_ html: String) throws -> [UInt8] {
 
 @Test func formattedHTMLAdditionalCapsHaveInclusiveBoundaries() throws {
     let root: JSON = .array([true, .null])
-    let report = try syntaxRenderer().renderWithReport(root)
+    let report = try syntaxRenderer().renderReport(root)
     for metric in [JSONHTMLResourceMetric.documentBytes, .renderedJSONNodes, .domNodes] {
         let boundary: UInt64 = switch metric {
         case .documentBytes: report.statistics.documentBytes
@@ -131,7 +131,7 @@ private func body(_ html: String) throws -> [UInt8] {
 
 @Test func formattedHTMLCoreCapsIncludeEscapingAssetsAndFinalCopies() throws {
     let root: JSON = .string("<&\"'")
-    let report = try syntaxRenderer().renderWithReport(root)
+    let report = try syntaxRenderer().renderReport(root)
     for metric in [JSONResourceMetric.workUnits, .retainedBytes, .outputBytes] {
         let boundary = metric == .retainedBytes ? report.statistics.operation.peakLogicalRetainedBytes : report.statistics.operation[metric]
         for delta in [-1, 0, 1] {
@@ -193,7 +193,7 @@ private func body(_ html: String) throws -> [UInt8] {
         let html = try syntaxRenderer().renderString(root)
         #expect(try body(html) == Array(JSONWriter(options: .init(indentation: 2, numberStyle: .preserved)).write(root)))
     }
-    #expect(try syntaxRenderer().renderWithReport(deep).statistics.renderedJSONNodes == 81)
+    #expect(try syntaxRenderer().renderReport(deep).statistics.renderedJSONNodes == 81)
 }
 
 @Test func sharedFormattedHTMLRendererHasIndependentConcurrentInvocations() async throws {
@@ -201,9 +201,9 @@ private func body(_ html: String) throws -> [UInt8] {
     var options = JSONHTMLRenderingOptions(presentation: mode); options.layout = .syntax
     let renderer = JSONHTMLRenderer(options: options)
     let root = try JSONParser().parse(#"{"é":9007199254740993,"é":[-0.00e+2,null]}"#)
-    let expected = try renderer.renderWithReport(root)
+    let expected = try renderer.renderReport(root)
     try await withThrowingTaskGroup(of: JSONHTMLRenderReport<Data>.self) { group in
-        for _ in 0..<16 { group.addTask { try renderer.renderWithReport(root) } }
+        for _ in 0..<16 { group.addTask { try renderer.renderReport(root) } }
         var count = 0
         for try await actual in group {
             #expect(actual.result == expected.result && actual.statistics == expected.statistics)

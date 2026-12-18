@@ -23,7 +23,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
     let limits = limitsFactory(.balanced, 100, 1000, 100_000)
     let options = optionsFactory("Old", .light, 2, .spaces, 4, limits)
     #expect(options.presentation == .interactive && options.layout == .structured)
-    let report = try JSONHTMLRenderer(options: options).renderStringWithReport(.null)
+    let report = try JSONHTMLRenderer(options: options).renderStringReport(.null)
     #expect(report.result.contains("<script>"))
     #expect(report.statistics.outlineEntries == 0 && report.statistics.metadataBytes > 0 && report.statistics.copyJSONBytes == 4)
 }
@@ -31,7 +31,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
 @Test func interactiveHTMLCopiesAllRootKindsFromNativeWriter() throws {
     for text in ["null", "true", "9007199254740993", #""é\u0000""#, "[-0.00e+2,null]", #"{"a":1,"b":1.2300e+2}"#, "[]", "{}"] {
         let root = try JSONParser().parse(text)
-        let report = try interactive().renderStringWithReport(root)
+        let report = try interactive().renderStringReport(root)
         let copy = try attribute(report.result, after: "id=\"jh-copy-json\"", name: "data-bytes")
         #expect(try copy == exact(root))
         #expect(report.statistics.copyJSONBytes == UInt64(copy.count))
@@ -54,7 +54,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
 @Test func interactiveHTMLDisclosuresAndOutlineUseGeneratedOrdinals() throws {
     let root = try JSONParser().parse(#"{"a":[{"b":true}],"empty":{}}"#)
     let renderer = JSONHTMLRenderer(options: .init(presentation: .interactive, initiallyExpandedDepth: 1, outlineDepth: 1))
-    let report = try renderer.renderStringWithReport(root)
+    let report = try renderer.renderStringReport(root)
     #expect(report.statistics.renderedJSONNodes == 5 && report.statistics.operation[.nodes] == 5)
     #expect(report.statistics.outlineEntries == 3)
     let screen = String(report.result[report.result.range(of: "id=\"jh-structured\"")!.lowerBound..<report.result.range(of: "id=\"jh-syntax\"")!.lowerBound])
@@ -67,7 +67,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
 @Test func interactiveHTMLOutlineCanBeOmittedWithoutLosingTreeOrCopy() throws {
     var limits = JSONHTMLLimits(); limits.maxOutlineEntries = 0
     let root: JSON = .array([.array([.null])])
-    let report = try interactive(limits, depth: nil).renderStringWithReport(root)
+    let report = try interactive(limits, depth: nil).renderStringReport(root)
     #expect(report.statistics.outlineEntries == 0 && report.statistics.renderedJSONNodes == 3)
     #expect(!report.result.contains("<nav"))
     #expect(try attribute(report.result, after: "id=\"jh-copy-json\"", name: "data-bytes") == exact(root))
@@ -76,7 +76,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
 
 @Test func interactiveHTMLMetadataOutlineAndHTMLBoundariesAreInclusive() throws {
     let root: JSON = .array([.object(try JSONObject(members: [JSONMember("key", value: .number(42))]))])
-    let report = try interactive().renderWithReport(root)
+    let report = try interactive().renderReport(root)
     for metric in [JSONHTMLResourceMetric.outlineEntries, .metadataBytes, .documentBytes, .domNodes, .renderedJSONNodes] {
         let boundary: UInt64
         switch metric {
@@ -105,7 +105,7 @@ private func exact(_ root: JSON) throws -> [UInt8] {
 
 @Test func interactiveHTMLSharesWorkOutputAndRetentionAcrossEveryTraversal() throws {
     let root = try JSONParser().parse(#"{"key":[1,2,3],"exact":9007199254740993}"#)
-    let report = try interactive().renderWithReport(root)
+    let report = try interactive().renderReport(root)
     #expect(report.statistics.operation[.nodes] == 6)
     #expect(report.statistics.operation[.outputBytes] > report.statistics.documentBytes + report.statistics.copyJSONBytes)
     #expect(report.statistics.operation[.retainedBytes] == report.statistics.documentBytes)
@@ -158,8 +158,8 @@ private func exact(_ root: JSON) throws -> [UInt8] {
     var deep: JSON = .string("last-sentinel"); for _ in 0..<40 { deep = .array([deep]) }
     let wide = JSON.array((0..<150).map { .string("literal [needle] \($0)") })
     for root in [deep, wide] {
-        let data = try interactive().renderWithReport(root)
-        let text = try interactive().renderStringWithReport(root)
+        let data = try interactive().renderReport(root)
+        let text = try interactive().renderStringReport(root)
         #expect(data.statistics == text.statistics && Array(data.result) == Array(text.result.utf8))
         #expect(try attribute(text.result, after: "id=\"jh-copy-json\"", name: "data-bytes") == exact(root))
         #expect(text.result.contains("class=\"print-json\""))

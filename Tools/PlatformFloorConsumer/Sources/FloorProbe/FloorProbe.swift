@@ -85,7 +85,7 @@ public func runFloorProbe() async throws -> Int {
     passed += 1
 
     // JSONRendering
-    let html = try JSONHTMLRenderer().renderWithReport(value)
+    let html = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer().render(value, statistics: &statistics) }
     precondition(html.statistics.documentBytes > 0 && !html.result.isEmpty)
     passed += 1
 

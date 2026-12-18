@@ -68,7 +68,7 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     let parser = JSONParser()
     let label = "source-🐴"
     let plain = try parser.parseDocument(bytes, source: label)
-    let report = try parser.parseDocumentWithReport(bytes, source: label)
+    let report = try parser.parseDocumentReport(bytes, source: label)
     let mapped = report.result
     #expect(mapped.root == plain.root && mapped.source == label && mapped.sourceBytes == bytes)
     let expected = try #require(plain.sourceMap)
@@ -80,24 +80,24 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     let childSpan = try actual.span(at: [.key("0"), .index(0)])
     let child = try #require(childSpan)
     #expect(Data(bytes[Int(child.start)..<Int(child.end)]) == Data("null".utf8))
-    #expect(try parser.parseDocumentWithReport(bytes, source: nil).result.source == nil)
+    #expect(try parser.parseDocumentReport(bytes, source: nil).result.source == nil)
     for (metric, amount) in [(JSONResourceMetric.workUnits, report.statistics[.workUnits]),
                              (.retainedBytes, report.statistics.peakLogicalRetainedBytes),
                              (.sourceMapEntries, UInt64(actual.entries.count))] {
         #expect(amount > 0)
         var limits = JSONLimits.balanced; limits[metric] = amount
         let exact = JSONParser(options: .init(limits: limits))
-        #expect(try exact.parseDocumentWithReport(bytes, source: label).statistics == report.statistics)
+        #expect(try exact.parseDocumentReport(bytes, source: label).statistics == report.statistics)
         limits[metric] -= 1
         let short = JSONParser(options: .init(limits: limits))
         let failure = try dxbCoreFailure { try short.parseDocument(bytes, source: label) }
         #expect(failure?.resource?.metric == metric)
-        #expect(try dxbCoreFailure { try short.parseDocumentWithReport(bytes, source: label) } == failure)
+        #expect(try dxbCoreFailure { try short.parseDocumentReport(bytes, source: label) } == failure)
     }
     let malformed = Data("[1,".utf8)
     let failure = try dxbCoreFailure { try parser.parseDocument(malformed, source: label) }
     #expect(failure != nil)
-    #expect(try dxbCoreFailure { try parser.parseDocumentWithReport(malformed, source: label) } == failure)
+    #expect(try dxbCoreFailure { try parser.parseDocumentReport(malformed, source: label) } == failure)
 }
 
 @Test func dxbStringWriterReportPreservesBytesPoliciesAndCaps() throws {
@@ -148,7 +148,7 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
         #expect(throws: CancellationError.self) { try parser.parseTextWithReport(text) }
         #expect(throws: CancellationError.self) { try invalidParser.parseTextWithReport(text) }
         #expect(throws: CancellationError.self) { try parser.parseDataWithReport(data) }
-        #expect(throws: CancellationError.self) { try parser.parseDocumentWithReport(data) }
+        #expect(throws: CancellationError.self) { try parser.parseDocumentReport(data) }
         #expect(throws: CancellationError.self) { try writer.writeStringWithReport(baseline.result) }
     }
     await cancelled.value

@@ -18,14 +18,14 @@ private func legacySnapshot() throws -> [String] {
     ]
     var rows: [String] = []
     for (id, schemaText, instanceText, annotations) in cases {
-        let plan = try JSONSchemaCompiler().compileWithReport(JSONParser().parse(schemaText)).result
+        let plan = try JSONSchemaCompiler().compileReport(JSONParser().parse(schemaText)).result
         let instance = try JSONParser().parse(instanceText)
         for (style, name) in [(JSONValidationOutput.flag, "flag"), (.basic, "basic")] {
             var limits = JSONLimits.balanced
             if id == "best-effort" { limits[.issues] = 1 }
             let report = try JSONSchemaValidator(options: .init(limits: limits, output: style,
                 diagnosticPolicy: id == "best-effort" ? .bestEffort : .complete,
-                collectAnnotations: annotations)).validateWithReport(instance, against: plan)
+                collectAnnotations: annotations)).validateReport(instance, against: plan)
             let result = report.result
             let flat = try JSONWriter().writeString(result.output())
             // Legacy flag can retain annotations internally even though its

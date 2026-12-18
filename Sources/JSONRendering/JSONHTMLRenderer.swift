@@ -22,21 +22,32 @@ public struct JSONHTMLRenderer: Sendable {
     /// - Throws: HTML or core resource/configuration failure, or cancellation.
     /// - Parameters:
     ///   - value: Exact JSON root to admit and format.
-    public func render(_ value: JSON) throws -> Data { try renderWithReport(value).result }
+    public func render(_ value: JSON) throws -> Data { try renderReport(value).result }
 
     /// Renders a complete UTF-8 HTML document as text.
     /// - Returns: Owned complete HTML text.
     /// - Throws: HTML or core resource/configuration failure, or cancellation.
     /// - Parameters:
     ///   - value: Exact JSON root to admit and format.
-    public func renderString(_ value: JSON) throws -> String { try renderStringWithReport(value).result }
+    public func renderString(_ value: JSON) throws -> String { try renderStringReport(value).result }
 
     /// Renders bytes with cumulative successful accounting, including the final Data copy.
     /// - Returns: Complete HTML bytes and rendering statistics.
     /// - Throws: HTML or core resource/configuration failure, or cancellation.
     /// - Parameters:
     ///   - value: Exact JSON root to admit and format.
-    public func renderWithReport(_ value: JSON) throws -> JSONHTMLRenderReport<Data> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func render(_ value: JSON, statistics: inout JSONHTMLStatistics) throws -> Data {
+        let report = try renderReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders bytes with cumulative successful accounting, including the final Data copy.
+    /// - Returns: Complete HTML bytes and rendering statistics.
+    /// - Throws: HTML or core resource/configuration failure, or cancellation.
+    /// - Parameters:
+    ///   - value: Exact JSON root to admit and format.
+    package func renderReport(_ value: JSON) throws -> JSONHTMLRenderReport<Data> {
         var meter = try JSONWorkMeter(limits: options.limits.core, domain: .writing)
         let document = try render(value, meter: &meter)
         try chargeCopy(document.bytes, meter: &meter)
@@ -51,7 +62,18 @@ public struct JSONHTMLRenderer: Sendable {
     /// - Throws: HTML or core resource/configuration failure, or cancellation.
     /// - Parameters:
     ///   - value: Exact JSON root to admit and format.
-    public func renderStringWithReport(_ value: JSON) throws -> JSONHTMLRenderReport<String> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func renderString(_ value: JSON, statistics: inout JSONHTMLStatistics) throws -> String {
+        let report = try renderStringReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders text with cumulative successful accounting, including the final String copy.
+    /// - Returns: Complete HTML text and rendering statistics.
+    /// - Throws: HTML or core resource/configuration failure, or cancellation.
+    /// - Parameters:
+    ///   - value: Exact JSON root to admit and format.
+    package func renderStringReport(_ value: JSON) throws -> JSONHTMLRenderReport<String> {
         var meter = try JSONWorkMeter(limits: options.limits.core, domain: .writing)
         let document = try render(value, meter: &meter)
         try chargeCopy(document.bytes, meter: &meter)
@@ -65,19 +87,29 @@ public struct JSONHTMLRenderer: Sendable {
     /// - Parameter document: Immutable root and optional parser-owned source mapping.
     /// - Returns: Owned UTF-8 HTML; annotations use coherent value spans only.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func render(_ document: JSONDocument) throws -> Data { try renderWithReport(document).result }
+    public func render(_ document: JSONDocument) throws -> Data { try renderReport(document).result }
 
     /// Renders a coherent source document as complete HTML text.
     /// - Parameter document: Immutable root and optional parser-owned source mapping.
     /// - Returns: Owned complete HTML text.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func renderString(_ document: JSONDocument) throws -> String { try renderStringWithReport(document).result }
+    public func renderString(_ document: JSONDocument) throws -> String { try renderStringReport(document).result }
 
     /// Renders document bytes with one cumulative invocation report.
     /// - Parameter document: Immutable root and optional coherent mapping; source bytes are not archived.
     /// - Returns: Complete HTML and successful accounting including its Data copy.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func renderWithReport(_ document: JSONDocument) throws -> JSONHTMLRenderReport<Data> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func render(_ document: JSONDocument, statistics: inout JSONHTMLStatistics) throws -> Data {
+        let report = try renderReport(document)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders document bytes with one cumulative invocation report.
+    /// - Parameter document: Immutable root and optional coherent mapping; source bytes are not archived.
+    /// - Returns: Complete HTML and successful accounting including its Data copy.
+    /// - Throws: Resource/configuration failure or cancellation.
+    package func renderReport(_ document: JSONDocument) throws -> JSONHTMLRenderReport<Data> {
         var meter = try JSONWorkMeter(limits: options.limits.core, domain: .writing)
         let buffer = try render(document.root, document: document, meter: &meter)
         try chargeCopy(buffer.bytes, meter: &meter)
@@ -90,7 +122,17 @@ public struct JSONHTMLRenderer: Sendable {
     /// - Parameter document: Immutable root and optional coherent mapping; replaced roots have none.
     /// - Returns: Complete HTML and successful accounting including its String copy.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func renderStringWithReport(_ document: JSONDocument) throws -> JSONHTMLRenderReport<String> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func renderString(_ document: JSONDocument, statistics: inout JSONHTMLStatistics) throws -> String {
+        let report = try renderStringReport(document)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders document text with one cumulative invocation report.
+    /// - Parameter document: Immutable root and optional coherent mapping; replaced roots have none.
+    /// - Returns: Complete HTML and successful accounting including its String copy.
+    /// - Throws: Resource/configuration failure or cancellation.
+    package func renderStringReport(_ document: JSONDocument) throws -> JSONHTMLRenderReport<String> {
         var meter = try JSONWorkMeter(limits: options.limits.core, domain: .writing)
         let buffer = try render(document.root, document: document, meter: &meter)
         try chargeCopy(buffer.bytes, meter: &meter)

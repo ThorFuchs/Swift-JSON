@@ -12,7 +12,7 @@ extension JSONValidationResult {
     ///   - style: The requested rendering or output format.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     public func output(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced) throws -> JSON {
-        try outputWithReport(style,limits: limits).result
+        try outputReport(style,limits: limits).result
     }
     /// Builds bounded validation output with successful output-construction accounting.
     ///
@@ -22,7 +22,21 @@ extension JSONValidationResult {
     /// - Parameters:
     ///   - style: The requested rendering or output format.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func outputWithReport(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func output(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try outputReport(style, limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Builds bounded validation output with successful output-construction accounting.
+    ///
+    /// - Returns: Flag/basic JSON and counts. It does not re-evaluate the instance.
+    /// - Throws: Output-unavailable, resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - style: The requested rendering or output format.
+    ///   - limits: Finite inclusive capacities and work quotas for this call.
+    package func outputReport(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
         var meter = try JSONWorkMeter(limits: limits,domain: .core)
         let selected = style ?? outputStyle
         guard selected == .flag || outputStyle == .basic else { throw JSONSchemaEvaluationFailure(.outputUnavailable) }
@@ -127,7 +141,7 @@ public struct JSONDetailedValidationResult: Sendable {
     /// - Returns: Exact JSON in the Draft 2020-12 Detailed output shape.
     /// - Throws: Resource or configuration failure, cancellation, or internal invariant failure.
     public func output(limits: JSONLimits = .balanced) throws -> JSON {
-        try outputWithReport(limits: limits).result
+        try outputReport(limits: limits).result
     }
 
     /// Builds the same output and reports bounded materialization work.
@@ -136,7 +150,19 @@ public struct JSONDetailedValidationResult: Sendable {
     /// not of every possible later formatting or serialization policy.
     /// - Parameter limits: Finite independent output-construction budgets.
     /// - Throws: Resource or configuration failure, cancellation, or internal invariant failure.
-    public func outputWithReport(limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func output(limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try outputReport(limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Builds the same output and reports bounded materialization work.
+    ///
+    /// outputBytes is the exact byte count of the default compact JSON writer,
+    /// not of every possible later formatting or serialization policy.
+    /// - Parameter limits: Finite independent output-construction budgets.
+    /// - Throws: Resource or configuration failure, cancellation, or internal invariant failure.
+    package func outputReport(limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
         try Task.checkCancellation()
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits,domain: .core)

@@ -35,7 +35,7 @@ Malformed JSON remains a native JSON error; invalid query syntax is a compiler
 error when compilation is explicitly requested. Neither schema validation nor a
 new numeric or query engine is introduced.
 
-Use ``JSONTransformProgram/compileWithReport(_:variables:limits:)`` when compiling
+Use ``JSONTransformProgram/compile(_:variables:limits:statistics:)`` when compiling
 ordinary source with successful native work statistics. These reports are data;
 they are not unforgeable selection-completion witnesses. The separate <doc:IndexedSelection> guide defines the finite public selection
 convention, owner-bound positions and EOF witnesses.

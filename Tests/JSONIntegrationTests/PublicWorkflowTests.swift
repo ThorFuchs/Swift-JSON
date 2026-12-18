@@ -37,7 +37,7 @@ private actor Output {
 
 @Test func qaE2EExactWorkflowHasIndependentGoldenOutput() async throws {
     let parsed = try JSONParser().parseWithReport(Array(input.utf8))
-    let read = try parsed.result.readWithReport { root in
+    let read = try parsed.result.readReport { root in
         #expect(try root.presence(of: "missing") == .absent)
         #expect(try root.presence(of: "optional") == .null)
         #expect(try root["amount"].requiredNumber().originalLexeme == "1.2300")
@@ -46,11 +46,11 @@ private actor Output {
         return try root.decode(Entry.self)
     }
     #expect(read.result == Entry(id: 9007199254740993, label: "entry"))
-    let checked = try JSONSchemaValidator().validateWithReport(parsed.result, against: plan())
+    let checked = try JSONSchemaValidator().validateReport(parsed.result, against: plan())
     #expect(checked.result.isValid && checked.statistics[.aggregateRegexWorkUnits] > 0)
     let result = try edited(parsed.result), sink = Output()
     let written = try await JSONAsyncWriter(options: .init(numberStyle: .preserved), chunkSize: 7)
-        .writeWithReport(result) { try await sink.accept($0) }
+        .writeReport(result) { try await sink.accept($0) }
     let (bytes, calls) = await sink.snapshot()
     #expect(bytes == Array(golden.utf8) && calls == (bytes.count + 6) / 7)
     #expect(written[.outputBytes] == UInt64(golden.utf8.count))
@@ -140,10 +140,10 @@ private struct Account {
 }
 private func composition(_ account: inout Account, shared: CompiledJSONSchema) throws -> Data {
     let value = try account.perform { try JSONParser(options: .init(limits: $0)).parseWithReport(Array(input.utf8)) }
-    let valid = try account.perform { try JSONSchemaValidator(options: .init(limits: $0)).validateWithReport(value, against: shared) }
+    let valid = try account.perform { try JSONSchemaValidator(options: .init(limits: $0)).validateReport(value, against: shared) }
     guard valid.isValid else { throw AppError.invalid }
     let patch = JSONMergePatch(try JSONParser().parse(#"{"optional":null,"ready":true}"#))
-    let output = try account.perform { try patch.applyingWithReport(to: value, options: .init(limits: $0)) }
+    let output = try account.perform { try patch.applyingReport(to: value, options: .init(limits: $0)) }
     return try account.perform { try JSONWriter(options: .init(limits: $0, numberStyle: .preserved)).writeWithReport(output) }
 }
 @Test func qaE2ECumulativeWorkSucceedsAtNAndFailsAtNMinusOne() throws {
@@ -189,7 +189,7 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
 @Test func qaE2EAwaitedSinkFailureNeverCertifiesAcceptedPrefix() async throws {
     let sink = Output(rejectAt: 2)
     var report: JSONOperationStatistics?
-    do { report = try await JSONAsyncWriter(chunkSize: 2).writeWithReport(.array([1,2,3])) { try await sink.accept($0) }; Issue.record("Sink refusal returned accounting") }
+    do { report = try await JSONAsyncWriter(chunkSize: 2).writeReport(.array([1,2,3])) { try await sink.accept($0) }; Issue.record("Sink refusal returned accounting") }
     catch { #expect(error as? AppError == .sink) }
     let (bytes, calls) = await sink.snapshot()
     #expect(bytes == Array("[1".utf8) && calls == 2 && report == nil)
@@ -200,7 +200,7 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
     for (value, size, cancelAt, prefix) in [(JSON.array([1,2,3]), 2, 2, "[1,2"), (JSON.number(.init(integer: 7)), 1, 1, "7")] {
         let sink = Output(cancelAt: cancelAt)
         let error = await Task { () -> (any Error)? in
-            do { _ = try await JSONAsyncWriter(chunkSize: size).writeWithReport(value) { try await sink.accept($0) }; return nil }
+            do { _ = try await JSONAsyncWriter(chunkSize: size).writeReport(value) { try await sink.accept($0) }; return nil }
             catch { return error }
         }.value
         let (bytes, calls) = await sink.snapshot()

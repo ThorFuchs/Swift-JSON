@@ -15,7 +15,7 @@ import JSON
 }
 @Test func previewCapsTotalTraversalAndOutputWithoutAdmittingWholeDocument() throws {
     let wide = JSON.array(Array(repeating: .array([1,2,3]), count: 100_000))
-    let report = try JSONPreview.renderWithReport(wide)
+    let report = try JSONPreview.renderReport(wide)
     #expect(!report.result.complete && report.result.text.hasSuffix("[...]"))
     #expect(report.statistics[.nodes] <= 32 && report.result.text.utf8.count <= 4096)
     let small = try JSONPreview.render(.string(String(repeating: "𝄞", count: 1000)), options: .init(maxBytes: 32))

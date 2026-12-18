@@ -4,7 +4,7 @@ import JSON
 import Testing
 
 private func d01Plan(_ text: String) throws -> CompiledJSONSchema {
-    try JSONSchemaCompiler().compileWithReport(JSONParser().parse(text)).result
+    try JSONSchemaCompiler().compileReport(JSONParser().parse(text)).result
 }
 
 private func d01Resource(_ metric: JSONResourceMetric, _ body: () throws -> Void) throws {
@@ -199,7 +199,7 @@ private func d01Reachable(_ fragment: JSONDetailedFragment) -> [JSONDetailedFrag
     for (schema,input,valid,paths) in cases {
         let plan = try d01Plan(schema), instance = try JSONParser().parse(input)
         let detailed = try validator.validateDetailedCaptureWithReport(instance,against: plan)
-        let legacy = try validator.validateWithReport(instance,against: plan)
+        let legacy = try validator.validateReport(instance,against: plan)
         let units = d01Reachable(detailed.result)
         #expect(detailed.result.isValid == valid && detailed.result.diagnosticsComplete)
         #expect(legacy.result.isValid == valid)
@@ -249,7 +249,7 @@ private func d01Reachable(_ fragment: JSONDetailedFragment) -> [JSONDetailedFrag
     limits[.diagnosticBytes] = 0
     let omitted = JSONSchemaValidator(options: .init(limits: limits,diagnosticPolicy: .bestEffort,collectAnnotations: true))
     let partial = try omitted.validateDetailedCaptureWithReport(.null,against: simple)
-    let legacy = try omitted.validateWithReport(.null,against: simple)
+    let legacy = try omitted.validateReport(.null,against: simple)
     #expect(partial.result.isValid && !partial.result.diagnosticsComplete)
     #expect(d01Reachable(partial.result).count == 1)
     #expect(partial.statistics[.annotationEntries] == legacy.statistics[.annotationEntries])

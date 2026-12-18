@@ -272,7 +272,19 @@ extension JSON {
     ///   - body: Caller computation; returned payloads retain ordinary value semantics.
     /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
     public func read<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> Result {
-        try readWithReport(limits: limits, body).result
+        try readReport(limits: limits, body).result
+    }
+    /// Runs related reads and reports all successful owned work in the core domain.
+    /// Catching terminal failure in the callback cannot produce a successful report.
+    /// - Parameters:
+    ///   - limits: Inclusive root, path, work, numeric and logical retention ceilings.
+    ///   - body: Synchronous caller computation, outside owned instruction/RSS claims.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
+    public func read<Result>(limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics, _ body: (JSONReadCursor) throws -> Result) throws -> Result {
+        let report = try readReport(limits: limits, body)
+        statistics = report.statistics
+        return report.result
     }
     /// Runs related reads and reports all successful owned work in the core domain.
     /// Catching terminal failure in the callback cannot produce a successful report.
@@ -280,8 +292,8 @@ extension JSON {
     ///   - limits: Inclusive root, path, work, numeric and logical retention ceilings.
     ///   - body: Synchronous caller computation, outside owned instruction/RSS claims.
     /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
-    public func readWithReport<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> JSONOperationReport<Result> {
-        try JSONDocument(root: self).readWithReport(limits: limits, body)
+    package func readReport<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> JSONOperationReport<Result> {
+        try JSONDocument(root: self).readReport(limits: limits, body)
     }
 }
 extension JSONDocument {
@@ -291,7 +303,19 @@ extension JSONDocument {
     ///   - body: Synchronous caller computation using a scope-bound non-Sendable cursor.
     /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
     public func read<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> Result {
-        try readWithReport(limits: limits, body).result
+        try readReport(limits: limits, body).result
+    }
+    /// Reports successful reads while preserving this document's source coherence.
+    /// Scope exit releases library root/source ownership and invalidates escaped handles.
+    /// - Parameters:
+    ///   - limits: Inclusive root, source, path and cumulative work/retention ceilings.
+    ///   - body: Synchronous caller computation, outside owned instruction/RSS claims.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
+    public func read<Result>(limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics, _ body: (JSONReadCursor) throws -> Result) throws -> Result {
+        let report = try readReport(limits: limits, body)
+        statistics = report.statistics
+        return report.result
     }
     /// Reports successful reads while preserving this document's source coherence.
     /// Scope exit releases library root/source ownership and invalidates escaped handles.
@@ -299,7 +323,7 @@ extension JSONDocument {
     ///   - limits: Inclusive root, source, path and cumulative work/retention ceilings.
     ///   - body: Synchronous caller computation, outside owned instruction/RSS claims.
     /// - Throws: Access/caller errors, resource/configuration failure or cancellation.
-    public func readWithReport<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> JSONOperationReport<Result> {
+    package func readReport<Result>(limits: JSONLimits = .balanced, _ body: (JSONReadCursor) throws -> Result) throws -> JSONOperationReport<Result> {
         let scope = try JSONReadScope(self, limits: limits)
         defer { scope.invalidate() }
         let root = JSONReadCursor(scope: scope, selection: JSONReadPath(scope: scope, components: [], bytes: 0))

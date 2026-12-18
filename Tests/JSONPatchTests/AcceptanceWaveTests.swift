@@ -28,7 +28,7 @@ import JSONPatch
         .remove(path: JSONPointer(parsing: "/k0")),
         .add(path: JSONPointer(parsing: "/new"), value: .null)
     ])
-    let baseline = try patch.applyingWithReport(to: .document(input))
+    let baseline = try patch.applyingReport(to: .document(input))
     var limits = JSONLimits.balanced; limits[.patchWorkUnits] = baseline.statistics[.patchWorkUnits]
     #expect(try patch.applying(to: input, options: .init(limits: limits)) == baseline.result)
     limits[.patchWorkUnits] -= 1

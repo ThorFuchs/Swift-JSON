@@ -46,7 +46,7 @@ earlier oversized stage. Reports expose logical accounting, not process RSS.
 
 - ``JSONPatch``
 - ``JSONPatch/difference(from:to:options:)``
-- ``JSONPatch/differenceWithReport(from:to:options:)``
+- ``JSONPatch/difference(from:to:options:statistics:)``
 - ``JSONPatchOperation``
 - ``JSONPatchResult``
 - ``JSONPatchOptions``

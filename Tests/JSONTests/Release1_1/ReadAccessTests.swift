@@ -131,8 +131,8 @@ private func expectAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.C
     let value = try JSON(encoding: model)
     #expect(try value.decode(ReadModel.self) == model)
     #expect(try value.read { try $0.decode(ReadModel.self) } == model)
-    let baseline = try value.readWithReport { _ in 0 }
-    let decoded = try value.readWithReport { try $0.decode(ReadModel.self) }
+    let baseline = try value.readReport { _ in 0 }
+    let decoded = try value.readReport { try $0.decode(ReadModel.self) }
     #expect(decoded.statistics.domain == .core)
     #expect(decoded.statistics[.workUnits] > baseline.statistics[.workUnits])
     #expect(decoded.statistics[.numericWorkUnits] > baseline.statistics[.numericWorkUnits])
@@ -160,7 +160,7 @@ private func expectAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.C
     }
     #expect(throws: ReadCallerFailure.self) { try value.read { try $0.decode(RefusingDecode.self) } }
     let text = try JSONParser().parse("18446744073709551615")
-    let admitted = try text.readWithReport { _ in 0 }
+    let admitted = try text.readReport { _ in 0 }
     var tight = JSONCodingOptions(); tight.limits[.workUnits] = admitted.statistics[.workUnits] + 2
     #expect(throws: JSONFailure.self) { try text.read { try $0.decode(CatchingOwnedFailure.self, coding: tight) } }
     #expect(throws: JSONFailure.self) { try text.decode(CatchingOwnedFailure.self, coding: tight) }
@@ -202,17 +202,17 @@ private func expectAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.C
             Issue.record("Expected ordinary kind failure")
         } catch let error as JSONAccessFailure { #expect(error.path == [.key("child"), .key("name")]) }
     }
-    let one = try value.readWithReport { root in try attempt(root) }
+    let one = try value.readReport { root in try attempt(root) }
     var limits = JSONLimits.balanced; limits[.retainedBytes] = one.statistics.peakLogicalRetainedBytes
-    let repeated = try value.readWithReport(limits: limits) { root in
+    let repeated = try value.readReport(limits: limits) { root in
         for _ in 0..<100 { try attempt(root) }
     }
     #expect(repeated.statistics.peakLogicalRetainedBytes == one.statistics.peakLogicalRetainedBytes)
     #expect(repeated.statistics[.retainedBytes] == 0)
     #expect(repeated.statistics[.workUnits] > one.statistics[.workUnits])
-    let oneText = try value.readWithReport { try $0["child"]["name"].requiredString() }
+    let oneText = try value.readReport { try $0["child"]["name"].requiredString() }
     limits = .balanced; limits[.retainedBytes] = oneText.statistics.peakLogicalRetainedBytes
-    let repeatedText = try value.readWithReport(limits: limits) { root in
+    let repeatedText = try value.readReport(limits: limits) { root in
         for _ in 0..<100 { _ = try root["child"]["name"].requiredString() }
     }
     #expect(repeatedText.statistics[.retainedBytes] == 0)

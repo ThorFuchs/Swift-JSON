@@ -24,9 +24,9 @@ struct Chunks: AsyncSequence, Sendable {
 
 func run() async throws {
     let input = Data(#"{"0":[null,9007199254740993]}"#.utf8)
-    let document = try JSONParser().parseDocumentWithReport(input, source: "fixture").result
+    let document = try JSONOperationReport.collecting { statistics in try JSONParser().parseDocument(input, source: "fixture", statistics: &statistics) }.result
     let query = try JSONPathCompiler().compile("$['0'][1,0,1]")
-    let matches = try query.evaluateWithReport(document.root).result
+    let matches = try JSONOperationReport.collecting { statistics in try query.evaluate(document.root, statistics: &statistics) }.result
     let exact: JSON = 9007199254740993
     precondition(matches.map(\.value) == [exact, .null, exact])
     for match in matches {
@@ -37,8 +37,8 @@ func run() async throws {
         precondition(selected == match.value && path == match.location && span != nil)
     }
     let pointer = try JSONPointer.fromLocation(matches[0].location)
-    let patched = try JSONPatch(operations: [.replace(path: pointer, value: 7)])
-        .applyingDocumentWithReport(to: document.root)
+    let patched = try JSONOperationReport.collecting { statistics in try JSONPatch(operations: [.replace(path: pointer, value: 7)])
+        .applying(to: document.root, statistics: &statistics) }
     guard case .document(let changed) = patched.result else { fatalError("Expected document") }
     let changedValue = try pointer.resolve(in: changed)
     let originalValue = try pointer.resolve(in: document.root)
@@ -56,7 +56,7 @@ func run() async throws {
     }
     let schema = try JSONSchemaCompiler().compileRaw(JSON.parse(#"{"type":"array","items":{"type":["integer","null"]}}"#))
     let array = try JSONPointer(parsing: "/0").resolve(in: changed)
-    let verdict = try schema.validateDetailedWithReport(array)
+    let verdict = try JSONOperationReport.collecting { statistics in try schema.validateDetailed(array, statistics: &statistics) }
     precondition(verdict.result.isValid)
     let invalid = try schema.validateDetailed("wrong kind")
     precondition(!invalid.isValid)
@@ -68,7 +68,7 @@ func run() async throws {
     let completed = try await JSONTopLevelArraySequence(Chunks(bytes: Array(text.utf8)))
         .collectComplete(maximumCount: 3)
     precondition(completed.result == values)
-    let html = try JSONHTMLRenderer(options: .staticSyntax()).renderStringWithReport(document.root)
+    let html = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer(options: .staticSyntax()).renderString(document.root, statistics: &statistics) }
     precondition(html.result.contains("9007199254740993") && !html.result.contains("<script"))
     print("DXIQ integrated workflow PASS")
 }

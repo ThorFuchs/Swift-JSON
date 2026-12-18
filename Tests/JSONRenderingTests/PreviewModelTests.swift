@@ -60,7 +60,7 @@ private let png =
     #expect(derived.isDerived && derived.red == 255 && derived.green == 0 && derived.alpha == 1)
     #expect(hinted.issues.map(\.path) == [[.key("missing")]])
     // The renderer reports the same diagnostics for the same options.
-    let report = try JSONHTMLRenderer(options: options).renderWithReport(value)
+    let report = try JSONHTMLRenderer(options: options).renderReport(value)
     #expect(report.statistics.previewIssues == UInt64(hinted.issues.count))
 }
 

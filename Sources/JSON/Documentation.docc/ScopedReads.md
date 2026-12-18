@@ -7,12 +7,12 @@ import JSON
 
 let response = try JSONParser().parse(
     #"{"users":[{"name":"Ada","age":9007199254740993,"nickname":null}]}"#)
-let report = try response.readWithReport { root in
+let report = try JSONOperationReport.collecting { statistics in try response.read(statistics: &statistics) { root in
     let user = try root["users"][0]
     let name = try user["name"].requiredString()
     let age = try user["age"].requiredInteger(as: UInt64.self)
     return (name, age, try user.stringPresence(of: "nickname"))
-}
+} }
 ```
 
 ``JSONReadCursor`` brackets require a present member or valid array element. An

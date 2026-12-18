@@ -22,7 +22,7 @@ public struct JSONSchemaValidator: Sendable {
     ///   - instance: The exact JSON instance to admit and evaluate.
     ///   - schema: The immutable compiled offline plan.
     public func validate(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONValidationResult {
-        try validateWithReport(instance, against: schema).result
+        try validateReport(instance, against: schema).result
     }
     /// Evaluates an admitted instance and reports successful cumulative evaluation work.
     ///
@@ -32,7 +32,21 @@ public struct JSONSchemaValidator: Sendable {
     /// - Parameters:
     ///   - instance: The exact JSON instance to admit and evaluate.
     ///   - schema: The immutable compiled offline plan.
-    public func validateWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONValidationResult> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func validate(_ instance: JSON, against schema: CompiledJSONSchema, statistics: inout JSONOperationStatistics) throws -> JSONValidationResult {
+        let report = try validateReport(instance, against: schema)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Evaluates an admitted instance and reports successful cumulative evaluation work.
+    ///
+    /// - Returns: A valid or invalid verdict and charged counts.
+    /// - Throws: Operational evaluation errors, resource exhaustion or cancellation; none is ordinary invalidity.
+    ///
+    /// - Parameters:
+    ///   - instance: The exact JSON instance to admit and evaluate.
+    ///   - schema: The immutable compiled offline plan.
+    package func validateReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONValidationResult> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaEvaluation)
         let result = try validate(instance, against: schema, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
@@ -47,7 +61,7 @@ public struct JSONSchemaValidator: Sendable {
     ///   - instance: The exact instance to admit and evaluate.
     ///   - schema: The immutable compiled offline plan.
     public func validateDetailed(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONDetailedValidationResult {
-        try validateDetailedWithReport(instance,against: schema).result
+        try validateDetailedReport(instance,against: schema).result
     }
 
     /// Captures Detailed diagnostics and reports the one evaluation's cumulative work.
@@ -58,8 +72,23 @@ public struct JSONSchemaValidator: Sendable {
     /// - Parameters:
     ///   - instance: The exact instance to admit and evaluate.
     ///   - schema: The immutable compiled offline plan.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
-    public func validateDetailedWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedValidationResult> {
+    public func validateDetailed(_ instance: JSON, against schema: CompiledJSONSchema, statistics: inout JSONOperationStatistics) throws -> JSONDetailedValidationResult {
+        let report = try validateDetailedReport(instance, against: schema)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Captures Detailed diagnostics and reports the one evaluation's cumulative work.
+    ///
+    /// A complete policy refuses exhausted optional diagnostic capacity.
+    /// Best effort may omit relevant evidence without changing the verdict;
+    /// annotation and all other operational quotas remain binding.
+    /// - Parameters:
+    ///   - instance: The exact instance to admit and evaluate.
+    ///   - schema: The immutable compiled offline plan.
+    /// - Throws: Operational evaluation, resource or configuration failure, or cancellation.
+    package func validateDetailedReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedValidationResult> {
         let report = try validateDetailedCaptureWithReport(instance,against: schema)
         return .init(result: .init(fragment: report.result),statistics: report.statistics)
     }

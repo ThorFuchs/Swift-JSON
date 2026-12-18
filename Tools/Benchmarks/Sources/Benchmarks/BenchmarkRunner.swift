@@ -90,24 +90,24 @@ private struct GeneratedArray: AsyncSequence, Sendable {
         let schemaText = "{\"allOf\":[" + Array(repeating: term,count: 32).joined(separator: ",") + "]}"
         let schema = try JSONSchemaDocument(parser.parse(schemaText))
         try await measure("schema_compile_repeated_patterns",input: Data(schemaText.utf8),units: 1) {
-            let report = try JSONSchemaCompiler().compileWithReport(schema); precondition(report.result.document.raw == schema.raw); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(schema, statistics: &statistics) }; precondition(report.result.document.raw == schema.raw); return report.statistics.peakLogicalRetainedBytes
         }
         let plan = try JSONSchemaCompiler().compile(schema)
         try await measure("shared_plan_regex_evaluation",input: Data("alpha-42alpha".utf8),units: 32,unit: "pattern_searches") {
-            let report = try JSONSchemaValidator(options: .init(output: .flag)).validateWithReport("alpha-42alpha",against: plan)
+            let report = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: .init(output: .flag)).validate("alpha-42alpha",against: plan, statistics: &statistics) }
             precondition(report.result.isValid); return report.statistics.peakLogicalRetainedBytes
         }
         let exact = try JSONSchemaCompiler().compile(JSONSchemaDocument(parser.parse(#"{"type":"object","required":["é","e\u0301"],"properties":{"é":{"minimum":9007199254740993},"e\u0301":{"multipleOf":0.00000000000000001}},"unevaluatedProperties":true}"#)))
         try await measure("schema_exact_evaluation",input: small,units: 1) {
-            let report = try JSONSchemaValidator().validateWithReport(value,against: exact); precondition(report.result.isValid); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validate(value,against: exact, statistics: &statistics) }; precondition(report.result.isValid); return report.statistics.peakLogicalRetainedBytes
         }
         let input = JSON.array(Array(repeating: 1,count: 1000)), patch = try JSONPatch(operations: [.replace(path: JSONPointer(parsing: "/500"),value: 2)])
         try await measure("staged_rfc6902",input: try writer.write(input),units: 1) {
-            let report = try patch.applyingWithReport(to: .document(input)); guard case .document(let result) = report.result else { fatalError("Removed") }; precondition(result.arrayValue?[500] == 2); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try patch.applying(to: .document(input), statistics: &statistics) }; guard case .document(let result) = report.result else { fatalError("Removed") }; precondition(result.arrayValue?[500] == 2); return report.statistics.peakLogicalRetainedBytes
         }
         let merge = JSONMergePatch(try parser.parse(#"{"list":[1,2,3],"é":null}"#))
         try await measure("rfc7396",input: small,units: 1) {
-            let report = try merge.applyingWithReport(to: value); precondition(report.result.objectValue?["é"] == nil); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try merge.applying(to: value, statistics: &statistics) }; precondition(report.result.objectValue?["é"] == nil); return report.statistics.peakLogicalRetainedBytes
         }
         try await measure("generated_root_array_stream",input: Data("GeneratedArray(count:100000); scalar 0; no preload".utf8),units: 100_000,unit: "records") {
             var count = 0, peak: UInt64 = 0

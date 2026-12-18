@@ -16,7 +16,7 @@ import Testing
             { try JSON.parse(text) }, { try parser.parse(bytes) }, { try parser.parse(data) },
             { try parser.parseWithReport(bytes).result }, { try parser.parseTextWithReport(text).result },
             { try parser.parseDataWithReport(data).result }, { try parser.parseDocument(data).root },
-            { try parser.parseDocumentWithReport(data).result.root }, { try parser.decode(JSON.self, from: data) },
+            { try parser.parseDocumentReport(data).result.root }, { try parser.decode(JSON.self, from: data) },
         ]
         for parse in operations {
             do { _ = try parse(); Issue.record("Accepted malformed number: \(text)") }
