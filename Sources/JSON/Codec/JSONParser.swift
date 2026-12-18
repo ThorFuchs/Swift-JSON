@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable strict UTF-8 parser with invocation-owned state.
 ///
 /// Each call accepts exactly one root, trailing JSON whitespace and EOF. With

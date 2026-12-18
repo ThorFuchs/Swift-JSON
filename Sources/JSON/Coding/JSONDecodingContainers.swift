@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// Member lookup of one large object entry: open addressing over the members' key
 /// hashes, probed in document order for equal hashes.
 package final class JSONTapeMemberIndex {

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// External decoders may already have rounded numbers or collapsed scalar-distinct keys.
 /// Use JSONParser and JSONValueDecoder for complete source fidelity.
 extension JSONNumber: Codable {

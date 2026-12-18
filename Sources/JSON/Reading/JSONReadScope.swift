@@ -1,12 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
+#else
 import Foundation
+#endif
+
+/// The calling thread, for scopes that must not be used from another thread.
+package enum JSONThreadIdentity {
+    package static var current: UInt {
+        #if !canImport(FoundationEssentials)
+        return UInt(bitPattern: ObjectIdentifier(Thread.current))
+        #elseif canImport(Glibc)
+        return UInt(pthread_self())
+        #elseif canImport(Musl)
+        return UInt(bitPattern: pthread_self())
+        #else
+        return 0 // Single-threaded platforms such as WASI.
+        #endif
+    }
+}
 
 /// Guarded synchronous ownership; deliberately not Sendable. An escaped handle
 /// stores only a bounded path and this invalidated scope, never a selected DOM.
 package final class JSONReadScope {
     private enum Phase { case preparing, admitted, invalidated }
     private var phase = Phase.admitted
-    private let owner = ObjectIdentifier(Thread.current)
+    private let owner = JSONThreadIdentity.current
     package var document: JSONDocument?
     package var state: JSONCodingState?
     private var rootBytes: UInt64 = 0
@@ -42,7 +66,7 @@ package final class JSONReadScope {
     }
     internal func runPreparation<T>(_ body: (JSONCodingState) throws -> T) throws -> T {
         do {
-            guard ObjectIdentifier(Thread.current) == owner, phase == .preparing,
+            guard JSONThreadIdentity.current == owner, phase == .preparing,
                   document == nil, let state else {
                 throw JSONFailure(.configuration, code: .invalidOperation)
             }
@@ -90,9 +114,9 @@ package final class JSONReadScope {
         document = source
         phase = .admitted
     }
-    package func retirePath(_ bytes: UInt64) { if ObjectIdentifier(Thread.current) == owner, state != nil { retiredPathBytes += bytes } }
+    package func retirePath(_ bytes: UInt64) { if JSONThreadIdentity.current == owner, state != nil { retiredPathBytes += bytes } }
     package func check() throws -> JSONCodingState {
-        guard ObjectIdentifier(Thread.current) == owner else { throw JSONFailure(.configuration, code: .invalidOperation) }
+        guard JSONThreadIdentity.current == owner else { throw JSONFailure(.configuration, code: .invalidOperation) }
         if phase == .preparing {
             let failure = JSONFailure(.configuration, code: .invalidOperation)
             state?.meter.recordFailure(failure)

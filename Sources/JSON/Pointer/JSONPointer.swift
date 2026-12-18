@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An RFC 6901 Pointer with exact decoded-scalar tokens.
 ///
 /// Object tokens remain keys even when numeric. Array evaluation requires strict

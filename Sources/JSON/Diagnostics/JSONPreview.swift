@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// Finite traversal, output and exact-key redaction limits for diagnostic previews.
 public struct JSONPreviewOptions: Sendable {
     /// Finite capacities and work quotas applied to library-owned operations.

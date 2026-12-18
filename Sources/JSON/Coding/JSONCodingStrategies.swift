@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// Strategies and finite limits for native value-based Codable.
 ///
 /// Caller Codable callbacks remain caller work. User information must be Sendable;

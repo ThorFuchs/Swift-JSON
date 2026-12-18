@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A type that decodes itself straight from a ``JSONReader``, without `Decoder`
 /// containers, coding-key strings or an intermediate tree.

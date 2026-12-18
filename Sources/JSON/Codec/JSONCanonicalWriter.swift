@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Original implementation of RFC 8785, JSON Canonicalization Scheme (JCS).
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A writer for RFC 8785 canonical JSON, the JSON Canonicalization Scheme (JCS).
 ///

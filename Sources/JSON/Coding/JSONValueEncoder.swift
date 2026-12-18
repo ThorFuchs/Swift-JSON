@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable native Codable encoder that produces exact JSON values.
 ///
 /// JSON, JSONObject and JSONNumber bypass lossy foreign serialization. Arbitrary

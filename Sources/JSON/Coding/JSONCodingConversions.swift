@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 extension JSONCodingOptions {
     /// True when member names pass through unchanged, so containers skip conversion.
     @inline(__always) package var usesDefaultKeys: Bool {

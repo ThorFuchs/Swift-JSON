@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable native Codable decoder over exact JSON values.
 ///
 /// Integers require exact conversion. Float and Double decode by finite rounding.

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A type that writes itself straight into a ``JSONEmitter``, without `Encoder`
 /// containers, coding-key strings or an intermediate tree.

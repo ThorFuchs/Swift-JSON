@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// The required numeric fidelity when projecting an exact decimal.
 public enum JSONNumberConversionPolicy: Sendable {
@@ -394,7 +398,12 @@ extension JSONNumber {
 /// NSDecimalString call; it is neither stored nor returned and never crosses await.
 package enum JSONDecimalBridge {
     package static func text(_ value: inout Decimal) -> String {
+        #if canImport(FoundationEssentials)
+        // swift-foundation's description is NSDecimalString's POSIX spelling.
+        value.description
+        #else
         unsafe NSDecimalString(&value,Locale(identifier: "en_US_POSIX"))
+        #endif
     }
 }
 
