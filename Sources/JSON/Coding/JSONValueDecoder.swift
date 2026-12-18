@@ -21,7 +21,7 @@ public struct JSONValueDecoder: Sendable {
     /// - Parameters:
     ///   - type: The target Swift type.
     ///   - value: The value supplied by the caller.
-    public func decode<T: Decodable>(_ type: T.Type, from value: JSON) throws -> T { try decodeWithReport(type, from: value).result }
+    public func decode<T: Decodable>(_ type: T.Type, from value: JSON) throws -> T { try decodeReport(type, from: value).result }
     /// Decodes a model and reports successful library-owned work.
     ///
     /// - Returns: The decoded model and counts; Sendable follows the model type.
@@ -30,7 +30,21 @@ public struct JSONValueDecoder: Sendable {
     /// - Parameters:
     ///   - type: The target Swift type.
     ///   - value: The value supplied by the caller.
-    public func decodeWithReport<T: Decodable>(_ type: T.Type, from value: JSON) throws -> JSONOperationReport<T> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func decode<T: Decodable>(_ type: T.Type, from value: JSON, statistics: inout JSONOperationStatistics) throws -> T {
+        let report = try decodeReport(type, from: value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Decodes a model and reports successful library-owned work.
+    ///
+    /// - Returns: The decoded model and counts; Sendable follows the model type.
+    /// - Throws: Coding or caller errors, resource failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - type: The target Swift type.
+    ///   - value: The value supplied by the caller.
+    package func decodeReport<T: Decodable>(_ type: T.Type, from value: JSON) throws -> JSONOperationReport<T> {
         let meter = try JSONWorkMeter(limits: options.limits, domain: .coding)
         let state = JSONCodingState(options: options, meter: meter)
         try JSONAdmission.value(value, meter: &state.meter)

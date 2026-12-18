@@ -7,12 +7,11 @@ import JSONPatch
 
 func runDXBConvenience() throws {
     let parser = JSONParser()
-    let legacyParse = parser.parseWithReport
     let text = #"{"n":9007199254740993,"ok":true}"#
     let data = Data(text.utf8)
-    let original = try legacyParse(Array(data))
-    let a = try parser.parseTextWithReport(text)
-    let b = try parser.parseDataWithReport(data)
+    let original = try JSONOperationReport.collecting { statistics in try parser.parse(Array(data), statistics: &statistics) }
+    let a = try JSONOperationReport.collecting { statistics in try parser.parseText(text, statistics: &statistics) }
+    let b = try JSONOperationReport.collecting { statistics in try parser.parseData(data, statistics: &statistics) }
     let document = try JSONOperationReport.collecting { statistics in try parser.parseDocument(data, statistics: &statistics) }
     precondition(a.result == original.result && b.result == a.result && document.result.root == a.result)
     let compiler = JSONSchemaCompiler()
@@ -35,7 +34,7 @@ func runDXBConvenience() throws {
     }
     let removed = try JSONOperationReport.collecting { statistics in try patch.applying(to: matches[0].value, statistics: &statistics) }
     precondition(removed.result == .removed && removed.statistics == initial.statistics)
-    let written = try JSONWriter(options: .init(numberStyle: .preserved)).writeStringWithReport(matches[0].value)
+    let written = try JSONOperationReport.collecting { statistics in try JSONWriter(options: .init(numberStyle: .preserved)).writeString(matches[0].value, statistics: &statistics) }
     precondition(written.result == "9007199254740993")
     print("DXB_PUBLIC_CONSUMER passed additions=11 legacy_references=3")
 }

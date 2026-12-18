@@ -227,7 +227,7 @@ extension Probes {
         let bytes = Array(("[" + Array(repeating: "9007199254740993", count: 1000).joined(separator: ",") + "]").utf8)
         var peak: UInt64 = 0, work: UInt64 = 0
         for _ in 0..<10 {
-            let report = try JSONParser().parseWithReport(bytes)
+            let report = try JSONOperationReport.collecting { statistics in try JSONParser().parse(bytes, statistics: &statistics) }
             try require(report.result.arrayValue?.count == 1000, "Calibration parse")
             peak = max(peak, report.statistics.peakLogicalRetainedBytes)
             work += report.statistics[.workUnits]

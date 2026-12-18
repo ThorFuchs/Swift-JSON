@@ -45,7 +45,7 @@ func everyByteSplitUsesIdenticalGrammar(text: String) throws {
     #expect(try JSONParser().parse(pretty) == .object(object))
 }
 @Test func parserReportsAndTerminalFailure() throws {
-    let report = try JSONParser().parseWithReport(Array(" [1] \n".utf8))
+    let report = try JSONParser().parseReport(Array(" [1] \n".utf8))
     #expect(report.statistics[.inputBytes] == 6)
     #expect(report.statistics[.nodes] == 2)
     var meter = try JSONWorkMeter(limits: .balanced, domain: .parsing)

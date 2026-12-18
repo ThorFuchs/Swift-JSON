@@ -36,7 +36,7 @@ private actor Output {
 }
 
 @Test func qaE2EExactWorkflowHasIndependentGoldenOutput() async throws {
-    let parsed = try JSONParser().parseWithReport(Array(input.utf8))
+    let parsed = try JSONParser().parseReport(Array(input.utf8))
     let read = try parsed.result.readReport { root in
         #expect(try root.presence(of: "missing") == .absent)
         #expect(try root.presence(of: "optional") == .null)
@@ -139,12 +139,12 @@ private struct Account {
     }
 }
 private func composition(_ account: inout Account, shared: CompiledJSONSchema) throws -> Data {
-    let value = try account.perform { try JSONParser(options: .init(limits: $0)).parseWithReport(Array(input.utf8)) }
+    let value = try account.perform { try JSONParser(options: .init(limits: $0)).parseReport(Array(input.utf8)) }
     let valid = try account.perform { try JSONSchemaValidator(options: .init(limits: $0)).validateReport(value, against: shared) }
     guard valid.isValid else { throw AppError.invalid }
     let patch = JSONMergePatch(try JSONParser().parse(#"{"optional":null,"ready":true}"#))
     let output = try account.perform { try patch.applyingReport(to: value, options: .init(limits: $0)) }
-    return try account.perform { try JSONWriter(options: .init(limits: $0, numberStyle: .preserved)).writeWithReport(output) }
+    return try account.perform { try JSONWriter(options: .init(limits: $0, numberStyle: .preserved)).writeReport(output) }
 }
 @Test func qaE2ECumulativeWorkSucceedsAtNAndFailsAtNMinusOne() throws {
     let shared = try plan(); var measure = Account(limits: .balanced)
@@ -162,7 +162,7 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
     catch let error as JSONFailure { #expect(error.category == .resource && error.resource?.metric == .workUnits && error.resource?.limit == failed.limits[.workUnits]) }
     #expect(failed.terminal && failed.reports.count == 3)
     let retained = failed.limits[.workUnits]
-    do { _ = try failed.perform { try JSONParser(options: .init(limits: $0)).parseWithReport([48]) }; Issue.record("Restarted failed composition") }
+    do { _ = try failed.perform { try JSONParser(options: .init(limits: $0)).parseReport([48]) }; Issue.record("Restarted failed composition") }
     catch { #expect(error as? AppError == .terminated) }
     #expect(failed.limits[.workUnits] == retained && failed.reports.count == 3)
 }

@@ -212,8 +212,8 @@ private struct QAThrowingModel: Decodable {
 @Test func qaPayloadCreateAndOpenInclusiveWorkRetentionMatrix() throws {
     for compact in ["null", "0.1", "-0.00e+2", "[]", "{}", #"{"é":9007199254740993,"é":[null,false]}"#] {
         let value = try JSONParser().parse(compact)
-        let made = try JSONCodablePayload.preservingWithReport(value)
-        let opened = try made.result.valueWithReport()
+        let made = try JSONCodablePayload.preservingReport(value)
+        let opened = try made.result.valueReport()
         for (operation, statistics) in [(0, made.statistics), (1, opened.statistics)] {
             for metric in [JSONResourceMetric.workUnits, .retainedBytes] {
                 let boundary = metric == .retainedBytes ? statistics.peakLogicalRetainedBytes : statistics[metric]

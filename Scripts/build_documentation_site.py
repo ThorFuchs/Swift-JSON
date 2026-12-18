@@ -66,7 +66,11 @@ def source_commit():
     if top.returncode or pathlib.Path(top.stdout.strip()).resolve() != ROOT:
         return None
     dirty = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True, check=True)
-    if dirty.stdout.strip():
+    # Scripts/ci.py regenerates the CLI source identity between releases (it is
+    # derived from the committed sources), so that one file may differ.
+    changed = [line for line in dirty.stdout.splitlines()
+               if line.strip() and not line.endswith('Sources/JSONCLIEngine/CLIBuildIdentity.swift')]
+    if changed:
         if os.environ.get('GITHUB_ACTIONS') == 'true':
             raise ValueError('Publication inputs differ from the checked-out commit')
         return None

@@ -39,9 +39,9 @@ private let taskEnvelope = #"{"digest":"sha256:87245ae1c062ec8fd5e2ab1ac60fbc44f
     let expectedPayload = try parse(#"{"id":7,"state":"done"}"#)
     #expect(decoded.type == "mcp.task" && decoded.version == 3 && decoded.payload == expectedPayload)
     #expect(try decoded.encode().data == Data(taskEnvelope.utf8))
-    let report = try JSONEnvelope.decodeWithReport(Data(taskEnvelope.utf8))
+    let report = try JSONEnvelope.decodeReport(Data(taskEnvelope.utf8))
     #expect(report.result == decoded && report.statistics[.workUnits] > 0)
-    #expect(try a.encodeWithReport().statistics[.outputBytes] == UInt64(try a.encode().data.count))
+    #expect(try a.encodeReport().statistics[.outputBytes] == UInt64(try a.encode().data.count))
 }
 
 @Test func envelopeDecodingDetectsCorruptionAndInvalidFields() throws {

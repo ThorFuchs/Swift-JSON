@@ -134,11 +134,11 @@ private func gapAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.Code
 
 @Test func qaDecodeConvenienceReportPreservesExactIntegerAndWorkRefusal() throws {
     let value = try JSONParser().parse("9007199254740993")
-    let report = try value.decodeWithReport(UInt64.self)
+    let report = try value.decodeReport(UInt64.self)
     #expect(report.result == 9_007_199_254_740_993)
     #expect(report.statistics.domain == .coding && report.statistics[.numericWorkUnits] > 0)
     var coding = JSONCodingOptions(); coding.limits[.workUnits] = report.statistics[.workUnits]
-    #expect(try value.decodeWithReport(UInt64.self, coding: coding).result == report.result)
+    #expect(try value.decodeReport(UInt64.self, coding: coding).result == report.result)
     coding.limits[.workUnits] -= 1
-    gapFailure(.resource, .limitExceeded) { _ = try value.decodeWithReport(UInt64.self, coding: coding) }
+    gapFailure(.resource, .limitExceeded) { _ = try value.decodeReport(UInt64.self, coding: coding) }
 }
