@@ -20,7 +20,11 @@ Names follow `<operation>.<fixture>.<library>`.
 | `geo10k` | 10,000 coordinate pairs, number-heavy (~400 KB) |
 
 Operations: `encode` (Codable to bytes), `decode` (bytes to Codable model) and
-`parse` (bytes to each library's own untyped tree). Fixtures are generated
+`parse` (bytes to each library's own untyped tree). The `direct` library is
+Swift-JSON's direct model path (`JSONDecodable`/`JSONEncodable`): the same models
+with conformances in the shape `@JSONCodable` generates, written by hand in
+`DirectConformances.swift` so this package needs no swift-syntax build. The
+`swiftjson` column stays the Codable path. Fixtures are generated
 deterministically; no third-party corpus is redistributed.
 
 Before timing, every library must round-trip the fixture exactly. A library that
