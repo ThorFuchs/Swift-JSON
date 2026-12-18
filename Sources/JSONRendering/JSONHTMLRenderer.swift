@@ -288,6 +288,18 @@ package struct JSONHTMLDocumentBuffer {
         try reserve(1, meter: &meter)
         bytes.append(byte)
     }
+    /// Appends the decimal digits of `value`, most significant first; `scale` is
+    /// the largest power of ten not above it.
+    package mutating func appendDigits(_ value: UInt64, scale: UInt64, meter: inout JSONWorkMeter) throws {
+        var count: UInt64 = 1, probe = scale
+        while probe >= 10 { count += 1; probe /= 10 }
+        try reserve(count, meter: &meter)
+        var remainder = value, divisor = scale
+        while divisor > 0 {
+            bytes.append(UInt8(remainder / divisor) + 48)
+            remainder %= divisor; divisor /= 10
+        }
+    }
     /// Appends a run of bytes with one charge for the whole run.
     package mutating func append(contentsOf run: some Collection<UInt8>, meter: inout JSONWorkMeter) throws {
         let count = run.count
@@ -310,26 +322,29 @@ package struct JSONHTMLDocumentBuffer {
     }
     /// Appends text with HTML escaping; runs without special bytes are copied whole.
     package mutating func escaped(_ text: String, meter: inout JSONWorkMeter) throws {
-        let utf8 = text.utf8
-        try meter.work(UInt64(utf8.count))
-        var start = utf8.startIndex
+        try escaped(contentsOf: text.utf8, meter: &meter)
+    }
+    /// Appends bytes with HTML escaping, charging one work unit per input byte.
+    package mutating func escaped<Bytes: Collection<UInt8>>(contentsOf bytes: Bytes, meter: inout JSONWorkMeter) throws {
+        try meter.work(UInt64(bytes.count))
+        var start = bytes.startIndex
         var index = start
-        while index != utf8.endIndex {
+        while index != bytes.endIndex {
             let entity: String
-            switch utf8[index] {
+            switch bytes[index] {
             case 38: entity = "&amp;"
             case 60: entity = "&lt;"
             case 62: entity = "&gt;"
             case 34: entity = "&quot;"
             case 39: entity = "&#39;"
-            default: utf8.formIndex(after: &index); continue
+            default: bytes.formIndex(after: &index); continue
             }
-            try append(contentsOf: utf8[start..<index], meter: &meter)
+            try append(contentsOf: bytes[start..<index], meter: &meter)
             try append(entity, meter: &meter)
-            utf8.formIndex(after: &index)
+            bytes.formIndex(after: &index)
             start = index
         }
-        try append(contentsOf: utf8[start..<index], meter: &meter)
+        try append(contentsOf: bytes[start..<index], meter: &meter)
     }
     package mutating func escaped(_ byte: UInt8, meter: inout JSONWorkMeter) throws {
         try meter.work()

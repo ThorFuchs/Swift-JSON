@@ -12,9 +12,15 @@ package struct JSONBufferWriter: ~Copyable {
     private let options: JSONWritingOptions
     private var bytes: [UInt8] = []
     private var charged = 0
+    private let countsOutput: Bool
     private static let flushThreshold = 1 << 14
 
-    package init(options: JSONWritingOptions) { self.options = options }
+    /// - Parameter countsOutput: `false` for scratch bytes that a caller transforms
+    ///   before output (for example HTML highlighting): they are retained, not charged
+    ///   as `outputBytes`.
+    package init(options: JSONWritingOptions, countsOutput: Bool = true) {
+        self.options = options; self.countsOutput = countsOutput
+    }
 
     package consuming func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
         try meter.retain(JSONLogicalWeights.frame)
@@ -41,6 +47,7 @@ package struct JSONBufferWriter: ~Copyable {
     private mutating func flush(meter: inout JSONWorkMeter) throws {
         let pending = UInt64(bytes.count - charged)
         guard pending > 0 else { return }
+        guard countsOutput else { try meter.retain(pending); charged = bytes.count; return }
         let fits = min(Self.headroom(meter, .outputBytes), Self.headroom(meter, .retainedBytes))
         if pending <= fits {
             try meter.charge(.outputBytes, pending); try meter.retain(pending)
