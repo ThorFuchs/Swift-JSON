@@ -6,7 +6,9 @@ tags are protected and cannot be moved.
 
 1. **Candidate.** Merge everything for the release into `main` (or
    `release/1.6` for maintenance). Update `CHANGELOG.md` and add release notes in
-   `Documentation/ReleaseNotes/`.
+   `Documentation/ReleaseNotes/`. Regenerate the CLI source identity with
+   `python3 -B Scripts/generate_cli_identity.py` and commit it in the release
+   preparation; only release commits keep that file current.
 2. **Full CI.** Dispatch Native CI on the candidate ("Run workflow"). It runs the
    complete matrix including the full Git-free archive replay. Linux CI must be
    green for the same commit.

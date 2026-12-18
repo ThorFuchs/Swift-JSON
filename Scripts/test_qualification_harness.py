@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import documentation_catalog
+import ci
 from ci import ARCHIVE_COMMAND_TIMEOUT_SECONDS, LANES, check_result, check_swift_tests, commands, SHARED_TESTS
 from qualify_native_reproduction import NATIVE_TIMEOUT_SECONDS, CONSUMER_COMMANDS
 from qualify_platform_floor import check_receipt as check_floor_receipt, LIBRARIES as FLOOR_LIBRARIES, EXPECTED_PLATFORMS as FLOOR_PLATFORMS, DESTINATIONS as FLOOR_DESTINATIONS
@@ -648,6 +649,25 @@ let block = """
         self.assertEqual(checkout_head(self.root), expected)
         nested = self.root / 'archive'; nested.mkdir()
         self.assertIsNone(checkout_head(nested))
+
+    def test_ci_regenerates_stale_cli_identity_except_for_release_candidates(self):
+        (self.root / 'Package.swift').write_text('// package fixture\n')
+        source = self.root / 'Sources/JSONCLIEngine'; source.mkdir(parents=True)
+        (source / 'CLIReleaseVersion.swift').write_text('let version = "2.0.0"\n')
+        generated = source / 'CLIBuildIdentity.swift'; generated.write_text('stale\n')
+        clean = {k: v for k, v in os.environ.items() if k not in ('GITHUB_REF', 'GITHUB_EVENT_NAME', 'SWIFT_JSON_RELEASE_CANDIDATE')}
+        with patch.object(ci, 'ROOT', self.root), patch.object(ci, 'cli_identity', lambda: rendered(self.root)):
+            for env in ({'GITHUB_REF': 'refs/tags/2.0.0'}, {'GITHUB_REF': 'refs/heads/release/1.13'},
+                        {'GITHUB_EVENT_NAME': 'workflow_dispatch'}, {'SWIFT_JSON_RELEASE_CANDIDATE': '1'}):
+                with patch.dict(os.environ, {**clean, **env}, clear=True), self.assertRaises(SystemExit):
+                    ci.refresh_cli_identity()
+                self.assertEqual(generated.read_text(), 'stale\n')
+            with patch.dict(os.environ, {**clean, 'GITHUB_REF': 'refs/pull/7/merge', 'GITHUB_EVENT_NAME': 'pull_request'}, clear=True):
+                self.assertEqual(ci.refresh_cli_identity(), 'regenerated')
+                self.assertEqual(generated.read_text(), rendered(self.root))
+                self.assertEqual(ci.refresh_cli_identity(), 'current')
+            with patch.dict(os.environ, {**clean, 'GITHUB_REF': 'refs/tags/2.0.0'}, clear=True):
+                self.assertEqual(ci.refresh_cli_identity(), 'current')
 
     def test_cli_identity_ignores_git_time_and_generated_output_but_detects_source_change(self):
         (self.root / 'Package.swift').write_text('// package fixture\n')
