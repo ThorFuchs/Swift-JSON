@@ -65,7 +65,7 @@ package struct JSONTokenMachine {
             }
         }
         if !topLevelArrayStreaming || !frames.isEmpty { try meter.charge(.nodes) }
-        if meter.domain == .streaming { try meter.charge(.totalScannedNodes) }
+        if meter.isStreaming { try meter.charge(.totalScannedNodes) }
     }
     private mutating func accept(_ token: JSONToken, meter: inout JSONWorkMeter) throws -> JSONMachineEvent? {
         switch token.kind {
