@@ -56,14 +56,14 @@ private struct Sample: Encodable {
                                 object = try JSONObject.checked(members: members, meter: &meter)
                                 stats = meter.statistics()
                             case "parse":
-                                let report = try JSONParser(options: .init(limits: .offline)).parseWithReport(bytes)
+                                let report = try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: .offline)).parse(bytes, statistics: &statistics) }
                                 object = report.result.objectValue; stats = report.statistics
                             case "accumulator":
                                 object = try JSONObject.build(limits: .offline) { builder in
                                     for key in keys { try builder.append(key, value: .null) }
                                 }
                             default:
-                                let report = try JSONValueEncoder(options: .init(limits: .offline)).encodeWithReport(Fields(keys: keys))
+                                let report = try JSONOperationReport.collecting { statistics in try JSONValueEncoder(options: .init(limits: .offline)).encode(Fields(keys: keys), statistics: &statistics) }
                                 object = report.result.objectValue; stats = report.statistics
                             }
                         } catch let error as JSONFailure where error.category == .resource {

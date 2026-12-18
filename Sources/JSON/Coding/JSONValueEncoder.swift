@@ -20,7 +20,7 @@ public struct JSONValueEncoder: Sendable {
     ///
     /// - Parameters:
     ///   - value: The Encodable model; caller encode callbacks propagate their own errors.
-    public func encode<T: Encodable>(_ value: T) throws -> JSON { try encodeWithReport(value).result }
+    public func encode<T: Encodable>(_ value: T) throws -> JSON { try encodeReport(value).result }
     /// Encodes a Codable value with successful native operation accounting.
     ///
     /// - Returns: An exact JSON value and charged library work. Caller callback work is outside the quota.
@@ -28,7 +28,20 @@ public struct JSONValueEncoder: Sendable {
     ///
     /// - Parameters:
     ///   - value: The Encodable model; caller encode callbacks propagate their own errors.
-    public func encodeWithReport<T: Encodable>(_ value: T) throws -> JSONOperationReport<JSON> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func encode<T: Encodable>(_ value: T, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try encodeReport(value)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Encodes a Codable value with successful native operation accounting.
+    ///
+    /// - Returns: An exact JSON value and charged library work. Caller callback work is outside the quota.
+    /// - Throws: Coding or caller errors, resource failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The Encodable model; caller encode callbacks propagate their own errors.
+    package func encodeReport<T: Encodable>(_ value: T) throws -> JSONOperationReport<JSON> {
         let meter = try JSONWorkMeter(limits: options.limits, domain: .coding)
         let state = JSONCodingState(options: options, meter: meter)
         let value = try Self.encode(value, state: state)
