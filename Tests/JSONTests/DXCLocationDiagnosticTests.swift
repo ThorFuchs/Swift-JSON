@@ -60,18 +60,18 @@ private struct DXCPrivateError: Error, CustomStringConvertible {
 
 @Test func dxcCursorRelativeSelectionUsesSameReadLedger() throws {
     let root = try JSON.parse(#"{"a":[{"0":null}]}"#)
-    let expected = try root.readWithReport { cursor in
+    let expected = try root.readReport { cursor in
         var c = try cursor["a"]
         c = try c[0]; c = try c[JSONKey("0")]
         return try c.requiredValue()
     }
-    let actual = try root.readWithReport { cursor in
+    let actual = try root.readReport { cursor in
         try cursor["a"].selecting(location: [.index(0), .key("0")]).requiredValue()
     }
     #expect(expected.result == .null && actual.result == expected.result)
     #expect(actual.statistics[.workUnits] == expected.statistics[.workUnits])
     var limits = JSONLimits.balanced; limits[.workUnits] = actual.statistics[.workUnits]
-    #expect(try root.readWithReport(limits: limits) { try $0["a"].selecting(location: [.index(0), .key("0")]).requiredValue() }.result == .null)
+    #expect(try root.readReport(limits: limits) { try $0["a"].selecting(location: [.index(0), .key("0")]).requiredValue() }.result == .null)
     limits[.workUnits] -= 1
     #expect(throws: JSONFailure.self) { try root.read(limits: limits) { try $0["a"].selecting(location: [.index(0), .key("0")]).requiredValue() } }
     let escaped = try root.read { try $0.selecting(location: []) }

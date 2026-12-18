@@ -16,7 +16,7 @@ import JSONInspection
 
 func validatedStore(document: JSONDocument, schema: CompiledJSONSchema,
                     profile: JSONStoreProfile) throws -> JSONConfiguredStore? {
-    let validation = try JSONSchemaValidator().validateWithReport(document.root, against: schema)
+    let validation = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validate(document.root, against: schema, statistics: &statistics) }
     guard validation.result.isValid else { return nil } // Application's explicit invalid-input result.
     return try JSONStoreBuilder(document: document, profile: profile).build().result
 }

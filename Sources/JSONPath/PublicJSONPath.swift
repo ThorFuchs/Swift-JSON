@@ -49,10 +49,22 @@ public struct CompiledJSONPath: Sendable {
     /// - Parameters:
     ///   - root: The immutable exact JSON root.
     ///   - limits: Finite policy for this independent evaluation.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: Complete ordered occurrences and statistics; output bytes count normalized paths.
     /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
-    public func evaluateWithReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]> {
-        try JSONPathEvaluator(limits: limits).evaluateWithReport(root, using: self)
+    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> [JSONPathMatch] {
+        let report = try evaluateReport(root, limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Evaluates this plan and returns the successful evaluation's accounting.
+    /// - Parameters:
+    ///   - root: The immutable exact JSON root.
+    ///   - limits: Finite policy for this independent evaluation.
+    /// - Returns: Complete ordered occurrences and statistics; output bytes count normalized paths.
+    /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
+    package func evaluateReport(_ root: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONPathMatch]> {
+        try JSONPathEvaluator(limits: limits).evaluateReport(root, using: self)
     }
 }
 
@@ -72,7 +84,7 @@ public struct JSONPathCompiler: Sendable {
     /// - Parameters:
     ///   - query: The complete query text, interpreted as exact UTF-8.
     public func compile(_ query: String) throws -> CompiledJSONPath {
-        try compileWithReport(query).result
+        try compileReport(query).result
     }
 
     /// Compiles one query and reports its charged resource usage.
@@ -80,7 +92,18 @@ public struct JSONPathCompiler: Sendable {
     /// - Throws: `JSONPathCompilationFailure`, `JSONFailure`, or cancellation; no report on failure.
     /// - Parameters:
     ///   - query: The complete query text, interpreted as exact UTF-8.
-    public func compileWithReport(_ query: String) throws -> JSONOperationReport<CompiledJSONPath> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func compile(_ query: String, statistics: inout JSONOperationStatistics) throws -> CompiledJSONPath {
+        let report = try compileReport(query)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Compiles one query and reports its charged resource usage.
+    /// - Returns: A plan and the successful compilation's statistics.
+    /// - Throws: `JSONPathCompilationFailure`, `JSONFailure`, or cancellation; no report on failure.
+    /// - Parameters:
+    ///   - query: The complete query text, interpreted as exact UTF-8.
+    package func compileReport(_ query: String) throws -> JSONOperationReport<CompiledJSONPath> {
         let report = try Self.compile(query, limits: limits)
         return .init(result: CompiledJSONPath(plan: report.result), statistics: report.statistics)
     }
@@ -106,7 +129,7 @@ public struct JSONPathEvaluator: Sendable {
     ///   - root: The immutable JSON value to admit and query.
     ///   - plan: A compiled query re-admitted to the evaluation policy.
     public func evaluate(_ root: JSON, using plan: CompiledJSONPath) throws -> [JSONPathMatch] {
-        try evaluateWithReport(root, using: plan).result
+        try evaluateReport(root, using: plan).result
     }
 
     /// Evaluates a plan and reports its charged resource usage.
@@ -117,7 +140,21 @@ public struct JSONPathEvaluator: Sendable {
     /// - Parameters:
     ///   - root: The immutable JSON value to admit and query.
     ///   - plan: A compiled query re-admitted to the evaluation policy.
-    public func evaluateWithReport(_ root: JSON, using plan: CompiledJSONPath) throws -> JSONOperationReport<[JSONPathMatch]> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func evaluate(_ root: JSON, using plan: CompiledJSONPath, statistics: inout JSONOperationStatistics) throws -> [JSONPathMatch] {
+        let report = try evaluateReport(root, using: plan)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Evaluates a plan and reports its charged resource usage.
+    /// Output bytes count emitted normalized-path UTF-8, not serialized values.
+    /// Logical retention does not measure native stack bytes, allocator use or RSS.
+    /// - Returns: Complete ordered occurrences and successful evaluation statistics.
+    /// - Throws: `JSONFailure` or cancellation; no report on failure.
+    /// - Parameters:
+    ///   - root: The immutable JSON value to admit and query.
+    ///   - plan: A compiled query re-admitted to the evaluation policy.
+    package func evaluateReport(_ root: JSON, using plan: CompiledJSONPath) throws -> JSONOperationReport<[JSONPathMatch]> {
         try Self.evaluate(root, using: plan.plan, limits: limits)
     }
 }

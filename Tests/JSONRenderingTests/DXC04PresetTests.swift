@@ -9,8 +9,8 @@ import JSONRendering
                                             printValueProfile: .complete, title: "Exact", theme: .dark)
     explicit.inlineFormatting = .off; explicit.colorPreviews = false
     explicit.embeddedImagePreviews = false; explicit.linkActivation = .disabled
-    let actual = try JSONHTMLRenderer(options: .staticSyntax(title: "Exact", theme: .dark)).renderStringWithReport(root)
-    let expected = try JSONHTMLRenderer(options: explicit).renderStringWithReport(root)
+    let actual = try JSONHTMLRenderer(options: .staticSyntax(title: "Exact", theme: .dark)).renderStringReport(root)
+    let expected = try JSONHTMLRenderer(options: explicit).renderStringReport(root)
     #expect(actual.result == expected.result && actual.statistics == expected.statistics)
     #expect(!actual.result.contains("<script"))
     #expect(actual.result.contains("9007199254740993"))
@@ -19,8 +19,8 @@ import JSONRendering
 
 @Test func dxWaveInteractivePresetExactParity() throws {
     let root: JSON = .string(String(repeating: "🦊", count: 800))
-    let actual = try JSONHTMLRenderer(options: .interactiveInspection(title: "Inspect")).renderWithReport(root)
-    let expected = try JSONHTMLRenderer(options: .init(title: "Inspect")).renderWithReport(root)
+    let actual = try JSONHTMLRenderer(options: .interactiveInspection(title: "Inspect")).renderReport(root)
+    let expected = try JSONHTMLRenderer(options: .init(title: "Inspect")).renderReport(root)
     #expect(actual.result == expected.result && actual.statistics == expected.statistics)
     #expect(actual.statistics.hasShortenedStrings)
 }

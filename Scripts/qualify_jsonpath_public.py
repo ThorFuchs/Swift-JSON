@@ -14,7 +14,7 @@ PACKAGE = 'Tools/JSONPathQualification'
 CASES = ('exact', 'occurrences', 'locations', 'reports', 'typed-errors', 'limits', 'cancellation', 'concurrent-reuse')
 PUBLIC = frozenset('''CompiledJSONPath
 CompiledJSONPath.evaluate(_:limits:)
-CompiledJSONPath.evaluateWithReport(_:limits:)
+JSONOperationReport.collecting { statistics in try CompiledJSONPath.evaluate(_:limits:, statistics: &statistics) }
 JSONPathCompilationFailure
 JSONPathCompilationFailure.Reason
 JSONPathCompilationFailure.Reason.integerOutOfRange
@@ -25,12 +25,12 @@ JSONPathCompilationFailure.reason
 JSONPathCompilationFailure.structuredDiagnostic(includeLocation:limits:)
 JSONPathCompiler
 JSONPathCompiler.compile(_:)
-JSONPathCompiler.compileWithReport(_:)
+JSONOperationReport.collecting { statistics in try JSONPathCompiler.compile(_:, statistics: &statistics) }
 JSONPathCompiler.init(limits:)
 JSONPathCompiler.limits
 JSONPathEvaluator
 JSONPathEvaluator.evaluate(_:using:)
-JSONPathEvaluator.evaluateWithReport(_:using:)
+JSONOperationReport.collecting { statistics in try JSONPathEvaluator.evaluate(_:using:, statistics: &statistics) }
 JSONPathEvaluator.init(limits:)
 JSONPathEvaluator.limits
 JSONPathMatch

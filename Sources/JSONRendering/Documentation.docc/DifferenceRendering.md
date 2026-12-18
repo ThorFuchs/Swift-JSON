@@ -46,4 +46,4 @@ listed change). Cancellation is checked inside the walk.
 ## Topics
 
 - ``JSONHTMLRenderer/renderDifference(from:to:)``
-- ``JSONHTMLRenderer/renderDifferenceWithReport(from:to:)``
+- ``JSONHTMLRenderer/renderDifference(from:to:statistics:)``

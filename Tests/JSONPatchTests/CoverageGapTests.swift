@@ -34,10 +34,10 @@ private func patchGapFailure(_ code: JSONFailure.Code, _ body: () throws -> Void
 @Test func qaPatchSamePathMoveRequiresExistingSourceAndChargesCumulatively() throws {
     let input = try JSONParser().parse(#"{"a/b":[1,2]}"#)
     let path = try JSONPointer(parsing: "/a~1b/0")
-    let one = try JSONPatch(operations: [.move(from:path,path:path)]).applyingWithReport(to:.document(input))
+    let one = try JSONPatch(operations: [.move(from:path,path:path)]).applyingReport(to:.document(input))
     #expect(one.result == .document(input) && one.statistics[.operations] == 1)
     let twice = try JSONPatch(operations: [.move(from:path,path:path), .move(from:path,path:path)])
-    let report = try twice.applyingWithReport(to:.document(input))
+    let report = try twice.applyingReport(to:.document(input))
     #expect(report.result == .document(input) && report.statistics[.operations] == 2)
     #expect(report.statistics[.workUnits] > one.statistics[.workUnits])
     var limits = JSONLimits.balanced; limits[.workUnits] = one.statistics[.workUnits]

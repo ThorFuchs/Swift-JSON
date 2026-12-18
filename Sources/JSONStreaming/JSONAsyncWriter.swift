@@ -26,7 +26,20 @@ public struct JSONAsyncWriter: Sendable {
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
     ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
     public func write(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws {
-        _ = try await writeWithReport(value, to: sink)
+        _ = try await writeReport(value, to: sink)
+    }
+    /// Writes awaited chunks and records successful output accounting.
+    ///
+    /// `statistics` changes only after every handoff and final cancellation checkpoint succeeds.
+    /// - Throws: Sink errors, resource/configuration failure or cancellation; accepted bytes cannot be recalled.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and write as strict UTF-8 JSON.
+    ///   - statistics: Receives the charged counts when the write succeeds; unchanged on failure.
+    ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics,
+                      to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws {
+        statistics = try await writeReport(value, to: sink)
     }
     /// Writes awaited chunks and returns successful output accounting.
     ///
@@ -36,7 +49,7 @@ public struct JSONAsyncWriter: Sendable {
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
     ///   - sink: The awaited callback; successful return accepts the entire owned chunk.
-    public func writeWithReport(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws -> JSONOperationStatistics {
+    package func writeReport(_ value: JSON, to sink: @Sendable (JSONByteChunk) async throws -> Void) async throws -> JSONOperationStatistics {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
         guard chunkSize > 0, UInt64(chunkSize) <= options.limits[.chunkBytes], options.indentation.map({ (0...8).contains($0) }) ?? true else { throw JSONFailure(.configuration, code: .invalidLimits) }
         try JSONAdmission.value(value, meter: &meter)

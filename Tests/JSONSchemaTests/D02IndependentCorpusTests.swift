@@ -131,7 +131,7 @@ private func d02Check(_ instance: JSON, expected: Bool, plan: CompiledJSONSchema
         guard result.isValid == expected, result.diagnosticsComplete else {
             throw D02Mismatch(reason: "Detailed verdict or completeness differs from external oracle, collect=\(collect)")
         }
-        let report = try result.outputWithReport()
+        let report = try result.outputReport()
         let annotations = try d02Annotations(report.result, expected: expected, collect: collect)
         guard annotations == (collect ? expectedAnnotations : [:]) else {
             throw D02Mismatch(reason: "annotation occurrence multiset differs, collect=\(collect)")

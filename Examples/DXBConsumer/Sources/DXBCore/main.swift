@@ -9,7 +9,7 @@ let data = Data(text.utf8)
 let prior = try legacy(Array(data))
 let stringReport = try parser.parseTextWithReport(text)
 let dataReport = try parser.parseDataWithReport(data)
-let mapped = try parser.parseDocumentWithReport(data, source: "example")
+let mapped = try JSONOperationReport.collecting { statistics in try parser.parseDocument(data, source: "example", statistics: &statistics) }
 precondition(prior.result == stringReport.result && dataReport.result == stringReport.result)
 precondition(dataReport.statistics == stringReport.statistics)
 precondition(mapped.result.root == prior.result && mapped.result.sourceBytes == data)

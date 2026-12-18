@@ -36,7 +36,7 @@ extension JSONPatch {
     ///   - target: The value the patch must produce.
     ///   - options: Finite limits for admission, comparison and the produced operations.
     public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws -> JSONPatch {
-        try differenceWithReport(from: source, to: target, options: options).result
+        try differenceReport(from: source, to: target, options: options).result
     }
     /// Computes the structural difference with cumulative work accounting.
     ///
@@ -50,7 +50,25 @@ extension JSONPatch {
     ///   - source: The value the patch will be applied to.
     ///   - target: The value the patch must produce.
     ///   - options: Finite limits for admission, comparison and the produced operations.
-    public static func differenceWithReport(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatch> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONPatch {
+        let report = try Self.differenceReport(from: source, to: target, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Computes the structural difference with cumulative work accounting.
+    ///
+    /// See ``difference(from:to:options:)`` for the semantics.
+    ///
+    /// - Returns: The patch and the charged counts of the single invocation ledger.
+    /// - Throws: Resource failure for oversized inputs, operation counts or Pointer
+    ///   lengths, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - source: The value the patch will be applied to.
+    ///   - target: The value the patch must produce.
+    ///   - options: Finite limits for admission, comparison and the produced operations.
+    package static func differenceReport(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSONPatch> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .patch)
         let patch = try difference(from: source, to: target, meter: &meter)
         return .init(result: patch, statistics: meter.statistics())

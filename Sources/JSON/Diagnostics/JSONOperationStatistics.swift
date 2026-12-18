@@ -16,6 +16,16 @@ public struct JSONOperationStatistics: Sendable, Equatable {
     /// - Parameters:
     ///   - metric: The resource metric whose charged count to read.
     public subscript(metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }
+    /// Creates empty statistics, to pass as the `statistics:` argument of an operation.
+    ///
+    /// ```swift
+    /// var statistics = JSONOperationStatistics()
+    /// let matches = try path.evaluate(root, statistics: &statistics)
+    /// print(statistics[.workUnits])
+    /// ```
+    public init() {
+        self.init(domain: .core, counters: Array(repeating: 0, count: JSONResourceMetric.allCases.count), peak: 0)
+    }
     package init(domain: JSONOperationDomain, counters: [UInt64], peak: UInt64) {
         accountingVersion = JSONLogicalWeights.version
         self.domain = domain; self.counters = counters; peakLogicalRetainedBytes = peak

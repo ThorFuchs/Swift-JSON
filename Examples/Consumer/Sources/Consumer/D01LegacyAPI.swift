@@ -20,15 +20,15 @@ func runD01LegacyAPICheck() {
 
 func runD01DetailedAPICheck() throws {
     let schema = try JSONParser().parse(#"{"allOf":[{"type":"number"},{"const":5}]}"#)
-    let plan = try JSONSchemaCompiler().compileWithReport(schema).result
+    let plan = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(schema, statistics: &statistics) }.result
     let validator = JSONSchemaValidator(options: .init(output: .flag))
     let detailed: JSONDetailedValidationResult = try validator.validateDetailed(.null,against: plan)
     requireSendable(detailed)
     precondition(!detailed.isValid && detailed.diagnosticsComplete)
-    let evaluated = try validator.validateDetailedWithReport(.null,against: plan)
+    let evaluated = try JSONOperationReport.collecting { statistics in try validator.validateDetailed(.null,against: plan, statistics: &statistics) }
     requireSendable(evaluated)
     precondition(evaluated.statistics[.nodes] == 1)
-    let report = try detailed.outputWithReport()
+    let report = try JSONOperationReport.collecting { statistics in try detailed.output(statistics: &statistics) }
     let bytes = try JSONWriter().write(report.result)
     precondition(report.statistics[.outputBytes] == UInt64(bytes.count))
     let root = report.result.objectValue!

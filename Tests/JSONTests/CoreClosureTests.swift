@@ -170,7 +170,7 @@ private func wrongKind<T: Decodable>(_ type: T.Type, value: JSON, options: JSONC
 @Test func qaCoreMalformedBase64ReleasesScratchAndKeepsScopeWorkCumulative() throws {
     let value = try JSONParser().parse(#"{"bad":"Zm9vAAA!","good":17}"#)
     func probe(_ attempts: Int, _ limits: JSONLimits) throws -> JSONOperationReport<Int> {
-        try value.readWithReport(limits: limits) { root in
+        try value.readReport(limits: limits) { root in
             let bad = try root["bad"]
             for _ in 0..<attempts {
                 do { _ = try bad.decode(Data.self); Issue.record("Expected malformed base64") }
@@ -311,7 +311,7 @@ private struct BoundedWideFields: Encodable {
 @Test func qaCoreMappedErrorConstructionSharesWorkAndCannotMaskQuotaFailure() throws {
     let document = try JSONParser().parseDocument(Data(#"{"x":false}"#.utf8))
     func probe(_ limits: JSONLimits) throws -> JSONOperationReport<Int> {
-        try document.readWithReport(limits: limits) { root in
+        try document.readReport(limits: limits) { root in
             do { _ = try root["x"].requiredNumber(); Issue.record("Expected wrong kind") }
             catch let failure as JSONAccessFailure {
                 #expect(failure.path == [.key("x")] && failure.cause.code == .wrongKind)

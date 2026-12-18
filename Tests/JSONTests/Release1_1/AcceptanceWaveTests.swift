@@ -139,7 +139,7 @@ private struct QARecoveringData: Decodable {
 
 @Test func qaReaderTighteningPersistsAfterOrdinaryProjectionFailure() throws {
     let root = try JSONParser().parse(#"{"history":"0123456789","n":1,"bad":"wrong"}"#)
-    let admission = try root.readWithReport { _ in 0 }
+    let admission = try root.readReport { _ in 0 }
     var coding = JSONCodingOptions()
     coding.limits[.workUnits] = admission.statistics[.workUnits] + 1000
     #expect(throws: JSONFailure.self) {
@@ -170,12 +170,12 @@ private struct QAThrowingModel: Decodable {
         do { _ = try cursor.decode(QAThrowingModel.self); Issue.record("Caller error disappeared") }
         catch QACallerError.expected { }
     }
-    let one = try number.readWithReport { cursor in
+    let one = try number.readReport { cursor in
         try attempt(cursor)
         #expect(try cursor.requiredDouble(policy: .exact) == 0.125)
     }
     var limits = JSONLimits.balanced; limits[.retainedBytes] = one.statistics.peakLogicalRetainedBytes
-    let repeated = try number.readWithReport(limits: limits) { cursor in
+    let repeated = try number.readReport(limits: limits) { cursor in
         for _ in 0..<100 { try attempt(cursor) }
         #expect(try cursor.requiredDouble(policy: .exact) == 0.125)
     }
@@ -256,7 +256,7 @@ private struct QAThrowingModel: Decodable {
             group.addTask {
                 for _ in 0..<20 {
                     #expect(try qaPreserved(payload.value()) == expected)
-                    let report = try root.readWithReport { cursor in
+                    let report = try root.readReport { cursor in
                         #expect(try cursor["é"].requiredInteger(as: UInt64.self) == 9_007_199_254_740_993)
                         return try cursor["e\u{301}"].requiredDouble(policy: .rounded)
                     }

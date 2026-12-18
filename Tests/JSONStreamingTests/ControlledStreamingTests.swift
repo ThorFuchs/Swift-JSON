@@ -237,7 +237,7 @@ private func writerTask(_ gate:SinkGate,limits:JSONLimits = .balanced) -> Task<W
     Task {
         let outcome:WriteOutcome
         do {
-            let report=try await JSONAsyncWriter(options:.init(limits:limits),chunkSize:2).writeWithReport(.array([1,2,3])) { try await gate.accept($0) }
+            let report=try await JSONAsyncWriter(options:.init(limits:limits),chunkSize:2).writeReport(.array([1,2,3])) { try await gate.accept($0) }
             outcome = .init(error:nil,report:report)
         } catch { outcome = .init(error:error,report:nil) }
         await gate.done();return outcome

@@ -8,7 +8,7 @@ import JSONRendering
 
 let value = try JSONParser().parse(#"{"amount":9007199254740993,"note":null}"#)
 let renderer = JSONHTMLRenderer(options: .init(layout: .syntax, presentation: .formatted, title: "Exact values"))
-let report = try renderer.renderWithReport(value)
+let report = try JSONHTMLRenderReport.collecting { statistics in try renderer.render(value, statistics: &statistics) }
 let bytes = report.result
 let work = report.statistics.operation[.workUnits]
 ```
@@ -33,7 +33,7 @@ formatting, escaping, assets and final result copying. `outputBytes` counts emit
 HTML bytes; the cursor's intermediate JSON bytes are consumed directly without a
 separate JSON buffer. `documentBytes` is the complete HTML size. Copying charges
 additional work and overlapping logical retained bytes, but does not double output
-bytes. `renderWithReport` and `renderStringWithReport` expose equivalent accounting.
+bytes. `render` and `renderString` take an optional `statistics:` argument with equivalent accounting.
 
 Additional capacities bound rendered JSON values, document bytes and a conservative
 DOM node upper bound. The latter reserves 24 nodes for fixed structure and four

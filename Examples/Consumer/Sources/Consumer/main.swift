@@ -21,7 +21,7 @@ let count = try exact.integer(as: Int64.self)
 precondition(count == 9_007_199_254_740_993)
 precondition(object.presence(of: "note") == .null)
 let pathPlan = try JSONPathCompiler().compile("$['count','count','note']")
-let pathReport = try JSONPathEvaluator().evaluateWithReport(value, using: pathPlan)
+let pathReport = try JSONOperationReport.collecting { statistics in try JSONPathEvaluator().evaluate(value, using: pathPlan, statistics: &statistics) }
 precondition(pathReport.result.map(\.value) == [.number(exact), .number(exact), .null])
 precondition(pathReport.result.map(\.normalizedPath) == ["$['count']", "$['count']", "$['note']"])
 requireSendable(pathPlan); requireSendable(pathReport)
@@ -41,7 +41,7 @@ let originalWriterOptions: (JSONLimits, Int?, JSONWritingOptions.KeyOrder, JSONN
 precondition(originalWriterOptions(.balanced, nil, .insertion, .normalized).indentationUnit == .spaces)
 let htmlRenderer = JSONHTMLRenderer(options: .init(title: "Public exact values", indentation: 1, indentationUnit: .tabs))
 requireSendable(htmlRenderer)
-let htmlReport = try htmlRenderer.renderWithReport(value)
+let htmlReport = try JSONHTMLRenderReport.collecting { statistics in try htmlRenderer.render(value, statistics: &statistics) }
 requireSendable(htmlReport)
 precondition(htmlReport.statistics.renderedJSONNodes == 3)
 precondition(htmlReport.statistics.operation[.nodes] == 3)
@@ -61,7 +61,7 @@ try runREADMEExamples()
 try await runProductExamples()
 print("Consumer passed: exact values/Codable/Pointer, Patch/Merge Patch, schema documents/registry, streams/sink, reports and Sendable; immutable schema compilation/evaluation/output/inspection")
 
-let interactiveReport = try JSONHTMLRenderer(options: .init(presentation: .interactive)).renderWithReport(value)
+let interactiveReport = try JSONHTMLRenderReport.collecting { statistics in try JSONHTMLRenderer(options: .init(presentation: .interactive)).render(value, statistics: &statistics) }
 requireSendable(interactiveReport)
 precondition(interactiveReport.statistics.operation[.nodes] == htmlReport.statistics.operation[.nodes])
 precondition(interactiveReport.statistics.copyJSONBytes > 0 && interactiveReport.statistics.metadataBytes > 0)
@@ -80,7 +80,7 @@ diagnosticOptions.annotations = [
 requireSendable(diagnosticOptions.annotations)
 let mappedDocument = try JSONParser().parseDocument(JSONWriter(options: .init(numberStyle: .preserved)).write(value))
 let diagnosticRenderer = JSONHTMLRenderer(options: diagnosticOptions)
-let diagnosticReport = try diagnosticRenderer.renderStringWithReport(mappedDocument)
+let diagnosticReport = try JSONHTMLRenderReport.collecting { statistics in try diagnosticRenderer.renderString(mappedDocument, statistics: &statistics) }
 requireSendable(diagnosticReport)
 precondition(diagnosticReport.statistics.annotations == 2)
 precondition(diagnosticReport.statistics.operation[.nodes] == 3)

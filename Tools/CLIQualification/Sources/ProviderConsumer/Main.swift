@@ -12,14 +12,14 @@ import JSONSchema
         let tool = OpenAIJSONSchemaBridge(profile: .openAIResponsesFunctionV1)
         var count = 0
         func check(_ good: Bool) { precondition(good); count += 1 }
-        let inspection = try format.checkWithReport(schema)
+        let inspection = try JSONOperationReport.collecting { statistics in try format.check(schema, statistics: &statistics) }
         check(inspection.result.isCompatible && inspection.statistics[.compileWorkUnits] > 0)
-        let value = try format.responseFormatWithReport(schema, name: "summary", description: "Exact local fragment")
+        let value = try JSONOperationReport.collecting { statistics in try format.responseFormat(schema, name: "summary", description: "Exact local fragment", statistics: &statistics) }
         check(value.result.objectValue?[JSONKey("schema")] == raw && value.result.objectValue?[JSONKey("strict")] == .boolean(true))
         let function = try tool.functionTool(schema, name: "summarize")
         check(function.objectValue?[JSONKey("parameters")] == raw && function.objectValue?[JSONKey("type")] == .string("function"))
-        let data = try format.responseFormatDataWithReport(schema, name: "summary")
-        let string = try format.responseFormatStringWithReport(schema, name: "summary")
+        let data = try JSONOperationReport.collecting { statistics in try format.responseFormatData(schema, name: "summary", statistics: &statistics) }
+        let string = try JSONOperationReport.collecting { statistics in try format.responseFormatString(schema, name: "summary", statistics: &statistics) }
         check(try parser.parse(data.result) == parser.parse(string.result))
         check(string.result.contains("9007199254740993") && string.result.contains("1.2300e+20"))
         let keys = try JSONPointer(parsing: "/schema/properties").resolve(in: parser.parse(data.result)).objectValue

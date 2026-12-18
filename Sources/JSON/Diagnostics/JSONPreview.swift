@@ -41,7 +41,7 @@ public struct JSONPreview: Sendable, Equatable {
     ///   - value: The value to preview with redaction before visiting selected payloads.
     ///   - options: The value configuration used by this facade or operation.
     public static func render(_ value: JSON, options: JSONPreviewOptions = .init()) throws -> Self {
-        try renderWithReport(value, options: options).result
+        try renderReport(value, options: options).result
     }
     /// Renders a redacted preview and reports successful traversal and retention.
     ///
@@ -51,7 +51,21 @@ public struct JSONPreview: Sendable, Equatable {
     /// - Parameters:
     ///   - value: The value to preview with redaction before visiting selected payloads.
     ///   - options: The value configuration used by this facade or operation.
-    public static func renderWithReport(_ value: JSON, options: JSONPreviewOptions = .init()) throws -> JSONOperationReport<Self> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public static func render(_ value: JSON, options: JSONPreviewOptions = .init(), statistics: inout JSONOperationStatistics) throws -> Self {
+        let report = try Self.renderReport(value, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Renders a redacted preview and reports successful traversal and retention.
+    ///
+    /// - Returns: The snippet, completeness and accounting.
+    /// - Throws: Resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The value to preview with redaction before visiting selected payloads.
+    ///   - options: The value configuration used by this facade or operation.
+    package static func renderReport(_ value: JSON, options: JSONPreviewOptions = .init()) throws -> JSONOperationReport<Self> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .core)
         guard options.maxDepth >= 0, options.maxBytes >= 7 else { throw JSONFailure(.configuration, code: .invalidLimits) }
         try meter.require(.maxDepth, UInt64(options.maxDepth)); try meter.require(.nodes, options.maxNodes)

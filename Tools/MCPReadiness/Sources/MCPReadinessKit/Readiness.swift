@@ -62,10 +62,10 @@ public func runReadiness() throws -> ReadinessReceipt {
                 JSONMember("$defs", value: definitions),
                 JSONMember("$ref", value: .string("#/$defs/"+name))
             ]))
-            plans[name] = try JSONSchemaCompiler().compileWithReport(wrapper, registry: .empty).result
+            plans[name] = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(wrapper, registry: .empty, statistics: &statistics) }.result
         }
         let value = try JSONParser().parseWithReport(Array(text.utf8)).result
-        let report = try JSONSchemaValidator(options: .init(output: .flag)).validateWithReport(value, against: plans[name]!)
+        let report = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: .init(output: .flag)).validate(value, against: plans[name]!, statistics: &statistics) }
         try require(report.result.isValid == expected, "Rooted verdict mismatch: "+id)
         outcomes.append(.init(id: id, selectedDefinition: name, expected: expected,
             actual: report.result.isValid, evaluationWork: report.statistics[.workUnits]))
@@ -96,11 +96,11 @@ public func runReadiness() throws -> ReadinessReceipt {
             let raw = try value.requiredMember("inputSchema")
             try require(try raw == JSONParser().parse(resource("synthetic-tool-input-schema.json")), "Raw tool schema changed")
             let document = try JSONSchemaDocument(raw)
-            let view = try document.nodeWithReport(at: JSONPointer(parsing: "/properties/value"))
+            let view = try JSONOperationReport.collecting { statistics in try document.node(at: JSONPointer(parsing: "/properties/value"), statistics: &statistics) }
             try require(view.result.declaredAnnotations.presence(of: "x-mcp-header") == .value("Value"), "Unknown declaration annotation lost")
             try require(try value.requiredMember("_meta").presence(of: "org.example/privateAnnotation") == .null, "Explicit null became absent")
             try require(try value.presence(of: "description") == .absent, "Absent field invented")
-            let tool = try JSONSchemaCompiler().compileWithReport(raw).result
+            let tool = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(raw, statistics: &statistics) }.result
             try require(try JSONSchemaValidator().validate(JSONParser().parse(#"{"value":"ok"}"#), against: tool).isValid, "Tool positive failed")
             for invalid in [#"{}"#, #"{"value":null}"#, #"{"value":"ok","extra":1}"#] {
                 try require(try !JSONSchemaValidator().validate(JSONParser().parse(invalid), against: tool).isValid, "Tool negative passed")
@@ -110,7 +110,7 @@ public func runReadiness() throws -> ReadinessReceipt {
     }
     var operationalErrors = 0
     do {
-        _ = try JSONSchemaCompiler().compileWithReport(JSONParser().parse(#"{"$ref":"https://unavailable.invalid/offline"}"#))
+        _ = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(JSONParser().parse(#"{"$ref":"https://unavailable.invalid/offline"}"#), statistics: &statistics) }
         throw ReadinessFailure.expectation("Unavailable reference compiled")
     } catch is JSONSchemaCompilationFailure { operationalErrors += 1 }
     var finite = JSONLimits.balanced; finite[.evaluationWorkUnits] = 1
@@ -133,9 +133,9 @@ public func runReadiness() throws -> ReadinessReceipt {
 public func runCumulativeOperation(limits: JSONLimits) throws -> RemainingWork {
     var account = try RemainingWork(limits: limits)
     let raw = try account.perform("parse schema") { try JSONParser(options: .init(limits: $0)).parseWithReport(Array(#"{"type":"integer","minimum":9007199254740993}"#.utf8)) }
-    let plan = try account.perform("admit and compile raw schema") { try JSONSchemaCompiler(options: .init(limits: $0)).compileWithReport(raw, registry: .empty) }
+    let plan = try account.perform("admit and compile raw schema") { limits in try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: .init(limits: limits)).compile(raw, registry: .empty, statistics: &statistics) } }
     let instance = try account.perform("parse instance") { try JSONParser(options: .init(limits: $0)).parseWithReport(Array("9.007199254740993e15".utf8)) }
-    let result = try account.perform("evaluate") { try JSONSchemaValidator(options: .init(limits: $0, output: .flag)).validateWithReport(instance, against: plan) }
+    let result = try account.perform("evaluate") { limits in try JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: .init(limits: limits, output: .flag)).validate(instance, against: plan, statistics: &statistics) } }
     try require(result.isValid, "Composed operation returned false")
     _ = try account.perform("write") { try JSONWriter(options: .init(limits: $0)).writeWithReport(instance) }
     return account

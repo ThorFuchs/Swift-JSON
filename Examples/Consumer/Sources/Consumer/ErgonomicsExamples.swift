@@ -24,7 +24,7 @@ func runE2CoreExamples() throws {
     precondition(object.containsKey("label") && !object.containsKey("missing"))
     let label = try after.presence(of: "label").map { try $0.decode(String.self) }
     precondition(label.fold(absent: { "missing" }, null: { "null" }, value: { $0 }) == "null")
-    let scoped = try after.readWithReport { try $0["n"].requiredInteger(as: UInt64.self) }
+    let scoped = try JSONOperationReport.collecting { statistics in try after.read(statistics: &statistics) { try $0["n"].requiredInteger(as: UInt64.self) } }
     precondition(scoped.result == 9_007_199_254_740_993 && scoped.statistics[.workUnits] > 0)
 }
 
@@ -51,6 +51,6 @@ func runE2SchemaExamples() throws {
     precondition(before.isValid && after.isValid)
     let invalid = try plan.validate(-1)
     precondition(!invalid.isValid)
-    let report = try JSONSchemaValidator().validateWithReport(42, against: plan)
+    let report = try JSONOperationReport.collecting { statistics in try JSONSchemaValidator().validate(42, against: plan, statistics: &statistics) }
     precondition(report.result.isValid && report.statistics[.evaluationWorkUnits] > 0)
 }

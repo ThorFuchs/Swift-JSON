@@ -20,11 +20,11 @@ The following actual methods compile in the consumer:
 ```swift
 JSONParser(options: JSONParsingOptions(limits: limits))
     .parseWithReport(bytes) // bytes: [UInt8], report result: JSON
-JSONSchemaCompiler(options: JSONSchemaOptions(limits: limits))
-    .compileWithReport(raw, retrievalURI: nil, registry: .empty)
+JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: JSONSchemaOptions(limits: limits))
+    .compile(raw, retrievalURI: nil, registry: .empty, statistics: &statistics) }
     // raw: JSON, report result: CompiledJSONSchema
-JSONSchemaValidator(options: JSONSchemaOptions(limits: limits, output: .flag))
-    .validateWithReport(instance, against: plan)
+JSONOperationReport.collecting { statistics in try JSONSchemaValidator(options: JSONSchemaOptions(limits: limits, output: .flag))
+    .validate(instance, against: plan, statistics: &statistics) }
 JSONWriter(options: JSONWritingOptions(limits: limits))
     .writeWithReport(instance) // result: Foundation.Data
 ```
@@ -70,7 +70,7 @@ round to the finite target type; use doubleValue(policy: .exact) when required.
 External coders cannot restore numbers/keys they already collapsed.
 
 `value.presence(of:)` distinguishes absent, null and value. The synthetic tool
-schema is retained raw. `JSONSchemaDocument(raw).nodeWithReport(at: pointer)`
+schema is retained raw. `JSONOperationReport.collecting { statistics in try JSONSchemaDocument(raw).node(at: pointer, statistics: &statistics) }`
 inspects `/properties/value`; declaredAnnotations.presence(of: "x-mcp-header")
 is .value("Value"). This is an immediate declaration, with no effective-shape
 inference or automatic HTTP header mapping. Unknown metadata stays unknown;
