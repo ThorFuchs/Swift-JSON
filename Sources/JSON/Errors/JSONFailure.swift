@@ -137,3 +137,26 @@ extension Optional where Wrapped == any Error {
     /// True for a present cancellation error.
     package var isJSONCancellation: Bool { self?.isJSONCancellation ?? false }
 }
+extension JSONFailure {
+    /// Runs library work whose failures are all `JSONFailure`s behind a typed boundary.
+    ///
+    /// Any other error is a library defect: debug builds stop, release builds report
+    /// `invalidOperation`.
+    @inline(__always) package static func typed<T>(_ body: () throws -> T) throws(JSONFailure) -> T {
+        do { return try body() }
+        catch let failure as JSONFailure { throw failure }
+        catch { throw unexpected(error) }
+    }
+    /// The async form of ``typed(_:)``.
+    @inline(__always) package static func typed<T>(isolation: isolated (any Actor)? = #isolation,
+                                                   _ body: () async throws -> T) async throws(JSONFailure) -> T {
+        do { return try await body() }
+        catch let failure as JSONFailure { throw failure }
+        catch { throw unexpected(error) }
+    }
+    package static func unexpected(_ error: any Error) -> JSONFailure {
+        if error is CancellationError { return .cancelled }
+        assertionFailure("Library operation threw a non-JSONFailure error: \(error)")
+        return JSONFailure(.configuration, code: .invalidOperation)
+    }
+}
