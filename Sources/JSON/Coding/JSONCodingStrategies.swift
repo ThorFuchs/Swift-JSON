@@ -29,6 +29,15 @@ public struct JSONCodingOptions: Sendable {
     public var dataStrategy: DataStrategy
     /// Caller context forwarded to Codable callbacks; stored values must be Sendable.
     public var userInfo: [CodingUserInfoKey: any Sendable]
+    /// What `JSONDecodable` models do with members outside their fields.
+    public enum UnknownMemberPolicy: Sendable {
+        /// Skip the member after checking its value like any other.
+        case ignore
+        /// Fail with a `DecodingError` at the member.
+        case reject
+    }
+    /// What `JSONDecodable` models do with unknown members; Codable models always ignore them.
+    public var unknownMembers: UnknownMemberPolicy = .ignore
     /// Creates the value configuration; finite limits are checked at operation entry.
     ///
     /// - Parameters:
