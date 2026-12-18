@@ -11,7 +11,7 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
     private func child(_ key: any CodingKey) throws -> JSONNativeEncoder {
         let storage = try storage()
         let child = try encoder.child(.key(key))
-        try storage.set(JSONKey(key.stringValue, meter: &encoder.state.meter), slot: .box(child.box), meter: &encoder.state.meter)
+        try storage.set(JSONKey(encoder.state.jsonName(key), meter: &encoder.state.meter), slot: .box(child.box), meter: &encoder.state.meter)
         return child
     }
     /// Stores a finished value under `key` without a child encoder.
@@ -19,7 +19,7 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
         let storage = try storage()
         try encoder.admitChild(checked: true)
         try JSONNativeEncoder.admitElements(of: value, below: encoder.depth + 1, state: encoder.state)
-        let jsonKey = try JSONKey(key.stringValue, meter: &encoder.state.meter)
+        let jsonKey = try JSONKey(encoder.state.jsonName(key), meter: &encoder.state.meter)
         try JSONAdmission.value(value, meter: &encoder.state.meter, owned: true)
         try storage.set(jsonKey, slot: .value(value), meter: &encoder.state.meter)
     }
@@ -46,7 +46,7 @@ struct JSONKeyedEncodingContainer<Key: CodingKey>: KeyedEncodingContainerProtoco
         if let scalar = try JSONNativeEncoder.scalar(value, depth: encoder.depth + 1, state: encoder.state, path: { encoder.path(appending: .key(key)) }) { try set(scalar, forKey: key); return }
         var child = try child(key)
         defer { encoder.recycle(&child) }
-        try value.encode(to: child)
+        try JSONNativeEncoder.encodeCaller(value, to: child)
     }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) -> KeyedEncodingContainer<NestedKey> {
         var result: JSONNativeEncoder = encoder
@@ -118,7 +118,7 @@ struct JSONUnkeyedEncodingContainer: UnkeyedEncodingContainer {
         if let scalar = try JSONNativeEncoder.scalar(value, depth: encoder.depth + 1, state: encoder.state, path: { path() }) { try append(scalar); return }
         var child = try child()
         defer { encoder.recycle(&child) }
-        try value.encode(to: child)
+        try JSONNativeEncoder.encodeCaller(value, to: child)
     }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type) -> KeyedEncodingContainer<NestedKey> {
         var result: JSONNativeEncoder = encoder

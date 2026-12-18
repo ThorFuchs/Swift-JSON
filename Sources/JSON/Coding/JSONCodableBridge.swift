@@ -47,7 +47,7 @@ extension JSON: Codable {
     ///
     /// - Parameters:
     ///   - decoder: The supplied decoder; external coders determine their available source fidelity.
-    public init(from decoder: any Decoder) throws {
+    public init(from decoder: any Swift.Decoder) throws {
         if let native = decoder as? JSONNativeDecoder { self = try native.value(); return }
         let container = try decoder.singleValueContainer()
         if container.decodeNil() { self = .null; return }
@@ -72,7 +72,7 @@ extension JSON: Codable {
     ///
     /// - Parameters:
     ///   - encoder: The supplied encoder; external coders determine available numeric/key fidelity.
-    public func encode(to encoder: any Encoder) throws {
+    public func encode(to encoder: any Swift.Encoder) throws {
         if let native = encoder as? JSONNativeEncoder { try native.set(self); return }
         switch self {
         case .null: var c = encoder.singleValueContainer(); try c.encodeNil()

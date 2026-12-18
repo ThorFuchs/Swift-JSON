@@ -374,6 +374,11 @@ public struct JSONReader: ~Copyable {
     ///
     /// - Parameter type: The type to decode.
     public mutating func decodeFloatingPoint<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type) throws -> T {
+        if coding.readsNonFiniteText, try peek() == 34 {
+            let text = try decodeString()
+            guard let value = coding.nonFiniteValue(text, as: T.self) else { throw dataCorrupted("Expected a number or a configured non-finite text") }
+            return value
+        }
         let (storage, _) = try numberToken(type)
         let number = JSONNumber(storage: storage, lexeme: nil)
         if let fast = number.fastBinary(T.self) {
@@ -452,6 +457,8 @@ public struct JSONReader: ~Copyable {
         switch coding.dateStrategy {
         case .deferredToDate: return Date(timeIntervalSinceReferenceDate: try decodeFloatingPoint(Double.self))
         case .secondsSince1970: return Date(timeIntervalSince1970: try decodeFloatingPoint(Double.self))
+        case .millisecondsSince1970: return Date(timeIntervalSince1970: try decodeFloatingPoint(Double.self) / 1000)
+        case .custom(_, let decode): return try decode(decodeJSON())
         case .iso8601:
             guard try peek() == 34 else { throw typeMismatch(Date.self) }
             let string = try decodeString()
@@ -479,6 +486,7 @@ public struct JSONReader: ~Copyable {
                 throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid base64", underlyingError: error))
             }
         case .deferredToData: return Data(try [UInt8].decode(from: &self))
+        case .custom(_, let decode): return try decode(decodeJSON())
         }
     }
     /// Reads a `URL` from its absolute string, as Foundation's JSON decoder does.
