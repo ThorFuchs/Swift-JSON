@@ -56,6 +56,23 @@ public struct JSONWriter: Sendable {
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return String(decoding: bytes, as: UTF8.self)
     }
+    /// Appends strict JSON to a byte buffer, such as a response body being built.
+    ///
+    /// An empty buffer takes the written bytes without a copy; `Data` results need one.
+    /// The buffer is unchanged when writing fails.
+    /// - Throws: Resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and write as strict UTF-8 JSON.
+    ///   - buffer: The bytes to append to.
+    public func write(_ value: JSON, into buffer: inout [UInt8]) throws {
+        var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+        JSONWriter.append(try write(value, meter: &meter), to: &buffer)
+    }
+    /// Appends finished output; an empty buffer takes it over.
+    package static func append(_ bytes: consuming [UInt8], to buffer: inout [UInt8]) {
+        if buffer.isEmpty { buffer = bytes } else { buffer.append(contentsOf: bytes) }
+    }
     /// Writes strict JSON with successful operation accounting.
     ///
     /// - Returns: Owned bytes and counts; output bytes are charged before growth.

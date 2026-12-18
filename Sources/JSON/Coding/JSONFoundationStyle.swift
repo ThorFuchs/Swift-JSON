@@ -13,7 +13,7 @@ extension JSON {
     /// var decoder = JSON.Decoder()
     /// decoder.keyDecodingStrategy = .convertFromSnakeCase
     /// decoder.dateDecodingStrategy = .iso8601
-    /// let user = try decoder.decode(User.self, from: data)
+    /// let user = try decoder.decode(User.self, from: bytes)
     /// ```
     public struct Decoder: Sendable {
         /// The shared coding strategies and limits; the properties below edit them.
@@ -68,21 +68,21 @@ extension JSON {
         ///
         /// - Parameters:
         ///   - type: The model type.
-        ///   - data: UTF-8 JSON bytes.
+        ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
         /// - Returns: The decoded model.
         /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-        public func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
-            try parser.decode(type, from: data, coding: coding)
+        public func decode<T: Decodable>(_ type: T.Type, from bytes: some Collection<UInt8>) throws -> T {
+            try parser.decode(type, from: bytes, coding: coding)
         }
         /// Decodes a model on the direct path.
         ///
         /// - Parameters:
         ///   - type: The model type.
-        ///   - data: UTF-8 JSON bytes.
+        ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
         /// - Returns: The decoded model.
         /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-        public func decode<T: JSONDecodable>(_ type: T.Type, from data: Data) throws -> T {
-            try parser.decode(type, from: data, coding: coding)
+        public func decode<T: JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>) throws -> T {
+            try parser.decode(type, from: bytes, coding: coding)
         }
         /// Decodes a model that is both `Decodable` and `JSONDecodable`.
         ///
@@ -91,15 +91,15 @@ extension JSON {
         ///
         /// - Parameters:
         ///   - type: The model type.
-        ///   - data: UTF-8 JSON bytes.
+        ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
         /// - Returns: The decoded model.
         /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-        public func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from data: Data) throws -> T {
-            if coding.usesDefaultKeys { return try parser.decode(type, from: data, coding: coding) }
-            return try codable(type, from: data)
+        public func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>) throws -> T {
+            if coding.usesDefaultKeys { return try parser.decode(type, from: bytes, coding: coding) }
+            return try codable(type, from: bytes)
         }
-        private func codable<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
-            try parser.decode(type, from: data, coding: coding)
+        private func codable<T: Decodable>(_ type: T.Type, from bytes: some Collection<UInt8>) throws -> T {
+            try parser.decode(type, from: bytes, coding: coding)
         }
         /// Decodes a Codable model from a JSON value already in memory.
         ///
@@ -216,6 +216,41 @@ extension JSON {
             return try codable(value)
         }
         private func codable<T: Encodable>(_ value: T) throws -> Data { try writer.encode(value, coding: coding) }
+        /// Encodes a Codable model and appends it to a byte buffer, such as a response body.
+        ///
+        /// An empty buffer takes the bytes without a copy; the buffer is unchanged on failure.
+        ///
+        /// - Parameters:
+        ///   - value: The model.
+        ///   - buffer: The bytes to append to.
+        /// - Throws: `EncodingError` for values JSON cannot hold, `JSONFailure` for exceeded limits.
+        public func encode<T: Encodable>(_ value: T, into buffer: inout [UInt8]) throws {
+            try writer.encode(value, into: &buffer, coding: coding)
+        }
+        /// Encodes a model on the direct path and appends it to a byte buffer.
+        ///
+        /// - Parameters:
+        ///   - value: The model.
+        ///   - buffer: The bytes to append to.
+        /// - Throws: `EncodingError` for values JSON cannot hold, `JSONFailure` for exceeded limits.
+        public func encode<T: JSONEncodable>(_ value: T, into buffer: inout [UInt8]) throws {
+            try writer.encode(value, into: &buffer, coding: coding)
+        }
+        /// Encodes a model that is both `Encodable` and `JSONEncodable` and appends it to a byte buffer.
+        ///
+        /// It takes the direct path unless a key strategy is set.
+        ///
+        /// - Parameters:
+        ///   - value: The model.
+        ///   - buffer: The bytes to append to.
+        /// - Throws: `EncodingError` for values JSON cannot hold, `JSONFailure` for exceeded limits.
+        public func encode<T: Encodable & JSONEncodable>(_ value: T, into buffer: inout [UInt8]) throws {
+            if coding.usesDefaultKeys { try writer.encode(value, into: &buffer, coding: coding) }
+            else { try codable(value, into: &buffer) }
+        }
+        private func codable<T: Encodable>(_ value: T, into buffer: inout [UInt8]) throws {
+            try writer.encode(value, into: &buffer, coding: coding)
+        }
         /// Encodes a Codable model as a JSON value in memory.
         ///
         /// - Parameter value: The model.
@@ -227,38 +262,38 @@ extension JSON {
     }
     /// Decodes a model from JSON bytes with default strategies.
     ///
-    /// `try JSON.decode(User.self, from: data)` is `JSON.Decoder().decode(User.self, from: data)`.
+    /// `try JSON.decode(User.self, from: bytes)` is `JSON.Decoder().decode(User.self, from: bytes)`.
     ///
     /// - Parameters:
     ///   - type: The model type.
-    ///   - data: UTF-8 JSON bytes.
+    ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: The coding strategies and limits.
     /// - Returns: The decoded model.
     /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-    public static func decode<T: Decodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
-        try Decoder(coding: coding).decode(type, from: data)
+    public static func decode<T: Decodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
+        try Decoder(coding: coding).decode(type, from: bytes)
     }
     /// Decodes a model on the direct path with default strategies.
     ///
     /// - Parameters:
     ///   - type: The model type.
-    ///   - data: UTF-8 JSON bytes.
+    ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: The coding strategies and limits.
     /// - Returns: The decoded model.
     /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-    public static func decode<T: JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
-        try Decoder(coding: coding).decode(type, from: data)
+    public static func decode<T: JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
+        try Decoder(coding: coding).decode(type, from: bytes)
     }
     /// Decodes a model that is both `Decodable` and `JSONDecodable` on the direct path.
     ///
     /// - Parameters:
     ///   - type: The model type.
-    ///   - data: UTF-8 JSON bytes.
+    ///   - bytes: UTF-8 JSON bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: The coding strategies and limits.
     /// - Returns: The decoded model.
     /// - Throws: `JSONFailure` for malformed input or exceeded limits, `DecodingError` for model mismatches.
-    public static func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
-        try Decoder(coding: coding).decode(type, from: data)
+    public static func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
+        try Decoder(coding: coding).decode(type, from: bytes)
     }
     /// Encodes a model as compact JSON bytes with default strategies.
     ///

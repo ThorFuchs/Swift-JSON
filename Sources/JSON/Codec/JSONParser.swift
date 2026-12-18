@@ -31,6 +31,31 @@ public struct JSONParser: Sendable {
     /// - Parameters:
     ///   - data: The owned input bytes supplied by the caller.
     public func parse(_ data: Data) throws -> JSON { try copyAndParse(data) }
+    /// Parses exactly one strict UTF-8 JSON document from any byte collection, such
+    /// as an `ArraySlice<UInt8>`, a `String.UTF8View` or a server body's byte view.
+    ///
+    /// The bytes are admitted against `inputBytes` and copied once.
+    /// - Returns: The admitted root after trailing whitespace and EOF.
+    /// - Throws: `JSONFailure` for syntax, admission or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - bytes: The UTF-8 bytes supplied by the caller.
+    public func parse<Bytes: Collection>(_ bytes: Bytes) throws -> JSON where Bytes.Element == UInt8 {
+        try copyAndParse(bytes)
+    }
+    /// Parses a byte collection and records the successful operation's counts.
+    ///
+    /// - Returns: The admitted root after trailing whitespace and EOF.
+    /// - Throws: `JSONFailure` for syntax, admission or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - bytes: The UTF-8 bytes supplied by the caller.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func parse<Bytes: Collection>(_ bytes: Bytes, statistics: inout JSONOperationStatistics) throws -> JSON where Bytes.Element == UInt8 {
+        let report = try copyAndParseWithReport(bytes)
+        statistics = report.statistics
+        return report.result
+    }
     /// Parses text and reports the successful operation, including the UTF-8 copy.
     /// - Parameter text: The encoded input text to admit.
     /// - Returns: The complete strict root and cumulative parsing statistics.

@@ -507,4 +507,28 @@ extension JSONWriter {
     public func encode<T: Encodable & JSONEncodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
         Data(try JSONEmitter.encode(value, options: options, coding: coding))
     }
+    /// Encodes a `JSONEncodable` model and appends the document to a byte buffer.
+    ///
+    /// An empty buffer takes the bytes without a copy. The buffer is unchanged when encoding fails.
+    /// - Throws: As `encode(_:coding:)`.
+    ///
+    /// - Parameters:
+    ///   - value: The model to write.
+    ///   - buffer: The bytes to append to.
+    ///   - coding: Limits (intersected with the facade's) and the coding strategies.
+    public func encode<T: JSONEncodable>(_ value: T, into buffer: inout [UInt8], coding: JSONCodingOptions = .init()) throws {
+        JSONWriter.append(try JSONEmitter.encode(value, options: options, coding: coding), to: &buffer)
+    }
+    /// Encodes a model that is both `Encodable` and `JSONEncodable` on the direct path
+    /// and appends the document to a byte buffer.
+    ///
+    /// - Throws: As `encode(_:coding:)`.
+    ///
+    /// - Parameters:
+    ///   - value: The model to write.
+    ///   - buffer: The bytes to append to.
+    ///   - coding: Limits (intersected with the facade's) and the coding strategies.
+    public func encode<T: Encodable & JSONEncodable>(_ value: T, into buffer: inout [UInt8], coding: JSONCodingOptions = .init()) throws {
+        JSONWriter.append(try JSONEmitter.encode(value, options: options, coding: coding), to: &buffer)
+    }
 }

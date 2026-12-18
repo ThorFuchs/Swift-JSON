@@ -150,15 +150,15 @@ extension JSONParser {
     ///
     /// - Parameters:
     ///   - type: The target Swift type.
-    ///   - data: The strict UTF-8 input bytes.
+    ///   - bytes: The strict UTF-8 input bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: Native Codable strategies; composed byte coding intersects these limits with facade limits.
-    public func decode<T: Decodable>(_ type: T.Type, from data: Data, coding: JSONCodingOptions = .init()) throws -> T {
+    public func decode<T: Decodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
         // Admit the whole input before copying it once in bulk.
-        let count = UInt64(data.count)
+        let count = UInt64(bytes.count)
         try state.meter.require(.inputBytes, count); try state.meter.work(count); try state.meter.retain(count)
-        let bytes = [UInt8](data)
+        let bytes = [UInt8](bytes)
         // The parser writes a flat tape instead of JSON values; the decoder reads it in place.
         let tape = try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONTapeSink(capacity: bytes.count / 8)).parse(meter: &state.meter)
         let result = try JSONNativeDecoder(tape: tape, state: state, codingPath: []).decode(type)
@@ -176,13 +176,28 @@ extension JSONWriter {
     ///   - value: The Encodable model to encode before writing under one cumulative budget.
     ///   - coding: Native Codable strategies; composed byte coding intersects these limits with facade limits.
     public func encode<T: Encodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
+        // The encoder admits every value, key and container as it stores it, so its
+        // own tree is written directly, without building or re-admitting JSON.
+        return Data(try encodedBytes(value, coding: coding))
+    }
+    /// Encodes a Codable value and appends the document to a byte buffer.
+    ///
+    /// An empty buffer takes the bytes without a copy. The buffer is unchanged when encoding fails.
+    /// - Throws: Coding, conversion, resource or configuration errors, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The Encodable model.
+    ///   - buffer: The bytes to append to.
+    ///   - coding: Native Codable strategies; their limits intersect the facade's.
+    public func encode<T: Encodable>(_ value: T, into buffer: inout [UInt8], coding: JSONCodingOptions = .init()) throws {
+        JSONWriter.append(try encodedBytes(value, coding: coding), to: &buffer)
+    }
+    private func encodedBytes<T: Encodable>(_ value: T, coding: JSONCodingOptions) throws -> [UInt8] {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
-        // The encoder admitted every value, key and container as it stored it, so its
-        // own tree is written directly, without building or re-admitting JSON.
         let box = try JSONValueEncoder.encodeBox(value, state: state)
         let bytes = try write(encoded: box, meter: &state.meter)
         try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
-        return Data(bytes)
+        return bytes
     }
 }
