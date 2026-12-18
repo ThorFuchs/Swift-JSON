@@ -45,7 +45,7 @@ package struct CLIDiagnostics {
         if let failure = error as? JSONSchemaProviderFailure {
             switch failure {
             case .invalidConfiguration: return .init(.usage, "invalidProviderLimits")
-            case .profileMismatch: return .init(.usage, "providerProfileMismatch")
+            case .unsupportedProfile: return .init(.usage, "unsupportedProviderProfile")
             case .invalidMetadata: return .init(.usage, "invalidProviderMetadata")
             case .incompatible: return .init(.input, "providerIncompatible") // The schema command handles completed compatibility separately.
             case .limitExceeded(let metric, let limit, let attempted): return .init(.resource, "limitExceeded", metric: "provider." + metric.rawValue, limit: limit, attemptedUsage: attempted, overflow: attempted == nil)

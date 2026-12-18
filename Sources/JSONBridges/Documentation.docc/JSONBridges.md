@@ -1,13 +1,14 @@
 # ``JSONBridges``
 
-Opt-in native conversions with explicit mathematical fidelity and finite admission.
+Foundation interop for exact JSON values.
 
-Available from the 1.4.0 tag and in the published 1.5.0 release. This module depends only on JSON. Import both modules explicitly; there is no
-re-export, automatic core conformance or Foundation serialization authority.
-All five methods delegate to existing JSONNumber operations. Original code is
-Apache-2.0; no new upstream adaptation or external dependency is introduced.
+This module depends only on JSON and Foundation. Import both modules explicitly; there
+is no re-export and no automatic core conformance. JSON's own parser and writer stay
+the serialization authority: the bridge converts values, it does not parse or write.
 
-Use JSON core exact values and scoped conversions first. Opt into the bridge module only for trusted native construction or policy-explicit conversion. It does not replace strict parsing or the native Codable implementation.
+Since 2.0 the numeric projections (`Double(jsonNumber:policy:)`,
+`FixedWidthInteger.init(jsonNumber:)`, `Decimal(jsonNumber:policy:)`) live in the
+core JSON module.
 
 ## Topics
 
@@ -15,6 +16,8 @@ Use JSON core exact values and scoped conversions first. Opt into the bridge mod
 
 - <doc:DeveloperTasks>
 
-### Choosing a conversion
+### Converting Foundation objects
 
-- <doc:NumericFidelity>
+- <doc:FoundationInterop>
+- ``JSON/JSON/init(foundationObject:limits:)``
+- ``JSON/JSON/foundationObject(limits:)``

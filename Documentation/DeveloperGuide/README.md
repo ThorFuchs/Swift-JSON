@@ -41,7 +41,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Control | [Compare Basic and Detailed diagnostics](../../Sources/JSONSchema/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema |
 | Control | [Generate a certified schema example](../../Sources/JSONSchemaExamples/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaExamples |
 | Control | [Read and write RFC 7464 text sequences](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
-| Control | [Bridge a trusted exact integer](../../Sources/JSONBridges/Documentation.docc/DeveloperTasks.md) | JSON, JSONBridges |
+| Control | [Bridge Foundation object graphs](../../Sources/JSONBridges/Documentation.docc/DeveloperTasks.md) | JSON, JSONBridges |
 | Control | [Author and validate an explicit schema](../../Sources/JSONSchemaDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaDSL |
 | Control | [Read a bounded batch of typed paths](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Observe rows without inferring a schema](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
@@ -524,27 +524,31 @@ print("DX-A text-sequences PASS")
 
 [Product guide: JSONStreaming](../../Sources/JSONStreaming/Documentation.docc/TextSequences.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideTextSequences/main.swift)
 
-### Bridge a trusted exact integer
+### Bridge Foundation object graphs
 
-Products: `JSON`, `JSONBridges`. Imports: `JSON`, `JSONBridges`.
+Products: `JSON`, `JSONBridges`. Imports: `Foundation`, `JSON`, `JSONBridges`.
 
-Opt in to native integer conversion without a binary floating-point detour.
+Convert JSONSerialization-style Any graphs to exact JSON values and back.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import JSON
 import JSONBridges
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
-let n: UInt64 = 9_007_199_254_740_993
-try expect(try UInt64(jsonNumber: n.jsonNumber()) == n)
+let graph: [String: Any] = ["id": UInt64(9_007_199_254_740_993), "done": false, "tags": ["a", NSNull()]]
+let value = try JSON(foundationObject: graph)
+try expect(value["id"] == 9_007_199_254_740_993 && value["done"] == false)
+let back = try value.foundationObject() as? [String: Any]
+try expect(back?["id"] as? UInt64 == 9_007_199_254_740_993)
 print("DX-A exact-bridge PASS")
 ```
 
-**Boundary.** Trusted integer construction is unmetered; bounded parsing/admission is separate. Use explicit exact/rounded policies for floating projection, and treat Foundation Decimal as a separate representability boundary.
+**Boundary.** Dictionaries have no order, so members are sorted by key; unsupported values throw instead of being dropped, and numbers keep exact integers beyond Double precision.
 
-[Product guide: JSONBridges](../../Sources/JSONBridges/Documentation.docc/NumericFidelity.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideExactBridge/main.swift)
+[Product guide: JSONBridges](../../Sources/JSONBridges/Documentation.docc/FoundationInterop.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideExactBridge/main.swift)
 
 ### Author and validate an explicit schema
 

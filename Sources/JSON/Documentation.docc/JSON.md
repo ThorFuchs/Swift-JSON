@@ -81,6 +81,7 @@ belongs exclusively to each invocation.
 - <doc:ExactValuesAndCoding>
 - <doc:DirectModelCoding>
 - <doc:QuickEntryPoints>
+- <doc:NumericFidelity>
 - <doc:CommandLine>
 - <doc:ExactPersistence>
 - <doc:VersionedEnvelopes>
