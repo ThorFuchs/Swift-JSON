@@ -354,11 +354,11 @@ private func unwrapSingleRows(_ source: String) -> String {
         meter.checkpointObserver = { work in
             if work >= threshold { withUnsafeCurrentTask { $0?.cancel() } }
         }
-        #expect(throws: CancellationError.self) {
+        #expect(throws: JSONFailure.cancelled) {
             try JSONHTMLRenderer().render(root, meter: &meter)
         }
         #expect(meter.used(.retainedBytes) == 17 && meter.used(.workUnits) >= threshold)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
     }
     try await task.value
 }

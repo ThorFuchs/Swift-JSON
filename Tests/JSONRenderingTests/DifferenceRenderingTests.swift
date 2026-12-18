@@ -97,5 +97,5 @@ private func download(_ html: String, named name: String) throws -> String {
     }
     task.cancel()
     do { try await task.value; Issue.record("Cancelled rendering must throw") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }

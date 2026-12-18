@@ -177,7 +177,7 @@ private func navigationFailure(_ body: () throws -> Void) -> JSONFailure? {
         return try JSONTraversal(document: .init(root: .null)).collect()
     }
     do { _ = try await task.value; Issue.record("Cancelled admission succeeded") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }
 
 @Test func navigationCancellationAfterVisitorCannotBecomeStop() async {
@@ -188,7 +188,7 @@ private func navigationFailure(_ body: () throws -> Void) -> JSONFailure? {
         }
     }
     do { _ = try await task.value; Issue.record("Cancellation became successful stop") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }
 
 @Test func navigationCancellationInsideOwnedFilteredLoop() async throws {
@@ -202,7 +202,7 @@ private func navigationFailure(_ body: () throws -> Void) -> JSONFailure? {
         return try walk.collect(options: .init(emitKinds: []))
     }
     do { _ = try await task.value; Issue.record("Owned filtered loop ignored cancellation") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }
 
 @Test func navigationSharedImmutableRootIndependentInvocations() async throws {

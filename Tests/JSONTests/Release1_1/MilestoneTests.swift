@@ -89,11 +89,11 @@ import Testing
                 state.meter.checkpointObserver = { work in
                     if work > before { withUnsafeCurrentTask { $0?.cancel() } }
                 }
-                do { _ = try root["name"].requiredString() } catch is CancellationError {}
+                do { _ = try root["name"].requiredString() } catch let cancellation as JSONFailure where cancellation.isCancellation {}
                 return true
             }
             return false
-        } catch is CancellationError { return true }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
     }
     #expect(try await task.value)
 }
@@ -141,7 +141,7 @@ private func indexIdentity<I: ProbeIndex>(_ type: I.Type) throws {
         do {
             for _ in 0..<10000 { _ = try index.find(query, meter: &meter) }
             return 0
-        } catch is CancellationError { return meter.statistics()[.workUnits] }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return meter.statistics()[.workUnits] }
     }
     #expect(try await task.value > 0)
 }

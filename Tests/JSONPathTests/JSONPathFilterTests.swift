@@ -148,7 +148,7 @@ private func filterPaths(_ input: String, _ query: String) throws -> [String] {
             withUnsafeCurrentTask { $0?.cancel() }
             return try JSONPathEvaluator.evaluate(root, using: plan)
         }
-        await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+        await #expect(throws: JSONFailure.cancelled) { _ = try await cancelled.value }
         try await withThrowingTaskGroup(of: Bool.self) { group in
             for i in 0..<8 {
                 group.addTask {

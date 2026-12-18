@@ -94,7 +94,7 @@ private func d01Resource(_ metric: JSONResourceMetric, _ body: () throws -> Void
         withUnsafeCurrentTask { $0?.cancel() }
         return try validator.validateDetailedLeafWithReport(.null, against: plan)
     }
-    await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+    await #expect(throws: JSONFailure.cancelled) { _ = try await cancelled.value }
     try await withThrowingTaskGroup(of: Bool.self) { group in
         for i in 0..<8 {
             group.addTask {

@@ -57,7 +57,7 @@ public struct JSONStructuredDiagnostic: Sendable {
         if let envelope = error as? JSONEnvelopeFailure {
             return try envelope.structuredDiagnostic(includeLocation: includeLocation, limits: limits)
         }
-        if error is CancellationError {
+        if error.isJSONCancellation {
             return try make(family: "CancellationError", category: "cancellation", code: "cancelled",
                             includeLocation: includeLocation, limits: limits)
         }

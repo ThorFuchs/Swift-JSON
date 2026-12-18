@@ -61,7 +61,7 @@ public struct JSONReader: ~Copyable {
             let value = try T.decode(from: &reader)
             try reader.finish()
             return value
-        } catch let error where !(error is CancellationError) {
+        } catch let error where !error.isJSONCancellation {
             // The Codable path parses everything before decoding: the parser's failure
             // anywhere in the input wins over the model failure found first here.
             var meter = try JSONWorkMeter(limits: limits, domain: .coding)

@@ -30,7 +30,7 @@ package struct CLIDiagnostics {
         }
         if let failure = error as? FilterCompileFailure { return .init(.compile, failure.code, byteOffset: UInt64(failure.offset)) }
         if let failure = error as? FilterLanguageFailure { return .init(.language, failure.code) }
-        if error is CancellationError { return .init(.cancelled, "cancelled") }
+        if error.isJSONCancellation { return .init(.cancelled, "cancelled") }
         if let error = error as? JSONFailure {
             let category: CLIError.Category = error.category == .resource ? .resource : (error.category == .configuration ? .usage : .input)
             return .init(category, error.code.rawValue, metric: error.resource?.metric.rawValue, limit: error.resource?.limit, attemptedUsage: error.resource?.attemptedUsage, overflow: error.resource?.overflow ?? (error.code == .counterOverflow), byteOffset: error.location?.byteOffset)

@@ -141,10 +141,10 @@ private struct DXCPrivateError: Error, CustomStringConvertible {
     let pointer = try JSONPointer.fromLocation(path)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try JSONPointer.fromLocation(path) }
-        #expect(throws: CancellationError.self) { try pointer.typedLocation(in: root) }
-        #expect(throws: CancellationError.self) { try root.read { try $0.selecting(location: path) } }
-        #expect(throws: CancellationError.self) { try JSONStructuredDiagnostic.classify(CancellationError()) }
+        #expect(throws: JSONFailure.cancelled) { try JSONPointer.fromLocation(path) }
+        #expect(throws: JSONFailure.cancelled) { try pointer.typedLocation(in: root) }
+        #expect(throws: JSONFailure.cancelled) { try root.read { try $0.selecting(location: path) } }
+        #expect(throws: JSONFailure.cancelled) { try JSONStructuredDiagnostic.classify(CancellationError()) }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in

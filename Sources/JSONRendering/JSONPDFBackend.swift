@@ -62,22 +62,22 @@
             self.page = page
         }
         package func load(_ html: String) async throws {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             var events = 0
             do {
                 for try await event in page.load(html: html) {
-                    try Task.checkCancellation()
+                    try JSONFailure.checkCancellation()
                     events += 1
                     guard events <= 8 else { throw JSONPDFFailure.navigationFailed }
                     if event == .finished { return }
                 }
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.navigationFailed
             }
             throw JSONPDFFailure.navigationFailed
         }
         package func layout(width: Double) async throws -> JSONPDFGeometry {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 // Fixed client-world print-profile code; content JS stays disabled. Fonts
                 // readiness and a synchronous layout query replace correctness sleeps.
@@ -88,12 +88,12 @@
                     values[4] == 0, values[5] == 0
                 else { throw JSONPDFFailure.layoutFailed }
                 return .init(width: values[0], height: ceil(values[1]), lineHeight: values[2])
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func textInfo() async throws -> JSONPDFTextInfo {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 let result = try await page.callJavaScript(
                     "return [getComputedStyle(document.querySelector('pre')).tabSize,document.querySelector('pre code').childNodes.length];",
@@ -104,12 +104,12 @@
                     let count = values[1] as? Int, count > 0
                 else { throw JSONPDFFailure.layoutFailed }
                 return .init(count: count, tabWidth: tabWidth)
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func textRun(at index: Int) async throws -> JSONPDFTextRun {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 // One native DOM primitive per call: no uninterruptible owned JS loop
                 // and no owned run array allocated outside the job's cumulative meter.
@@ -123,22 +123,22 @@
                     throw JSONPDFFailure.layoutFailed
                 }
                 return .init(kind: row[0], text: row[1])
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func beginFragments(height: Double) async throws {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 _ = try await page.callJavaScript(
                     "const root=document.querySelector('.print-json'); window.__jhPDFScan={walker:document.createTreeWalker(root,NodeFilter.SHOW_TEXT),rects:null,index:0,media:root.querySelectorAll('img,math,.color-swatch,.scalar-item,.record-card'),mediaIndex:0,height:height}; return 1;",
                     arguments: ["height": height], contentWorld: .defaultClient)
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func nextFragment() async throws -> JSONPDFFragmentStep {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 // At most one text node/media element/rectangle per invocation. DOM
                 // lists are SDK state; no owned JavaScript loop or generated array grows.
@@ -154,12 +154,12 @@
                 case 2: return .end
                 default: throw JSONPDFFailure.layoutFailed
                 }
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func captureRowCount() async throws -> Int {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 let result = try await page.callJavaScript(
                     "window.__jhPDFRows=document.querySelectorAll('.print-json .scalar-item,.print-json .record-card');return window.__jhPDFRows.length;",
@@ -168,24 +168,24 @@
                     throw JSONPDFFailure.layoutFailed
                 }
                 return count
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func setCaptureVisibility(at index: Int, region: JSONPDFRectangle) async throws {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 _ = try await page.callJavaScript(
                     "const e=window.__jhPDFRows.item(index);if(!e)throw new Error('Missing row');const r=e.getBoundingClientRect();e.style.visibility=r.bottom<=top||r.top>=bottom?'hidden':'visible';return 1;",
                     arguments: [
                         "index": index, "top": region.y, "bottom": region.y + region.height,
                     ], contentWorld: .defaultClient)
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.layoutFailed
             }
         }
         package func capture(_ rectangle: JSONPDFRectangle) async throws -> Data {
-            guard let page else { throw CancellationError() }
+            guard let page else { throw JSONFailure.cancelled }
             do {
                 return try await page.exported(
                     as: .pdf(
@@ -193,7 +193,7 @@
                             CGRect(
                                 x: rectangle.x,
                                 y: rectangle.y, width: rectangle.width, height: rectangle.height))))
-            } catch is CancellationError { throw CancellationError() } catch {
+            } catch let error where error.isJSONCancellation { throw JSONFailure.cancelled } catch {
                 throw JSONPDFFailure.captureFailed
             }
         }
@@ -216,7 +216,7 @@
         private var textLength = 0
         private var textOffset = 0
         package func configure(_ source: JSONPDFText) throws {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             let font = CTFontCreateWithName("Menlo-Regular" as CFString, 11, nil)
             let paragraph = NSMutableParagraphStyle()
             paragraph.minimumLineHeight = 16
@@ -226,7 +226,7 @@
             paragraph.tabStops = []
             let value = NSMutableAttributedString(string: "")
             for run in source.runs {
-                try Task.checkCancellation()
+                try JSONFailure.checkCancellation()
                 let rgb: (Double, Double, Double)
                 switch run.kind {
                 case "key": rgb = (102 / 255.0, 59 / 255.0, 131 / 255.0)
@@ -253,7 +253,7 @@
         package func nextTextPage(contentWidth: Double, contentHeight: Double) throws
             -> JSONPDFTextPage
         {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             guard let setter, textOffset < textLength,
                 let data = CFDataCreateMutable(nil, 0), let consumer = CGDataConsumer(data: data)
             else {
@@ -282,7 +282,7 @@
             pageContext.closePDF()
             textOffset += range.length
             let lines = CFArrayGetCount(CTFrameGetLines(frame))
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             let (heightPoints, overflow) = UInt64(lines).multipliedReportingOverflow(by: 16)
             guard !overflow else { throw JSONPDFFailure.counterOverflow(.contentHeightPoints) }
             return .init(
@@ -308,7 +308,7 @@
             self.context = context
         }
         package func append(_ data: Data, region: JSONPDFRectangle) throws {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             guard let context, let provider = CGDataProvider(data: data as CFData),
                 let source = CGPDFDocument(provider), source.numberOfPages == 1,
                 let page = source.page(at: 1), !source.isEncrypted
@@ -331,10 +331,10 @@
             context.restoreGState()
             context.endPDFPage()
             pages += 1
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
         }
         package func finish(maximumBytes: UInt64, expectedPages: UInt64) throws -> Data {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             guard let context, let buffer, pages == expectedPages else {
                 throw JSONPDFFailure.captureFailed
             }

@@ -10,7 +10,7 @@ private enum BridgeOutcome<T: Equatable>: Equatable {
 private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutcome<T> {
     do { return .value(try body()) }
     catch let error as JSONFailure { return .failure(error) }
-    catch is CancellationError { return .cancelled }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { return .cancelled }
 }
 
 @Test func e2TrustedIntegersRetainExactMathematicalValues() throws {
@@ -108,10 +108,10 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
     let n = try JSONNumber(parsing: "0.125")
     let cancelled = await Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try Int(jsonNumber: JSONNumber(integer: 1)) }
-        #expect(throws: CancellationError.self) { try Double(jsonNumber: n) }
-        #expect(throws: CancellationError.self) { try Decimal(jsonNumber: n) }
-        #expect(throws: CancellationError.self) { try 0.125.jsonNumberFromRoundTripText() }
+        #expect(throws: JSONFailure.cancelled) { try Int(jsonNumber: JSONNumber(integer: 1)) }
+        #expect(throws: JSONFailure.cancelled) { try Double(jsonNumber: n) }
+        #expect(throws: JSONFailure.cancelled) { try Decimal(jsonNumber: n) }
+        #expect(throws: JSONFailure.cancelled) { try 0.125.jsonNumberFromRoundTripText() }
         // Trusted integer construction is intentionally unmetered, just like its delegate.
         #expect(1.jsonNumber() == JSONNumber(integer: 1))
         return true

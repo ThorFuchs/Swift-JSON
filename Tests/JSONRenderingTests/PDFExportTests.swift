@@ -160,7 +160,7 @@ private func syntaxPDFInput(_ value: JSON, options: JSONExportOptions = .init())
                 })
         }
         do { _ = try await task!.value; Issue.record("Cancellation accepted PDF at \(stage)") }
-        catch { #expect(error is CancellationError) }
+        catch { #expect(error.isJSONCancellation) }
         #expect(!item.availableFormats.contains(.pdf))
     }
 }
@@ -288,7 +288,7 @@ private func syntaxPDFInput(_ value: JSON, options: JSONExportOptions = .init())
     let successful = Task { @MainActor in try await item.preparingPDFWithReport() }
     cancelled.cancel()
     do { _ = try await cancelled.value; Issue.record("Cancelled job returned PDF") }
-    catch { #expect(error is CancellationError && stopped.stopped) }
+    catch { #expect(error.isJSONCancellation && stopped.stopped) }
     stopped.pending?.resume(returning: Data()); stopped.pending = nil
     let result = try await successful.value
     #expect(result.pageCount > 1 && result.result.availableFormats.contains(.pdf))

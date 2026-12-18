@@ -24,7 +24,7 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
     /// - Returns: Complete records and statistics from the same iterator ledger.
     /// - Throws: Source, syntax, configuration, resource failure or cancellation.
     public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
         let driver = try NDJSONDriver(upstream: source.makeAsyncIterator(), limits: options.limits)
         var values: [JSON] = []

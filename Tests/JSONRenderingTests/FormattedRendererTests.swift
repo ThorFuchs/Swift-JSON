@@ -176,10 +176,10 @@ private func body(_ html: String) throws -> [UInt8] {
         meter.checkpointObserver = { work in
             if work >= 512 { withUnsafeCurrentTask { $0?.cancel() } }
         }
-        #expect(throws: CancellationError.self) { try syntaxRenderer().render(.null, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try syntaxRenderer().render(.null, meter: &meter) }
         #expect(meter.used(.workUnits) >= 512 && meter.used(.outputBytes) > 0)
         #expect(meter.used(.retainedBytes) == 17)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
         try meter.release(17)
     }
     try await task.value

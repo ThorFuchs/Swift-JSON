@@ -148,7 +148,7 @@ private func sendable<T: Sendable>(_ value: T) { _ = value }
         }
         print("EXACT_PROJECTION_CHECK concurrent-reads passed")
         let cancelled = Task { withUnsafeCurrentTask { $0?.cancel() }; return try set.member(at: 0) }
-        do { _ = try await cancelled.value; preconditionFailure("Cancelled operation cannot publish") } catch is CancellationError { }
+        do { _ = try await cancelled.value; preconditionFailure("Cancelled operation cannot publish") } catch let cancellation as JSONFailure where cancellation.isCancellation { }
         try expect(try set.member(at: 0).result.numberValue?.originalLexeme == "0.10")
         print("EXACT_PROJECTION_CHECK cancellation-health passed")
         print("EXACT_PROJECTION_CONSUMER passed cases=20")

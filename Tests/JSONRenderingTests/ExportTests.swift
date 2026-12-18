@@ -135,11 +135,11 @@ import UniformTypeIdentifiers
     let task = Task {
         var meter = try JSONWorkMeter(limits: .balanced, domain: .writing); try meter.retain(17)
         meter.checkpointObserver = { work in if work > 1_000 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) {
+        #expect(throws: JSONFailure.cancelled) {
             try JSONExportDocument.prepare(.string(String(repeating: "x", count: 2_000)), options: .init(), meter: &meter)
         }
         #expect(meter.used(.workUnits) > 1_000 && meter.used(.retainedBytes) == 17)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
     }
     try await task.value
 }
@@ -246,10 +246,10 @@ import UniformTypeIdentifiers
     let task = Task {
         var meter = try JSONWorkMeter(limits: .balanced, domain: .writing)
         meter.checkpointObserver = { work in if work >= threshold { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try JSONExportDocument.prepare(root, options: options, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try JSONExportDocument.prepare(root, options: options, meter: &meter) }
         #expect(meter.used(.outputBytes) == baseline.operation[.outputBytes])
         #expect(meter.used(.retainedBytes) == 0)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
     }
     try await task.value
 }

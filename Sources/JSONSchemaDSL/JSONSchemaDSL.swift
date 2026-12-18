@@ -127,7 +127,7 @@ extension JSONSchemaRepresentable {
     /// - Returns: The admitted schema document.
     /// - Throws: Invalid declarations (including duplicate keywords), resource/configuration failure or cancellation.
     public func document(limits: JSONLimits = .balanced) throws -> JSONSchemaDocument {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         return try schemaNode.finalize(limits: limits, domain: .schemaCompilation) { raw, meter in
             try JSONSchemaDocument(raw, meter: &meter)

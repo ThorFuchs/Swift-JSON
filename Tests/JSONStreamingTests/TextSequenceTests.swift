@@ -98,5 +98,5 @@ private func failure(_ text: String, skip: Bool = false, limits: JSONLimits = .b
     }
     task.cancel()
     do { try await task.value; Issue.record("Cancelled reading must throw") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }

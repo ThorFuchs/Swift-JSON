@@ -123,10 +123,10 @@ private func dxbCompileFailure<T>(_ body: () throws -> T) throws -> JSONSchemaCo
     let expected = try plan.validateDetailedReport("aaa")
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try compiler.compileRaw(raw) }
-        #expect(throws: CancellationError.self) { try plan.validateReport("aaa") }
-        #expect(throws: CancellationError.self) { try plan.validateDetailed("aaa") }
-        #expect(throws: CancellationError.self) { try plan.validateDetailedReport("aaa") }
+        #expect(throws: JSONFailure.cancelled) { try compiler.compileRaw(raw) }
+        #expect(throws: JSONFailure.cancelled) { try plan.validateReport("aaa") }
+        #expect(throws: JSONFailure.cancelled) { try plan.validateDetailed("aaa") }
+        #expect(throws: JSONFailure.cancelled) { try plan.validateDetailedReport("aaa") }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in

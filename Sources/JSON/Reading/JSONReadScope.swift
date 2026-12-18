@@ -128,8 +128,8 @@ package final class JSONReadScope {
     }
     package func run<T>(_ path: [JSONLocationComponent], _ body: (JSONCodingState) throws -> T) throws -> T {
         do { return try body(check()) }
-        catch is CancellationError {
-            let error = CancellationError(); if state?.failure == nil { state?.failure = error }; throw error
+        catch let error where error.isJSONCancellation {
+            let error = JSONFailure.cancelled; if state?.failure == nil { state?.failure = error }; throw error
         }
         catch let failure as JSONFailure where failure.category == .resource {
             if state?.failure == nil { state?.failure = failure }; throw failure

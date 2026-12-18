@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 /// A structured JSON operation error without a retained rejected payload.
 ///
-/// Resource failures carry the violated metric. Cancellation propagates separately
-/// as `CancellationError`; schema compilation and evaluation have their own errors.
+/// Resource failures carry the violated metric. Cancellation of the surrounding task
+/// is the `cancellation` category with code `cancelled`, so operations whose only
+/// failures are their own can declare `throws(JSONFailure)`. Schema compilation and
+/// evaluation have their own errors.
 public struct JSONFailure: Error, Sendable, Equatable {
     /// A stable classification of the failed operation.
     public struct Category: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
@@ -29,6 +31,8 @@ public struct JSONFailure: Error, Sendable, Equatable {
         public static let configuration = Self(rawValue: "configuration")
         /// A finite capacity, work quota or checked counter was exhausted.
         public static let resource = Self(rawValue: "resource")
+        /// The surrounding task was cancelled.
+        public static let cancellation = Self(rawValue: "cancellation")
     }
     /// A stable machine-readable reason without arbitrary input text.
     public struct Code: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
@@ -75,6 +79,8 @@ public struct JSONFailure: Error, Sendable, Equatable {
         public static let failedTest = Self(rawValue: "failedTest")
         /// A Patch declaration or requested edit is invalid.
         public static let invalidOperation = Self(rawValue: "invalidOperation")
+        /// The surrounding task was cancelled before the operation finished.
+        public static let cancelled = Self(rawValue: "cancelled")
     }
     /// The stable error category.
     public let category: Category
@@ -105,4 +111,29 @@ public struct JSONFailure: Error, Sendable, Equatable {
     public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
         try JSONStructuredDiagnostic.classify(self, includeLocation: includeLocation, limits: limits)
     }
+}
+extension JSONFailure {
+    /// The failure for a cancelled task.
+    public static var cancelled: JSONFailure { JSONFailure(.cancellation, code: .cancelled) }
+    /// True when the surrounding task was cancelled.
+    public var isCancellation: Bool { category == .cancellation }
+    /// Throws ``cancelled`` when the current task is cancelled; the typed
+    /// counterpart of `JSONFailure.checkCancellation()`.
+    ///
+    /// - Throws: ``cancelled`` when the task is cancelled.
+    public static func checkCancellation() throws(JSONFailure) {
+        if Task.isCancelled { throw cancelled }
+    }
+}
+extension Error {
+    /// True for a cancelled task, whether reported as `JSONFailure` or `CancellationError`.
+    package var isJSONCancellation: Bool {
+        if self is CancellationError { return true }
+        if let failure = self as? JSONFailure { return failure.isCancellation }
+        return false
+    }
+}
+extension Optional where Wrapped == any Error {
+    /// True for a present cancellation error.
+    package var isJSONCancellation: Bool { self?.isJSONCancellation ?? false }
 }

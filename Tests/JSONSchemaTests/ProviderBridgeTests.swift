@@ -185,9 +185,9 @@ private let formatBridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesForma
         var meter = try JSONWorkMeter(limits: .balanced, domain: .schemaCompilation)
         meter.checkpointObserver = { work in if work > 1_000 { withUnsafeCurrentTask { $0?.cancel() } } }
         do { _ = try formatBridge.check(schema.raw, registry: .empty, meter: &meter); Issue.record("Expected in-loop cancellation") }
-        catch { #expect(error is CancellationError) }
+        catch { #expect(error.isJSONCancellation) }
         let work = meter.used(.workUnits)
-        #expect(throws: CancellationError.self) { try meter.work() }
+        #expect(throws: JSONFailure.cancelled) { try meter.work() }
         #expect(meter.used(.workUnits) == work)
     }
     try await task.value

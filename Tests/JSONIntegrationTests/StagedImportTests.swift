@@ -92,7 +92,7 @@ private func ndjsonImport(_ state: ImportSource, limits: JSONLimits = .balanced)
 @Test func qaE2ERootImportCancellationAfterProvisionalAcceptanceIsTerminal() async {
     let source = ImportSource(["[1,", "2]", "unused"], cancelAt: 2)
     let result = await Task { await arrayImport(source) }.value
-    #expect(result.error is CancellationError && result.accepted == [1] && result.committed.isEmpty)
+    #expect(result.error.isJSONCancellation && result.accepted == [1] && result.committed.isEmpty)
     #expect(result.completions == 0 && result.terminal && result.statistics == nil)
     #expect(await source.count() == 2)
 }
@@ -112,7 +112,7 @@ private func ndjsonImport(_ state: ImportSource, limits: JSONLimits = .balanced)
             let failure = try #require(result.error as? JSONFailure)
             #expect(failure.category == .syntax && failure.code == .trailingData)
         case 1: #expect(result.error as? ImportError == .source)
-        case 2: #expect(result.error is CancellationError)
+        case 2: #expect(result.error.isJSONCancellation)
         default:
             let failure = try #require(result.error as? JSONFailure)
             #expect(failure.category == .resource && failure.resource?.metric == .totalRecords)

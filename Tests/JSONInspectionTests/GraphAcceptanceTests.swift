@@ -305,10 +305,10 @@ private func graphCore(_ body: () throws -> Void) -> JSONFailure? {
                 let captured = try JSONGraphProjection.build(document: large, profile: graphProfile).result
                 var query = GraphQuery(workObserver: observer, graph: captured, query: .breadthFirst(0), limits: limits,
                     maximumFrontier: 12, maximumVisited: 12, maximumResults: 12)
-                #expect(throws: CancellationError.self) { _ = try walk.inspectOwned(options: .init(depthLimit: 0), reducer: &query) }
+                #expect(throws: JSONFailure.cancelled) { _ = try walk.inspectOwned(options: .init(depthLimit: 0), reducer: &query) }
             } else {
                 var reducer = GraphBuilder(workObserver: observer, profile: graphProfile, limits: limits, maximumNodes: 12, maximumEdges: 11)
-                #expect(throws: CancellationError.self) {
+                #expect(throws: JSONFailure.cancelled) {
                     _ = try walk.inspectOwned(scope: .virtual(roots: [graphProfile.nodesAt, graphProfile.edgesAt], overlap: .rejectAmbiguous), options: .init(depthLimit: 1), reducer: &reducer)
                 }
             }
@@ -319,8 +319,8 @@ private func graphCore(_ body: () throws -> Void) -> JSONFailure? {
     }
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { _ = try JSONGraphProjection.build(document: doc, profile: graphProfile) }
-        #expect(throws: CancellationError.self) { _ = try graph.breadthFirst(fromNode: 0) }
+        #expect(throws: JSONFailure.cancelled) { _ = try JSONGraphProjection.build(document: doc, profile: graphProfile) }
+        #expect(throws: JSONFailure.cancelled) { _ = try graph.breadthFirst(fromNode: 0) }
     }
     await task.value
     #expect(try graph.breadthFirst(fromNode: 0).result == [0, 1, 2, 3])

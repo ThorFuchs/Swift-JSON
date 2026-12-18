@@ -26,7 +26,7 @@ import JSONStreaming
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
         var iterator = JSONValueSequence(Chunks("1")).makeAsyncIterator()
-        await #expect(throws: CancellationError.self) { try await iterator.next() }
+        await #expect(throws: JSONFailure.cancelled) { try await iterator.next() }
     }
     await task.value
 }

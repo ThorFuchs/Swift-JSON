@@ -201,9 +201,9 @@ private struct QAThrowingModel: Decodable {
             if work >= 20 { withUnsafeCurrentTask { $0?.cancel() } }
         }
         do { _ = try JSONBase64.decode(canonical, meter: &local); Issue.record("Cancellation disappeared") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(local.used(.retainedBytes) == 17 && local.used(.workUnits) >= 20)
-        #expect(throws: CancellationError.self) { try local.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try local.checkpoint() }
         try local.release(17)
     }
     try await cancelled.value

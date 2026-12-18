@@ -24,7 +24,7 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
     /// - Returns: Complete ordered elements and cumulative iterator statistics.
     /// - Throws: Source, syntax, configuration, resource failure or cancellation.
     public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
         let driver = try JSONArrayStreamDriver(upstream: source.makeAsyncIterator(), options: options)
         var values: [JSON] = []
