@@ -17,7 +17,12 @@ package struct JSONBufferLexer {
         let count = bytes.count
         while index < count {
             let byte = bytes[index]
-            if byte == 32 || byte == 9 || byte == 10 || byte == 13 { index += 1; continue }
+            if byte == 32 || byte == 9 || byte == 10 || byte == 13 {
+                index += 1
+                // Indentation: runs of spaces go eight at a time.
+                if index < count && bytes[index] == 32 { index = JSONSWAR.spaceRun(bytes, from: index) }
+                continue
+            }
             guard byte == 47, syntax.allowsComments else { return true }
             try comment()
         }
@@ -141,15 +146,16 @@ package struct JSONBufferLexer {
             // copy, and charged as one run while it stays inside the bound. Anything else,
             // and the bytes past the bound, take the per-byte paths below.
             let runStart = index
-            var scan = index
-            let limit = min(count, scan &+ charges.bulkRoom)
+            let limit = min(count, index &+ charges.bulkRoom)
+            // Whole blocks of printable ASCII go eight bytes at a time.
+            var scan = JSONSWAR.plainStringRun(bytes, from: index, limit: limit)
             while scan < limit {
                 let byte = bytes[scan]
                 if byte &- 32 < 96 {
                     if byte == 34 || byte == 92 { break }
                     scan &+= 1
                 } else if byte >= 128, let length = validSequence(at: scan, limit: limit) {
-                    scan &+= length
+                    scan = JSONSWAR.plainStringRun(bytes, from: scan &+ length, limit: limit)
                 } else { break }
             }
             charges.appendRun(scan &- runStart)
