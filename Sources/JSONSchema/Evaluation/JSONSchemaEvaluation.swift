@@ -37,11 +37,11 @@ package struct JSONSchemaEvaluation {
                 if equal { throw JSONSchemaEvaluationFailure(.nonproductiveReference) }
             }
         }
-        var ownedPath: [JSONLocationComponent] = [], ownedTrace: [JSONKey] = []
         try meter.retain(JSONLogicalWeights.frame)
-        for item in path { try meter.work(); try meter.retain(16); bytes += 16; ownedPath.append(item) }
-        for token in trace { try meter.work(); try meter.retain(16); bytes += 16; ownedTrace.append(token) }
-        return .init(node: node, instance: instance, path: ownedPath, trace: ownedTrace, scope: nextScope, returning: returning, ownedBytes: bytes)
+        // The frame owns its path and trace: charged per element, stored without copying.
+        for _ in path { try meter.work(); try meter.retain(16); bytes += 16 }
+        for _ in trace { try meter.work(); try meter.retain(16); bytes += 16 }
+        return .init(node: node, instance: instance, path: path, trace: trace, scope: nextScope, returning: returning, ownedBytes: bytes)
     }
     private func push(_ step: Frame.Step, frame: inout Frame, meter: inout JSONWorkMeter) throws {
         try meter.work(); try meter.retain(16); frame.ownedBytes += 16; frame.steps.append(step)
@@ -407,11 +407,10 @@ package struct JSONSchemaEvaluation {
             if !boolean { try issue(nil,frame: &frame,meter: &meter) }
             try push(.finish,frame: &frame,meter: &meter); return
         }
-        for member in node.raw.objectValue! {
+        for assertion in node.assertions {
             try meter.work()
-            guard let keyword = try Keyword.classify(member.key,meter: &meter), node.vocabulary.applies(keyword) else { continue }
-            if try !JSONSchemaAssertions.test(keyword,declaration: member.value,instance: frame.instance,meter: &meter) {
-                try issue(keyword,frame: &frame,meter: &meter)
+            if try !JSONSchemaAssertions.test(assertion.keyword,declaration: assertion.declaration,instance: frame.instance,meter: &meter) {
+                try issue(assertion.keyword,frame: &frame,meter: &meter)
             }
         }
         if let subject = frame.instance.stringValue {
@@ -448,8 +447,8 @@ package struct JSONSchemaEvaluation {
         return nil
     }
     private func trace(_ frame: Frame, keyword: Keyword, token: JSONKey?, meter: inout JSONWorkMeter) throws -> [JSONKey] {
-        var result: [JSONKey] = []
-        for key in frame.trace { try meter.work(); try meter.retain(16); result.append(key) }
+        var result = frame.trace
+        for _ in result { try meter.work(); try meter.retain(16) }
         try meter.retain(16); result.append(try JSONKey(keyword.rawValue,meter: &meter))
         if let token { try meter.retain(16); result.append(token) }
         return result
@@ -538,10 +537,12 @@ package struct JSONSchemaEvaluation {
         }
         while !frames.isEmpty {
             try meter.work()
-            var frame = frames.removeLast()
-            guard let step = frame.steps.popLast() else { throw JSONSchemaEvaluationFailure(.backend) }
-            try meter.release(16); frame.ownedBytes -= 16
+            // The top frame is stepped in place; it leaves the stack only when it finishes.
+            let top = frames.count - 1
+            guard let step = frames[top].steps.popLast() else { throw JSONSchemaEvaluationFailure(.backend) }
+            try meter.release(16); frames[top].ownedBytes -= 16
             if case .finish = step {
+                var frame = frames.removeLast()
                 if frame.outcome.valid { try applicatorAnnotations(&frame,meter: &meter); try annotations(&frame,meter: &meter) }
                 else { try discardAnnotations(&frame.outcome,meter: &meter) }
                 while var capture = frame.applicatorAnnotations.popLast() {
@@ -565,17 +566,17 @@ package struct JSONSchemaEvaluation {
                 }
                 continue
             }
-            let request = try dispatch(step,frame: &frame,meter: &meter)
-            frames.append(frame)
+            let request = try dispatch(step,frame: &frames[top],meter: &meter)
             if let request {
-                var path: [JSONLocationComponent] = []
-                for component in frame.path { try meter.work(); try meter.retain(16); path.append(component) }
+                // Charged per component as an element-wise copy; the array itself is shared.
+                var path = frames[top].path
+                for _ in path { try meter.work(); try meter.retain(16) }
                 if let component = request.component { try meter.retain(16); path.append(component) }
-                let trace = try trace(frame,keyword: request.child.keyword,token: request.child.token,meter: &meter)
-                var next = try makeFrame(node: request.child.target,instance: request.instance,path: path,trace: trace,scope: frame.scope,
+                let trace = try trace(frames[top],keyword: request.child.keyword,token: request.child.token,meter: &meter)
+                var next = try makeFrame(node: request.child.target,instance: request.instance,path: path,trace: trace,scope: frames[top].scope,
                                          returning: request.returning,ancestors: frames,meter: &meter)
                 try meter.release(UInt64(trace.count + path.count)*16)
-                if let arena = frame.detail {
+                if let arena = frames[top].detail {
                     let before = meter.used(.retainedBytes)
                     let location = try locations(nil,frame: next,meter: &meter)
                     next.detail = arena
