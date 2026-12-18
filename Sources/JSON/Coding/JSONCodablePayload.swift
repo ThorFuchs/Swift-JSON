@@ -21,14 +21,25 @@ public struct JSONCodablePayload: Sendable, Codable {
     ///   - limits: Finite ceilings intersected with the balanced persistence profile.
     /// - Throws: Resource/configuration failure or cancellation; no partial payload.
     public init(preserving value: JSON, limits: JSONLimits = .balanced) throws {
-        self = try Self.preservingWithReport(value, limits: limits).result
+        self = try Self.preservingReport(value, limits: limits).result
+    }
+    /// Creates a payload and reports owned writing, copies and prospective envelope checks.
+    /// - Parameters:
+    ///   - value: The exact JSON value to preserve.
+    ///   - limits: Tightening ceilings; a larger profile cannot widen automatic persistence.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    /// - Throws: Resource/configuration failure or cancellation.
+    public static func preserving(_ value: JSON, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> Self {
+        let report = try Self.preservingReport(value, limits: limits)
+        statistics = report.statistics
+        return report.result
     }
     /// Creates a payload and reports owned writing, copies and prospective envelope checks.
     /// - Parameters:
     ///   - value: The exact JSON value to preserve.
     ///   - limits: Tightening ceilings; a larger profile cannot widen automatic persistence.
     /// - Throws: Resource/configuration failure or cancellation.
-    public static func preservingWithReport(_ value: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<Self> {
+    package static func preservingReport(_ value: JSON, limits: JSONLimits = .balanced) throws -> JSONOperationReport<Self> {
         var meter = try JSONWorkMeter(limits: JSONLimits.balanced.intersection(limits), domain: .coding)
         let bytes = try JSONWriter(options: .init(numberStyle: .preserved)).write(value, meter: &meter)
         try envelopeCapacity(UInt64(bytes.count), meter: &meter)
@@ -40,11 +51,20 @@ public struct JSONCodablePayload: Sendable, Codable {
     /// Opens a validated payload through a new complete strict parse operation.
     /// - Parameter limits: Finite ceilings intersected with the balanced profile.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func value(limits: JSONLimits = .balanced) throws -> JSON { try valueWithReport(limits: limits).result }
+    public func value(limits: JSONLimits = .balanced) throws -> JSON { try valueReport(limits: limits).result }
     /// Parses afresh and reports owned stored-byte admission, copying and parsing.
     /// - Parameter limits: Tightening ceilings; stored data never selects limits.
     /// - Throws: Resource/configuration failure or cancellation.
-    public func valueWithReport(limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
+    /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func value(limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSON {
+        let report = try valueReport(limits: limits)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Parses afresh and reports owned stored-byte admission, copying and parsing.
+    /// - Parameter limits: Tightening ceilings; stored data never selects limits.
+    /// - Throws: Resource/configuration failure or cancellation.
+    package func valueReport(limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
         var meter = try JSONWorkMeter(limits: JSONLimits.balanced.intersection(limits), domain: .parsing)
         try Self.admit(utf8, meter: &meter)
         let value = try Self.parse(utf8, meter: &meter)

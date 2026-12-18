@@ -80,7 +80,7 @@ import Testing
     options.writesPlainConstructedIntegers = true
     let bytes = try JSONWriter(options: options).write(values)
     #expect(String(decoding: bytes, as: UTF8.self) == "[10,6080,60000,-60000,6e4,1.25e2]")
-    #expect(try JSONParser().parseWithReport(Array(bytes)).result == values)
+    #expect(try JSONParser().parseReport(Array(bytes)).result == values)
     options.numberStyle = .normalized
     #expect(try JSONWriter(options: options).writeString(values) == "[10,6080,60000,-60000,60000,125]")
 }
@@ -116,5 +116,5 @@ import Testing
     options.writesPlainConstructedIntegers = true
     let bytes = try JSONWriter(options: options).write(encoded)
     #expect(String(decoding: bytes, as: UTF8.self) == #"{"count":60000}"#)
-    #expect(try JSONParser().parseWithReport(Array(bytes)).result == encoded)
+    #expect(try JSONParser().parseReport(Array(bytes)).result == encoded)
 }

@@ -64,7 +64,7 @@ func run() async throws {
     let values = try transform.collectComplete(input: array).result.map(\.value)
     precondition(values == [.null, 7, 7])
     let writer = JSONWriter(options: .init(numberStyle: .preserved))
-    let text = try writer.writeStringWithReport(.array(values)).result
+    let text = try JSONOperationReport.collecting { statistics in try writer.writeString(.array(values), statistics: &statistics) }.result
     let completed = try await JSONTopLevelArraySequence(Chunks(bytes: Array(text.utf8)))
         .collectComplete(maximumCount: 3)
     precondition(completed.result == values)

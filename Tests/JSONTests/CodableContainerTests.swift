@@ -326,14 +326,14 @@ private struct AllKeysFailure: Decodable {
 }
 @Test func qaCodableContainsCannotTurnExhaustionIntoAbsenceOrSuccess() throws {
     let value = try JSONParser().parse(#"{"value":7}"#)
-    let admitted = try JSONValueDecoder().decodeWithReport(IgnoreValue.self, from: value).statistics[.workUnits]
+    let admitted = try JSONValueDecoder().decodeReport(IgnoreValue.self, from: value).statistics[.workUnits]
     var limits = JSONLimits.balanced; limits[.workUnits] = admitted
     try resource(capture { _ = try JSONValueDecoder(options: .init(limits: limits)).decode(ContainsFailure.self, from: value) },
                  metric: .workUnits, limit: admitted, attempted: admitted + 1)
 }
 @Test func qaCodableAllKeysCannotTurnExhaustionIntoAnEmptySuccessfulModel() throws {
     let value = try JSONParser().parse(#"{"value":7}"#)
-    let admitted = try JSONValueDecoder().decodeWithReport(IgnoreValue.self, from: value).statistics[.workUnits]
+    let admitted = try JSONValueDecoder().decodeReport(IgnoreValue.self, from: value).statistics[.workUnits]
     var limits = JSONLimits.balanced; limits[.workUnits] = admitted
     try resource(capture { _ = try JSONValueDecoder(options: .init(limits: limits)).decode(AllKeysFailure.self, from: value) },
                  metric: .workUnits, limit: admitted, attempted: admitted + 1)
@@ -361,11 +361,11 @@ private struct NoEncodedValue: Encodable { func encode(to encoder: any Encoder) 
 }
 
 @Test func qaCodableNestedEncodingSharesOneInclusiveWorkLedger() throws {
-    let baseline = try JSONValueEncoder().encodeWithReport(KeyedTree())
+    let baseline = try JSONValueEncoder().encodeReport(KeyedTree())
     let used = baseline.statistics[.workUnits]
     #expect(used > 0 && baseline.statistics.domain == .coding && baseline.statistics.accountingVersion == 1)
     var limits = JSONLimits.balanced; limits[.workUnits] = used
-    let bounded = try JSONValueEncoder(options: .init(limits: limits)).encodeWithReport(KeyedTree())
+    let bounded = try JSONValueEncoder(options: .init(limits: limits)).encodeReport(KeyedTree())
     #expect(bounded.result == baseline.result && bounded.statistics[.workUnits] == used)
     limits[.workUnits] = used - 1
     try resource(capture { _ = try JSONValueEncoder(options: .init(limits: limits)).encode(KeyedTree()) },
@@ -373,11 +373,11 @@ private struct NoEncodedValue: Encodable { func encode(to encoder: any Encoder) 
 }
 @Test func qaCodableNestedDecodingSharesOneInclusiveWorkLedger() throws {
     let golden = try JSONParser().parse(#"{"object":{"value":7},"array":[null,"é"],"named":true,"super":2}"#)
-    let baseline = try JSONValueDecoder().decodeWithReport(KeyedTree.self, from: golden)
+    let baseline = try JSONValueDecoder().decodeReport(KeyedTree.self, from: golden)
     let used = baseline.statistics[.workUnits]
     #expect(used > 0 && baseline.statistics.domain == .coding && baseline.statistics.accountingVersion == 1)
     var limits = JSONLimits.balanced; limits[.workUnits] = used
-    let bounded = try JSONValueDecoder(options: .init(limits: limits)).decodeWithReport(KeyedTree.self, from: golden)
+    let bounded = try JSONValueDecoder(options: .init(limits: limits)).decodeReport(KeyedTree.self, from: golden)
     #expect(bounded.result == KeyedTree() && bounded.statistics[.workUnits] == used)
     limits[.workUnits] = used - 1
     try resource(capture { _ = try JSONValueDecoder(options: .init(limits: limits)).decode(KeyedTree.self, from: golden) },
@@ -415,7 +415,7 @@ private struct ThrowCaller: Encodable { func encode(to encoder: any Encoder) thr
 @Test func unkeyedEncodingWorkIsLinearInElementCount() throws {
     // Each append once copied and re-charged every earlier element (quadratic work and time).
     func work(_ count: Int) throws -> UInt64 {
-        try JSONValueEncoder(options: .init(limits: .offline)).encodeWithReport(Array(repeating: 1, count: count)).statistics[.workUnits]
+        try JSONValueEncoder(options: .init(limits: .offline)).encodeReport(Array(repeating: 1, count: count)).statistics[.workUnits]
     }
     let small = try work(1_000), large = try work(4_000)
     #expect(large < small * 5)

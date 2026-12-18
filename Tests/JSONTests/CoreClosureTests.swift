@@ -104,7 +104,7 @@ private struct NumberEnvelope: Codable { let payload: DelegatedExactNumber }
     let model = NumberEnvelope(payload: DelegatedExactNumber(number))
     let encoded = try JSONValueEncoder().encode(model)
     #expect(try encoded.requiredMember("payload") == .number(number))
-    let decoded = try encoded.decodeWithReport(NumberEnvelope.self)
+    let decoded = try encoded.decodeReport(NumberEnvelope.self)
     #expect(decoded.result.payload.number == number && decoded.statistics[.workUnits] > 0)
     #expect(try decoded.result.payload.number.numericText(style: .preserved) == "900719925474099312345678901234567890123456789.00")
     do {
@@ -198,7 +198,7 @@ private func wrongKind<T: Decodable>(_ type: T.Type, value: JSON, options: JSONC
     let object = try JSONObject(members: keys.map { JSONMember($0, value: .null) })
     let golden = #"{"":null,"a":null,"a/":null,"aa":null,"é":null,"é":null,"🚀":null}"#
     let writer = JSONWriter(options: .init(keyOrder: .scalar))
-    let baseline = try writer.writeWithReport(.object(object))
+    let baseline = try writer.writeReport(.object(object))
     #expect(Array(baseline.result) == Array(golden.utf8))
     #expect(object.members.map(\.key) == keys.map { JSONKey($0) })
     var limits = JSONLimits.balanced; limits[.workUnits] = baseline.statistics[.workUnits]
@@ -271,7 +271,7 @@ private struct BoundedWideFields: Encodable {
 }
 
 @Test func qaCoreWideEncodingRefusesEveryInsufficientWorkBudgetAndAcceptsTheBoundary() throws {
-    let baseline = try JSONValueEncoder().encodeWithReport(BoundedWideFields())
+    let baseline = try JSONValueEncoder().encodeReport(BoundedWideFields())
     let work = baseline.statistics[.workUnits]
     // This exhaustive quota sweep is deliberately bounded as test work too.
     try #require(work > 0 && work <= 8192)
@@ -290,7 +290,7 @@ private struct BoundedWideFields: Encodable {
         }
     }
     var limits = JSONLimits.balanced; limits[.workUnits] = work
-    let accepted = try JSONValueEncoder(options: .init(limits: limits)).encodeWithReport(BoundedWideFields())
+    let accepted = try JSONValueEncoder(options: .init(limits: limits)).encodeReport(BoundedWideFields())
     #expect(accepted.result == baseline.result && accepted.statistics[.workUnits] == work)
     #expect(golden.count == 64 && golden["k63"] == .null)
 }
@@ -333,7 +333,7 @@ private struct BoundedWideFields: Encodable {
 
 @Test func qaCorePayloadFieldEncodingSharesEveryNativeWorkBoundary() throws {
     let payload = try JSONCodablePayload(preserving: .null)
-    let baseline = try JSONValueEncoder().encodeWithReport(payload)
+    let baseline = try JSONValueEncoder().encodeReport(payload)
     let expected = try JSONParser().parse(#"{"format":"swift-json-value","version":1,"utf8Base64":"bnVsbA=="}"#)
     #expect(baseline.result == expected)
     let work = baseline.statistics[.workUnits]; try #require(work > 0 && work <= 2048)

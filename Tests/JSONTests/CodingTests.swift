@@ -63,7 +63,7 @@ private final class DerivedModel: BaseModel {
 }
 @Test func superCodingAndNonSendableModelsWorkSynchronously() throws {
     let encoded = try JSONValueEncoder().encode(DerivedModel())
-    let report = try JSONValueDecoder().decodeWithReport(DerivedModel.self, from: encoded)
+    let report = try JSONValueDecoder().decodeReport(DerivedModel.self, from: encoded)
     #expect(report.result.base == 7 && report.result.derived == "value")
 }
 /// Encoders a model keeps and writes into after its encode(to:) returned.
@@ -126,8 +126,8 @@ private struct UserInfoModel: Codable {
 
 @Test func nativeJSONKeyFingerprintSharesTheDecoderWorkBudget() throws {
     let value = JSON.string(String(repeating: "a",count: 64))
-    let text = try JSONValueDecoder().decodeWithReport(String.self,from: value)
-    let key = try JSONValueDecoder().decodeWithReport(JSONKey.self,from: value)
+    let text = try JSONValueDecoder().decodeReport(String.self,from: value)
+    let key = try JSONValueDecoder().decodeReport(JSONKey.self,from: value)
     #expect(key.result.string == text.result)
     #expect(key.statistics[.workUnits] > text.statistics[.workUnits])
     var limits = JSONLimits.balanced; limits[.workUnits] = text.statistics[.workUnits] + 1
@@ -147,7 +147,7 @@ private struct UserInfoModel: Codable {
     }
     var limits = JSONLimits.balanced; limits[.stringBytes] = 3
     #expect(throws: JSONFailure.self) { try JSONValueEncoder(options: .init(limits: limits)).encode(Data([1])) }
-    let baseline = try JSONValueDecoder().decodeWithReport(Data.self,from: "YQ==")
+    let baseline = try JSONValueDecoder().decodeReport(Data.self,from: "YQ==")
     #expect(baseline.result == Data([97]) && baseline.statistics[.workUnits] > 4)
     limits = .balanced; limits[.workUnits] = 5
     #expect(throws: JSONFailure.self) { try JSONValueDecoder(options: .init(limits: limits)).decode(Data.self,from: "YQ==") }

@@ -60,7 +60,7 @@ public struct JSONEnvelope: Sendable, Equatable {
     /// - Parameters:
     ///   - options: Limits and the canonical number policy.
     public func encode(options: JSONEnvelopeOptions = .init()) throws -> JSONEnvelopeEncoding {
-        try encodeWithReport(options: options).result
+        try encodeReport(options: options).result
     }
     /// Writes the envelope with one cumulative work ledger.
     ///
@@ -69,7 +69,20 @@ public struct JSONEnvelope: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - options: Limits and the canonical number policy.
-    public func encodeWithReport(options: JSONEnvelopeOptions = .init()) throws -> JSONOperationReport<JSONEnvelopeEncoding> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func encode(options: JSONEnvelopeOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONEnvelopeEncoding {
+        let report = try encodeReport(options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Writes the envelope with one cumulative work ledger.
+    ///
+    /// - Returns: The encoding and the ledger's charged counts.
+    /// - Throws: Inexact conversion for a number the policy refuses, resource failure or cancellation.
+    ///
+    /// - Parameters:
+    ///   - options: Limits and the canonical number policy.
+    package func encodeReport(options: JSONEnvelopeOptions = .init()) throws -> JSONOperationReport<JSONEnvelopeEncoding> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
         let writer = JSONCanonicalWriter(limits: options.limits, numberPolicy: options.numberPolicy)
         let payloadBytes = try writer.write(payload, meter: &meter)
@@ -107,7 +120,7 @@ public struct JSONEnvelope: Sendable, Equatable {
     ///   - data: The envelope bytes.
     ///   - options: Limits and the canonical number policy used for the digest.
     public static func decode(_ data: Data, options: JSONEnvelopeOptions = .init()) throws -> JSONEnvelope {
-        try decodeWithReport(data, options: options).result
+        try decodeReport(data, options: options).result
     }
     /// Reads and verifies an envelope with one cumulative work ledger.
     ///
@@ -119,7 +132,23 @@ public struct JSONEnvelope: Sendable, Equatable {
     /// - Parameters:
     ///   - data: The envelope bytes.
     ///   - options: Limits and the canonical number policy used for the digest.
-    public static func decodeWithReport(_ data: Data, options: JSONEnvelopeOptions = .init()) throws -> JSONOperationReport<JSONEnvelope> {
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public static func decode(_ data: Data, options: JSONEnvelopeOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONEnvelope {
+        let report = try Self.decodeReport(data, options: options)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Reads and verifies an envelope with one cumulative work ledger.
+    ///
+    /// See ``decode(_:options:)``.
+    ///
+    /// - Returns: The checked envelope and the ledger's charged counts.
+    /// - Throws: ``JSONEnvelopeFailure``, `JSONFailure` or cancellation, as for ``decode(_:options:)``.
+    ///
+    /// - Parameters:
+    ///   - data: The envelope bytes.
+    ///   - options: Limits and the canonical number policy used for the digest.
+    package static func decodeReport(_ data: Data, options: JSONEnvelopeOptions = .init()) throws -> JSONOperationReport<JSONEnvelope> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .core)
         try meter.require(.inputBytes, UInt64(data.count))
         var input: [UInt8] = []

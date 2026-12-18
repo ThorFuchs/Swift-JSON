@@ -35,7 +35,7 @@ enum CalibrationFailure: Error { case arguments, unexpectedOutcome }
 func observe(_ workload: Workload, count: Int, limits: JSONLimits) throws -> Observation {
     let text = workload.document(count)
     do {
-        let result = try JSONParser(options: .init(limits: limits)).parseTextWithReport(text)
+        let result = try JSONOperationReport.collecting { statistics in try JSONParser(options: .init(limits: limits)).parseText(text, statistics: &statistics) }
         guard result.result.arrayValue?.count == count else { throw CalibrationFailure.unexpectedOutcome }
         return Observation(items: count, bytes: text.utf8.count, admitted: true,
                            numericWork: result.statistics[.numericWorkUnits], work: result.statistics[.workUnits],

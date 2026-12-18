@@ -65,20 +65,20 @@ private struct GeneratedArray: AsyncSequence, Sendable {
         let small = Data(#"{"é":9007199254740993,"e\u0301":0.10000000000000001,"list":[true,null,"text"]}"#.utf8)
         let value = try parser.parse(small)
         try await measure("parse_small_exact",input: small,units: small.count,unit: "bytes") {
-            let report = try parser.parseWithReport(Array(small)); precondition(report.result == value); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try parser.parse(Array(small), statistics: &statistics) }; precondition(report.result == value); return report.statistics.peakLogicalRetainedBytes
         }
         try await measure("parse_owned_data",input: small,units: small.count,unit: "bytes") { let result = try parser.parse(small); precondition(result == value); return 0 }
         let large = Data(("[" + Array(repeating: "9007199254740993",count: 4_000).joined(separator: ",") + "]").utf8)
         try await measure("parse_large_exact_array",input: large,units: large.count,unit: "bytes") {
-            let report = try parser.parseWithReport(Array(large)); precondition(report.result.arrayValue?.count == 4_000); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try parser.parse(Array(large), statistics: &statistics) }; precondition(report.result.arrayValue?.count == 4_000); return report.statistics.peakLogicalRetainedBytes
         }
         let text = String(repeating: "unicode:é:𝄞:e\u{301}:\n",count: 20_000)
         try await measure("write_large_unicode_string",input: Data(text.utf8),units: text.utf8.count,unit: "payload_bytes") {
-            let report = try writer.writeWithReport(.string(text)); precondition(!report.result.isEmpty); return report.statistics.peakLogicalRetainedBytes
+            let report = try JSONOperationReport.collecting { statistics in try writer.write(.string(text), statistics: &statistics) }; precondition(!report.result.isEmpty); return report.statistics.peakLogicalRetainedBytes
         }
         let model = Model(count: .max,name: "e\u{301}",list: Array(0..<1000)), encoded = try JSONValueEncoder().encode(model)
         try await measure("native_value_codable",input: try writer.write(encoded),units: 1) {
-            let report = try JSONValueEncoder().encodeWithReport(model), decoded = try JSONValueDecoder().decode(Model.self,from: report.result)
+            let report = try JSONOperationReport.collecting { statistics in try JSONValueEncoder().encode(model, statistics: &statistics) }, decoded = try JSONValueDecoder().decode(Model.self,from: report.result)
             precondition(decoded == model); return report.statistics.peakLogicalRetainedBytes
         }
         let digits = String(repeating: "1234567890",count: 300)

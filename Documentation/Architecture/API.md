@@ -118,13 +118,13 @@ or shape-inferencing result builders. See [numbers and Unicode](NumbersAndUnicod
 | Entry point | Result and boundary |
 | --- | --- |
 | `JSONParser.parse(_:)` | JSON; overloads accept String, Data and [UInt8] |
-| `JSONParser.parseWithReport(_:)` | JSONOperationReport&lt;JSON&gt;; accepts [UInt8] |
+| `JSONOperationReport.collecting { statistics in try JSONParser.parse(_:, statistics: &statistics) }` | JSONOperationReport&lt;JSON&gt;; accepts [UInt8] |
 | `JSONParser.parseDocument(_:source:)` | JSONDocument; accepts Data and an optional source label |
 | `JSONWriter.write(_:)` | Owned Data containing complete strict UTF-8 JSON |
 | `JSONWriter.writeString(_:)` | Owned String with its additional retention charged |
-| `JSONWriter.writeWithReport(_:)` | JSONOperationReport&lt;Data&gt; |
+| `JSONOperationReport.collecting { statistics in try JSONWriter.write(_:, statistics: &statistics) }` | JSONOperationReport&lt;Data&gt; |
 | `JSONCanonicalWriter.write(_:)` | Owned Data containing RFC 8785 canonical UTF-8 JSON |
-| `JSONCanonicalWriter.writeWithReport(_:)` | JSONOperationReport&lt;Data&gt; |
+| `JSONOperationReport.collecting { statistics in try JSONCanonicalWriter.write(_:, statistics: &statistics) }` | JSONOperationReport&lt;Data&gt; |
 
 Parsing accepts exactly one root followed by JSON whitespace and EOF. It rejects
 BOM, malformed UTF-8, unpaired surrogate escapes, raw controls, malformed numbers,
@@ -152,7 +152,7 @@ document and discards the source label, bytes and mapping.
 ## Native Codable and field presence
 
 `JSONValueEncoder.encode(_:)` and `JSONValueDecoder.decode(_:from:)` operate directly
-on the JSON model. Their `encodeWithReport`/`decodeWithReport` counterparts expose
+on the JSON model. Their `statistics:` overloads expose
 successful counts. Standard keyed, unkeyed, single-value and superclass containers
 use invocation-owned state.
 
@@ -251,10 +251,10 @@ JSONAccessFailure carries the complete path and structured cause. Scope exit
 invalidates handles and releases root/source ownership. Resource/cancellation
 failures remain terminal when caught by a caller. See [reading](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/Reading.md).
 
-JSON `init(encoding:coding:)`, `decode(_:coding:)` and `decodeWithReport(_:coding:)`
+JSON `init(encoding:coding:)`, `decode(_:coding:)` (also with `statistics:`)
 delegate to existing native facades. JSONCodablePayload provides
-`init(preserving:limits:)`, `preservingWithReport(_:limits:)`, `value(limits:)`
-and `valueWithReport(limits:)`. Its explicit Codable Version 1 stores validated
+`init(preserving:limits:)`, `preserving(_:limits:statistics:)`, `value(limits:)`
+and `value(limits:statistics:)`. Its explicit Codable Version 1 stores validated
 UTF-8 only and shares native parent budgets. See [persistence](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.1/Persistence.md).
 
 The native ISO-8601 Date strategy now includes calendar fields as well as fractional
