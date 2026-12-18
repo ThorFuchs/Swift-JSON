@@ -90,6 +90,29 @@ private func register<T: Codable & Equatable & Sendable>(_ fixture: String, _ va
     }
 }
 
+// Swift-JSON's direct path (JSONDecodable/JSONEncodable, see DirectConformances.swift),
+// reported as library "direct". The `swiftjson` column stays the Codable path.
+private func registerDirect<T: Codable & Equatable & Sendable & JSONDecodable & JSONEncodable>(_ fixture: String, _ value: T) {
+    let canonical = try! Foundation.JSONEncoder().encode(value)
+    let encodeName = "encode.\(fixture).direct"
+    if let encoded = try? swiftJSONWriter.encode(value, coding: swiftJSONCoding),
+       (try? Foundation.JSONDecoder().decode(T.self, from: encoded)) == value {
+        Benchmark(encodeName) { benchmark in
+            for _ in benchmark.scaledIterations { blackHole(try swiftJSONWriter.encode(value, coding: swiftJSONCoding)) }
+        }
+    } else {
+        excluded(encodeName, "output does not decode back to the exact fixture")
+    }
+    let decodeName = "decode.\(fixture).direct"
+    if let decoded = try? swiftJSONParser.decode(T.self, from: canonical, coding: swiftJSONCoding), decoded == value {
+        Benchmark(decodeName) { benchmark in
+            for _ in benchmark.scaledIterations { blackHole(try swiftJSONParser.decode(T.self, from: canonical, coding: swiftJSONCoding)) }
+        }
+    } else {
+        excluded(decodeName, "decoded model differs from the fixture")
+    }
+}
+
 private func registerParse(_ fixture: String, _ data: Data) {
     for library in libraries {
         guard (try? library.parseTree(data)) != nil else { excluded("parse.\(fixture).\(library.id)", "rejected the document"); continue }
@@ -105,6 +128,10 @@ let benchmarks: @Sendable () -> Void = {
     register("items100", Fixtures.items(100))
     register("feed500", Fixtures.feed(posts: 500))
     register("geo10k", Fixtures.geometry(points: 10_000))
+    registerDirect("item", Fixtures.item())
+    registerDirect("items100", Fixtures.items(100))
+    registerDirect("feed500", Fixtures.feed(posts: 500))
+    registerDirect("geo10k", Fixtures.geometry(points: 10_000))
     registerParse("feed500", try! Foundation.JSONEncoder().encode(Fixtures.feed(posts: 500)))
     registerParse("geo10k", try! Foundation.JSONEncoder().encode(Fixtures.geometry(points: 10_000)))
 }

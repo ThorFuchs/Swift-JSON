@@ -11,8 +11,8 @@ Standard library only; reads HdrHistogram buckets stored by package-benchmark.
 import json
 import sys
 
-LIBRARIES = ['swiftjson', 'foundation', 'yyjson', 'ikiga']
-TITLES = {'swiftjson': 'Swift-JSON', 'foundation': 'Foundation', 'yyjson': 'swift-yyjson', 'ikiga': 'IkigaJSON'}
+LIBRARIES = ['swiftjson', 'direct', 'foundation', 'yyjson', 'ikiga']
+TITLES = {'swiftjson': 'Swift-JSON', 'direct': 'Swift-JSON direct', 'foundation': 'Foundation', 'yyjson': 'swift-yyjson', 'ikiga': 'IkigaJSON'}
 
 
 def value_at_index(histogram, index):

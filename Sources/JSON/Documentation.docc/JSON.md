@@ -79,6 +79,7 @@ belongs exclusively to each invocation.
 ### Guides
 
 - <doc:ExactValuesAndCoding>
+- <doc:DirectModelCoding>
 - <doc:QuickEntryPoints>
 - <doc:CommandLine>
 - <doc:ExactPersistence>
@@ -107,6 +108,14 @@ belongs exclusively to each invocation.
 - ``JSONValueEncoder``
 - ``JSONValueDecoder``
 - ``JSONCodingOptions``
+
+### Direct model coding
+- ``JSONDecodable``
+- ``JSONEncodable``
+- ``JSONReader``
+- ``JSONEmitter``
+- ``JSONFieldTable``
+- ``JSONObjectState``
 
 ### Navigation and diagnostics
 - ``JSONPointer``
