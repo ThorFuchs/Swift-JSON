@@ -142,77 +142,91 @@ public struct JSONStoreCaps: Sendable {
 }
 
 /// Stable typed construction/selection refusals, separate from native quota errors.
-public enum JSONStoreFailureCode: String, Sendable {
+public struct JSONStoreFailureCode: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    /// The stable spelling of this value.
+    public let rawValue: String
+    /// Creates a value from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// The stable spelling.
+    public var description: String { rawValue }
     /// A configured typed index is negative.
-    case invalidTypedComponent
+    public static let invalidTypedComponent = Self(rawValue: "invalidTypedComponent")
     /// Two profile collection names have identical decoded scalars.
-    case duplicateCollectionDeclaration
+    public static let duplicateCollectionDeclaration = Self(rawValue: "duplicateCollectionDeclaration")
     /// A collection selector is not its one exact direct name.
-    case invalidRecordsAt
+    public static let invalidRecordsAt = Self(rawValue: "invalidRecordsAt")
     /// Two configured fields have identical decoded scalars.
-    case duplicateReferenceField
+    public static let duplicateReferenceField = Self(rawValue: "duplicateReferenceField")
     /// An ID member is also declared as a reference.
-    case idReferenceFieldCollision
+    public static let idReferenceFieldCollision = Self(rawValue: "idReferenceFieldCollision")
     /// Reference declarations conflict with disabled references.
-    case disabledReferencesConflict
+    public static let disabledReferencesConflict = Self(rawValue: "disabledReferencesConflict")
     /// The selected collections value is not an object.
-    case collectionsNotObject
+    public static let collectionsNotObject = Self(rawValue: "collectionsNotObject")
     /// A source collection has no explicit declaration.
-    case unconfiguredCollection
+    public static let unconfiguredCollection = Self(rawValue: "unconfiguredCollection")
     /// A declared collection value is not an array.
-    case collectionNotArray
+    public static let collectionNotArray = Self(rawValue: "collectionNotArray")
     /// A declared collection is absent from the source.
-    case missingConfiguredCollection
+    public static let missingConfiguredCollection = Self(rawValue: "missingConfiguredCollection")
     /// A physical record is not an object.
-    case recordWrongKind
+    public static let recordWrongKind = Self(rawValue: "recordWrongKind")
     /// The required ID member is absent.
-    case recordIDMissing
+    public static let recordIDMissing = Self(rawValue: "recordIDMissing")
     /// The required ID is explicit null.
-    case recordIDNull
+    public static let recordIDNull = Self(rawValue: "recordIDNull")
     /// The ID is present with a kind other than the collection's ``JSONStoreIDKind``,
     /// including a fractional number for an integer-ID collection.
-    case recordIDWrongKind
+    public static let recordIDWrongKind = Self(rawValue: "recordIDWrongKind")
     /// The second exact duplicate ID retains its first ID path.
-    case duplicateRecordID
+    public static let duplicateRecordID = Self(rawValue: "duplicateRecordID")
     /// A required declared reference field is absent.
-    case referenceMissing
+    public static let referenceMissing = Self(rawValue: "referenceMissing")
     /// A declared reference field forbids explicit null.
-    case referenceNull
+    public static let referenceNull = Self(rawValue: "referenceNull")
     /// A non-null marker is not an object.
-    case referenceMarkerWrongKind
+    public static let referenceMarkerWrongKind = Self(rawValue: "referenceMarkerWrongKind")
     /// An exact collection/id marker member is missing.
-    case referenceMarkerMissing
+    public static let referenceMarkerMissing = Self(rawValue: "referenceMarkerMissing")
     /// The marker collection is not a string, or its id is neither a string nor an
     /// integral number.
-    case referenceMarkerMemberWrongKind
+    public static let referenceMarkerMemberWrongKind = Self(rawValue: "referenceMarkerMemberWrongKind")
     /// A marker has an undeclared extra member.
-    case referenceMarkerExtra
+    public static let referenceMarkerExtra = Self(rawValue: "referenceMarkerExtra")
     /// A marker names an unknown exact collection.
-    case referenceUnknownCollection
+    public static let referenceUnknownCollection = Self(rawValue: "referenceUnknownCollection")
     /// A marker names a missing ID in an existing collection. IDs of a different
     /// kind never match, so `"7"` does not reach the integer ID `7`.
-    case referenceDanglingID
+    public static let referenceDanglingID = Self(rawValue: "referenceDanglingID")
     /// The collections selection is missing; coreCause retains the original error.
-    case selectionMissing
+    public static let selectionMissing = Self(rawValue: "selectionMissing")
     /// The collections selection crosses a wrong kind.
-    case selectionWrongKind
+    public static let selectionWrongKind = Self(rawValue: "selectionWrongKind")
     /// A finite store construction or follow policy was exceeded.
-    case capacityExceeded
+    public static let capacityExceeded = Self(rawValue: "capacityExceeded")
     /// Checked size/counter arithmetic overflowed.
-    case counterOverflow
+    public static let counterOverflow = Self(rawValue: "counterOverflow")
     /// A local position is out of bounds or belongs to another store instance.
-    case invalidPosition
+    public static let invalidPosition = Self(rawValue: "invalidPosition")
     /// A lookup request names no declared physical collection.
-    case unknownCollection
+    public static let unknownCollection = Self(rawValue: "unknownCollection")
 }
 /// The authority that refused construction or a read-only operation.
-public enum JSONStoreFailureDomain: String, Sendable {
+public struct JSONStoreFailureDomain: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    /// The stable spelling of this value.
+    public let rawValue: String
+    /// Creates a value from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// The stable spelling.
+    public var description: String { rawValue }
     /// Invalid typed configuration, before source admission.
-    case profile
+    public static let profile = Self(rawValue: "profile")
     /// Invalid source structure or declared references.
-    case source
+    public static let source = Self(rawValue: "source")
     /// Invalid local position, query policy or checked capacity.
-    case operation
+    public static let operation = Self(rawValue: "operation")
 }
 /// Where a store refusal happened: a construction phase, metadata access or a query.
 public enum JSONStoreFailurePhase: Int, Sendable {

@@ -5,62 +5,76 @@
 /// as `CancellationError`; schema compilation and evaluation have their own errors.
 public struct JSONFailure: Error, Sendable, Equatable {
     /// A stable classification of the failed operation.
-    public enum Category: String, Sendable, Codable {
+    public struct Category: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
+        /// The stable spelling of this value.
+        public let rawValue: String
+        /// Creates a value from its stable spelling; unknown spellings stay representable.
+        /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
+        public init(rawValue: String) { self.rawValue = rawValue }
+        /// The stable spelling.
+        public var description: String { rawValue }
         /// The input violates strict JSON syntax or UTF-8 rules.
-        case syntax
+        public static let syntax = Self(rawValue: "syntax")
         /// The selected value has the wrong JSON kind.
-        case typeMismatch
+        public static let typeMismatch = Self(rawValue: "typeMismatch")
         /// A required member or value is absent.
-        case missingValue
+        public static let missingValue = Self(rawValue: "missingValue")
         /// Pointer syntax or traversal failed.
-        case pointer
+        public static let pointer = Self(rawValue: "pointer")
         /// A Patch operation or test failed.
-        case patch
+        public static let patch = Self(rawValue: "patch")
         /// A numeric projection cannot satisfy its requested fidelity.
-        case conversion
+        public static let conversion = Self(rawValue: "conversion")
         /// The options or finite limits are unsupported.
-        case configuration
+        public static let configuration = Self(rawValue: "configuration")
         /// A finite capacity, work quota or checked counter was exhausted.
-        case resource
+        public static let resource = Self(rawValue: "resource")
     }
     /// A stable machine-readable reason without arbitrary input text.
-    public enum Code: String, Sendable, Codable {
+    public struct Code: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
+        /// The stable spelling of this value.
+        public let rawValue: String
+        /// Creates a value from its stable spelling; unknown spellings stay representable.
+        /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
+        public init(rawValue: String) { self.rawValue = rawValue }
+        /// The stable spelling.
+        public var description: String { rawValue }
         /// The limit or presentation configuration is unsupported.
-        case invalidLimits
+        public static let invalidLimits = Self(rawValue: "invalidLimits")
         /// The next admitted unit would exceed an inclusive ceiling.
-        case limitExceeded
+        public static let limitExceeded = Self(rawValue: "limitExceeded")
         /// Checked resource arithmetic could not represent the attempted usage.
-        case counterOverflow
+        public static let counterOverflow = Self(rawValue: "counterOverflow")
         /// The input violates strict grammar.
-        case invalidSyntax
+        public static let invalidSyntax = Self(rawValue: "invalidSyntax")
         /// A JSONC block comment has no closing `*/` before EOF; the location is its `/*`.
-        case unterminatedComment
+        public static let unterminatedComment = Self(rawValue: "unterminatedComment")
         /// Input bytes or escaped scalars do not form valid Unicode.
-        case invalidUTF8
+        public static let invalidUTF8 = Self(rawValue: "invalidUTF8")
         /// Two decoded object keys have identical scalar sequences.
-        case duplicateKey
+        public static let duplicateKey = Self(rawValue: "duplicateKey")
         /// EOF arrived before required syntax or a value completed.
-        case unexpectedEOF
+        public static let unexpectedEOF = Self(rawValue: "unexpectedEOF")
         /// Data follows a root without a permitted framing boundary.
-        case trailingData
+        public static let trailingData = Self(rawValue: "trailingData")
         /// The selected value has an unexpected kind.
-        case wrongKind
+        public static let wrongKind = Self(rawValue: "wrongKind")
         /// An exact required object key is absent.
-        case missingMember
+        public static let missingMember = Self(rawValue: "missingMember")
         /// A numeric token violates grammar or supported exact-number admission.
-        case invalidNumber
+        public static let invalidNumber = Self(rawValue: "invalidNumber")
         /// A number is out of range or cannot satisfy the conversion policy.
-        case inexactConversion
+        public static let inexactConversion = Self(rawValue: "inexactConversion")
         /// The encoded Pointer or URI fragment is malformed.
-        case invalidPointer
+        public static let invalidPointer = Self(rawValue: "invalidPointer")
         /// An array index violates strict syntax or supported index range.
-        case invalidIndex
+        public static let invalidIndex = Self(rawValue: "invalidIndex")
         /// A Pointer or Patch target does not exist.
-        case missingTarget
+        public static let missingTarget = Self(rawValue: "missingTarget")
         /// A Patch test did not find semantic equality.
-        case failedTest
+        public static let failedTest = Self(rawValue: "failedTest")
         /// A Patch declaration or requested edit is invalid.
-        case invalidOperation
+        public static let invalidOperation = Self(rawValue: "invalidOperation")
     }
     /// The stable error category.
     public let category: Category
