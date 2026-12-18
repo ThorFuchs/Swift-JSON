@@ -10,8 +10,9 @@ programme and its gates) is kept at
 ## Principles
 
 - A minor release is additive. Anything that changes encoded output, adds cases to
-  a public exhaustive enum (`JSONFailure.Code`, `JSONOperationDomain`) or changes
-  documented counters waits for a major.
+  a public exhaustive enum or changes documented counters waits for a major. From
+  2.0 on, failure codes, categories and domains are open structs (`JSONFailure.Code`,
+  `JSONOperationDomain`, ...), so a minor release may add new codes.
 - Features that build on the 2.0 API (CLI contracts, the Developer Kit) come after
   2.0.0, so they are pinned on the new behavior once.
 - No root-package dependencies are added. Limits, failure categories and verdicts

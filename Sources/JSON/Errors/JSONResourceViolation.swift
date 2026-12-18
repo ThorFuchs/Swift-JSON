@@ -1,26 +1,33 @@
 // SPDX-License-Identifier: Apache-2.0
 /// The subsystem that owns an operation report or resource failure.
-public enum JSONOperationDomain: String, Sendable, Codable {
+public struct JSONOperationDomain: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {
+    /// The stable spelling of this value.
+    public let rawValue: String
+    /// Creates a value from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a code added by a later release.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// The stable spelling.
+    public var description: String { rawValue }
     /// General value admission, traversal or construction.
-    case core
+    public static let core = Self(rawValue: "core")
     /// Strict UTF-8 parsing.
-    case parsing
+    public static let parsing = Self(rawValue: "parsing")
     /// Strict UTF-8 writing.
-    case writing
+    public static let writing = Self(rawValue: "writing")
     /// Native Codable encoding or decoding.
-    case coding
+    public static let coding = Self(rawValue: "coding")
     /// Pointer admission or navigation.
-    case pointer
+    public static let pointer = Self(rawValue: "pointer")
     /// Offline schema admission or compilation.
-    case schemaCompilation
+    public static let schemaCompilation = Self(rawValue: "schemaCompilation")
     /// Schema instance evaluation.
-    case schemaEvaluation
+    public static let schemaEvaluation = Self(rawValue: "schemaEvaluation")
     /// Native bounded regex work.
-    case regex
+    public static let regex = Self(rawValue: "regex")
     /// Staged Patch work.
-    case patch
+    public static let patch = Self(rawValue: "patch")
     /// Pull-stream parsing or framing.
-    case streaming
+    public static let streaming = Self(rawValue: "streaming")
 }
 
 /// The finite metric that prevented an operation from progressing.
