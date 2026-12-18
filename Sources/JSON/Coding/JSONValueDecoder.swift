@@ -58,6 +58,13 @@ package final class JSONNativeDecoder: Decoder {
         _read { yield unsafe storedMemberHint }
         _modify { yield unsafe &storedMemberHint }
     }
+    /// The hash index of this decoder's object, built on the first lookup that the
+    /// member hint does not answer (objects with more than 16 members only).
+    @exclusivity(unchecked) private var storedMemberIndex: JSONTapeMemberIndex?
+    package var memberIndex: JSONTapeMemberIndex? {
+        _read { yield unsafe storedMemberIndex }
+        _modify { yield unsafe &storedMemberIndex }
+    }
     package var codingPath: [any CodingKey] { path(appending: nil) }
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
     package convenience init(value: JSON, state: JSONCodingState, codingPath: [any CodingKey]) {
@@ -104,16 +111,21 @@ package final class JSONNativeDecoder: Decoder {
         return JSONUnkeyedDecodingContainer(decoder: self)
     }
     package func singleValueContainer() throws -> any SingleValueDecodingContainer { try state.check(); return JSONSingleDecodingContainer(decoder: self) }
-    /// Checks the state and the depth ceiling for one child level.
-    package func admitChild() throws {
-        try state.check(); try state.meter.require(.maxDepth, UInt64(depth) + 1)
+    /// Checks the state (unless the calling container call just did) and the depth
+    /// ceiling for one child level.
+    package func admitChild(checked: Bool = false) throws {
+        if !checked { try state.check() }
+        try state.meter.require(.maxDepth, UInt64(depth) + 1)
     }
-    package func child(_ node: Int, key: JSONEncodingPathKey) throws -> JSONNativeDecoder {
-        try admitChild()
+    /// A child decoder; `admitted` when the caller already ran `admitChild` for it.
+    package func child(_ node: Int, key: JSONEncodingPathKey, admitted: Bool = false) throws -> JSONNativeDecoder {
+        if !admitted { try admitChild() }
         return .init(node: node, parent: self, key: key)
     }
-    package func decode<T: Decodable>(_ type: T.Type) throws -> T {
-        try state.check()
+    /// Decodes this decoder's value; `checked` when the container call that created
+    /// this decoder already checked the state (one check per Codable call).
+    package func decode<T: Decodable>(_ type: T.Type, checked: Bool = false) throws -> T {
+        if !checked { try state.check() }
         if type == JSON.self { return try value() as! T }
         if type == JSONNumber.self {
             guard tape.isNumber(node) else { throw mismatch(type) }; return tape.number(node) as! T
@@ -162,9 +174,8 @@ package final class JSONNativeDecoder: Decoder {
         // Dictionary's String equality normalizes canonically equivalent keys.
         // Its standard Decodable implementation is caller projection work; never
         // return a successfully decoded value after that projection lost members.
-        if let projection = result as? any JSONStringDictionaryProjection,
-           let count = projection.stringKeyCount, tape.kind(node) == .object,
-           count != tape.count(node) {
+        if tape.kind(node) == .object, let projection = result as? any JSONStringDictionaryProjection,
+           let count = projection.stringKeyCount, count != tape.count(node) {
             throw DecodingError.dataCorrupted(.init(codingPath: codingPath,
                 debugDescription: "String dictionary cannot preserve scalar-distinct JSON keys"))
         }
@@ -218,6 +229,12 @@ package final class JSONNativeDecoder: Decoder {
         if id == ObjectIdentifier(Int64.self) { return try integer(Int64.self, at: index, tape: tape, state: state, path: path) as? T }
         if id == ObjectIdentifier(UInt64.self) { return try integer(UInt64.self, at: index, tape: tape, state: state, path: path) as? T }
         if id == ObjectIdentifier(Int32.self) { return try integer(Int32.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(UInt32.self) { return try integer(UInt32.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(UInt.self) { return try integer(UInt.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(UInt8.self) { return try integer(UInt8.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(UInt16.self) { return try integer(UInt16.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(Int16.self) { return try integer(Int16.self, at: index, tape: tape, state: state, path: path) as? T }
+        if id == ObjectIdentifier(Int8.self) { return try integer(Int8.self, at: index, tape: tape, state: state, path: path) as? T }
         return nil
     }
 }

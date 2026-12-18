@@ -13,6 +13,7 @@ package final class JSONTape: Sendable {
     package enum Kind: UInt8, Sendable {
         case null, `true`, `false`
         /// `offset`: first byte after the opening quote; `side`: byte length.
+        /// Key entries keep the low 32 bits of the key's FNV-1a hash in `length`.
         case rawString
         /// `side`: index into `strings`.
         case string
@@ -60,7 +61,12 @@ package final class JSONTape: Sendable {
             case .object(let object):
                 let at = entries.count
                 entries.append(Entry(kind: .object, length: 0, offset: 0, side: object.count))
-                for member in object { string(member.key.string); add(member.value) }
+                for member in object {
+                    let key = member.key.string
+                    string(key)
+                    entries[entries.count - 1].length = UInt32(truncatingIfNeeded: JSONTape.keyHash(key))
+                    add(member.value)
+                }
                 entries[at].offset = entries.count
             }
         }
@@ -95,24 +101,19 @@ package final class JSONTape: Sendable {
         let lexeme = String(decoding: bytes[entry.offset..<(entry.offset + Int(entry.length))], as: UTF8.self)
         return JSONNumber(small: smalls[entry.side], lexeme: lexeme)
     }
-    /// Whether the string entry at `index` spells exactly `key` (Unicode scalar identity).
-    package func matches(_ index: Int, _ key: String) -> Bool {
+    /// Whether the key entry at `index` spells exactly `key` (Unicode scalar identity).
+    /// The stored hash rejects almost every other key before any byte is compared.
+    @inline(__always)
+    package func matches(_ index: Int, _ key: JSONTapeKey) -> Bool {
         let entry = entries[index]
-        if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.utf8) }
-        return Self.equals(bytes, entry.offset, entry.side, key)
+        guard entry.length == key.hash else { return false }
+        if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.text.utf8) }
+        return Self.equals(bytes, entry.offset, entry.side, key.text)
     }
-    /// Whether `length` bytes at `offset` spell `key`: lengths first, then a plain byte loop
-    /// (cheaper than the generic `elementsEqual` of a slice and a UTF-8 view).
+    /// Whether `length` bytes at `offset` spell `key`: lengths first, then the bytes.
     @inline(__always)
     static func equals(_ bytes: [UInt8], _ offset: Int, _ length: Int, _ key: String) -> Bool {
-        let utf8 = key.utf8
-        guard utf8.count == length else { return false }
-        var position = offset
-        for byte in utf8 {
-            if bytes[position] != byte { return false }
-            position &+= 1
-        }
-        return true
+        JSONKeyBytes.equal(bytes, offset, length, key)
     }
     /// Whether two equally long byte ranges are equal.
     @inline(__always)
@@ -132,26 +133,14 @@ package final class JSONTape: Sendable {
             guard x.side == y.side else { return false }
             return Self.equals(bytes, x.offset, y.offset, length: x.side)
         case (true, true): return strings[x.side].utf8.elementsEqual(strings[y.side].utf8)
-        case (true, false): return matches(a, string(b))
-        case (false, true): return matches(b, string(a))
+        case (true, false): return Self.equals(bytes, y.offset, y.side, strings[x.side])
+        case (false, true): return Self.equals(bytes, x.offset, x.side, strings[y.side])
         }
     }
     /// FNV-1a over the decoded key bytes.
-    package func keyHash(_ index: Int) -> UInt64 {
-        var hash: UInt64 = 14695981039346656037
-        let entry = entries[index]
-        if entry.kind == .string {
-            for byte in strings[entry.side].utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
-        } else {
-            for byte in bytes[entry.offset..<(entry.offset + entry.side)] { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
-        }
-        return hash
-    }
-    package static func keyHash(_ key: String) -> UInt64 {
-        var hash: UInt64 = 14695981039346656037
-        for byte in key.utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
-        return hash
-    }
+    /// The stored low 32 bits of a key entry's FNV-1a hash.
+    @inline(__always) package func keyHash(_ index: Int) -> UInt32 { entries[index].length }
+    package static func keyHash(_ key: String) -> UInt64 { JSONKeyBytes.hash(key) }
 
     /// Builds the `JSON` value of a subtree. The tape's values were admitted when it
     /// was built; object indexes are rebuilt under `meter`.
@@ -228,7 +217,8 @@ package struct JSONTapeSink: JSONBufferSink {
         var entry: Int
         var keysStart: Int
         var footprint = JSONKeyIndexFootprint()
-        var index: [UInt64: [Int]]? = nil
+        /// Past 16 keys: open-addressing slots holding `keys` positions + 1.
+        var index: [Int] = []
     }
     private var entries: [JSONTape.Entry] = []
     private var smalls: [SmallDecimal] = []
@@ -256,27 +246,40 @@ package struct JSONTapeSink: JSONBufferSink {
         let new = entries.count - 1
         let start = frames[last].keysStart, seen = keys.count - start
         let value = hash(new, bytes)
-        if frames[last].index == nil {
+        entries[new].length = UInt32(truncatingIfNeeded: value)
+        if frames[last].index.isEmpty {
             for position in start..<keys.count {
                 try meter.work()
                 if keyHashes[position] == value, same(keys[position], new, bytes) { entries.removeLast(); return false }
             }
-            if seen + 1 > 16 {
-                var index: [UInt64: [Int]] = [:]
-                for position in start..<keys.count { index[keyHashes[position], default: []].append(keys[position]) }
-                index[value, default: []].append(new)
-                frames[last].index = index
-            }
         } else {
-            for candidate in frames[last].index![value] ?? [] {
+            let mask = frames[last].index.count - 1
+            var slot = Int(truncatingIfNeeded: value) & mask
+            while case let stored = frames[last].index[slot], stored != 0 {
                 try meter.work()
-                if same(candidate, new, bytes) { entries.removeLast(); return false }
+                if keyHashes[stored - 1] == value, same(keys[stored - 1], new, bytes) { entries.removeLast(); return false }
+                slot = (slot + 1) & mask
             }
-            frames[last].index![value, default: []].append(new)
         }
         do { try frames[last].footprint.insert(meter: &meter) } catch { entries.removeLast(); throw error }
         keys.append(new); keyHashes.append(value)
+        if seen + 1 > 16 {
+            if frames[last].index.count < (seen + 1) * 2 { rebuildIndex(last, start: start) }
+            else { place(keys.count - 1, in: last) }
+        }
         return true
+    }
+    private mutating func rebuildIndex(_ frame: Int, start: Int) {
+        var capacity = 64
+        while capacity < (keys.count - start) * 2 { capacity <<= 1 }
+        frames[frame].index = [Int](repeating: 0, count: capacity)
+        for position in start..<keys.count { place(position, in: frame) }
+    }
+    private mutating func place(_ position: Int, in frame: Int) {
+        let mask = frames[frame].index.count - 1
+        var slot = Int(truncatingIfNeeded: keyHashes[position]) & mask
+        while frames[frame].index[slot] != 0 { slot = (slot + 1) & mask }
+        frames[frame].index[slot] = position + 1
     }
     private func same(_ a: Int, _ b: Int, _ bytes: [UInt8]) -> Bool {
         let x = entries[a], y = entries[b]
@@ -337,5 +340,52 @@ package struct JSONTapeSink: JSONBufferSink {
     package mutating func null(meter: inout JSONWorkMeter) throws { entries.append(.init(kind: .null, length: 0, offset: 0, side: 0)) }
     package mutating func finish(_ bytes: [UInt8]) -> JSONTape {
         JSONTape(bytes: bytes, entries: entries, smalls: smalls, numbers: numbers, strings: strings)
+    }
+}
+
+/// A key to look up in a tape: its text and the low 32 bits of its FNV-1a hash,
+/// computed once per lookup.
+package struct JSONTapeKey {
+    package let text: String
+    package let hash: UInt32
+    @inline(__always) package init(_ text: String) {
+        self.text = text; hash = UInt32(truncatingIfNeeded: JSONTape.keyHash(text))
+    }
+}
+
+/// FNV-1a hashing and byte comparison of keys over a string's contiguous UTF-8
+/// storage, which every native Swift string has; others take the `utf8` view loop,
+/// which costs about ten times as much per byte.
+@safe enum JSONKeyBytes {
+    static func hash(_ key: String) -> UInt64 {
+        var hash: UInt64 = 14695981039346656037
+        let done: Void? = key.utf8.withContiguousStorageIfAvailable { buffer in
+            for unsafe byte in unsafe buffer { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+        }
+        if done == nil {
+            for byte in key.utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+        }
+        return hash
+    }
+    /// Whether `length` bytes of `bytes` at `offset` are exactly the UTF-8 of `key`.
+    static func equal(_ bytes: [UInt8], _ offset: Int, _ length: Int, _ key: String) -> Bool {
+        let utf8 = key.utf8
+        guard utf8.count == length, offset >= 0, length <= bytes.count &- offset else { return false }
+        if let equal = utf8.withContiguousStorageIfAvailable({ key in
+            bytes.withUnsafeBufferPointer { bytes in
+                var position = 0
+                while position < length {
+                    if unsafe bytes[offset &+ position] != key[position] { return false }
+                    position &+= 1
+                }
+                return true
+            }
+        }) { return equal }
+        var position = offset
+        for byte in utf8 {
+            if bytes[position] != byte { return false }
+            position &+= 1
+        }
+        return true
     }
 }

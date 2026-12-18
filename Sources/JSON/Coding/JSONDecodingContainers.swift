@@ -1,25 +1,41 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
-/// Member lookup of one object entry: a linear scan of the key entries, through a
-/// hash index for objects with more than 16 members.
-final class JSONTapeMemberIndex {
-    let table: [UInt64: [Int]]
+/// Member lookup of one large object entry: open addressing over the members' key
+/// hashes, probed in document order for equal hashes.
+package final class JSONTapeMemberIndex {
+    private let slots: [Int]
+    private let mask: Int
     init(tape: JSONTape, object: Int) {
-        var table: [UInt64: [Int]] = [:]
-        table.reserveCapacity(tape.count(object))
+        var capacity = 32
+        while capacity < tape.count(object) * 2 { capacity <<= 1 }
+        var slots = [Int](repeating: 0, count: capacity)
+        let mask = capacity - 1
         var child = object + 1
         let end = tape.end(object)
-        while child < end { table[tape.keyHash(child), default: []].append(child); child = tape.end(child + 1) }
-        self.table = table
+        while child < end {
+            var slot = Int(tape.keyHash(child)) & mask
+            while slots[slot] != 0 { slot = (slot + 1) & mask }
+            slots[slot] = child + 1
+            child = tape.end(child + 1)
+        }
+        self.slots = slots; self.mask = mask
+    }
+    /// The first key entry spelled exactly `key`, one work unit per compared entry.
+    func find(_ key: JSONTapeKey, in tape: JSONTape, meter: inout JSONWorkMeter) throws -> Int? {
+        try meter.work(UInt64(key.text.utf8.count))
+        var slot = Int(key.hash) & mask
+        while slots[slot] != 0 {
+            let candidate = slots[slot] - 1
+            try meter.work()
+            if tape.matches(candidate, key) { return candidate }
+            slot = (slot + 1) & mask
+        }
+        return nil
     }
 }
 struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtocol {
     let decoder: JSONNativeDecoder
-    private let index: JSONTapeMemberIndex?
-    init(decoder: JSONNativeDecoder) {
-        self.decoder = decoder
-        index = decoder.tape.count(decoder.node) > 16 ? JSONTapeMemberIndex(tape: decoder.tape, object: decoder.node) : nil
-    }
+    init(decoder: JSONNativeDecoder) { self.decoder = decoder }
     var codingPath: [any CodingKey] { decoder.codingPath }
     var allKeys: [Key] {
         var keys: [Key] = []
@@ -29,9 +45,10 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
             let end = tape.end(decoder.node)
             while child < end {
                 try decoder.state.meter.work(); try decoder.state.meter.retain(16)
-                if let key = Key(stringValue: tape.string(child)) {
+                let text = tape.string(child)
+                if let key = Key(stringValue: text) {
                     try decoder.state.meter.work(UInt64(key.stringValue.utf8.count))
-                    guard tape.matches(child, key.stringValue) else {
+                    guard key.stringValue.utf8.elementsEqual(text.utf8) else {
                         throw DecodingError.dataCorrupted(.init(codingPath: codingPath,
                             debugDescription: "CodingKey projection changes the exact JSON member spelling"))
                     }
@@ -43,21 +60,23 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
         return keys
     }
     /// The value entry of the member spelled exactly `key`.
-    private func find(_ key: String) throws -> Int? {
-        let tape = decoder.tape
-        if let index {
-            try decoder.state.meter.work(UInt64(key.utf8.count))
-            for candidate in index.table[JSONTape.keyHash(key)] ?? [] {
-                try decoder.state.meter.work()
-                if tape.matches(candidate, key) { return candidate + 1 }
-            }
-            return nil
-        }
-        // Models usually read members in document order: scan from the member after
-        // the last one found, then wrap around to the members before it.
+    private func find(_ text: String) throws -> Int? {
+        let tape = decoder.tape, key = JSONTapeKey(text)
+        // Models usually read members in document order: try the member after the last
+        // one found first, then scan on from it and wrap around to the members before it.
         let first = decoder.node + 1, end = tape.end(decoder.node)
         let resume = decoder.memberHint > first && decoder.memberHint < end ? decoder.memberHint : first
-        var child = resume, stop = end
+        if resume < end {
+            try decoder.state.meter.work()
+            if tape.matches(resume, key) { decoder.memberHint = tape.end(resume + 1); return resume + 1 }
+        }
+        if tape.count(decoder.node) > 16 {
+            if decoder.memberIndex == nil { decoder.memberIndex = JSONTapeMemberIndex(tape: tape, object: decoder.node) }
+            guard let found = try decoder.memberIndex?.find(key, in: tape, meter: &decoder.state.meter) else { return nil }
+            decoder.memberHint = tape.end(found + 1)
+            return found + 1
+        }
+        var child = resume < end ? tape.end(resume + 1) : resume, stop = end
         while true {
             while child < stop {
                 try decoder.state.meter.work()
@@ -80,11 +99,11 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
         guard let value = try find(key.stringValue) else {
             throw DecodingError.keyNotFound(key, .init(codingPath: codingPath, debugDescription: "Required JSON member absent"))
         }
-        try decoder.admitChild()
+        try decoder.admitChild(checked: true)
         return value
     }
     private func child(_ key: any CodingKey) throws -> JSONNativeDecoder {
-        try decoder.child(member(key), key: .key(key))
+        try decoder.child(member(key), key: .key(key), admitted: true)
     }
     private func path(_ key: any CodingKey) -> () -> [any CodingKey] { { decoder.path(appending: .key(key)) } }
     func decodeNil(forKey key: Key) throws -> Bool { try decoder.tape.kind(member(key)) == .null }
@@ -96,17 +115,23 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
     func decode(_ type: Int32.Type, forKey key: Key) throws -> Int32 { try scalar(type, key) }
     func decode(_ type: Int64.Type, forKey key: Key) throws -> Int64 { try scalar(type, key) }
     func decode(_ type: UInt64.Type, forKey key: Key) throws -> UInt64 { try scalar(type, key) }
+    func decode(_ type: Int8.Type, forKey key: Key) throws -> Int8 { try scalar(type, key) }
+    func decode(_ type: Int16.Type, forKey key: Key) throws -> Int16 { try scalar(type, key) }
+    func decode(_ type: UInt.Type, forKey key: Key) throws -> UInt { try scalar(type, key) }
+    func decode(_ type: UInt8.Type, forKey key: Key) throws -> UInt8 { try scalar(type, key) }
+    func decode(_ type: UInt16.Type, forKey key: Key) throws -> UInt16 { try scalar(type, key) }
+    func decode(_ type: UInt32.Type, forKey key: Key) throws -> UInt32 { try scalar(type, key) }
     private func scalar<T: Decodable>(_ type: T.Type, _ key: Key) throws -> T {
         let value = try member(key)
         guard let result = try JSONNativeDecoder.scalar(type, at: value, tape: decoder.tape, state: decoder.state, path: path(key)) else {
-            return try decoder.child(value, key: .key(key)).decode(type)
+            return try decoder.child(value, key: .key(key), admitted: true).decode(type, checked: true)
         }
         return result
     }
     func decode<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T {
         let value = try member(key)
         if let result = try JSONNativeDecoder.scalar(type, at: value, tape: decoder.tape, state: decoder.state, path: path(key)) { return result }
-        return try decoder.child(value, key: .key(key)).decode(type)
+        return try decoder.child(value, key: .key(key), admitted: true).decode(type, checked: true)
     }
     func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) throws -> KeyedDecodingContainer<NestedKey> { try child(key).container(keyedBy: type) }
     func nestedUnkeyedContainer(forKey key: Key) throws -> any UnkeyedDecodingContainer { try child(key).unkeyedContainer() }
@@ -128,12 +153,12 @@ struct JSONUnkeyedDecodingContainer: UnkeyedDecodingContainer {
     private func element() throws -> Int {
         try decoder.state.check()
         guard !isAtEnd else { throw DecodingError.valueNotFound(JSON.self, .init(codingPath: codingPath, debugDescription: "Unkeyed container exhausted")) }
-        try decoder.admitChild()
+        try decoder.admitChild(checked: true)
         return cursor
     }
     private mutating func advance() { cursor = decoder.tape.end(cursor); currentIndex += 1 }
     private func child() throws -> JSONNativeDecoder {
-        try decoder.child(element(), key: .index(currentIndex))
+        try decoder.child(element(), key: .index(currentIndex), admitted: true)
     }
     private var path: () -> [any CodingKey] { { [decoder, currentIndex] in decoder.path(appending: .index(currentIndex)) } }
     mutating func decodeNil() throws -> Bool {
@@ -148,16 +173,22 @@ struct JSONUnkeyedDecodingContainer: UnkeyedDecodingContainer {
     mutating func decode(_ type: Int32.Type) throws -> Int32 { try scalar(type) }
     mutating func decode(_ type: Int64.Type) throws -> Int64 { try scalar(type) }
     mutating func decode(_ type: UInt64.Type) throws -> UInt64 { try scalar(type) }
+    mutating func decode(_ type: Int8.Type) throws -> Int8 { try scalar(type) }
+    mutating func decode(_ type: Int16.Type) throws -> Int16 { try scalar(type) }
+    mutating func decode(_ type: UInt.Type) throws -> UInt { try scalar(type) }
+    mutating func decode(_ type: UInt8.Type) throws -> UInt8 { try scalar(type) }
+    mutating func decode(_ type: UInt16.Type) throws -> UInt16 { try scalar(type) }
+    mutating func decode(_ type: UInt32.Type) throws -> UInt32 { try scalar(type) }
     private mutating func scalar<T: Decodable>(_ type: T.Type) throws -> T {
         let value = try element()
         let result = try JSONNativeDecoder.scalar(type, at: value, tape: decoder.tape, state: decoder.state, path: path)
-            ?? decoder.child(value, key: .index(currentIndex)).decode(type)
+            ?? decoder.child(value, key: .index(currentIndex), admitted: true).decode(type, checked: true)
         advance(); return result
     }
     mutating func decode<T: Decodable>(_ type: T.Type) throws -> T {
         let value = try element()
         if let result = try JSONNativeDecoder.scalar(type, at: value, tape: decoder.tape, state: decoder.state, path: path) { advance(); return result }
-        let result = try decoder.child(value, key: .index(currentIndex)).decode(type); advance(); return result
+        let result = try decoder.child(value, key: .index(currentIndex), admitted: true).decode(type, checked: true); advance(); return result
     }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type) throws -> KeyedDecodingContainer<NestedKey> { let value = try child().container(keyedBy: type); advance(); return value }
     mutating func nestedUnkeyedContainer() throws -> any UnkeyedDecodingContainer { let value = try child().unkeyedContainer(); advance(); return value }
