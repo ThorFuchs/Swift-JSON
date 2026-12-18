@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #if canImport(WebKit) && canImport(CoreGraphics)
     import Foundation
+    import JSON
     import WebKit
     import CoreGraphics
     import CoreText
