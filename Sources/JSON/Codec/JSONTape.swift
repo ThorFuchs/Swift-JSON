@@ -375,6 +375,15 @@ package struct JSONTapeKey {
         }
         return hash
     }
+    /// Whether two strings have exactly the same UTF-8 bytes (not canonical equivalence).
+    static func equal(_ lhs: String, _ rhs: String) -> Bool {
+        let l = lhs.utf8, r = rhs.utf8
+        guard l.count == r.count else { return false }
+        if let equal = l.withContiguousStorageIfAvailable({ a in
+            r.withContiguousStorageIfAvailable { b in unsafe a.elementsEqual(b) }
+        }), let equal { return equal }
+        return l.elementsEqual(r)
+    }
     /// Whether `length` bytes of `bytes` at `offset` are exactly the UTF-8 of `key`.
     static func equal(_ bytes: [UInt8], _ offset: Int, _ length: Int, _ key: String) -> Bool {
         let utf8 = key.utf8
