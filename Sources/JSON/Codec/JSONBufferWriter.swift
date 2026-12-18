@@ -13,13 +13,19 @@ package struct JSONBufferWriter: ~Copyable {
     private var bytes: [UInt8] = []
     private var charged = 0
     private let countsOutput: Bool
+    /// RFC 8785 mode: UTF-16 key order, short escapes and ECMAScript numbers.
+    private let canonical: JSONCanonicalWriter.NumberPolicy?
     private static let flushThreshold = 1 << 14
 
     /// - Parameter countsOutput: `false` for scratch bytes that a caller transforms
     ///   before output (for example HTML highlighting): they are retained, not charged
     ///   as `outputBytes`.
     package init(options: JSONWritingOptions, countsOutput: Bool = true) {
-        self.options = options; self.countsOutput = countsOutput
+        self.options = options; self.countsOutput = countsOutput; canonical = nil
+    }
+    /// The RFC 8785 bytes `JSONWritingCursor(value:limits:canonical:)` produces.
+    package init(limits: JSONLimits, canonical policy: JSONCanonicalWriter.NumberPolicy) {
+        options = .init(limits: limits); countsOutput = true; canonical = policy
     }
 
     package consuming func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
@@ -218,12 +224,15 @@ package struct JSONBufferWriter: ~Copyable {
     /// Keys sort by unsigned UTF-8 byte order, which is Unicode scalar order. Keys in
     /// one object are distinct, so the order is total and stability does not matter.
     private func ordered(_ object: JSONObject, meter: inout JSONWorkMeter) throws -> [JSONMember] {
-        guard options.keyOrder == .scalar else { return object.members }
+        guard options.keyOrder == .scalar || canonical != nil else { return object.members }
         let count = UInt64(object.count)
         try meter.retain(count * JSONLogicalWeights.member)
         // A comparison sort makes about n log2 n comparisons.
         try meter.work(count * UInt64(max(1, UInt64.bitWidth - count.leadingZeroBitCount)))
-        let sorted = object.members.sorted { $0.key.string.utf8.lexicographicallyPrecedes($1.key.string.utf8) }
+        // RFC 8785 section 3.2.3 orders keys by their UTF-16 code units.
+        let sorted = canonical == nil
+            ? object.members.sorted { $0.key.string.utf8.lexicographicallyPrecedes($1.key.string.utf8) }
+            : object.members.sorted { $0.key.string.utf16.lexicographicallyPrecedes($1.key.string.utf16) }
         try meter.release(count * JSONLogicalWeights.member)
         return sorted
     }
@@ -259,6 +268,11 @@ package struct JSONBufferWriter: ~Copyable {
             for byte in utf8.dropFirst(index - start) {
                 switch byte {
                 case 34, 92: bytes.append(92); bytes.append(byte)
+                case 8 where canonical != nil: bytes.append(92); bytes.append(98)
+                case 9 where canonical != nil: bytes.append(92); bytes.append(116)
+                case 10 where canonical != nil: bytes.append(92); bytes.append(110)
+                case 12 where canonical != nil: bytes.append(92); bytes.append(102)
+                case 13 where canonical != nil: bytes.append(92); bytes.append(114)
                 case 0...31:
                     bytes.append(contentsOf: [92, 117, 48, 48, Self.hex[Int(byte >> 4)], Self.hex[Int(byte & 15)]])
                 default: bytes.append(byte)
@@ -271,6 +285,10 @@ package struct JSONBufferWriter: ~Copyable {
     private static let hex: [UInt8] = Array("0123456789abcdef".utf8)
 
     private mutating func number(_ number: JSONNumber, meter: inout JSONWorkMeter) throws {
+        if let policy = canonical {
+            let text = try number.canonicalText(policy: policy, meter: &meter)
+            try meter.work(UInt64(text.utf8.count)); bytes.append(contentsOf: text.utf8); return
+        }
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme {
             try meter.work(UInt64(lexeme.utf8.count)); bytes.append(contentsOf: lexeme.utf8); return
         }
