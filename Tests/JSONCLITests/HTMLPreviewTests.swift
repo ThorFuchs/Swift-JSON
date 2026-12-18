@@ -4,6 +4,7 @@ import JSON
 import Testing
 
 @testable import JSONCLIEngine
+@testable import JSONCLIHost
 @testable import JSONFilterRuntime
 
 @Test(arguments: [
@@ -41,7 +42,7 @@ func cliHTMLPreviewFlagsRejectUsageBeforeInput(argv: [String]) throws {
         let args = try CLIArguments(
             ["render", input.path, "--output", output.path, "--overwrite"] + flags,
             context: &context)
-        #expect(try CLIEngine.execute(args, context: &context) == 0)
+        #expect(try CLIEngine.execute(args, host: CLIProcessHost(), context: &context) == 0)
         let html = String(decoding: try Data(contentsOf: output), as: UTF8.self)
         #expect(!html.contains("<script>"))
         if flags.first == "--string-preview" { #expect(html.contains("first 0 decoded scalars")) }
@@ -57,7 +58,7 @@ func cliHTMLPreviewFlagsRejectUsageBeforeInput(argv: [String]) throws {
     var failing = try CLIJobContext(limits: limits)
     let args = try CLIArguments(
         ["render", input.path, "--output", output.path, "--overwrite"], context: &failing)
-    #expect(throws: (any Error).self) { _ = try CLIEngine.execute(args, context: &failing) }
+    #expect(throws: (any Error).self) { _ = try CLIEngine.execute(args, host: CLIProcessHost(), context: &failing) }
     #expect(try Data(contentsOf: output) == prior && failing.committedResults == 0)
     #expect(
         try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == [

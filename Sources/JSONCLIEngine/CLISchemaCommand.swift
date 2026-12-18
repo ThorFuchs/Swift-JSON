@@ -4,7 +4,7 @@ import JSONSchema
 import JSONFilterRuntime
 
 package enum CLISchemaCommand {
-    package static func run(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
+    package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         let provider = arguments.positionals.first == "provider"
         var purpose: JSONSchemaProviderProfile?
         let schemaPath: String
@@ -36,14 +36,14 @@ package enum CLISchemaCommand {
         }
         let inputs = [schemaPath] + resourcePaths + [arguments.options["limits-file"]].compactMap { $0 }
         guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
-        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, context: &context)
-        let raw = try CLIInput(path: schemaPath).document(context: &context)
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
+        let raw = try CLIInput(path: schemaPath, host: host).document(context: &context)
         try context.domain(.schemaCompilation)
         var documents: [JSONSchemaDocument] = []
         for pair in arguments.repeated {
             let parts = pair.1.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
             try context.meter.resetValueBounds()
-            let resource = try CLIInput(path: String(parts[1])).document(context: &context)
+            let resource = try CLIInput(path: String(parts[1]), host: host).document(context: &context)
             try context.domain(.schemaCompilation)
             let uri = try JSONSchemaURI.parse(String(parts[0]), relativeTo: nil, meter: &context.meter)
             try context.meter.retain(32)

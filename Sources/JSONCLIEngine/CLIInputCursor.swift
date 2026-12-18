@@ -28,8 +28,9 @@ package struct CLIInputCursor: FilterInput {
     private var outerClosed = false
     private var failed = false
     private let syntax: JSONSyntax
-    package init(files: [String], framing: CLIInputFraming = .values, syntax: JSONSyntax = .strict) {
-        self.files = files.isEmpty ? ["-"] : files; self.framing = framing; self.syntax = syntax
+    private let host: any CLIHost
+    package init(files: [String], framing: CLIInputFraming = .values, syntax: JSONSyntax = .strict, host: any CLIHost) {
+        self.host = host; self.files = files.isEmpty ? ["-"] : files; self.framing = framing; self.syntax = syntax
         machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax)
     }
     private static func whitespace(_ byte: UInt8) -> Bool { [9,10,13,32].contains(byte) }
@@ -41,7 +42,7 @@ package struct CLIInputCursor: FilterInput {
         if source == nil {
             guard fileIndex < files.count else { return nil }
             try context.work(UInt64(files[fileIndex].utf8.count) + 1)
-            source = try CLIInput(path: files[fileIndex])
+            source = try CLIInput(path: files[fileIndex], host: host)
         }
         if let chunk = try source!.next(context: &context) { buffer = chunk; index = 0; return buffer[0] }
         eof = true; return nil

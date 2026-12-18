@@ -76,6 +76,7 @@ Choose the products your application needs:
 | **JSONStreaming** | Pull syntax events and values, strict NDJSON, RFC 7464 text sequences, root-array elements and awaited output chunks |
 | **JSONRendering** | Exact HTML, PDF, Markdown and text exports; structured forms/cards and bounded previews (named JSONHTML before 2.0) |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
+| **JSONCommands** | Since 2.1: the `swift-json` commands in-process, with the exact bytes, diagnostics and exit status the CLI produces |
 | **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
 | **JSONPath** | Since 1.11.0: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Exact many-node DFS traversal (formerly JSONNavigation), array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |

@@ -5,7 +5,7 @@ import JSONFilterRuntime
 
 /// Distinct RFC 9535 host command; never aliases the Transform compiler.
 package enum CLIJSONPathCommand {
-    package static func run(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
+    package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         guard (1...2).contains(arguments.positionals.count) else { throw CLIError(.usage, "jsonpathArity") }
         let query = arguments.positionals[0]
         let path = arguments.positionals.count == 2 ? arguments.positionals[1] : "-"
@@ -16,13 +16,13 @@ package enum CLIJSONPathCommand {
         try context.domain(.core)
         let plan = try JSONPathCompiler.compileAccounted(query, meter: &context.meter)
         try context.meter.resetValueBounds()
-        let root = try CLIInput(path: path).document(context: &context)
+        let root = try CLIInput(path: path, host: host).document(context: &context)
         try context.domain(.core)
         let matches = try JSONPathEvaluator.evaluateAccounted(root, using: plan, meter: &context.meter)
         // The evaluator's full intermediate/final lists were already bounded by
         // the core ledger. Reject CLI result count before any output is accepted.
         try context.require(.totalResults, UInt64(matches.count))
-        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, context: &context)
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
         for match in matches {
             try context.checkpoint()
             let before = context.meter.used(.retainedBytes)

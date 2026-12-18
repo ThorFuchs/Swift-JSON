@@ -7,6 +7,7 @@ import JSONSchema
 import JSONRendering
 @testable import JSONFilterRuntime
 @testable import JSONCLIEngine
+@testable import JSONCLIHost
 
 @Test func cliNativeStagesShareCumulativeWorkAndLatchFailure() throws {
     var first = try CLIJobContext()
@@ -87,8 +88,8 @@ func cliConflictingAndUnknownOptionsReject(argv: [String]) throws {
     let path = root.appendingPathComponent("result.json").path
     try Data("old".utf8).write(to: URL(fileURLWithPath: path))
     var context = try CLIJobContext()
-    #expect(throws: CLIError.self) { _ = try CLIOutput(destination: path, overwrite: false, inputs: [], context: &context) }
-    #expect(throws: CLIError.self) { _ = try CLIOutput(destination: path, overwrite: true, inputs: [path], context: &context) }
+    #expect(throws: CLIError.self) { _ = try CLIOutput(destination: path, overwrite: false, inputs: [], host: CLIProcessHost(), context: &context) }
+    #expect(throws: CLIError.self) { _ = try CLIOutput(destination: path, overwrite: true, inputs: [path], host: CLIProcessHost(), context: &context) }
     #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == Data("old".utf8))
 }
 @Test func cliFailedStagingCannotReplaceDestinationOrLeaveTemporary() throws {
@@ -100,7 +101,7 @@ func cliConflictingAndUnknownOptionsReject(argv: [String]) throws {
     var limits = CLILimits(); limits[.totalOutputBytes] = 2
     var context = try CLIJobContext(limits: limits)
     do {
-        let output = try CLIOutput(destination: path, overwrite: true, inputs: [], context: &context)
+        let output = try CLIOutput(destination: path, overwrite: true, inputs: [], host: CLIProcessHost(), context: &context)
         #expect(throws: CLIError.self) { try output.write([1,2,3], context: &context) }
     }
     #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == Data("old".utf8))
