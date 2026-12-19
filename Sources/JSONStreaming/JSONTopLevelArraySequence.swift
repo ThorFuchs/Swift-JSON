@@ -5,7 +5,7 @@ import JSON
 /// Each element has value quotas; outer-array depth and lifetime scan/work quotas
 /// remain charged. Only `documentCompleted` certifies the enclosing document.
 /// The framing option is ignored: this reader always requires one root array.
-public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// The event or complete value yielded by this sequence, as declared below.
     public typealias Element = JSONTopLevelArrayEvent
     let source: Source
@@ -24,7 +24,7 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
     /// - Returns: Complete ordered elements and cumulative iterator statistics.
     /// - Throws: Source, syntax, configuration, resource failure or cancellation.
     public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
         let driver = try JSONArrayStreamDriver(upstream: source.makeAsyncIterator(), options: options)
         var values: [JSON] = []
@@ -57,14 +57,21 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next event/value, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> Element? {
+        public mutating func next() async throws -> Element? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+        ///
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+        /// - Returns: The next result, or nil after termination.
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> Element? {
             if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()
         }
     }
 }
 extension JSONTopLevelArraySequence: Sendable where Source: Sendable {}
-final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element == JSONByteChunk {
+final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstream.Element: JSONByteBlock {
     let input: JSONStreamInput<Upstream>
     var machine: JSONTokenMachine
     var assembler = JSONValueAssembler()
@@ -74,7 +81,7 @@ final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstrea
         machine = JSONTokenMachine(topLevelArrayStreaming: true, syntax: options.syntax)
         input = try JSONStreamInput(upstream: upstream, limits: options.limits)
     }
-    func next() async throws -> JSONTopLevelArrayEvent? {
+    func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSONTopLevelArrayEvent? {
         guard let event = try await nextLocated() else { return nil }
         switch event {
         case .element(let index, let value, _): return .element(index: index, value: value)
@@ -83,7 +90,7 @@ final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstrea
     }
     // Both facades share this one grammar and pull driver. Spans are absolute
     // token offsets from the machine, never counts of delivered chunks or text.
-    func nextLocated() async throws -> JSONLocatedTopLevelArrayEvent? {
+    func nextLocated(isolation: isolated (any Actor)? = #isolation) async throws -> JSONLocatedTopLevelArrayEvent? {
         guard !terminal else { return nil }
         do {
             try input.meter.checkpoint(); try input.meter.require(.pendingValues, 1)

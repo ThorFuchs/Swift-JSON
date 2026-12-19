@@ -168,11 +168,11 @@ private func requireResource(_ error: any Error, _ metric: JSONResourceMetric) {
         var trace = try SchemaExampleTrace(snapshot: "s", corpus: "c", policy: "p", seed: 0, profile: .minimal, meter: &meter)
         let trigger = meter.used(.workUnits) + 100
         meter.checkpointObserver = { work in if work >= trigger { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) {
+        #expect(throws: JSONFailure.cancelled) {
             try SchemaExampleConstructor.construct(nodes: [plan.exampleRoot], variation: 0, profile: .minimal, corpus: [], assertion: false,
                                                     random: &random, trace: &trace, meter: &meter)
         }
-        #expect(throws: CancellationError.self) { try meter.work() }
+        #expect(throws: JSONFailure.cancelled) { try meter.work() }
     }
     try await task.value
     #expect(try generator.generate().validation.isValid)

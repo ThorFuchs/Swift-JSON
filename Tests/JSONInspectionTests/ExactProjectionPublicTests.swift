@@ -125,7 +125,7 @@ private func publicResource(_ operation: () throws -> Void) -> JSONFailure? {
         withUnsafeCurrentTask { $0?.cancel() }
         return try set.member(at: 0)
     }
-    do { _ = try await task.value; Issue.record("No successful cancelled read") } catch is CancellationError { }
+    do { _ = try await task.value; Issue.record("No successful cancelled read") } catch let cancellation as JSONFailure where cancellation.isCancellation { }
     #expect(try set.member(at: 0).result.numberValue?.originalLexeme == "0.10")
     #expect(set.document.sourceMap != nil)
     #expect(source.replacingRoot(.null).sourceMap == nil)

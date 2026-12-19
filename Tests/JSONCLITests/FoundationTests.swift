@@ -111,8 +111,8 @@ func cliConflictingAndUnknownOptionsReject(argv: [String]) throws {
     let task = Task {
         var context = try CLIJobContext()
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try context.checkpoint() }
-        #expect(throws: CancellationError.self) { try context.work() }
+        #expect(throws: JSONFailure.cancelled) { try context.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try context.work() }
     }
     try await task.value
 }

@@ -23,7 +23,7 @@ import Testing
             if reached { withUnsafeCurrentTask { $0?.cancel() } }
         })
     }
-    await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+    await #expect(throws: JSONFailure.cancelled) { _ = try await cancelled.value }
     let observed = progress.withLock { $0 }
     let first = try #require(observed.first)
     #expect(observed.last - first >= 2048)

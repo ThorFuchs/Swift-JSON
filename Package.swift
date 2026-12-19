@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "JSONTransform", targets: ["JSONTransform"]),
         .library(name: "JSONValueDSL", targets: ["JSONValueDSL"]),
         .library(name: "JSONSchemaDSL", targets: ["JSONSchemaDSL"]),
+        .library(name: "JSONFoundationModels", targets: ["JSONFoundationModels"]),
         .library(name: "JSONCommands", targets: ["JSONCommands"]),
         .executable(name: "swift-json", targets: ["JSONCLI"])
     ],
@@ -32,6 +33,9 @@ let package = Package(
         .testTarget(name: "JSONInspectionTests", dependencies: ["JSONInspection", "JSON"], resources: [.copy("ProjectionFixtures"), .copy("P2Fixtures"), .copy("GraphFixtures"), .copy("StoreFixtures")]),
         .testTarget(name: "JSONNavigationTests", dependencies: ["JSONInspection", "JSON"], exclude: ["Fixtures"]),
         .target(name: "JSONBridges", dependencies: ["JSON"]),
+        // Foundation Models bridge (since 2.0); the framework half compiles only where FoundationModels exists.
+        .target(name: "JSONFoundationModels", dependencies: ["JSON", "JSONSchema"]),
+        .testTarget(name: "JSONFoundationModelsTests", dependencies: ["JSONFoundationModels", "JSON", "JSONSchema", "JSONSchemaDSL"]),
         .testTarget(name: "JSONIntegrationTests", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL"]),
         .testTarget(name: "JSONBridgesTests", dependencies: ["JSONBridges", "JSON"]),
         // Released opt-in RFC 9535 JSONPath product (since 1.11.0).

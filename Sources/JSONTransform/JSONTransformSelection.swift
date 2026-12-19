@@ -143,8 +143,8 @@ private struct SelectionInput: FilterInput {
         let value: JSON?
         do { value = try source() }
         catch {
-            health.latch(JSONTransformFailure(error is CancellationError ? .cancelled : .provider,
-                                              error is CancellationError ? "cancelled" : "providerFailed"))
+            health.latch(JSONTransformFailure(error.isJSONCancellation ? .cancelled : .provider,
+                                              error.isJSONCancellation ? "cancelled" : "providerFailed"))
             try health.check(context: &context); throw error
         }
         try health.check(context: &context); try context.checkpoint()

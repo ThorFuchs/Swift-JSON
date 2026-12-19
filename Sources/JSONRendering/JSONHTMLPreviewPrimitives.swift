@@ -12,6 +12,15 @@ package enum JSONHTMLDisplay {
     private static let hex = Array("0123456789abcdef".utf8)
     package static func protected(_ c: Unicode.Scalar) -> Bool {
         let v = c.value
+        // Printable ASCII, and blocks (Latin to Hebrew, CJK, emoji) whose only
+        // format character is U+00AD, skip the property lookup.
+        if v >= 0x20 && v < 0x7f { return false }
+        if (0xa0..<0x600).contains(v) || (0x3000..<0xd800).contains(v) || (0x1f000..<0x20000).contains(v) { return v == 0xad }
+        return slowProtected(c)
+    }
+    /// The complete rule; tests hold `protected` to it for every scalar.
+    package static func slowProtected(_ c: Unicode.Scalar) -> Bool {
+        let v = c.value
         return c.properties.generalCategory == .format || v <= 31 || (127...159).contains(v)
             || [0xad, 0x61c, 0xfeff, 0xe0001].contains(v)
             || (0x200b...0x200f).contains(v) || (0x2028...0x202e).contains(v)
@@ -25,34 +34,40 @@ package enum JSONHTMLDisplay {
     package static func prefix(
         _ text: String, policy: JSONHTMLPreviewPolicy, meter: inout JSONWorkMeter
     ) throws -> JSONHTMLStringPrefix {
-        var iterator = text.unicodeScalars.makeIterator()
-        var source = ""
+        let scalars = text.unicodeScalars
+        var index = scalars.startIndex
         var count: UInt64 = 0
         var bytes: UInt64 = 0
         var display: UInt64 = 0
-        while let c = iterator.next() {
-            try meter.work()
+        var shortened = false
+        while index != scalars.endIndex {
+            let c = scalars[index]
             let width = UInt64(c.utf8.count)
             let cost = units(c)
             if count >= policy.maxSourceScalars || bytes + width > policy.maxPrefixUTF8Bytes
                 || display + cost > policy.maxEscapedDisplayScalars
             {
-                return .init(
-                    source: source, shortened: true, scalars: count, displayScalars: display,
-                    reservation: bytes)
+                shortened = true
+                break
             }
-            for _ in c.utf8 {
-                try meter.work()
-                try meter.retain(1)
-            }
-            source.unicodeScalars.append(c)
             count += 1
             bytes += width
             display += cost
+            scalars.formIndex(after: &index)
         }
+        // One work unit per examined scalar and per copied byte, as a scalar-wise copy.
+        try meter.work(count + (shortened ? 1 : 0) + bytes)
+        try retainExactly(bytes, meter: &meter)
         return .init(
-            source: source, shortened: false, scalars: count, displayScalars: display,
-            reservation: bytes)
+            source: String(scalars[..<index]), shortened: shortened, scalars: count,
+            displayScalars: display, reservation: bytes)
+    }
+    /// Retains `amount` bytes in bulk; near the ceiling, byte by byte so a failure
+    /// reports the first byte past it.
+    private static func retainExactly(_ amount: UInt64, meter: inout JSONWorkMeter) throws {
+        let limit = meter.limits[.retainedBytes], used = meter.used(.retainedBytes)
+        if limit > used, amount <= limit - used { try meter.retain(amount); return }
+        for _ in 0..<amount { try meter.retain(1) }
     }
     package static func text(
         _ text: String, quoted: Bool, output: inout JSONHTMLDocumentBuffer,
@@ -68,7 +83,21 @@ package enum JSONHTMLDisplay {
                 try out.appendByte(hex[Int(value >> shift & 15)], meter: &m)
             }
         }
-        for c in text.unicodeScalars {
+        // Plain scalars are copied in runs; a run ends at a scalar that needs a
+        // JSON escape. Work stays one unit per scalar, charged per run.
+        let scalars = text.unicodeScalars
+        var runStart = scalars.startIndex, runScalars: UInt64 = 0
+        var index = runStart
+        func flush(_ end: String.Index, _ output: inout JSONHTMLDocumentBuffer, _ meter: inout JSONWorkMeter) throws {
+            try meter.work(runScalars)
+            try output.escaped(contentsOf: text.utf8[runStart..<end], meter: &meter)
+            runScalars = 0
+        }
+        while index != scalars.endIndex {
+            let c = scalars[index]
+            let special = protected(c) || c == "\"" || c == "\\"
+            if !special { runScalars += 1; scalars.formIndex(after: &index); continue }
+            try flush(index, &output, &meter)
             try meter.work()
             if protected(c) {
                 if c.value <= 0xffff {
@@ -78,13 +107,14 @@ package enum JSONHTMLDisplay {
                     try escape(0xd800 + (v >> 10), &output, &meter)
                     try escape(0xdc00 + (v & 1023), &output, &meter)
                 }
-            } else if c == "\"" || c == "\\" {
-                try output.appendByte(92, meter: &meter)
-                for b in c.utf8 { try output.escaped(b, meter: &meter) }
             } else {
-                for b in c.utf8 { try output.escaped(b, meter: &meter) }
+                try output.appendByte(92, meter: &meter)
+                try output.escaped(UInt8(c.value), meter: &meter)
             }
+            scalars.formIndex(after: &index)
+            runStart = index
         }
+        try flush(index, &output, &meter)
         if quoted { try output.escaped(34, meter: &meter) }
     }
     package static func equal(

@@ -134,4 +134,5 @@ let benchmarks: @Sendable () -> Void = {
     registerDirect("geo10k", Fixtures.geometry(points: 10_000))
     registerParse("feed500", try! Foundation.JSONEncoder().encode(Fixtures.feed(posts: 500)))
     registerParse("geo10k", try! Foundation.JSONEncoder().encode(Fixtures.geometry(points: 10_000)))
+    registerModules()
 }

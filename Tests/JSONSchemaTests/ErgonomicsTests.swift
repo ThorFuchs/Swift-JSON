@@ -52,8 +52,8 @@ private func sameVerdict(_ a: JSONValidationResult, _ b: JSONValidationResult) t
     let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(true))
     let cancelled = await Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try plan.validate(.null) }
-        #expect(throws: CancellationError.self) { try JSONSchemaValidator().validate(.null, against: plan) }
+        #expect(throws: JSONFailure.cancelled) { try plan.validate(.null) }
+        #expect(throws: JSONFailure.cancelled) { try JSONSchemaValidator().validate(.null, against: plan) }
         return true
     }.value
     #expect(cancelled)

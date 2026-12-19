@@ -389,11 +389,11 @@ private struct CancelDuringContainer: Encodable {
         var c = encoder.container(keyedBy: Field.self)
         withUnsafeCurrentTask { $0?.cancel() }
         _ = c.nestedUnkeyedContainer(forKey: .array)
-        #expect(capture { try c.encode(1, forKey: .value) } is CancellationError)
+        #expect(capture { try c.encode(1, forKey: .value) }.isJSONCancellation)
     }
 }
 @Test func qaCodableCaughtContainerCancellationRemainsTerminal() async {
-    let task = Task { capture { _ = try JSONValueEncoder().encode(CancelDuringContainer()) } is CancellationError }
+    let task = Task { capture { _ = try JSONValueEncoder().encode(CancelDuringContainer()) }.isJSONCancellation }
     #expect(await task.value)
 }
 

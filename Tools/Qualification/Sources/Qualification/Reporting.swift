@@ -6,7 +6,7 @@ import JSONSchema
 struct HarnessFailure: Error { let message: String; init(_ message: String) { self.message = message } }
 func errorCode(_ error: any Error) -> String {
     if let error = error as? JSONFailure { return error.category.rawValue + ":" + error.code.rawValue + (error.resource.map { ":" + $0.metric.rawValue } ?? "") }
-    if error is CancellationError { return "cancelled" }
+    if error is CancellationError || (error as? JSONFailure)?.isCancellation == true { return "cancelled" }
     if let error = error as? HarnessFailure { return error.message }
     if let error = error as? JSONSchemaCompilationFailure { return "schemaCompilation:\(error.category)" }
     if let error = error as? JSONSchemaEvaluationFailure { return "schemaEvaluation:\(error.category)" }

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A type that writes itself straight into a ``JSONEmitter``, without `Encoder`
 /// containers, coding-key strings or an intermediate tree.
@@ -303,7 +307,10 @@ public struct JSONEmitter: ~Copyable {
     ///
     /// - Parameter value: The value to write.
     public mutating func encodeFloatingPoint<T: BinaryFloatingPoint>(_ value: T) throws {
-        guard value.isFinite else { throw invalidValue(value, "Nonfinite JSON number") }
+        guard value.isFinite else {
+            guard let text = coding.nonFiniteText(value) else { throw invalidValue(value, "Nonfinite JSON number") }
+            try encode(text); return
+        }
         let number: JSONNumber
         if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small) }
         else {
@@ -391,6 +398,7 @@ public struct JSONEmitter: ~Copyable {
             try beginArray()
             for byte in value { try encodeInteger(byte) }
             try endArray()
+        case .custom(let encode, _): try self.encode(encode(value))
         }
     }
     /// Writes a `Date` with the configured `JSONCodingOptions.dateStrategy`.
@@ -400,6 +408,8 @@ public struct JSONEmitter: ~Copyable {
         switch coding.dateStrategy {
         case .deferredToDate: try encodeFloatingPoint(value.timeIntervalSinceReferenceDate)
         case .secondsSince1970: try encodeFloatingPoint(value.timeIntervalSince1970)
+        case .millisecondsSince1970: try encodeFloatingPoint(value.timeIntervalSince1970 * 1000)
+        case .custom(let encode, _): try self.encode(encode(value))
         case .iso8601:
             let seconds = value.timeIntervalSince1970
             guard seconds.isFinite, seconds >= -62_167_219_200, seconds < 253_402_300_800 else {
@@ -500,5 +510,29 @@ extension JSONWriter {
     ///   - coding: Limits (intersected with the facade's) and date and data strategies.
     public func encode<T: Encodable & JSONEncodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
         Data(try JSONEmitter.encode(value, options: options, coding: coding))
+    }
+    /// Encodes a `JSONEncodable` model and appends the document to a byte buffer.
+    ///
+    /// An empty buffer takes the bytes without a copy. The buffer is unchanged when encoding fails.
+    /// - Throws: As `encode(_:coding:)`.
+    ///
+    /// - Parameters:
+    ///   - value: The model to write.
+    ///   - buffer: The bytes to append to.
+    ///   - coding: Limits (intersected with the facade's) and the coding strategies.
+    public func encode<T: JSONEncodable>(_ value: T, into buffer: inout [UInt8], coding: JSONCodingOptions = .init()) throws {
+        JSONWriter.append(try JSONEmitter.encode(value, options: options, coding: coding), to: &buffer)
+    }
+    /// Encodes a model that is both `Encodable` and `JSONEncodable` on the direct path
+    /// and appends the document to a byte buffer.
+    ///
+    /// - Throws: As `encode(_:coding:)`.
+    ///
+    /// - Parameters:
+    ///   - value: The model to write.
+    ///   - buffer: The bytes to append to.
+    ///   - coding: Limits (intersected with the facade's) and the coding strategies.
+    public func encode<T: Encodable & JSONEncodable>(_ value: T, into buffer: inout [UInt8], coding: JSONCodingOptions = .init()) throws {
+        JSONWriter.append(try JSONEmitter.encode(value, options: options, coding: coding), to: &buffer)
     }
 }

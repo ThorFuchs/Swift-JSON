@@ -189,10 +189,10 @@ private func expectResource(_ error: any Error, metric: JSONResourceMetric, code
         let regex = try await Task { @Sendable [options, prepared, trigger] in
             var meter = try lifecycleMeter(options)
             meter.checkpointObserver = { work in if work >= trigger { withUnsafeCurrentTask { $0?.cancel() } } }
-            #expect(throws: CancellationError.self) { try prepared.generate(meter: &meter) }
+            #expect(throws: JSONFailure.cancelled) { try prepared.generate(meter: &meter) }
             #expect(meter.used(.retainedBytes) == 0 && meter.used(.annotationBytes) == 0 && meter.used(.regexRetainedBytes) == 0)
             let stopped = meter.statistics()
-            #expect(throws: CancellationError.self) { try prepared.generate(meter: &meter) }
+            #expect(throws: JSONFailure.cancelled) { try prepared.generate(meter: &meter) }
             #expect(meter.statistics() == stopped)
             return meter.domain == .schemaEvaluation && meter.used(.aggregateRegexWorkUnits) > 0
         }.value
@@ -208,10 +208,10 @@ private func expectResource(_ error: any Error, metric: JSONResourceMetric, code
         var options = JSONSchemaExampleOptions(); options.limits[.cancellationQuantum] = 1
         var meter = try lifecycleMeter(options)
         meter.checkpointObserver = { work in if work >= 500 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try SchemaExampleDecimal.rounded(bound, step: step, up: true, open: true, variation: 1, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try SchemaExampleDecimal.rounded(bound, step: step, up: true, open: true, variation: 1, meter: &meter) }
         #expect(meter.used(.numericWorkUnits) >= 500)
         let stopped = meter.statistics()
-        #expect(throws: CancellationError.self) { try meter.work() }
+        #expect(throws: JSONFailure.cancelled) { try meter.work() }
         #expect(meter.statistics() == stopped)
     }.value
 }
@@ -223,10 +223,10 @@ private func expectResource(_ error: any Error, metric: JSONResourceMetric, code
     try await Task {
         var meter = try lifecycleMeter()
         meter.checkpointObserver = { work in if work >= trigger { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try prepared.generate(meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try prepared.generate(meter: &meter) }
         #expect(meter.domain == .core && meter.used(.evaluationWorkUnits) == measured.statistics[.evaluationWorkUnits])
         #expect(meter.used(.retainedBytes) == 0)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
     }.value
     // Separate calls are independent; cancellation never mutates preparation.
     #expect(try prepared.generate().traceDigest == measured.traceDigest)
@@ -255,7 +255,7 @@ private func expectResource(_ error: any Error, metric: JSONResourceMetric, code
             group.addTask {
                 if index.isMultiple(of: 2) {
                     withUnsafeCurrentTask { $0?.cancel() }
-                    do { _ = try prepared.generate(); return false } catch is CancellationError { return true }
+                    do { _ = try prepared.generate(); return false } catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
                 }
                 let result = try prepared.generate()
                 return result.value == expected.value && result.statistics == expected.statistics && result.traceDigest == expected.traceDigest

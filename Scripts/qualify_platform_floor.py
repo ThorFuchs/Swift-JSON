@@ -12,7 +12,7 @@ import argparse, hashlib, json, os, pathlib, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONSUMER = 'Tools/PlatformFloorConsumer'
 LIBRARIES = ['JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONRendering', 'JSONBridges',
-             'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONCommands']
+             'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONFoundationModels', 'JSONCommands']
 EXPECTED_PLATFORMS = [{'options': [], 'platformName': 'macos', 'version': '15.0'},
                       {'options': [], 'platformName': 'ios', 'version': '18.0'},
                       {'options': [], 'platformName': 'tvos', 'version': '18.0'},

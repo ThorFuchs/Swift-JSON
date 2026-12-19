@@ -77,13 +77,14 @@ Choose the products your application needs:
 | **JSONRendering** | Exact HTML, PDF, Markdown and text exports; structured forms/cards and bounded previews (named JSONHTML before 2.0) |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONCommands** | Since 2.1: the `swift-json` commands in-process, with the exact bytes, diagnostics and exit status the CLI produces |
-| **JSONBridges** | Opt-in native integer, Double and Foundation Decimal conversions (available in the 1.4.0 tag and 1.5.0 release) |
+| **JSONBridges** | Foundation interop: `JSON(foundationObject:)` and `foundationObject()` for `JSONSerialization`-style `Any` graphs |
 | **JSONPath** | Since 1.11.0: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Exact many-node DFS traversal (formerly JSONNavigation), array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |
 | **JSONTransform** | Exact compiled query plans, guarded pull execution and finite cumulative limits; see the [public guide](Sources/JSONTransform/Documentation.docc/ScopedTransforms.md) |
 | **JSONValueDSL** | Trusted authored exact objects and arrays; finite checked finalization |
 | **JSONSchemaDSL** | Trusted authored Draft 2020-12 documents using the native compiler/validator |
 | **JSONPatch** | Staged RFC 6902 JSON Patch and RFC 7396 Merge Patch |
+| **JSONFoundationModels** | Since 2.0: exact values for Foundation Models `GeneratedContent`, `GenerationSchema` from and to JSON Schema, and a generation schema profile check |
 
 `JSONSchema`, `JSONStreaming`, `JSONPatch`, `JSONRendering` and opt-in `JSONBridges` build on `JSON`. The package-private
 `JSONRegexRuntime` is an implementation detail and has no public product. The root
@@ -212,13 +213,11 @@ let quickDecimal = try JSON.number(parsing: "0.1")
 precondition(quickDecimal.numberValue != nil)
 ```
 
-Add the optional `JSONBridges` product dependency and import it explicitly:
+Checked initializers project exact numbers into Swift and Foundation number types:
 
 ```swift
-import JSONBridges
-
 let bridgeCount: UInt64 = 9_007_199_254_740_993
-let bridgeNumber = bridgeCount.jsonNumber() // Trusted, unmetered integer construction.
+let bridgeNumber = JSONNumber(integer: bridgeCount) // Trusted, unmetered integer construction.
 let bridgeRecovered = try UInt64(jsonNumber: bridgeNumber)
 precondition(bridgeRecovered == bridgeCount)
 let bridgeTenth = try JSONNumber(parsing: "0.1")
@@ -226,10 +225,24 @@ let bridgeRounded = try Double(jsonNumber: bridgeTenth, policy: .rounded)
 precondition(bridgeRounded == 0.1)
 ```
 
+Add the optional `JSONBridges` product to move between `JSON` and the `Any` graphs
+that `JSONSerialization` and other Foundation APIs use:
+
+```swift
+import JSONBridges
+
+let foundationGraph = try JSONSerialization.jsonObject(with: Data(#"{"ok":true,"n":1}"#.utf8))
+let bridged = try JSON(foundationObject: foundationGraph)
+precondition(bridged["ok"] == true && bridged["n"] == 1)
+let serialized = try JSONSerialization.data(withJSONObject: bridged.foundationObject())
+let reparsed = try JSON.parse(serialized)
+precondition(reparsed == bridged)
+```
+
 Exact Double projection rejects decimal 0.1. A finite Double's round-trip decimal
 text is distinct from its exact binary rational. Read the
 [entry-point guide](Sources/JSON/Documentation.docc/QuickEntryPoints.md),
-[numeric fidelity guide](Sources/JSONBridges/Documentation.docc/NumericFidelity.md)
+[numeric fidelity guide](Sources/JSON/Documentation.docc/NumericFidelity.md)
 and [before/after crosswalk](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Ergonomics/README.md).
 
 ## Typed authored DSLs (available since 1.7.0)
@@ -624,8 +637,9 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONPath](Sources/JSONPath/Documentation.docc/JSONPath.md),
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
-[JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/) and
-[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/).
+[JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
+[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
+[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
 The site tracks `main` and publishes only after the complete required Native CI matrix passes.
 For the exact 1.13.0 interface, use its
 [tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.13.0/Sources)
@@ -731,9 +745,9 @@ Versioned release assets identify the exact qualified platform and source scope.
 ### Offline provider fragments (available since 1.5.0)
 
 The released CLI supports `swift-json schema provider openai-format schema.json --name summary`
-and `openai-tool`. The public JSONSchema facade `OpenAIJSONSchemaBridge` checks a frozen strict
-Responses base-model subset and returns native request fragments, with exact values and finite
-cumulative reports. It makes no requests and never rewrites optional properties, keys or numbers.
+and `openai-tool`. The public JSONSchema facade `JSONProviderSchema` (named `OpenAIJSONSchemaBridge`
+before 2.0) checks a frozen provider profile, today the strict OpenAI Responses base-model subset,
+and returns native request fragments, with exact values and finite cumulative statistics. It makes no requests and never rewrites optional properties, keys or numbers.
 Incompatibility exits1; operational errors remain errors. Apple schema/model bridges are separate.
 See the [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and
 [compiled public consumer](Tools/CLIQualification/Sources/ProviderConsumer/Main.swift).

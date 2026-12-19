@@ -77,7 +77,7 @@ func cliCompilerEnforcesCapsAtActualSourceTokenAndIRGrowth(metric: CLIResourceMe
         var first = try #require(pending); pending = nil
         try first.release(context: &context)
         context.meter.checkpointObserver = { _ in withUnsafeCurrentTask { $0?.cancel() } }
-        #expect(throws: CancellationError.self) { _ = try vm.next(input: &input, context: &context) }
+        #expect(throws: JSONFailure.cancelled) { _ = try vm.next(input: &input, context: &context) }
         try vm.close(context: &context)
         #expect(context.used(.runtimeFrames) == 0 && context.used(.collectionValues) == 0)
         #expect(context.meter.used(.retainedBytes) == baseline)

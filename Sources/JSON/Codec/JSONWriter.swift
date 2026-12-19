@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// An immutable writer for strict UTF-8 JSON and exact decimal values.
 ///
@@ -20,7 +24,7 @@ public struct JSONWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
-    public func write(_ value: JSON) throws -> Data { try writeReport(value).result }
+    public func write(_ value: JSON) throws(JSONFailure) -> Data { try JSONFailure.typed { try writeReport(value).result } }
     /// Writes strict JSON and charges the additional owned String result.
     ///
     /// - Returns: Complete UTF-8 JSON text.
@@ -28,19 +32,23 @@ public struct JSONWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
-    public func writeString(_ value: JSON) throws -> String {
-        var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
-        return try writeString(value, meter: &meter)
+    public func writeString(_ value: JSON) throws(JSONFailure) -> String {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+            return try writeString(value, meter: &meter)
+        }
     }
     /// Writes strict JSON text and reports the same operation, including the owned String copy.
     /// - Parameter value: The exact root to admit and write.
     /// - Returns: Complete UTF-8 JSON text and cumulative writing statistics.
     /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
     /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func writeString(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> String {
-        let report = try writeStringReport(value)
-        statistics = report.statistics
-        return report.result
+    public func writeString(_ value: JSON, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> String {
+        try JSONFailure.typed {
+            let report = try writeStringReport(value)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Writes strict JSON text and reports the same operation, including the owned String copy.
     /// - Parameter value: The exact root to admit and write.
@@ -56,6 +64,25 @@ public struct JSONWriter: Sendable {
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return String(decoding: bytes, as: UTF8.self)
     }
+    /// Appends strict JSON to a byte buffer, such as a response body being built.
+    ///
+    /// An empty buffer takes the written bytes without a copy; `Data` results need one.
+    /// The buffer is unchanged when writing fails.
+    /// - Throws: Resource or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - value: The exact root to admit and write as strict UTF-8 JSON.
+    ///   - buffer: The bytes to append to.
+    public func write(_ value: JSON, into buffer: inout [UInt8]) throws(JSONFailure) {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: options.limits, domain: .writing)
+            JSONWriter.append(try write(value, meter: &meter), to: &buffer)
+        }
+    }
+    /// Appends finished output; an empty buffer takes it over.
+    package static func append(_ bytes: consuming [UInt8], to buffer: inout [UInt8]) {
+        if buffer.isEmpty { buffer = bytes } else { buffer.append(contentsOf: bytes) }
+    }
     /// Writes strict JSON with successful operation accounting.
     ///
     /// - Returns: Owned bytes and counts; output bytes are charged before growth.
@@ -64,10 +91,12 @@ public struct JSONWriter: Sendable {
     /// - Parameters:
     ///   - value: The exact root to admit and write as strict UTF-8 JSON.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> Data {
-        let report = try writeReport(value)
-        statistics = report.statistics
-        return report.result
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> Data {
+        try JSONFailure.typed {
+            let report = try writeReport(value)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Writes strict JSON with successful operation accounting.
     ///

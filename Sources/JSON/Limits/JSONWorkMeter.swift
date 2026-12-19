@@ -79,7 +79,7 @@ package struct JSONWorkMeter: ~Copyable {
     }
     package mutating func schemaEvaluationPhase(_ active: Bool) { compilingEvaluation = active }
     package init(limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool = false) throws {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         // Validate before allocating the fixed ledger. Delegate only after both
         // throwing checks, so failure never destroys a partially initialized meter.
@@ -106,7 +106,7 @@ package struct JSONWorkMeter: ~Copyable {
         if let failure = health.failure { throw failure }
         do {
             checkpointObserver?(used(.workUnits))
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
         } catch { health.failure = error; throw error }
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }
@@ -189,17 +189,20 @@ package struct JSONWorkMeter: ~Copyable {
         // Fast path: core work plus the domain quota and an optional subsystem quota,
         // inside the current cancellation quantum. Limits and cancellation take the slow path.
         // Staged evaluation work only exists while compiling (see workSlow).
-        if !(compilingEvaluation && facts.schemaCompilation), !health.hasFailed {
+        if !health.hasFailed {
             let quantum = ceilings[JSONResourceMetric.cancellationQuantum.index]
             if amount < quantum, sinceCancellationCheck < quantum &- amount,
                let core = admissible(JSONResourceMetric.workUnits.index, amount) {
                 let domainIndex = facts.workQuotaIndex
                 let domainNext = domainIndex < 0 ? 0 : admissible(domainIndex, amount)
                 let subsystemNext = subsystem.map { admissible($0.index, amount) } ?? 0
-                if let domainNext, let subsystemNext {
+                let stagedIndex = compilingEvaluation && facts.schemaCompilation ? JSONResourceMetric.evaluationWorkUnits.index : -1
+                let stagedNext = stagedIndex < 0 ? 0 : admissible(stagedIndex, amount)
+                if let domainNext, let subsystemNext, let stagedNext {
                     counters[JSONResourceMetric.workUnits.index] = core
                     if domainIndex >= 0 { counters[domainIndex] = domainNext }
                     if let subsystem { counters[subsystem.index] = subsystemNext }
+                    if stagedIndex >= 0 { counters[stagedIndex] = stagedNext }
                     sinceCancellationCheck &+= amount; return
                 }
             }
@@ -243,8 +246,13 @@ package struct JSONWorkMeter: ~Copyable {
     @inline(__always)
     package mutating func retain(_ bytes: UInt64) throws {
         let index = JSONResourceMetric.retainedBytes.index, current = counters[index], next = current &+ bytes
-        if !facts.schemaCompilation, next >= current, next <= ceilings[index], !health.hasFailed {
-            counters[index] = next; if next > peak { peak = next }; return
+        if next >= current, next <= ceilings[index], !health.hasFailed {
+            if !facts.schemaCompilation { counters[index] = next; if next > peak { peak = next }; return }
+            // Compiler-owned bytes also count against the plan ceiling (see retainSlow).
+            let planIndex = JSONResourceMetric.compiledPlanBytes.index, plan = counters[planIndex], planNext = plan &+ bytes
+            if !trackAcceptedCapacities, planNext >= plan, planNext <= ceilings[planIndex] {
+                counters[planIndex] = planNext; counters[index] = next; if next > peak { peak = next }; return
+            }
         }
         try retainSlow(bytes)
     }

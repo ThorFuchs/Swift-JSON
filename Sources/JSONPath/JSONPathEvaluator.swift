@@ -18,7 +18,7 @@ extension JSONPathEvaluator {
                                  limits: JSONLimits = .balanced,
                                  evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)? = nil)
         throws -> JSONOperationReport<[JSONPathMatch]> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         let meter = try JSONWorkMeter(limits: limits, domain: .core)
         var invocation = Invocation(meter: meter)
@@ -289,6 +289,22 @@ extension JSONPathEvaluator {
         mutating func append<S: Sequence>(_ bytes: S, to path: inout [UInt8]) throws where S.Element == UInt8 {
             for byte in bytes { try append(byte, to: &path) }
         }
+        /// Appends a run with bulk charges. Near a ceiling it falls back to byte-wise
+        /// appends, so a failure reports the same byte and attempted size.
+        mutating func append<C: Collection<UInt8>>(contentsOf run: C, to path: inout [UInt8]) throws {
+            let count = UInt64(run.count), end = UInt64(path.count) + count
+            guard count > 0 else { return }
+            let retained = meter.used(.retainedBytes)
+            if end <= meter.limits[.pointerBytes], end <= meter.limits[.stringBytes],
+               retained <= meter.limits[.retainedBytes], count <= meter.limits[.retainedBytes] - retained {
+                try meter.work(count, subsystem: .evaluationWorkUnits)
+                try meter.require(.pointerBytes, end); try meter.require(.stringBytes, end)
+                try meter.retain(count)
+                path.append(contentsOf: run)
+            } else {
+                for byte in run { try append(byte, to: &path) }
+            }
+        }
 
         func hex(_ nibble: UInt8) -> UInt8 { nibble < 10 ? 48 + nibble : 87 + nibble }
 
@@ -298,12 +314,14 @@ extension JSONPathEvaluator {
             try meter.retain(JSONLogicalWeights.node)
             var componentBytes = try meter.adding(.retainedBytes, parent.componentBytes, JSONLogicalWeights.frame)
             try meter.retain(componentBytes)
-            var location: [JSONLocationComponent] = []
-            for component in parent.location { try work(); location.append(component) }
+            // Charged per inherited component; the parent's array is shared, not copied element-wise.
+            var location = parent.location
+            for _ in parent.location { try work() }
             location.append(part)
 
             var path: [UInt8] = []
-            try append(parent.path, to: &path)
+            path.reserveCapacity(parent.path.count + 8)
+            try append(contentsOf: parent.path, to: &path)
             try append(91, to: &path) // [
             switch part {
             case .index(let index):
@@ -315,19 +333,31 @@ extension JSONPathEvaluator {
                 try meter.release(24)
             case .key(let key):
                 try append(39, to: &path) // '
-                for byte in key.string.utf8 {
-                    try work()
-                    componentBytes = try meter.adding(.retainedBytes, componentBytes, 1)
-                    try meter.retain(1) // conservative logical charge per path key alias
-                    switch byte {
-                    case 39, 92: try append(92, to: &path); try append(byte, to: &path)
-                    case 8: try append([92, 98], to: &path)
-                    case 9: try append([92, 116], to: &path)
-                    case 10: try append([92, 110], to: &path)
-                    case 12: try append([92, 102], to: &path)
-                    case 13: try append([92, 114], to: &path)
-                    case 0...31: try append([92, 117, 48, 48, hex(byte >> 4), hex(byte & 15)], to: &path)
-                    default: try append(byte, to: &path)
+                let utf8 = key.string.utf8, count = UInt64(utf8.count)
+                let plain = !utf8.contains { $0 < 32 || $0 == 39 || $0 == 92 }
+                let retained = meter.used(.retainedBytes), ceiling = meter.limits[.retainedBytes]
+                // Common case: nothing to escape and room for the whole key, charged in bulk.
+                if plain, count > 0, componentBytes <= ceiling, count <= ceiling - componentBytes,
+                   retained <= ceiling, 2 * count <= ceiling - retained {
+                    try meter.work(count, subsystem: .evaluationWorkUnits)
+                    componentBytes += count
+                    try meter.retain(count)
+                    try append(contentsOf: utf8, to: &path)
+                } else {
+                    for byte in utf8 {
+                        try work()
+                        componentBytes = try meter.adding(.retainedBytes, componentBytes, 1)
+                        try meter.retain(1) // conservative logical charge per path key alias
+                        switch byte {
+                        case 39, 92: try append(92, to: &path); try append(byte, to: &path)
+                        case 8: try append([92, 98], to: &path)
+                        case 9: try append([92, 116], to: &path)
+                        case 10: try append([92, 110], to: &path)
+                        case 12: try append([92, 102], to: &path)
+                        case 13: try append([92, 114], to: &path)
+                        case 0...31: try append([92, 117, 48, 48, hex(byte >> 4), hex(byte & 15)], to: &path)
+                        default: try append(byte, to: &path)
+                        }
                     }
                 }
                 try append(39, to: &path)

@@ -169,7 +169,7 @@ private actor Acceptance18Sink {
     await sink.waitForAcceptance()
     task.cancel()
     await sink.completeAcceptance()
-    do { try await task.value; Issue.record("Expected deterministic cancellation") } catch is CancellationError {}
+    do { try await task.value; Issue.record("Expected deterministic cancellation") } catch let cancellation as JSONFailure where cancellation.isCancellation {}
     let accepted = await sink.snapshot()
     #expect(accepted.1 == 1 && accepted.0 == Array(golden.prefix(4)))
     #expect(try store.values(at: [position]).result == values.result)

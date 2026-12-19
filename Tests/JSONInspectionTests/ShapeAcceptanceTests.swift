@@ -205,7 +205,7 @@ private func inspectionFailure(_ body: () throws -> Void) -> JSONFailure? {
         return try source.inspectArray()
     }
     do { _ = try await task.value; Issue.record("Cancellation cannot publish partial evidence") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
     #expect(cancelled.withLock { $0 })
 }
 

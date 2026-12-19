@@ -129,5 +129,5 @@ private struct Generator {
     }
     task.cancel()
     do { try await task.value; Issue.record("Cancelled difference must throw") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }

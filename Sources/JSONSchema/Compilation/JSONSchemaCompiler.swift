@@ -452,6 +452,13 @@ private struct JSONSchemaCompilation {
         while current < nodes.count {
             let id = current; current += 1; try meter.work()
             guard let object = nodes[id].raw.objectValue else { continue }
+            for member in object {
+                try meter.work()
+                guard let keyword = try Plan.Keyword.classify(member.key, meter: &meter), keyword.isAssertion,
+                      nodes[id].vocabulary.applies(keyword) else { continue }
+                try reserve(24, meter: &meter)
+                nodes[id].assertions.append(.init(keyword: keyword, declaration: member.value))
+            }
             for keyword in [Plan.Keyword.ref, .dynamicRef] {
                 if nodes[id].vocabulary.applies(keyword), let text = try object.lookup(keyword.rawValue, meter: &meter)?.stringValue {
                     let reference = try resolve(text, node: id, keyword: keyword, meter: &meter)

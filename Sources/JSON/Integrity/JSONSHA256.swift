@@ -61,7 +61,7 @@ public struct JSONSHA256Digest: Sendable, Hashable, CustomStringConvertible {
 /// One hasher owns one resource meter for its whole life, so `inputBytes` and `workUnits`
 /// accumulate across `update` calls and never reset. Exhaustion throws a `JSONFailure`
 /// resource violation in the `core` domain; cancellation is checked inside the loop and
-/// throws `CancellationError`. After any throw the hasher must be discarded.
+/// throws `JSONFailure.cancelled`. After any throw the hasher must be discarded.
 public struct JSONSHA256: ~Copyable {
     private var meter: JSONWorkMeter
     private var state: JSONSHA256Core.State
@@ -79,14 +79,14 @@ public struct JSONSHA256: ~Copyable {
     /// Absorbs `bytes`. Callers may split a message at any byte boundary.
     ///
     /// - Parameter bytes: The next part of the message.
-    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `JSONFailure.cancelled`.
     public mutating func update<C: Collection>(_ bytes: C) throws where C.Element == UInt8 {
         try JSONSHA256Core.absorb(bytes, into: &state, accounting: &meter)
     }
 
     /// Pads the message and returns its digest. Consumes the hasher.
     ///
-    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `JSONFailure.cancelled`.
     public consuming func finalize() throws -> JSONSHA256Digest {
         let words = try JSONSHA256Core.finish(&state, accounting: &meter)
         try meter.hashWork(32)
@@ -99,7 +99,7 @@ public struct JSONSHA256: ~Copyable {
     /// - Parameters:
     ///   - bytes: The complete message.
     ///   - limits: The finite budgets for the hash; `offline` by default.
-    /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
+    /// - Throws: `JSONFailure` when a budget is exhausted, or `JSONFailure.cancelled`.
     public static func digest<C: Collection>(_ bytes: C, limits: JSONLimits = .offline) throws
         -> JSONSHA256Digest where C.Element == UInt8 {
         var hasher = try JSONSHA256(limits: limits)

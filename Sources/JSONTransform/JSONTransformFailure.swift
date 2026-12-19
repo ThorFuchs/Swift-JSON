@@ -41,7 +41,7 @@ public struct JSONTransformFailure: Error, Sendable, Equatable {
     }
     static func classify(_ error: any Error) -> Self {
         if let failure = error as? Self { return failure }
-        if error is CancellationError { return .init(.cancelled, "cancelled") }
+        if error.isJSONCancellation { return .init(.cancelled, "cancelled") }
         if let failure = error as? FilterCompileFailure { return .init(.compilation, failure.code, byteOffset: UInt64(failure.offset)) }
         if let failure = error as? FilterLanguageFailure { return .init(.language, failure.code) }
         if let failure = error as? TransformRuntimeFailure {

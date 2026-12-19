@@ -264,13 +264,13 @@ private func composedImport(limits: JSONLimits = .balanced, extra: UInt64 = 0) t
                         for _ in 0..<4096 { try scope.chargeExternalWork(1); try scope.reserveExternalLogicalBytes(1) }
                     }
                     Issue.record("scan completed after deterministic native cancellation")
-                } catch is CancellationError { }
+                } catch let cancellation as JSONFailure where cancellation.isCancellation { }
                 return 42
             }
             return 42
         }
         do { _ = try await task.value; Issue.record("caught cancellation finalized") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
     }
 }
 

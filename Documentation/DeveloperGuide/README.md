@@ -41,12 +41,13 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Control | [Compare Basic and Detailed diagnostics](../../Sources/JSONSchema/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema |
 | Control | [Generate a certified schema example](../../Sources/JSONSchemaExamples/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaExamples |
 | Control | [Read and write RFC 7464 text sequences](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
-| Control | [Bridge a trusted exact integer](../../Sources/JSONBridges/Documentation.docc/DeveloperTasks.md) | JSON, JSONBridges |
+| Control | [Bridge Foundation object graphs](../../Sources/JSONBridges/Documentation.docc/DeveloperTasks.md) | JSON, JSONBridges |
 | Control | [Author and validate an explicit schema](../../Sources/JSONSchemaDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONSchemaDSL |
 | Control | [Read a bounded batch of typed paths](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Observe rows without inferring a schema](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Choose script-free static output](../../Sources/JSONRendering/Documentation.docc/DeveloperTasks.md) | JSON, JSONRendering |
 | Control | [Distinguish syntax, resource and access failures](../../Sources/JSON/Documentation.docc/DeveloperTasks.md) | JSON |
+| Control | [Check a schema for guided generation](../../Sources/JSONFoundationModels/Documentation.docc/DeveloperTasks.md) | JSON, JSONFoundationModels |
 | Expert | [Certify the complete root array](../../Sources/JSONStreaming/Documentation.docc/DeveloperTasks.md) | JSON, JSONStreaming |
 | Expert | [Capture a snapshot and project a physical tree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Expert | [Build a directed graph and traverse reachability](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
@@ -524,27 +525,31 @@ print("DX-A text-sequences PASS")
 
 [Product guide: JSONStreaming](../../Sources/JSONStreaming/Documentation.docc/TextSequences.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideTextSequences/main.swift)
 
-### Bridge a trusted exact integer
+### Bridge Foundation object graphs
 
-Products: `JSON`, `JSONBridges`. Imports: `JSON`, `JSONBridges`.
+Products: `JSON`, `JSONBridges`. Imports: `Foundation`, `JSON`, `JSONBridges`.
 
-Opt in to native integer conversion without a binary floating-point detour.
+Convert JSONSerialization-style Any graphs to exact JSON values and back.
 
 ```swift
 // SPDX-License-Identifier: Apache-2.0
+import Foundation
 import JSON
 import JSONBridges
 
 struct WitnessFailure: Error {}
 func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
-let n: UInt64 = 9_007_199_254_740_993
-try expect(try UInt64(jsonNumber: n.jsonNumber()) == n)
+let graph: [String: Any] = ["id": UInt64(9_007_199_254_740_993), "done": false, "tags": ["a", NSNull()]]
+let value = try JSON(foundationObject: graph)
+try expect(value["id"] == 9_007_199_254_740_993 && value["done"] == false)
+let back = try value.foundationObject() as? [String: Any]
+try expect(back?["id"] as? Int == 9_007_199_254_740_993)
 print("DX-A exact-bridge PASS")
 ```
 
-**Boundary.** Trusted integer construction is unmetered; bounded parsing/admission is separate. Use explicit exact/rounded policies for floating projection, and treat Foundation Decimal as a separate representability boundary.
+**Boundary.** Dictionaries have no order, so members are sorted by key; unsupported values throw instead of being dropped, and numbers keep exact integers beyond Double precision.
 
-[Product guide: JSONBridges](../../Sources/JSONBridges/Documentation.docc/NumericFidelity.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideExactBridge/main.swift)
+[Product guide: JSONBridges](../../Sources/JSONBridges/Documentation.docc/FoundationInterop.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideExactBridge/main.swift)
 
 ### Author and validate an explicit schema
 
@@ -697,6 +702,34 @@ print("DX-A bounded-errors PASS")
 **Boundary.** JSONDiagnostic recognizes core failures, access causes and CancellationError; other product-specific errors retain their own typed contracts. The diagnostic is not a universal error adapter.
 
 [Product guide: JSON](../../Sources/JSON/Documentation.docc/QuickEntryPoints.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideBoundedErrors/main.swift)
+
+### Check a schema for guided generation
+
+Products: `JSON`, `JSONFoundationModels`. Imports: `JSON`, `JSONFoundationModels`.
+
+Prove that a JSON Schema only uses declarations that Foundation Models guided generation understands.
+
+```swift
+// SPDX-License-Identifier: Apache-2.0
+import JSON
+import JSONFoundationModels
+
+struct WitnessFailure: Error {}
+func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
+let recipe = try JSONParser().parse("""
+{"type": "object", "properties": {"name": {"type": "string"}, "minutes": {"type": "integer", "minimum": 1}},
+ "required": ["name"], "additionalProperties": false}
+""")
+try JSONGenerationSchemaProfile.check(recipe)
+let open = try JSONParser().parse(#"{"type": "object", "properties": {}, "required": []}"#)
+do { try JSONGenerationSchemaProfile.check(open); try expect(false) }
+catch let failure as JSONGenerationFailure { try expect(failure.reason == .unsupportedSchema) }
+print("DX-A generation-schema PASS")
+```
+
+**Boundary.** The profile check is bounded and platform-independent; converting to GenerationSchema and GeneratedContent needs the FoundationModels framework and rejects values the framework would change.
+
+[Product guide: JSONFoundationModels](../../Sources/JSONFoundationModels/Documentation.docc/GuidedGeneration.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideGenerationSchema/main.swift)
 
 ## Expert
 

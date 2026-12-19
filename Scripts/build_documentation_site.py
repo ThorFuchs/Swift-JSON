@@ -27,13 +27,14 @@ GUIDES = {'JSON': ('Exact values and native coding', 'exactvaluesandcoding'),
           'JSONStreaming': ('Completion and backpressure', 'completionandbackpressure'),
           'JSONPatch': ('Choosing and applying patches', 'applyingpatches'),
           'JSONRendering': ('Exact interactive HTML', 'interactiverendering'),
-          'JSONBridges': ('Opt-in native conversions', 'numericfidelity'),
+          'JSONBridges': ('Foundation interop', 'foundationinterop'),
           'JSONInspection': ('Exact bounded structural traversal', 'traversal'),
           'JSONPath': ('Bounded RFC 9535 queries', 'boundedqueries'),
           'JSONInspection': ('Choose structural tasks', 'developertasks'),
           'JSONTransform': ('Scoped exact transformations', 'scopedtransforms'),
           'JSONValueDSL': ('Trusted exact value authoring', 'authoredvalues'),
-          'JSONSchemaDSL': ('Authored schemas, engine validation', 'authoredschemas')}
+          'JSONSchemaDSL': ('Authored schemas, engine validation', 'authoredschemas'),
+          'JSONFoundationModels': ('Exact values for guided generation', 'guidedgeneration')}
 DESCRIPTIONS = {
     'JSON': 'Exact values, strict UTF-8, native Codable, Pointer, presence and finite resource reports.',
     'JSONSchema': 'Draft 2020-12, explicit offline registries, immutable plans, annotations and bounded regex.',
@@ -41,13 +42,14 @@ DESCRIPTIONS = {
     'JSONStreaming': 'Pull events and values, strict NDJSON, RFC 7464, root-array completion and awaited output chunks.',
     'JSONPatch': 'Transactional RFC 6902 JSON Patch and RFC 7396 Merge Patch with exact value semantics.',
     'JSONRendering': 'Exact standalone HTML with offline disclosure/search and native-byte copy/download.',
-    'JSONBridges': 'Opt-in trusted integer construction and policy-explicit Double and Foundation Decimal projection.',
+    'JSONBridges': 'Conversions between exact JSON values and Foundation Any graphs.',
     'JSONInspection': 'Exact typed DFS with physical and virtual scopes, explicit coverage and one cumulative budget.',
     'JSONPath': 'Immutable RFC 9535 queries, ordered occurrences, exact paths, typed filters and finite budgets.',
     'JSONInspection': 'Observed rows, complete source snapshots, checked projections, directed graphs, batches and configured read-only stores.',
     'JSONTransform': 'Exact query plans and guarded pull executions with cumulative finite limits.',
     'JSONValueDSL': 'Trusted authored exact objects and arrays with finite finalization.',
-    'JSONSchemaDSL': 'Trusted authored schema declarations using native compilation and evaluation.'}
+    'JSONSchemaDSL': 'Trusted authored schema declarations using native compilation and evaluation.',
+    'JSONFoundationModels': 'Exact JSON values and JSON Schema for Foundation Models generated content and generation schemas.'}
 
 
 class Links(HTMLParser):

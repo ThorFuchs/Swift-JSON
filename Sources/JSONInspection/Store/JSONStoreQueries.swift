@@ -95,7 +95,7 @@ extension JSONConfiguredStore {
     /// - Throws: Invalid position, typed capacity/native resource failure or cancellation.
     public func follow(from start: JSONStorePosition, bounds: JSONStoreFollowLimits = .init(),
                        limits: JSONLimits = .balanced) throws -> JSONOperationReport<[JSONStorePosition]> {
-        try Task.checkCancellation(); try bounds.validate()
+        try JSONFailure.checkCancellation(); try bounds.validate()
         let report = try query(.follow(start, bounds), limits: limits)
         guard case .positions(let result) = report.result else { throw JSONFailure(.configuration, code: .invalidOperation) }
         return .init(result: result, statistics: report.statistics)

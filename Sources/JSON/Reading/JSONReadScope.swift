@@ -1,12 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
+#else
 import Foundation
+#endif
+
+/// The calling thread, for scopes that must not be used from another thread.
+package enum JSONThreadIdentity {
+    package static var current: UInt {
+        #if !canImport(FoundationEssentials)
+        return UInt(bitPattern: ObjectIdentifier(Thread.current))
+        #elseif canImport(Glibc)
+        return UInt(pthread_self())
+        #elseif canImport(Musl)
+        return UInt(bitPattern: pthread_self())
+        #else
+        return 0 // Single-threaded platforms such as WASI.
+        #endif
+    }
+}
 
 /// Guarded synchronous ownership; deliberately not Sendable. An escaped handle
 /// stores only a bounded path and this invalidated scope, never a selected DOM.
 package final class JSONReadScope {
     private enum Phase { case preparing, admitted, invalidated }
     private var phase = Phase.admitted
-    private let owner = ObjectIdentifier(Thread.current)
+    private let owner = JSONThreadIdentity.current
     package var document: JSONDocument?
     package var state: JSONCodingState?
     private var rootBytes: UInt64 = 0
@@ -42,7 +66,7 @@ package final class JSONReadScope {
     }
     internal func runPreparation<T>(_ body: (JSONCodingState) throws -> T) throws -> T {
         do {
-            guard ObjectIdentifier(Thread.current) == owner, phase == .preparing,
+            guard JSONThreadIdentity.current == owner, phase == .preparing,
                   document == nil, let state else {
                 throw JSONFailure(.configuration, code: .invalidOperation)
             }
@@ -90,9 +114,9 @@ package final class JSONReadScope {
         document = source
         phase = .admitted
     }
-    package func retirePath(_ bytes: UInt64) { if ObjectIdentifier(Thread.current) == owner, state != nil { retiredPathBytes += bytes } }
+    package func retirePath(_ bytes: UInt64) { if JSONThreadIdentity.current == owner, state != nil { retiredPathBytes += bytes } }
     package func check() throws -> JSONCodingState {
-        guard ObjectIdentifier(Thread.current) == owner else { throw JSONFailure(.configuration, code: .invalidOperation) }
+        guard JSONThreadIdentity.current == owner else { throw JSONFailure(.configuration, code: .invalidOperation) }
         if phase == .preparing {
             let failure = JSONFailure(.configuration, code: .invalidOperation)
             state?.meter.recordFailure(failure)
@@ -128,8 +152,8 @@ package final class JSONReadScope {
     }
     package func run<T>(_ path: [JSONLocationComponent], _ body: (JSONCodingState) throws -> T) throws -> T {
         do { return try body(check()) }
-        catch is CancellationError {
-            let error = CancellationError(); if state?.failure == nil { state?.failure = error }; throw error
+        catch let error where error.isJSONCancellation {
+            let error = JSONFailure.cancelled; if state?.failure == nil { state?.failure = error }; throw error
         }
         catch let failure as JSONFailure where failure.category == .resource {
             if state?.failure == nil { state?.failure = failure }; throw failure
@@ -202,27 +226,51 @@ package final class JSONReadScope {
         for position in 0...path.count {
             let component = position == path.count ? part : path[position]
             pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, 1)
-            let text: String
             switch component {
-            case .key(let key): text = key.string
+            case .key(let key):
+                try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
+                let utf8 = key.string.utf8
+                var escapes: UInt64 = 0
+                for byte in utf8 where byte == 47 || byte == 126 { escapes &+= 1 }
+                let count = UInt64(utf8.count), limits = state.meter.limits
+                // Charged as one run when both totals fit; otherwise byte by byte, so a
+                // failure reports the same byte and attempted size.
+                if pointerBytes <= limits[.pointerBytes], count + escapes <= limits[.pointerBytes] - pointerBytes,
+                   owned <= limits[.retainedBytes], count <= limits[.retainedBytes] - owned {
+                    try state.meter.work(count)
+                    pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, count + escapes)
+                    owned = try state.meter.adding(.retainedBytes, owned, count)
+                } else {
+                    for byte in utf8 {
+                        try state.meter.work()
+                        pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, byte == 47 || byte == 126 ? 2 : 1)
+                        owned = try state.meter.adding(.retainedBytes, owned, 1)
+                    }
+                }
             case .index(let index):
-                // Preflight the bounded formatting bridge before it allocates.
-                try state.meter.retain(21); try state.meter.checkpoint()
-                text = String(index)
-                try state.meter.work(UInt64(text.utf8.count)); try state.meter.release(21)
-            }
-            try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
-            for byte in text.utf8 {
-                try state.meter.work()
-                pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, byte == 47 || byte == 126 ? 2 : 1)
-                if case .key = component { owned = try state.meter.adding(.retainedBytes, owned, 1) }
+                // Decimal digits are counted, not formatted: no scratch to preflight.
+                var digits: UInt64 = 1, rest = index.magnitude
+                while rest >= 10 { rest /= 10; digits += 1 }
+                if index < 0 { digits += 1 }
+                try state.meter.work(digits)
+                try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
+                if pointerBytes <= state.meter.limits[.pointerBytes], digits <= state.meter.limits[.pointerBytes] - pointerBytes {
+                    try state.meter.work(digits)
+                    pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, digits)
+                } else {
+                    for _ in 0..<digits {
+                        try state.meter.work()
+                        pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, 1)
+                    }
+                }
             }
         }
         try state.meter.require(.diagnosticBytes, pointerBytes)
         try state.meter.retain(owned)
-        var result: [JSONLocationComponent] = []
+        var result = path
         do {
-            for component in path { try state.meter.work(); result.append(component) }
+            // Charged per component as an element-wise copy; the array storage is shared.
+            for _ in path { try state.meter.work() }
             try state.meter.work(); result.append(part)
         } catch { try state.meter.release(owned); throw error }
         pathBytes += owned

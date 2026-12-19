@@ -23,9 +23,9 @@ public struct JSONDiagnostic: Sendable, Equatable {
     /// - Parameters:
     ///   - error: The error to classify without rendering its arbitrary description.
     public init(_ error: any Error) {
-        if let error = error as? JSONFailure { kind = .failure; failure = error }
+        if error.isJSONCancellation { kind = .cancellation; failure = error as? JSONFailure }
+        else if let error = error as? JSONFailure { kind = .failure; failure = error }
         else if let error = error as? JSONAccessFailure { kind = .failure; failure = error.cause }
-        else if error is CancellationError { kind = .cancellation; failure = nil }
         else { kind = .callerError; failure = nil }
     }
 }

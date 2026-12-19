@@ -138,9 +138,9 @@ private func integrationDirectory() throws -> URL {
                 return 1
             }
             Issue.record("Expected cancellation")
-        } catch is CancellationError { }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(calls == 1)
-        #expect(throws: CancellationError.self) { try context.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try context.checkpoint() }
     }
     try await task.value
 }

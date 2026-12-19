@@ -3,36 +3,75 @@ import JSON
 
 extension JSONHTMLRenderer {
     package func nativeBytes(_ value: JSON, options: JSONWritingOptions, meter: inout JSONWorkMeter) throws -> [UInt8] {
-        var cursor = JSONWritingCursor(value: value, options: options), bytes: [UInt8] = []
-        while let byte = try cursor.next(meter: &meter) {
-            try meter.work(); try meter.charge(.outputBytes); try meter.retain(1); bytes.append(byte)
-        }
+        let bytes = try JSONWriter(options: options).write(value, meter: &meter, admitted: true)
+        try meter.work(UInt64(bytes.count))
         return bytes
     }
+    /// Writes `value` with syntax spans: one `<span class="kind">` per run of bytes of
+    /// the same token kind. The writer's bytes are classified after writing, which
+    /// gives the same runs as the cursor's per-byte token kinds.
     package func highlighted(_ value: JSON, options: JSONWritingOptions, output: inout JSONHTMLDocumentBuffer, meter: inout JSONWorkMeter) throws {
-        var cursor = JSONWritingCursor(value: value, options: options)
+        let bytes = try JSONBufferWriter(options: options, countsOutput: false).write(value, meter: &meter)
+        try meter.work(UInt64(bytes.count))
         var active: JSONWritingTokenKind?
-        while let token = try cursor.nextToken(meter: &meter) {
-            if token.kind != active {
+        func emit(_ kind: JSONWritingTokenKind, _ run: Range<Int>, _ output: inout JSONHTMLDocumentBuffer, _ meter: inout JSONWorkMeter) throws {
+            if kind != active {
                 if let active, active != .whitespace { try output.append("</span>", meter: &meter) }
                 try output.addDOM(4, meter: &meter)
-                if token.kind != .whitespace {
+                if kind != .whitespace {
                     try output.append("<span class=\"", meter: &meter)
-                    try output.append(token.kind.rawValue, meter: &meter)
+                    try output.append(kind.rawValue, meter: &meter)
                     try output.append("\">", meter: &meter)
                 }
-                active = token.kind
+                active = kind
             }
-            try output.escaped(token.byte, meter: &meter)
+            try output.escaped(contentsOf: bytes[run], meter: &meter)
+        }
+        // Containers open: true for objects. A key is expected after `{` and after `,` in an object.
+        var objects: [Bool] = [], expectsKey = false
+        var index = 0
+        while index < bytes.count {
+            let start = index, kind: JSONWritingTokenKind
+            switch bytes[index] {
+            case 32, 9, 10, 13:
+                repeat { index += 1 } while index < bytes.count && (bytes[index] == 32 || bytes[index] == 9 || bytes[index] == 10 || bytes[index] == 13)
+                kind = .whitespace
+            case 123: objects.append(true); expectsKey = true; index += 1; kind = .punctuation
+            case 91: objects.append(false); expectsKey = false; index += 1; kind = .punctuation
+            case 125, 93: objects.removeLast(); expectsKey = false; index += 1; kind = .punctuation
+            case 44: expectsKey = objects.last == true; index += 1; kind = .punctuation
+            case 58: expectsKey = false; index += 1; kind = .punctuation
+            case 34:
+                index += 1
+                while bytes[index] != 34 { index += bytes[index] == 92 ? 2 : 1 }
+                index += 1
+                kind = expectsKey ? .key : .string
+                expectsKey = false
+            case 116, 102:
+                repeat { index += 1 } while index < bytes.count && bytes[index] >= 97 && bytes[index] <= 122
+                kind = .boolean
+            case 110:
+                index += 4; kind = .null
+            default:
+                repeat { index += 1 } while index < bytes.count && Self.isNumberByte(bytes[index])
+                kind = .number
+            }
+            try emit(kind, start..<index, &output, &meter)
         }
         if let active, active != .whitespace { try output.append("</span>", meter: &meter) }
+        try meter.release(UInt64(bytes.count))
+    }
+    private static func isNumberByte(_ byte: UInt8) -> Bool {
+        (48...57).contains(byte) || byte == 45 || byte == 43 || byte == 46 || byte == 101 || byte == 69
     }
     package func label(_ component: JSONLocationComponent?, output: inout JSONHTMLDocumentBuffer, meter: inout JSONWorkMeter, searchable: Bool) throws {
         switch component {
         case .key(let key):
             try output.append(searchable ? "<code class=\"key-label key\" data-search>" : "<code class=\"key\">", meter: &meter)
-            var cursor = JSONWritingCursor(value: .string(key.string), options: .init(numberStyle: .preserved))
-            while let byte = try cursor.next(meter: &meter) { try output.escaped(byte, meter: &meter) }
+            let quoted = try JSONBufferWriter(options: .init(numberStyle: .preserved), countsOutput: false)
+                .write(.string(key.string), meter: &meter)
+            try output.escaped(contentsOf: quoted, meter: &meter)
+            try meter.release(UInt64(quoted.count))
             try output.append("</code>", meter: &meter)
         case .index(let index):
             try output.append("[", meter: &meter); try output.decimal(UInt64(index), meter: &meter); try output.append("]", meter: &meter)
@@ -68,23 +107,32 @@ extension JSONHTMLDocumentBuffer {
     // Reserve the complete fixed decimal scratch before any owned formatting.
     package mutating func decimal(_ value: UInt64, meter: inout JSONWorkMeter) throws {
         try meter.retain(20)
-        var remainder = value, digits: [UInt8] = []
-        repeat { try meter.work(); digits.append(UInt8(remainder % 10) + 48); remainder /= 10 } while remainder > 0
-        for byte in digits.reversed() { try appendByte(byte, meter: &meter) }
+        var digits = 1, scale: UInt64 = 1
+        while value / scale >= 10 { digits += 1; scale *= 10 }
+        try meter.work(UInt64(digits))
+        try appendDigits(value, scale: scale, meter: &meter)
         try meter.release(20)
     }
     package mutating func base64(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws {
         let table = JSONHTMLInteractiveAssets.base64Alphabet
+        // Charge before building: the work per input group and per output byte and
+        // the scratch bytes; the metadata and document budgets follow in bulk.
+        let groups = (bytes.count + 2) / 3, count = groups * 4
+        try meter.work(UInt64(groups + count))
+        try meter.retain(UInt64(count))
+        var encoded: [UInt8] = []
+        encoded.reserveCapacity(count)
         var index = 0
         while index < bytes.count {
-            try meter.work()
             let a = bytes[index], b = index + 1 < bytes.count ? bytes[index + 1] : 0, c = index + 2 < bytes.count ? bytes[index + 2] : 0
-            try meter.retain(4)
-            for byte in [table[Int(a >> 2)], table[Int((a & 3) << 4 | b >> 4)], index + 1 < bytes.count ? table[Int((b & 15) << 2 | c >> 6)] : 61, index + 2 < bytes.count ? table[Int(c & 63)] : 61] {
-                try meter.work(); try addMetadata(meter: &meter); try appendByte(byte, meter: &meter)
-            }
-            try meter.release(4)
+            encoded.append(table[Int(a >> 2)])
+            encoded.append(table[Int((a & 3) << 4 | b >> 4)])
+            encoded.append(index + 1 < bytes.count ? table[Int((b & 15) << 2 | c >> 6)] : 61)
+            encoded.append(index + 2 < bytes.count ? table[Int(c & 63)] : 61)
             index += min(3, bytes.count - index)
         }
+        try addMetadata(UInt64(encoded.count), meter: &meter)
+        try append(contentsOf: encoded, meter: &meter)
+        try meter.release(UInt64(count))
     }
 }
