@@ -90,6 +90,11 @@ public struct JSONCanonicalWriter: Sendable {
     }
     package func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
         try JSONAdmission.value(value, meter: &meter)
+        return try JSONBufferWriter(limits: limits, canonical: numberPolicy).write(value, meter: &meter)
+    }
+    /// The one-byte-at-a-time cursor; the differential tests hold the buffer writer to its bytes.
+    package func writeWithCursor(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
+        try JSONAdmission.value(value, meter: &meter)
         var cursor = JSONWritingCursor(value: value, limits: limits, canonical: numberPolicy)
         var bytes: [UInt8] = []
         while let byte = try cursor.next(meter: &meter) {

@@ -277,21 +277,74 @@ package struct JSONHTMLDocumentBuffer {
     package mutating func addOutline(meter: inout JSONWorkMeter) throws {
         try meter.work(); outline = try Self.adding(.outlineEntries, outline, 1, limits.maxOutlineEntries)
     }
-    package mutating func addMetadata(meter: inout JSONWorkMeter) throws {
-        try meter.work(); metadata = try Self.adding(.metadataBytes, metadata, 1, limits.maxMetadataBytes)
+    package mutating func addMetadata(_ amount: UInt64 = 1, meter: inout JSONWorkMeter) throws {
+        try meter.work(amount); metadata = try Self.adding(.metadataBytes, metadata, amount, limits.maxMetadataBytes)
     }
     package mutating func appendByte(_ byte: UInt8, meter: inout JSONWorkMeter) throws { try append(byte, meter: &meter) }
     package mutating func append(_ text: String, meter: inout JSONWorkMeter) throws {
-        for byte in text.utf8 { try append(byte, meter: &meter) }
+        try append(contentsOf: text.utf8, meter: &meter)
     }
     private mutating func append(_ byte: UInt8, meter: inout JSONWorkMeter) throws {
-        try meter.work()
-        _ = try Self.adding(.documentBytes, UInt64(bytes.count), 1, limits.maxDocumentBytes)
-        try meter.charge(.outputBytes); try meter.retain(1)
+        try reserve(1, meter: &meter)
         bytes.append(byte)
     }
+    /// Appends the decimal digits of `value`, most significant first; `scale` is
+    /// the largest power of ten not above it.
+    package mutating func appendDigits(_ value: UInt64, scale: UInt64, meter: inout JSONWorkMeter) throws {
+        var count: UInt64 = 1, probe = scale
+        while probe >= 10 { count += 1; probe /= 10 }
+        try reserve(count, meter: &meter)
+        var remainder = value, divisor = scale
+        while divisor > 0 {
+            bytes.append(UInt8(remainder / divisor) + 48)
+            remainder %= divisor; divisor /= 10
+        }
+    }
+    /// Appends a run of bytes with one charge for the whole run.
+    package mutating func append(contentsOf run: some Collection<UInt8>, meter: inout JSONWorkMeter) throws {
+        let count = run.count
+        guard count > 0 else { return }
+        try reserve(UInt64(count), meter: &meter)
+        bytes.append(contentsOf: run)
+    }
+    /// Charges `count` output bytes before they are written: work, the document-size
+    /// limit, output and retained bytes, all in bulk.
+    @inline(__always) private mutating func reserve(_ count: UInt64, meter: inout JSONWorkMeter) throws {
+        let current = UInt64(bytes.count), limit = limits.maxDocumentBytes
+        if count > 1, current < limit, count > limit - current {
+            // Report the first byte past the limit, as byte-wise appends would.
+            try meter.work(limit - current)
+            _ = try Self.adding(.documentBytes, limit, 1, limit)
+        }
+        try meter.work(count)
+        _ = try Self.adding(.documentBytes, current, count, limit)
+        try meter.charge(.outputBytes, count); try meter.retain(count)
+    }
+    /// Appends text with HTML escaping; runs without special bytes are copied whole.
     package mutating func escaped(_ text: String, meter: inout JSONWorkMeter) throws {
-        for byte in text.utf8 { try meter.work(); try escaped(byte, meter: &meter) }
+        try escaped(contentsOf: text.utf8, meter: &meter)
+    }
+    /// Appends bytes with HTML escaping, charging one work unit per input byte.
+    package mutating func escaped<Bytes: Collection<UInt8>>(contentsOf bytes: Bytes, meter: inout JSONWorkMeter) throws {
+        try meter.work(UInt64(bytes.count))
+        var start = bytes.startIndex
+        var index = start
+        while index != bytes.endIndex {
+            let entity: String
+            switch bytes[index] {
+            case 38: entity = "&amp;"
+            case 60: entity = "&lt;"
+            case 62: entity = "&gt;"
+            case 34: entity = "&quot;"
+            case 39: entity = "&#39;"
+            default: bytes.formIndex(after: &index); continue
+            }
+            try append(contentsOf: bytes[start..<index], meter: &meter)
+            try append(entity, meter: &meter)
+            bytes.formIndex(after: &index)
+            start = index
+        }
+        try append(contentsOf: bytes[start..<index], meter: &meter)
     }
     package mutating func escaped(_ byte: UInt8, meter: inout JSONWorkMeter) throws {
         try meter.work()

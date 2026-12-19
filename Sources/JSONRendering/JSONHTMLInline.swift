@@ -483,10 +483,8 @@ package enum JSONHTMLInlineScanner {
             }
             let start = i
             i += 1
-            while i < chars.count && !"*[$!\\`\n".unicodeScalars.contains(chars[i]) {
-                try meter.work()
-                i += 1
-            }
+            while i < chars.count && !Self.startsInline(chars[i]) { i += 1 }
+            try meter.work(UInt64(i - start - 1))
             try plain(start..<i, &meter)
         }
         // Unmatched frames become literal delimiters, never synthetic repaired closers.
@@ -496,6 +494,13 @@ package enum JSONHTMLInlineScanner {
             try meter.release(32)
         }
         return (tokens, formatted)
+    }
+    /// The scalars that can open inline syntax or end a plain run: `*[$!\\` backtick and newline.
+    @inline(__always) private static func startsInline(_ c: Unicode.Scalar) -> Bool {
+        switch c.value {
+        case 0x2a, 0x5b, 0x24, 0x21, 0x5c, 0x60, 0x0a: true
+        default: false
+        }
     }
     package static func activeURL(_ source: String, meter: inout JSONWorkMeter) throws -> Bool {
         let entry = meter.used(.retainedBytes)

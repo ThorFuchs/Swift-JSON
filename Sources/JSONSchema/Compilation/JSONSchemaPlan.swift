@@ -17,14 +17,27 @@ package struct JSONSchemaPlan: Sendable {
         case contentEncoding, contentMediaType, contentSchema
         // Legacy containers remain non-applicative declarations, but referenced subschemas have locations.
         case definitions, dependencies
+        /// One hash lookup instead of the synthesized raw-value search over every case.
+        private static let byName = Dictionary(uniqueKeysWithValues: allCases.map { ($0.rawValue, $0) })
+        /// Keywords that `JSONSchemaAssertions.test` decides; every other keyword passes it.
+        package var isAssertion: Bool {
+            switch self {
+            case .type, .const, .enum, .minimum, .maximum, .exclusiveMinimum, .exclusiveMaximum, .multipleOf,
+                 .minLength, .maxLength, .minItems, .maxItems, .minProperties, .maxProperties, .required,
+                 .dependentRequired, .uniqueItems: true
+            default: false
+            }
+        }
         package static func classify(_ key: JSONKey, meter: inout JSONWorkMeter) throws -> Self? {
             for byte in key.string.utf8 { try meter.work(); if byte > 127 { return nil } }
-            return Self(rawValue: key.string)
+            return byName[key.string]
         }
     }
     package struct Child: Sendable { let keyword: Keyword; let token: JSONKey?; let target: Int }
     package struct Reference: Sendable { let keyword: Keyword; let target: Int; let dynamicAnchor: JSONKey? }
     package struct Pattern: Sendable { let keyword: Keyword; let key: JSONKey?; let program: RegexProgram }
+    /// An assertion keyword of a node whose vocabulary applies, with its declaration, in member order.
+    package struct Assertion: Sendable { let keyword: Keyword; let declaration: JSON }
     package struct Anchor: Sendable { let name: JSONKey; let node: Int; let dynamic: Bool }
     package struct Resource: Sendable { let uri: JSONSchemaURI; let root: Int; var anchors: [Anchor] = [] }
     package struct Node: Sendable {
@@ -39,6 +52,8 @@ package struct JSONSchemaPlan: Sendable {
         var vocabulary: JSONSchemaVocabulary = .standard
         var metaSchema: Int?
         var formatAssertion: Bool = false
+        /// Filled once the vocabularies are final, so evaluation never reclassifies keys.
+        var assertions: [Assertion] = []
     }
     package let documents: [JSONSchemaDocument]
     package let nodes: [Node]

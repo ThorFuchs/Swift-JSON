@@ -974,3 +974,40 @@ private struct ShuffledProbe: Decodable, Equatable {
         #expect(throws: (any Error).self) { try JSONParser().decode(Model.self, from: Data("{\(members),\"\(first)\":3}".utf8)) }
     }
 }
+
+@Test func canonicalBufferWriterMatchesCursorBytesAndFailures() throws {
+    var rng = SplitMix(state: 0x0C_A1_07_1C)
+    var inputs: [JSON] = []
+    for _ in 0..<4_000 {
+        guard let parsed = try? JSONParser().parse(Array(value(&rng, depth: 0).utf8)) else { continue }
+        inputs.append(strippingLexemes(parsed, &rng))
+    }
+    // UTF-16 order differs from scalar order for U+E000...U+FFFF against the
+    // supplementary planes; short escapes; numbers the preserving policy refuses.
+    let fixed = [
+        "{\"\u{E000}\":1,\"\u{10000}\":2,\"a\":3,\"\":4,\"\u{FFFF}\":5}",
+        #"["\b\t\n\f\r\u0000\u001f\"\\/",1e400,9007199254740993,0.10000000000000001,-0,1E-7,123456789012345678901234]"#,
+        #"{"z":{"b":[],"a":{}},"y":[0.1,1e21,1e-6,-1.5e300]}"#,
+    ]
+    for text in fixed { inputs.append(try JSONParser().parse(Array(text.utf8))) }
+    var written = 0
+    for (index, json) in inputs.enumerated() {
+        var limits = JSONLimits.balanced
+        if index % 3 == 0 { limits[.outputBytes] = UInt64(rng.below(120)) }
+        for policy in [JSONCanonicalWriter.NumberPolicy.preserving, .rounding] {
+            let writer = JSONCanonicalWriter(limits: limits, numberPolicy: policy)
+            func run(_ body: (inout JSONWorkMeter) throws -> [UInt8]) -> String {
+                do {
+                    var meter = try JSONWorkMeter(limits: limits, domain: .writing)
+                    return String(decoding: try body(&meter), as: UTF8.self)
+                } catch { return "\(error)" }
+            }
+            let expected = run { try writer.writeWithCursor(json, meter: &$0) }
+            let actual = run { try writer.write(json, meter: &$0) }
+            #expect(actual == expected)
+            if actual != expected { return }
+            if !expected.hasPrefix("JSON") { written += 1 }
+        }
+    }
+    #expect(written > 2_000)
+}

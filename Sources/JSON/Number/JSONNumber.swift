@@ -103,6 +103,11 @@ public struct JSONNumber: Sendable, Hashable {
             if bytes[index] == 48 { digitCount = 1; leading = 1; index += 1 }
             else {
                 guard bytes[index] &- 49 < 9 else { return nil }
+                // Eight digits at a time; past 19 digits the token is refused below,
+                // so a wrapped coefficient is never used.
+                while let eight = JSONSWAR.eightDigits(bytes, at: index, limit: limit) {
+                    coefficient = coefficient &* 100_000_000 &+ eight; digitCount += 8; index += 8
+                }
                 while index < limit, case let value = bytes[index] &- 48, value < 10 {
                     coefficient = coefficient &* 10 &+ UInt64(value); digitCount += 1; index += 1
                 }
@@ -110,9 +115,16 @@ public struct JSONNumber: Sendable, Hashable {
             if index < limit && bytes[index] == 46 {
                 index += 1
                 let before = digitCount
+                // Zeros before the first significant digit are leading; from there on the
+                // digits go eight at a time, then one by one.
+                if coefficient == 0 {
+                    while index < limit && bytes[index] == 48 { digitCount += 1; leading += 1; index += 1 }
+                }
+                while let eight = JSONSWAR.eightDigits(bytes, at: index, limit: limit) {
+                    coefficient = coefficient &* 100_000_000 &+ eight; digitCount += 8; index += 8
+                }
                 while index < limit, case let value = bytes[index] &- 48, value < 10 {
                     coefficient = coefficient &* 10 &+ UInt64(value); digitCount += 1; index += 1
-                    if coefficient == 0 { leading += 1 }
                 }
                 fractional = digitCount - before
                 guard fractional > 0 else { return nil }
