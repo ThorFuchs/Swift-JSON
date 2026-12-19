@@ -52,14 +52,14 @@ private func decimal(_ value: Int64) -> String { String(value) }
         var bytes = Array("[\(number)]".utf8)
         bytes.insert(48, at: 1) // A leading zero before a nonzero integer is always invalid.
         do { _ = try JSONParser().parse(bytes); Issue.record("Accepted seeded leading-zero mutation \(index)") }
-        catch let failure as JSONFailure {
+        catch let failure {
             #expect(failure.category == .syntax && failure.code == .invalidNumber && failure.resource == nil)
             #expect(failure.location?.byteOffset == 1)
         }
     }
     for (id, bytes, code) in cases {
         do { _ = try JSONParser().parse(bytes); Issue.record("Accepted minimized replay: \(id)") }
-        catch let failure as JSONFailure {
+        catch let failure {
             #expect(failure.category == .syntax && failure.code == code, "\(id)")
             #expect(failure.resource == nil, "\(id)")
             #expect(failure.location != nil, "\(id)")

@@ -21,6 +21,7 @@ client needs is in the [migration guide](Documentation/Migration/2.0.md).
 
 ### New
 
+- Lower the toolchain floor to Swift 6.2: the manifest declares `swift-tools-version: 6.2` ([ADR 0010](Documentation/Decisions/0010-swift-6.2-floor.md)). A few spellings that Swift 6.2 rejects or crashes on were changed without behavior changes (`JSONSHA256.finalize`, the schema example transport, `TransformRuntimeContext.init`, a key-hash loop, redundant `as JSONFailure` casts in tests). A new CI workflow builds and tests on Swift 6.2.0 and 6.2.3, debug and release.
 - Foundation-style `JSON.Decoder`/`JSON.Encoder` and `JSON.decode`/`JSON.encode` on shared `JSONCodingOptions`, with date, data, key and non-finite strategies ([ADR 0006](Documentation/Decisions/0006-foundation-style-coding.md), #209).
 - Value ergonomics: dictionary and string literals, `[key]`/`[index]`/`[pointer:]` subscripts, `intValue`/`doubleValue`, `description`, `JSONNumber: Comparable` (#190).
 - Byte collections as parser and decoder input; `into: inout [UInt8]` writer and encoder output (#209).

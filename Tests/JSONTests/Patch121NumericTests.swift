@@ -40,7 +40,7 @@ import Testing
         var limits = JSONLimits.balanced; limits[metric] = 1
         let parser = JSONParser(options: .init(limits: limits))
         do { _ = try parser.parse("01"); Issue.record("Resource exhaustion lost") }
-        catch let failure as JSONFailure {
+        catch let failure {
             #expect(failure.category == .resource && failure.code == .limitExceeded && failure.location == nil)
             #expect(failure.resource?.metric == metric && failure.resource?.limit == 1 && failure.resource?.attemptedUsage == 2)
         }

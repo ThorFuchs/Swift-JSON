@@ -171,7 +171,7 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
     let original = try JSONParser().parse(input)
     let patch = try JSONPatch(operations: [.replace(path: JSONPointer(parsing: "/label"), value: "changed"), .test(path: JSONPointer(parsing: "/id"), value: 0)])
     do { _ = try patch.applying(to: original); Issue.record("Failed Patch published a result") }
-    catch let failure as JSONFailure { #expect(failure.category == .patch && failure.code == .failedTest) }
+    catch let failure { #expect(failure.category == .patch && failure.code == .failedTest) }
     #expect(try JSONWriter(options: .init(numberStyle: .preserved)).write(original) == Data(input.utf8))
     let root = try JSONPointer(parsing: "")
     #expect(try JSONPatch(operations: [.remove(path: root)]).applying(to: original) == .removed)
@@ -231,5 +231,5 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
     let original = try JSONParser().parse(#"{"text":"é"}"#)
     let patch = try JSONPatch(operations: [.test(path: JSONPointer(parsing: "/text"), value: "é")])
     do { _ = try patch.applying(to: original); Issue.record("Canonical-equivalent scalars passed exact Patch test") }
-    catch let failure as JSONFailure { #expect(failure.category == .patch && failure.code == .failedTest) }
+    catch let failure { #expect(failure.category == .patch && failure.code == .failedTest) }
 }
