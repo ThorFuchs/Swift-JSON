@@ -60,12 +60,19 @@ func runREADMEExamples() throws {
     precondition(quickDecimal.numberValue != nil)
 
     let bridgeCount: UInt64 = 9_007_199_254_740_993
-    let bridgeNumber = bridgeCount.jsonNumber() // Trusted, unmetered integer construction.
+    let bridgeNumber = JSONNumber(integer: bridgeCount) // Trusted, unmetered integer construction.
     let bridgeRecovered = try UInt64(jsonNumber: bridgeNumber)
     precondition(bridgeRecovered == bridgeCount)
     let bridgeTenth = try JSONNumber(parsing: "0.1")
     let bridgeRounded = try Double(jsonNumber: bridgeTenth, policy: .rounded)
     precondition(bridgeRounded == 0.1)
+
+    let foundationGraph = try JSONSerialization.jsonObject(with: Data(#"{"ok":true,"n":1}"#.utf8))
+    let bridged = try JSON(foundationObject: foundationGraph)
+    precondition(bridged["ok"] == true && bridged["n"] == 1)
+    let serialized = try JSONSerialization.data(withJSONObject: bridged.foundationObject())
+    let reparsed = try JSON.parse(serialized)
+    precondition(reparsed == bridged)
 
     let authoredTenth = try JSONNumber(parsing: "0.1")
     let authoredJSON = try JSON.makeObject {

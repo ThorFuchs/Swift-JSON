@@ -122,7 +122,7 @@ private struct ProbeReducer: JSONTraversalOwnedReducer {
         return try JSONTraversal(document: .init(root: [0, 1, 2])).inspectOwned(reducer: &reducer)
     }
     do { _ = try await task.value; Issue.record("Expected cancellation") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
 }
 
 @Test func navigationReducerPathsAndSpansKeepCoreAuthority() throws {

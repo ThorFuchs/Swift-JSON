@@ -23,13 +23,12 @@ let model = try JSON(encoding: Model(n: 1)).decode(Model.self)
 '''
 BRIDGES = '''import Foundation
 import JSON
-import JSONBridges
-func convert<T: BinaryInteger>(_ n: T) -> JSONNumber { n.jsonNumber() }
-let n = UInt64.max.jsonNumber()
+func convert<T: BinaryInteger>(_ n: T) -> JSONNumber { JSONNumber(integer: n) }
+let n = JSONNumber(integer: UInt64.max)
 let recovered = try UInt64(jsonNumber: n)
 let decimal = try JSONNumber(parsing: "0.1")
 let rounded = try Double(jsonNumber: decimal, policy: .rounded)
-let adopted = try rounded.jsonNumberFromRoundTripText()
+let adopted = try JSONNumber.fromFiniteDouble(rounded)
 let foundation = try Decimal(jsonNumber: decimal)
 '''
 
@@ -40,7 +39,7 @@ def main():
     receipt = {'status': 'failed', 'commands': [], 'build_paths': [], 'guide_fences': 0}
     guides = [ROOT / p for p in (
         'Sources/JSON/Documentation.docc/QuickEntryPoints.md',
-        'Sources/JSONBridges/Documentation.docc/NumericFidelity.md',
+        'Sources/JSON/Documentation.docc/NumericFidelity.md',
         'Sources/JSONSchema/Documentation.docc/CompiledPlanConvenience.md')]
     import re
     consumer = (ROOT / 'Examples/Consumer/Sources/Consumer/ErgonomicsExamples.swift').read_text()

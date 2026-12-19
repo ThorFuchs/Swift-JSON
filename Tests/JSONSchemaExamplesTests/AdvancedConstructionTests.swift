@@ -174,8 +174,8 @@ private func resource(_ error: any Error, _ metric: JSONResourceMetric) -> Bool 
         var limits = JSONLimits.balanced; limits[.cancellationQuantum] = 1
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
         meter.checkpointObserver = { work in if work >= 10 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try SchemaExamplePattern.propose("^" + String(repeating: "a",count: 256) + "$", variation: 0, minimum: 0, maximum: 1024, meter: &meter) }
-        #expect(throws: CancellationError.self) { try meter.work() }
+        #expect(throws: JSONFailure.cancelled) { try SchemaExamplePattern.propose("^" + String(repeating: "a",count: 256) + "$", variation: 0, minimum: 0, maximum: 1024, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try meter.work() }
     }
     try await task.value
 }

@@ -55,7 +55,8 @@ private struct Rejected: Error {}
     #expect(throws: JSONGenerationFailure(.incompleteContent)) {
         _ = try JSONGenerationBoundary.foreign { () -> Int in throw JSONGenerationFailure(.incompleteContent) }
     }
-    #expect(throws: CancellationError.self) {
+    // A framework's CancellationError becomes the library's cancellation failure.
+    #expect(throws: JSONFailure.cancelled) {
         _ = try JSONGenerationBoundary.foreign { () -> Int in throw CancellationError() }
     }
 }

@@ -23,7 +23,7 @@ public enum JSONInspectionBatchFailure: Error, Sendable, Equatable {
 }
 
 internal func checkInspectionBatch(_ count: Int, maximum: Int) throws {
-    try Task.checkCancellation()
+    try JSONFailure.checkCancellation()
     guard maximum >= 0, maximum < Int.max else { throw JSONFailure(.configuration, code: .invalidLimits) }
     guard count <= maximum else { throw JSONInspectionBatchFailure.requestLimitExceeded(limit: maximum, actual: count) }
 }

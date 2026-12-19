@@ -209,7 +209,7 @@ private func storeRows(_ count: Int, nullReference: Bool = false) throws -> JSON
             return try builder.build()
         }
         do { _ = try await task.value; Issue.record("Expected phase \(targetPhase) cancellation") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(lifetime.withLock { $0 })
         print("STORE_CANCELLATION phase=\(targetPhase) passed invalidated=1")
     }
@@ -234,7 +234,7 @@ private func storeRows(_ count: Int, nullReference: Bool = false) throws -> JSON
         return try builder.build()
     }
     do { _ = try await duplicateCancellation.value; Issue.record("Expected cancellation inside exact duplicate comparison") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
     print("STORE_CANCELLATION duplicate_comparison_at=\(lastComparison-1) passed")
     let after = Task {
         let finish = Mutex(0)
@@ -245,7 +245,7 @@ private func storeRows(_ count: Int, nullReference: Bool = false) throws -> JSON
         return try builder.build()
     }
     do { _ = try await after.value; Issue.record("Transfer cannot certify completion after cancellation") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
     print("STORE_RUNTIME R05 passed")
 }
 

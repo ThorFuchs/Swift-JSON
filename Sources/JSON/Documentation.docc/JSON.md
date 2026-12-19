@@ -81,6 +81,7 @@ belongs exclusively to each invocation.
 - <doc:ExactValuesAndCoding>
 - <doc:DirectModelCoding>
 - <doc:QuickEntryPoints>
+- <doc:NumericFidelity>
 - <doc:CommandLine>
 - <doc:ExactPersistence>
 - <doc:VersionedEnvelopes>
@@ -108,6 +109,8 @@ belongs exclusively to each invocation.
 - ``JSONValueEncoder``
 - ``JSONValueDecoder``
 - ``JSONCodingOptions``
+- ``JSON/JSON/Decoder``
+- ``JSON/JSON/Encoder``
 
 ### Direct model coding
 - ``JSONDecodable``

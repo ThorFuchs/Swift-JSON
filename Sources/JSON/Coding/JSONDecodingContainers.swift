@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// Member lookup of one large object entry: open addressing over the members' key
 /// hashes, probed in document order for equal hashes.
 package final class JSONTapeMemberIndex {
@@ -45,7 +49,8 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
             let end = tape.end(decoder.node)
             while child < end {
                 try decoder.state.meter.work(); try decoder.state.meter.retain(16)
-                let text = tape.string(child)
+                let spelled = tape.string(child)
+                let text = decoder.state.plainKeys || Key.self == JSONVerbatimKey.self ? spelled : try decoder.state.options.modelName(spelled, meter: &decoder.state.meter)
                 if let key = Key(stringValue: text) {
                     try decoder.state.meter.work(UInt64(key.stringValue.utf8.count))
                     guard key.stringValue.utf8.elementsEqual(text.utf8) else {
@@ -88,15 +93,31 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
             child = first; stop = resume
         }
     }
+    /// The value entry for `key` under the key strategy. A miss under a converting
+    /// strategy also checks each member's converted name, so every key `allKeys`
+    /// lists is found even where the two conversions are not inverse (`a__b`).
+    private func lookup(_ key: any CodingKey) throws -> Int? {
+        if decoder.state.plainKeys || key is JSONVerbatimKey { return try find(key.stringValue) }
+        if let found = try find(decoder.state.jsonName(key)) { return found }
+        let tape = decoder.tape
+        var child = decoder.node + 1
+        let end = tape.end(decoder.node)
+        while child < end {
+            try decoder.state.meter.work()
+            if try decoder.state.options.modelName(tape.string(child), meter: &decoder.state.meter) == key.stringValue { return child + 1 }
+            child = tape.end(child + 1)
+        }
+        return nil
+    }
     func contains(_ key: Key) -> Bool {
         var result = false
-        decoder.state.latch { result = try find(key.stringValue) != nil }
+        decoder.state.latch { result = try lookup(key) != nil }
         return result
     }
     /// The member value for `key`, after the checks a child decoder makes.
     private func member(_ key: any CodingKey) throws -> Int {
         try decoder.state.check()
-        guard let value = try find(key.stringValue) else {
+        guard let value = try lookup(key) else {
             throw DecodingError.keyNotFound(key, .init(codingPath: codingPath, debugDescription: "Required JSON member absent"))
         }
         try decoder.admitChild(checked: true)

@@ -288,12 +288,13 @@
       "id": "exact-bridge",
       "owner": "JSONBridges",
       "tier": "Control",
-      "title": "Bridge a trusted exact integer",
-      "description": "Opt in to native integer conversion without a binary floating-point detour.",
-      "boundary": "Trusted integer construction is unmetered; bounded parsing/admission is separate. Use explicit exact/rounded policies for floating projection, and treat Foundation Decimal as a separate representability boundary.",
-      "guide": "NumericFidelity",
+      "title": "Bridge Foundation object graphs",
+      "description": "Convert JSONSerialization-style Any graphs to exact JSON values and back.",
+      "boundary": "Dictionaries have no order, so members are sorted by key; unsupported values throw instead of being dropped, and numbers keep exact integers beyond Double precision.",
+      "guide": "FoundationInterop",
       "target": "GuideExactBridge",
       "imports": [
+        "Foundation",
         "JSON",
         "JSONBridges"
       ],

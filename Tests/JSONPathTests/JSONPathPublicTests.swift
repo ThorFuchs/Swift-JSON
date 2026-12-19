@@ -57,5 +57,5 @@ import Testing
         withUnsafeCurrentTask { $0?.cancel() }
         return try evaluator.evaluate(root, using: plan)
     }
-    await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+    await #expect(throws: JSONFailure.cancelled) { _ = try await cancelled.value }
 }

@@ -230,11 +230,11 @@ private func expectAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.C
         do {
             _ = try value.read { root in
                 withUnsafeCurrentTask { $0?.cancel() }
-                do { _ = try root["name"].requiredString() } catch is CancellationError {}
+                do { _ = try root["name"].requiredString() } catch let cancellation as JSONFailure where cancellation.isCancellation {}
                 return 0
             }
             return false
-        } catch is CancellationError { return true }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
     }
     #expect(try await task.value)
 }

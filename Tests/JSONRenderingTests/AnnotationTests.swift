@@ -171,10 +171,10 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
             var meter = try JSONWorkMeter(limits: limits, domain: .writing); try meter.retain(17)
             meter.checkpointObserver = { work in if work >= threshold { withUnsafeCurrentTask { $0?.cancel() } } }
             let renderer = annotated(Array(repeating: issue([.key("é")], String(repeating: "x", count: 100)), count: 8))
-            #expect(throws: CancellationError.self) { try renderer.render(root, document: document, meter: &meter) }
+            #expect(throws: JSONFailure.cancelled) { try renderer.render(root, document: document, meter: &meter) }
             #expect(meter.used(.retainedBytes) == 17 && meter.used(.outputBytes) == 0)
             let work = meter.used(.workUnits)
-            #expect(throws: CancellationError.self) { try renderer.render(root, meter: &meter) }
+            #expect(throws: JSONFailure.cancelled) { try renderer.render(root, meter: &meter) }
             #expect(meter.used(.workUnits) == work)
             try meter.release(17)
         }.value
@@ -192,10 +192,10 @@ private func diagnostic(_ index: Int, in html: String) throws -> String {
         let earlierWork = meter.used(.workUnits)
         meter.checkpointObserver = { work in if work >= earlierWork + 4 { withUnsafeCurrentTask { $0?.cancel() } } }
         let map = try #require(mapped.sourceMap)
-        #expect(throws: CancellationError.self) { try map.span(at: [.index(499)], meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try map.span(at: [.index(499)], meter: &meter) }
         #expect(meter.used(.workUnits) >= earlierWork + 4)
         #expect(meter.used(.retainedBytes) == 17)
-        #expect(throws: CancellationError.self) { try renderer.render(wide, document: mapped, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try renderer.render(wide, document: mapped, meter: &meter) }
         #expect(meter.used(.retainedBytes) == 17)
         try meter.release(17)
     }.value

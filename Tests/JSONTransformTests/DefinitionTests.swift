@@ -181,7 +181,7 @@ private let dotDefinition = #"{"definition":"swift-json-transform-source","versi
     var continuation: CheckedContinuation<Void, Never>?
     while continuation == nil { continuation = ready.withLock { $0 }; if continuation == nil { await Task.yield() } }
     continuation?.resume()
-    do { try await task.value; Issue.record("Owned codec ignored cancellation") } catch is CancellationError {}
+    do { try await task.value; Issue.record("Owned codec ignored cancellation") } catch let cancellation as JSONFailure where cancellation.isCancellation {}
     #expect(observed.withLock { $0 } >= 32)
 }
 

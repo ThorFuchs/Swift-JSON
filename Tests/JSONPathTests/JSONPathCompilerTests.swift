@@ -99,7 +99,7 @@ private func selectors(_ source: String) throws -> [JSONPathSelector] {
             withUnsafeCurrentTask { $0?.cancel() }
             return try JSONPathCompiler.compile("$..name")
         }
-        await #expect(throws: CancellationError.self) { _ = try await task.value }
+        await #expect(throws: JSONFailure.cancelled) { _ = try await task.value }
         #expect(try selectors("$.name") == [.name("name")])
         var invalid = JSONLimits.balanced; invalid[.cancellationQuantum] = 0
         #expect(throws: JSONFailure(.configuration, code: .invalidLimits)) {

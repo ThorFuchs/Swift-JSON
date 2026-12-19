@@ -25,7 +25,7 @@ package typealias JSONPathSyntaxFailure = JSONPathCompilationFailure
 extension JSONPathCompiler {
     package static func compile(_ query: String, limits: JSONLimits = .balanced)
         throws -> JSONOperationReport<JSONPathPlan> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
         let plan = try compileAccounted(query, meter: &meter)

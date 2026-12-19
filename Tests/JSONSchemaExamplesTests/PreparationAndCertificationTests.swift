@@ -221,7 +221,7 @@ private func generator(_ text: String, options: JSONSchemaExampleOptions = .init
         return try prepared.generate()
     }
     do { _ = try await task.value; Issue.record("Cancelled invocation returned a certificate") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
     #expect(try prepared.generate().validation.isValid)
 }
 

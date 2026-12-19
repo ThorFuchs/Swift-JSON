@@ -107,7 +107,7 @@ private func wfStar() throws -> JSONConfiguredStore {
         }
         return try batch.values(at: Array(repeating: [.index(0)], count: 20))
     }
-    do { _ = try await task.value; Issue.record("Expected cancellation") } catch is CancellationError {}
+    do { _ = try await task.value; Issue.record("Expected cancellation") } catch let cancellation as JSONFailure where cancellation.isCancellation {}
     #expect(lifetime.withLock { $0 })
     #expect(outputs.withLock { $0 } == 2)
 }
@@ -208,7 +208,7 @@ private func wfStar() throws -> JSONConfiguredStore {
                 if count == 1 { withUnsafeCurrentTask { $0?.cancel() } }
             })
     }
-    do { _ = try await task.value; Issue.record("Expected inner cancellation") } catch is CancellationError {}
+    do { _ = try await task.value; Issue.record("Expected inner cancellation") } catch let cancellation as JSONFailure where cancellation.isCancellation {}
     #expect(edges.withLock { $0 } == 1 && lifetime.withLock { $0 })
     #expect(try store.follow(from: start).result.count == 3)
 }
@@ -289,7 +289,7 @@ private func wfStar() throws -> JSONConfiguredStore {
             outputs.withLock { $0 = count }; if count == 2 { withUnsafeCurrentTask { $0?.cancel() } }
         }, lifetimeObserver: { root, state in lifetime.withLock { $0 = root && state } })
     }
-    do { _ = try await task.value; Issue.record("Expected late cancellation") } catch is CancellationError {}
+    do { _ = try await task.value; Issue.record("Expected late cancellation") } catch let cancellation as JSONFailure where cancellation.isCancellation {}
     #expect(outputs.withLock { $0 } == 2 && lifetime.withLock { $0 })
     #expect(try snapshot.values(for: [5]).result == [2])
 }

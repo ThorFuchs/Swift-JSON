@@ -120,7 +120,7 @@ func qualifyAuthored(root: URL) async throws -> [AuthoredReceipt] {
     }
     cancellation.cancel()
     do { try await cancellation.value; budget.check(false,"cancelled-entry") }
-    catch is CancellationError { budget.check(true,"cancelled-entry") }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { budget.check(true,"cancelled-entry") }
     return [semantics,budget,try await qualifyReplay()]
 }
 private struct ReplayRandom {

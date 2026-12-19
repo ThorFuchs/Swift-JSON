@@ -102,7 +102,7 @@ struct PublicSHA256Tests {
             _ = try hasher.finalize()
         }
         task.cancel()
-        await #expect(throws: CancellationError.self) { try await task.value }
+        await #expect(throws: JSONFailure.cancelled) { try await task.value }
     }
 
     @Test("JSONEnvelope digests equal the public digest of the canonical payload")

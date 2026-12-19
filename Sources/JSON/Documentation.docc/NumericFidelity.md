@@ -1,24 +1,24 @@
 # Numeric fidelity
 
-Import JSON and JSONBridges explicitly; import Foundation when using Decimal.
-These opt-in development extensions do not appear with a core-only import.
+Project exact JSON numbers into Swift and Foundation number types with checked
+initializers. Since 2.0 they live in the core JSON module (they were in JSONBridges).
 
 ```swift
 let count: UInt64 = 9_007_199_254_740_993
 let before = JSONNumber(integer: count)
-let after = count.jsonNumber() // Trusted construction, without an operation meter.
+let after = JSONNumber(integer: count) // Trusted construction, without an operation meter.
 precondition(before == after)
 let recovered = try UInt64(jsonNumber: after)
 precondition(recovered == count)
 let tenth = try JSONNumber(parsing: "0.1")
 let rounded = try Double(jsonNumber: tenth, policy: .rounded)
-let adoptedText = try rounded.jsonNumberFromRoundTripText()
+let adoptedText = try JSONNumber.fromFiniteDouble(rounded)
 precondition(adoptedText == tenth)
 let decimal = try Decimal(jsonNumber: tenth)
 precondition(decimal == Decimal(string: "0.1"))
 ```
 
-Trusted BinaryInteger construction is exact and unmetered, with work and storage
+Trusted `JSONNumber(integer:)` construction is exact and unmetered, with work and storage
 growing with digit count. It is not an untrusted arbitrary-precision admission API.
 FixedWidthInteger projection is integral, sign- and range-checked and bounded by
 the same finite limits as JSONNumber.integer(as:limits:).
@@ -38,9 +38,9 @@ a separate bounded-work, admission and retained-digit correctness review.
 
 Foundation Decimal has fixed precision and exponent bounds. Its initializer uses
 the existing exact/rounded projection, including its limits. Decimal-to-JSON is
-deferred pending a formatting, locale and admission contract. Arbitrary Any,
-NSNumber, Optional and dictionary conversions are deliberately absent.
+deferred pending a formatting, locale and admission contract. Conversions between
+``JSON`` and Foundation's `Any` object graphs live in JSONBridges.
 
-Each throwing bridge forwards one existing delegate and limits unchanged. It
+Each throwing initializer forwards one existing delegate and limits unchanged. It
 creates no cache or hidden multi-stage quota. Use the owning APIs for reports;
 logical retained bytes are distinct from RSS and caller work from owned work.

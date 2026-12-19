@@ -73,7 +73,7 @@ let cancelled = Task.detached {
     return try evaluator.evaluate(root, using: compiled.result)
 }
 do { _ = try await cancelled.value; fatalError("cancelled call returned") }
-catch is CancellationError {}
+catch let cancellation as JSONFailure where cancellation.isCancellation {}
 passed("cancellation")
 
 try await withThrowingTaskGroup(of: [String].self) { group in

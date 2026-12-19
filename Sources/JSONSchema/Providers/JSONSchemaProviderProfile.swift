@@ -1,18 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 
-/// Frozen local checks for Responses base-model schemas; never a remote acceptance guarantee.
-public enum JSONSchemaProviderProfile: String, Sendable, CaseIterable {
-    /// Contents of Responses `text.format`, using the documented base-model subset.
-    case openAIResponsesFormatV1 = "openai.responses.text-format.v1"
-    /// One Responses function tool, using the documented base-model subset.
-    case openAIResponsesFunctionV1 = "openai.responses.function.v1"
-    /// The policy revision; changing provider documentation never changes this profile at runtime.
-    public var revision: String { "2026-10-15.v1" }
-    /// The provider described by these local rules.
-    public var provider: String { "openai" }
+/// A frozen provider profile: provider, API purpose and rule revision.
+///
+/// Profiles are local checks, never a remote acceptance guarantee. The type is open so
+/// later releases can add profiles for further providers without breaking `switch`
+/// statements; ``JSONProviderSchema`` throws ``JSONSchemaProviderFailure/unsupportedProfile``
+/// for a spelling this release does not implement.
+public struct JSONSchemaProviderProfile: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    /// The stable spelling, `<provider>.<api>.<purpose>.<version>`.
+    public let rawValue: String
+    /// Creates a profile from its stable spelling; unknown spellings stay representable.
+    /// - Parameter rawValue: The stable spelling, such as a profile added by a later release.
+    public init(rawValue: String) { self.rawValue = rawValue }
+    /// The stable spelling.
+    public var description: String { rawValue }
+    /// Contents of OpenAI Responses `text.format`, using the documented base-model subset.
+    public static let openAIResponsesFormatV1 = Self(rawValue: "openai.responses.text-format.v1")
+    /// One OpenAI Responses function tool, using the documented base-model subset.
+    public static let openAIResponsesFunctionV1 = Self(rawValue: "openai.responses.function.v1")
+    /// The profiles this release implements.
+    public static var supported: [Self] { [.openAIResponsesFormatV1, .openAIResponsesFunctionV1] }
+    /// Whether this release implements the profile's rules.
+    public var isSupported: Bool { Self.supported.contains(self) }
+    /// The policy revision; changing provider documentation never changes a profile at runtime.
+    public var revision: String { isSupported ? "2026-10-15.v1" : "unknown" }
+    /// The provider described by these local rules: the spelling's first component.
+    public var provider: String { String(rawValue.prefix { $0 != "." }) }
     /// Qualified capability category; fine-tuned and unspecified model behavior is not inferred.
-    public var capabilityCategory: String { "documented-base-model-subset" }
+    public var capabilityCategory: String { isSupported ? "documented-base-model-subset" : "unknown" }
 }
 
 /// Additional finite admission capacities; existing JSON limits also apply cumulatively.
@@ -145,8 +161,8 @@ public struct JSONSchemaProviderCompatibility: Sendable {
 public enum JSONSchemaProviderFailure: Error, Sendable {
     /// A finite local capacity is invalid.
     case invalidConfiguration
-    /// A helper was called with a profile for another API purpose.
-    case profileMismatch
+    /// The profile's spelling names rules this release does not implement.
+    case unsupportedProfile
     /// Endpoint metadata violates the frozen name/metadata policy.
     case invalidMetadata
     /// Native compilation completed, but strict export is incompatible or unverified.
@@ -163,7 +179,7 @@ public enum JSONSchemaProviderFailure: Error, Sendable {
     public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
         switch self {
         case .invalidConfiguration: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "invalidConfiguration", includeLocation: includeLocation, limits: limits)
-        case .profileMismatch: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "profileMismatch", includeLocation: includeLocation, limits: limits)
+        case .unsupportedProfile: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "unsupportedProfile", includeLocation: includeLocation, limits: limits)
         case .invalidMetadata: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "invalidMetadata", includeLocation: includeLocation, limits: limits)
         case .incompatible: return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "operation", code: "incompatible", includeLocation: includeLocation, limits: limits)
         case .limitExceeded(let metric, let limit, let attempted): return try JSONStructuredDiagnostic.make(family: "JSONSchemaProviderFailure", category: "resource", code: "limitExceeded", metric: metric.rawValue, limit: limit, attempted: attempted, includeLocation: includeLocation, limits: limits)

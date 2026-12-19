@@ -4,7 +4,7 @@ import JSON
 /// A structured failure at the boundary between exact JSON values and Foundation Models.
 ///
 /// The failure never retains caller text, generated text or the framework's own error.
-/// Resource failures and cancellation are not wrapped: they propagate unchanged.
+/// Resource failures and cancellation (`JSONFailure.cancelled`) propagate unchanged.
 public struct JSONGenerationFailure: Error, Sendable, Equatable, CustomStringConvertible {
     /// A stable machine-readable reason; unknown spellings stay representable.
     public struct Reason: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible {

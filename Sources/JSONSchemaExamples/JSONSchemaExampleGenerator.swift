@@ -36,7 +36,7 @@ public struct JSONSchemaExampleGenerator: Sendable {
     /// - Throws: Generator configuration, native compilation/resource errors or cancellation.
     public init(document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty,
                 options: JSONSchemaExampleOptions = .init()) throws {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         guard options.maximumAttempts > 0, options.maximumAttempts < UInt64.max else {
             throw JSONSchemaExampleFailure.invalidConfiguration(.attemptLimit)
         }

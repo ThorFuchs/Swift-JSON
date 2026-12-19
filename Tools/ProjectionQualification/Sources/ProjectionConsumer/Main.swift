@@ -153,7 +153,7 @@ private func sendable<T: Sendable>(_ value: T) { _ = value }
             return try JSONSparseTableProjection.build(document: source, at: [.key("rows")])
         }
         do { _ = try await cancelled.value; preconditionFailure("No artifact on cancellation") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         try expect(try table.cell(row: 0, column: 0).result == .null)
         print("PROJECTION_CHECK cancellation-health passed")
         print("PROJECTION_CONSUMER passed cases=16")

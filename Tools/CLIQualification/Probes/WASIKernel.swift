@@ -34,7 +34,7 @@ import JSONFilterRuntime
   context.meter.checkpointObserver = { work in if work >= 5000 { withUnsafeCurrentTask { $0?.cancel() } } }
   let number = try JSONNumber(parsing: String(repeating: "9", count: 300))
   var observed = false
-  do { _ = try ExactDecimal.binary("*", number, number, context: &context) } catch is CancellationError { observed = true }
+  do { _ = try ExactDecimal.binary("*", number, number, context: &context) } catch let cancellation as JSONFailure where cancellation.isCancellation { observed = true }
   try context.reclaimValueLeases()
   guard observed && context.meter.used(.numericWorkUnits) >= 5000 && context.meter.used(.retainedBytes) == 0 else { fatalError("Cancellation accounting") }
  }

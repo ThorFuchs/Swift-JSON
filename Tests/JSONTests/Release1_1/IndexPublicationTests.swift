@@ -82,7 +82,7 @@ private struct WideFields: Encodable {
         do {
             for position in 64..<1000 { _ = try index.insert(JSONKey("key-\(position)"), position: position, meter: &meter) }
             return false
-        } catch is CancellationError {
+        } catch let cancellation as JSONFailure where cancellation.isCancellation {
             // Prior keys remain valid after an interrupted owned search/growth.
             return index.find(JSONKey("key-0")) == 0 && index.find(JSONKey("key-63")) == 63
         }

@@ -79,7 +79,7 @@ package struct JSONWorkMeter: ~Copyable {
     }
     package mutating func schemaEvaluationPhase(_ active: Bool) { compilingEvaluation = active }
     package init(limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool = false) throws {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         // Validate before allocating the fixed ledger. Delegate only after both
         // throwing checks, so failure never destroys a partially initialized meter.
@@ -106,7 +106,7 @@ package struct JSONWorkMeter: ~Copyable {
         if let failure = health.failure { throw failure }
         do {
             checkpointObserver?(used(.workUnits))
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
         } catch { health.failure = error; throw error }
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }

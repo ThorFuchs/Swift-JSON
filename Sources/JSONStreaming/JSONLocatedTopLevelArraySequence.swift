@@ -18,7 +18,7 @@ public enum JSONLocatedTopLevelArrayEvent: Sendable {
 /// No original-byte buffer, alternate parser, prefetch task or file is owned here.
 /// Callers needing raw slices must retain an immutable source separately and keep
 /// each element provisional until `documentCompleted`. The framing option is ignored.
-public struct JSONLocatedTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence where Source.Element == JSONByteChunk {
+public struct JSONLocatedTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence where Source.Element: JSONByteBlock {
     /// The located event yielded by this sequence, as declared below.
     public typealias Element = JSONLocatedTopLevelArrayEvent
     let source: Source
@@ -46,7 +46,14 @@ public struct JSONLocatedTopLevelArraySequence<Source: AsyncSequence>: AsyncSequ
         /// An error or cancellation makes an initialized iterator terminal and prevents later pulls.
         /// - Returns: The next located event, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
-        public mutating func next() async throws -> Element? {
+        public mutating func next() async throws -> Element? { try await next(isolation: nil) }
+
+        /// Pulls at most one result on the caller's actor, without an executor hop.
+        ///
+        /// - Parameter actor: The caller's isolation, passed on to the source.
+        /// - Returns: The next result, or nil after termination.
+        /// - Throws: Source, syntax or resource errors, or cancellation.
+        public mutating func next(isolation actor: isolated (any Actor)?) async throws -> Element? {
             if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, options: options); source = nil }
             return try await driver!.nextLocated()
         }

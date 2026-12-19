@@ -1,4 +1,4 @@
-# ADR 0007: Foundation Models bridge product
+# ADR 0008: Foundation Models bridge product
 
 - Status: accepted by the maintainer on 2026-12-18 (2.0 re-triage: bridge in 2.0 final)
 - Tracking: [#179](https://github.com/ThorFuchs/Swift-JSON/issues/179), part of the 2.0 API wave [#180](https://github.com/ThorFuchs/Swift-JSON/issues/180)

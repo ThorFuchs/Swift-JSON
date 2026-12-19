@@ -41,9 +41,9 @@ package enum JSONGenerationBoundary {
         do { return try body() }
         catch let error as JSONFailure { throw error }
         catch let error as JSONGenerationFailure { throw error }
-        catch is CancellationError { throw CancellationError() }
+        catch is CancellationError { throw JSONFailure.cancelled }
         catch {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             throw JSONGenerationFailure(.frameworkRejected)
         }
     }
