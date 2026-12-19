@@ -12,6 +12,7 @@ import sys
 import tarfile
 
 import documentation_catalog
+import public_api
 import schema_example_documentation
 from preflight import collect
 
@@ -136,14 +137,21 @@ def main():
         receipt['dxc0305_regressions'] = run(command, output / 'dxc0305-regressions.log', 60)
         if receipt['dxc0305_regressions']['exit_code']:
             raise ValueError('DX-C03/C05 regression controls failed')
+        command = ['python3', '-B', 'Scripts/test_public_api.py']
+        receipt['public_api_regressions'] = run(command, output / 'public-api-regressions.log', 60)
+        if receipt['public_api_regressions']['exit_code']:
+            raise ValueError('Public API baseline regression tests failed')
         command = ['swift', 'package', 'dump-symbol-graph', '--minimum-access-level', 'public']
         receipt['symbol_graph'] = run(command, output / 'symbol-graph.log', 900)
         if receipt['symbol_graph']['exit_code']:
             raise ValueError('Native symbol graph extraction failed')
         graph_root = ROOT / '.build/out/symbolgraph'
         receipt['raw_catalog_graphs'] = preserve_catalog_graphs(graph_root, output)
-        # The 1.x additive public-graph guards (DX-B, DX-C, H01, preview model) are retired for 2.0,
-        # which changes the public API on purpose (#180). A 2.0 baseline is recorded with the beta.
+        # 2.x public API baseline (ADR 0009): every public change updates the committed listing.
+        receipt['public_api'] = public_api.check(graph_root, output / 'PublicAPI.txt')
+        if receipt['public_api']['status'] != 'passed':
+            raise ValueError('Public API differs from Documentation/Architecture/PublicAPI.txt; '
+                             'commit the PublicAPI.txt from this lane\'s artifact if the change is intended')
         symbols = documentation_catalog.public_symbols(graph_root)
         coverage = documentation_catalog.verify_comments(symbols)
         (output / 'coverage.json').write_text(json.dumps(coverage, indent=2) + '\n')

@@ -86,6 +86,7 @@ jobs:
             .build/ci/
             .build/handoff/docc/receipt.json
             .build/handoff/docc/coverage.json
+            .build/handoff/docc/PublicAPI.txt
             .build/handoff/docc/symbols/
             .build/handoff/docc/compiled-catalogs.tar.gz
             .build/handoff/docc/compiled-catalogs.MANIFEST.sha256
