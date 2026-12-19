@@ -33,6 +33,7 @@ client needs is in the [migration guide](Documentation/Migration/2.0.md).
 
 ### Performance and Codable details
 
+- Hash `JSONSHA256` about 8x faster: input and work are charged once per 64-byte block run instead of two meter calls per byte and one per compression round, whole blocks load as words, and the compression runs on unchecked buffers. Charged totals, failure points before growth, cancellation spacing and digests are unchanged (a test pins the totals to the old per-byte formula for any split or non-contiguous input). Linux, release, 8 MiB: 489 ms -> 58 ms.
 - The work meter classifies the operation domain once instead of on every charge (#205): parse twitter 139M -> 73M instructions, direct decode 81M -> 40.5M.
 - Make the private work meter cheap on its hot path: fixed raw ledgers instead of copy-on-write arrays, inlined fast paths for `work`, `charge`, `require` and `retain`, and no dynamic exclusivity tracking for invocation-confined state. Cancellation is observed once per `cancellationQuantum` of work and at each public builder append, no longer on every `retain`.
 - Charge byte runs in bulk instead of one meter call per byte (input copy, text admission, writer and payload copies, Base64, numeric digits, HTML, Schema URIs). Long text comparisons charge per cancellation quantum.
