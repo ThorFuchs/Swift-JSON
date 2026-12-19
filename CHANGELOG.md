@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hash `JSONSHA256` about 8x faster (backport of #212): input and work are charged once per 64-byte block run instead of two meter calls per byte and one per compression round, whole blocks load as words, and the compression runs on buffers. Charged totals, failure points before growth, cancellation spacing and digests are unchanged (a test pins the totals to the old per-byte formula for any split or non-contiguous input).
+
 ## 1.14.0 — Faster parsing and cheaper resource accounting (2026-12-17)
 
 Maintenance release from `release/1.x` (1.13.0 plus #150 and #154); `main` is the 2.0 line.
