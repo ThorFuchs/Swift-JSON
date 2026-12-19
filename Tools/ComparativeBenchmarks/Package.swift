@@ -18,6 +18,11 @@ let package = Package(
             name: "JSONBenchmarks",
             dependencies: [
                 .product(name: "JSON", package: "Swift-JSON"),
+                .product(name: "JSONInspection", package: "Swift-JSON"),
+                .product(name: "JSONPatch", package: "Swift-JSON"),
+                .product(name: "JSONPath", package: "Swift-JSON"),
+                .product(name: "JSONRendering", package: "Swift-JSON"),
+                .product(name: "JSONSchema", package: "Swift-JSON"),
                 .product(name: "Benchmark", package: "benchmark"),
                 .product(name: "YYJSON", package: "swift-yyjson"),
                 .product(name: "IkigaJSON", package: "IkigaJSON")

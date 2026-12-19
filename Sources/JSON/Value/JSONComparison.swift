@@ -101,6 +101,12 @@ public enum JSONComparison {
         let l = lhs.utf8, r = rhs.utf8
         if l.count != r.count { try meter.work(); return false }
         let chunk = Swift.max(1, Int(Swift.min(meter.limits[.cancellationQuantum], UInt64(Int.max))))
+        if l.count <= chunk {
+            // One chunk: the same charges, compared over contiguous storage.
+            if l.count > 0 { try meter.work(UInt64(l.count)) }
+            guard JSONKeyBytes.equal(lhs, rhs) else { return false }
+            try meter.work(); return true
+        }
         var li = l.startIndex, ri = r.startIndex, remaining = l.count
         while remaining > 0 {
             let step = Swift.min(chunk, remaining)

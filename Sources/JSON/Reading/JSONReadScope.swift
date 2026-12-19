@@ -226,27 +226,51 @@ package final class JSONReadScope {
         for position in 0...path.count {
             let component = position == path.count ? part : path[position]
             pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, 1)
-            let text: String
             switch component {
-            case .key(let key): text = key.string
+            case .key(let key):
+                try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
+                let utf8 = key.string.utf8
+                var escapes: UInt64 = 0
+                for byte in utf8 where byte == 47 || byte == 126 { escapes &+= 1 }
+                let count = UInt64(utf8.count), limits = state.meter.limits
+                // Charged as one run when both totals fit; otherwise byte by byte, so a
+                // failure reports the same byte and attempted size.
+                if pointerBytes <= limits[.pointerBytes], count + escapes <= limits[.pointerBytes] - pointerBytes,
+                   owned <= limits[.retainedBytes], count <= limits[.retainedBytes] - owned {
+                    try state.meter.work(count)
+                    pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, count + escapes)
+                    owned = try state.meter.adding(.retainedBytes, owned, count)
+                } else {
+                    for byte in utf8 {
+                        try state.meter.work()
+                        pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, byte == 47 || byte == 126 ? 2 : 1)
+                        owned = try state.meter.adding(.retainedBytes, owned, 1)
+                    }
+                }
             case .index(let index):
-                // Preflight the bounded formatting bridge before it allocates.
-                try state.meter.retain(21); try state.meter.checkpoint()
-                text = String(index)
-                try state.meter.work(UInt64(text.utf8.count)); try state.meter.release(21)
-            }
-            try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
-            for byte in text.utf8 {
-                try state.meter.work()
-                pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, byte == 47 || byte == 126 ? 2 : 1)
-                if case .key = component { owned = try state.meter.adding(.retainedBytes, owned, 1) }
+                // Decimal digits are counted, not formatted: no scratch to preflight.
+                var digits: UInt64 = 1, rest = index.magnitude
+                while rest >= 10 { rest /= 10; digits += 1 }
+                if index < 0 { digits += 1 }
+                try state.meter.work(digits)
+                try state.meter.work(); owned = try state.meter.adding(.retainedBytes, owned, JSONLogicalWeights.indexSlot)
+                if pointerBytes <= state.meter.limits[.pointerBytes], digits <= state.meter.limits[.pointerBytes] - pointerBytes {
+                    try state.meter.work(digits)
+                    pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, digits)
+                } else {
+                    for _ in 0..<digits {
+                        try state.meter.work()
+                        pointerBytes = try state.meter.adding(.pointerBytes, pointerBytes, 1)
+                    }
+                }
             }
         }
         try state.meter.require(.diagnosticBytes, pointerBytes)
         try state.meter.retain(owned)
-        var result: [JSONLocationComponent] = []
+        var result = path
         do {
-            for component in path { try state.meter.work(); result.append(component) }
+            // Charged per component as an element-wise copy; the array storage is shared.
+            for _ in path { try state.meter.work() }
             try state.meter.work(); result.append(part)
         } catch { try state.meter.release(owned); throw error }
         pathBytes += owned
