@@ -2,8 +2,35 @@
 
 ## Unreleased (2.0.0)
 
-- Hash `JSONSHA256` about 8x faster: input and work are charged once per 64-byte block run instead of two meter calls per byte and one per compression round, whole blocks load as words, and the compression runs on unchecked buffers. Charged totals, failure points before growth, cancellation spacing and digests are unchanged (a test pins the totals to the old per-byte formula for any split or non-contiguous input). Linux, release, 8 MiB: 489 ms -> 58 ms.
+Swift-JSON 2.0 changes the public API on purpose. Each change and the edit a 1.x
+client needs is in the [migration guide](Documentation/Migration/2.0.md).
+
+### Breaking changes
+
+- Products: JSONNavigation merged into JSONInspection; JSONHTML renamed JSONRendering (#181). JSONBridges is Foundation interop only; numeric initializers moved into core; `OpenAIJSONSchemaBridge` became the provider-neutral `JSONProviderSchema` ([ADR 0007](Documentation/Decisions/0007-provider-schema-and-bridges.md), #209). The core builds on FoundationEssentials.
+- Typed DSLs: `JSON.makeObject`/`JSON.makeArray` with `JSONField`/`JSONElement`, schema components such as `JSONObjectSchema` and `JSONProperty` ([ADR 0003](Documentation/Decisions/0003-typed-dsls.md), #187).
+- Failure codes, categories and operation domains are open `RawRepresentable` structs; a `switch` needs a `default` (#193).
+- Cancellation is `JSONFailure.cancelled` (category `.cancellation`) instead of `CancellationError`; pure operations (parser, writer, canonical writer, Pointer, Patch, Merge Patch, JSONPath evaluation) declare `throws(JSONFailure)` (#209).
+- One method per operation: the `…WithReport` twins are gone; pass `statistics: &statistics` or use `JSONOperationReport.collecting` (#194, #196).
+- Plain decimal number spelling and Foundation-compatible `Decimal`/`URL` coding (#165; details below).
+- Reported work counters such as `workUnits` are implementation-defined and changed with the performance rebuild; limits, failure categories and verdicts are unchanged.
+
+### New
+
+- Foundation-style `JSON.Decoder`/`JSON.Encoder` and `JSON.decode`/`JSON.encode` on shared `JSONCodingOptions`, with date, data, key and non-finite strategies ([ADR 0006](Documentation/Decisions/0006-foundation-style-coding.md), #209).
+- Value ergonomics: dictionary and string literals, `[key]`/`[index]`/`[pointer:]` subscripts, `intValue`/`doubleValue`, `description`, `JSONNumber: Comparable` (#190).
+- Byte collections as parser and decoder input; `into: inout [UInt8]` writer and encoder output (#209).
+- Async sequences with `next(isolation:)`, `JSONByteBlock` sources, `.decoded(as:)` and `JSONAsyncWriter.chunks(of:)` (#209).
+- `JSON: Transferable` in the core product where CoreTransferable exists (#188).
+- Direct model coding through `JSONReader`/`JSONEmitter` for `@JSONCodable` models ([ADR 0005](Documentation/Decisions/0005-direct-model-coding.md), #195, #199).
+- Opt-in JSONC input (#140, [ADR 0002](Documentation/Decisions/0002-jsonc-input-dialect.md)).
 - New product `JSONFoundationModels` ([ADR 0008](Documentation/Decisions/0008-foundation-models-bridge.md), #179): `JSON(generatedContent)` reads completed Foundation Models output exactly, `json.generatedContent()` refuses values the framework would round (binary64 numbers, merged keys), `GenerationSchema(jsonSchema:)` builds a generation schema from a compiled JSON Schema (also from JSONSchemaDSL) and `schema.jsonSchema()` exports the JSON Schema of a `@Generable` type for validation. `JSONGenerationSchemaProfile.check` names the first declaration guided generation cannot use, on every platform.
+- Public API baseline `Documentation/Architecture/PublicAPI.txt`, checked by the docs lane from 2.0.0-beta.1 on ([ADR 0009](Documentation/Decisions/0009-public-api-baseline.md), #200).
+
+### Performance and Codable details
+
+- Hash `JSONSHA256` about 8x faster: input and work are charged once per 64-byte block run instead of two meter calls per byte and one per compression round, whole blocks load as words, and the compression runs on unchecked buffers. Charged totals, failure points before growth, cancellation spacing and digests are unchanged (a test pins the totals to the old per-byte formula for any split or non-contiguous input). Linux, release, 8 MiB: 489 ms -> 58 ms.
+- The work meter classifies the operation domain once instead of on every charge (#205): parse twitter 139M -> 73M instructions, direct decode 81M -> 40.5M.
 - Make the private work meter cheap on its hot path: fixed raw ledgers instead of copy-on-write arrays, inlined fast paths for `work`, `charge`, `require` and `retain`, and no dynamic exclusivity tracking for invocation-confined state. Cancellation is observed once per `cancellationQuantum` of work and at each public builder append, no longer on every `retain`.
 - Charge byte runs in bulk instead of one meter call per byte (input copy, text admission, writer and payload copies, Base64, numeric digits, HTML, Schema URIs). Long text comparisons charge per cancellation quantum.
 - Reported `workUnits` and related counters change accordingly; limits, failure categories and verdicts are unchanged. Linux, release, 274 KB feed: Codable decode 123 ms -> 27 ms, encode 130 ms -> 29 ms, parse 44 ms -> 14 ms.
