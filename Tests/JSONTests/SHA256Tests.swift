@@ -105,3 +105,30 @@ private struct DigestVectors: Decodable {
     }
     #expect(try await task.value >= 1024)
 }
+
+@Test func sha256ChargesAndDigestDoNotDependOnSplitsOrStorage() throws {
+    let bytes = (0..<1_000).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ 7) }
+    func run(_ absorb: (inout JSONSHA256Core.State, inout JSONWorkMeter) throws -> Void) throws -> ([UInt32], UInt64) {
+        var meter = try JSONWorkMeter(limits: .offline, domain: .core)
+        var state = try JSONSHA256Core.begin(accounting: &meter)
+        try absorb(&state, &meter)
+        let words = try JSONSHA256Core.finish(&state, accounting: &meter)
+        return (words, meter.used(.workUnits))
+    }
+    let whole = try run { try JSONSHA256Core.absorb(bytes, into: &$0, accounting: &$1) }
+    // Per-byte charging before batching: 72 setup, 8 per byte, 7,208 per compression and
+    // 32 per clear for the 15 full blocks, then padding (8 + 8) and the final compression.
+    #expect(whole.1 == 72 + 8 * 1_000 + 15 * (7_208 + 32) + 16 + 7_208)
+    let lazy = try run { try JSONSHA256Core.absorb(bytes.lazy.map { $0 }, into: &$0, accounting: &$1) }
+    #expect(lazy.0 == whole.0 && lazy.1 == whole.1)
+    for cuts in [[1, 63, 64, 65], [0, 7, 500, 999], [128, 129, 640]] {
+        let split = try run { state, meter in
+            var start = 0
+            for cut in cuts + [bytes.count] {
+                try JSONSHA256Core.absorb(bytes[start..<cut], into: &state, accounting: &meter)
+                start = cut
+            }
+        }
+        #expect(split.0 == whole.0 && split.1 == whole.1)
+    }
+}
