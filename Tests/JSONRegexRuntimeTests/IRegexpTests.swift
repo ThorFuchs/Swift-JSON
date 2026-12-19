@@ -57,7 +57,7 @@ import Testing
         do {
             _ = try RegexCompiler.testIRegexp("(a|aa)+b", subject: String(repeating: "a", count: 300) + "!", entire: true, meter: &meter)
             return 0
-        } catch is CancellationError {
+        } catch let cancellation as JSONFailure where cancellation.isCancellation {
             return meter.used(.regexSearchWorkUnits)
         }
     }

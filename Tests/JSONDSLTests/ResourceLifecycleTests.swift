@@ -151,7 +151,7 @@ import Testing
     task.cancel()
     gate.continuation.yield(())
     gate.continuation.finish()
-    await #expect(throws: CancellationError.self) { try await task.value }
+    await #expect(throws: JSONFailure.cancelled) { try await task.value }
     #expect(started.withLock { !$0 })
 }
 
@@ -177,7 +177,7 @@ import Testing
     handle.withLock { $0 = task }
     gate.continuation.yield(())
     gate.continuation.finish()
-    await #expect(throws: CancellationError.self) { try await task.value }
+    await #expect(throws: JSONFailure.cancelled) { try await task.value }
     #expect(cancelled.withLock { $0 })
     handle.withLock { $0 = nil }
 }

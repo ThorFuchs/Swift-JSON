@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Native base64 loops share the coder's meter. Foundation performs no input decoding.
 package enum JSONBase64 {

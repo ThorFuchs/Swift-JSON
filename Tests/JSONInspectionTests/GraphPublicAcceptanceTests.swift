@@ -94,8 +94,8 @@ enum GraphPublicCases {
             let graph = try build().result
             let task = Task {
                 withUnsafeCurrentTask { $0?.cancel() }
-                do { _ = try graph.breadthFirst(fromNode: 0); throw CheckFailure.failed(id) } catch is CancellationError {}
-                do { _ = try build(); throw CheckFailure.failed(id) } catch is CancellationError {}
+                do { _ = try graph.breadthFirst(fromNode: 0); throw CheckFailure.failed(id) } catch let cancellation as JSONFailure where cancellation.isCancellation {}
+                do { _ = try build(); throw CheckFailure.failed(id) } catch let cancellation as JSONFailure where cancellation.isCancellation {}
             }
             try await task.value
             try check(try graph.breadthFirst(fromNode: 0).result == [0,2,1], id)

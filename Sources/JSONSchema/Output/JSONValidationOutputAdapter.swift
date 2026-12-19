@@ -163,7 +163,7 @@ public struct JSONDetailedValidationResult: Sendable {
     /// - Parameter limits: Finite independent output-construction budgets.
     /// - Throws: Resource or configuration failure, cancellation, or internal invariant failure.
     package func outputReport(limits: JSONLimits = .balanced) throws -> JSONOperationReport<JSON> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         var meter = try JSONWorkMeter(limits: limits,domain: .core)
         let value = try materializeDetailed(meter: &meter)

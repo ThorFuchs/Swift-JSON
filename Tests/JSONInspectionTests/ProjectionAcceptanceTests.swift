@@ -175,7 +175,7 @@ private func projectionTokens(_ path: [JSONLocationComponent]) -> [String] {
         return try walk.inspectOwned(options: .init(depthLimit: 0), reducer: &reducer)
     }
     do { _ = try await task.value; Issue.record("Late tree cancellation must not return a catalogue") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
 }
 @Test func projectionP15DeepAndWideCataloguesRemainIterativeAndFinite() throws {
     for depth in [16,64,256] {
@@ -438,9 +438,10 @@ private struct ProjectionLateProbe<Inner: JSONTraversalOwnedReducer>: JSONTraver
         do { _ = try await task.value; Issue.record("No finalized projection may mask terminal failure") }
         catch let failure as JSONFailure {
             if mode == .twice { #expect(failure.code == .invalidOperation) }
+            else if failure.isCancellation { #expect(mode == .cancellation) }
             else { #expect(mode == .work && failure.resource?.metric == .workUnits) }
         }
-        catch is CancellationError { #expect(mode == .cancellation) }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { #expect(mode == .cancellation) }
         catch is ProjectionAfterFinish { #expect(mode == .caller) }
         #expect(cleared.withLock { $0 })
     }
@@ -458,9 +459,10 @@ private struct ProjectionLateProbe<Inner: JSONTraversalOwnedReducer>: JSONTraver
         do { _ = try await task.value; Issue.record("No source-owning tree may mask final failure") }
         catch let failure as JSONFailure {
             if mode == .twice { #expect(failure.code == .invalidOperation) }
+            else if failure.isCancellation { #expect(mode == .cancellation) }
             else { #expect(mode == .work && failure.resource?.metric == .workUnits) }
         }
-        catch is CancellationError { #expect(mode == .cancellation) }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { #expect(mode == .cancellation) }
         catch is ProjectionAfterFinish { #expect(mode == .caller) }
         #expect(cleared.withLock { $0 })
     }
@@ -481,7 +483,7 @@ private struct ProjectionLateProbe<Inner: JSONTraversalOwnedReducer>: JSONTraver
             return try walk.inspectOwned(options: .init(depthLimit: 1), reducer: &reducer)
         }
         do { _ = try await task.value; Issue.record("Inner projection scan must observe cancellation") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(trace.state.withLock { $0.calls >= 32 })
         #expect(cleared.withLock { $0 })
     }

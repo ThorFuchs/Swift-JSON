@@ -86,9 +86,10 @@ private struct TransferProbe: JSONTraversalOwnedReducer {
         do { _ = try await task.value; Issue.record("No post-transfer failure may publish a report") }
         catch let error as JSONFailure {
             if mode == .twice { #expect(error.category == .configuration && error.code == .invalidOperation) }
+            else if error.isCancellation { #expect(mode == .cancellation) }
             else { #expect(mode == .work && error.resource?.metric == .workUnits) }
         }
-        catch is CancellationError { #expect(mode == .cancellation) }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { #expect(mode == .cancellation) }
         catch is TransferMarker { #expect(mode == .caller) }
         #expect(invalidated.withLock { $0 })
     }

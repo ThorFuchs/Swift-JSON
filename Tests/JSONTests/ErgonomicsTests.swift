@@ -9,7 +9,7 @@ private enum E2Outcome<T: Equatable>: Equatable {
 private func outcome<T: Equatable>(_ body: () throws -> T) throws -> E2Outcome<T> {
     do { return .value(try body()) }
     catch let error as JSONFailure { return .failure(error) }
-    catch is CancellationError { return .cancelled }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { return .cancelled }
 }
 
 @Test func e2ParseDelegatesEveryInputKindAndPreservesLexemes() throws {
@@ -155,7 +155,7 @@ private enum E2CallbackError: Error, Equatable { case sentinel }
             { try JSON.parse("0") }, { try JSON.parse(Data([48])) }, { try JSON.parse([48]) },
             { try JSON.number(parsing: "0") }, { try JSON.buildObject { _ in } }, { try JSON.null.value(at: pointer) }
         ]
-        for operation in operations { #expect(throws: CancellationError.self, performing: operation) }
+        for operation in operations { #expect(throws: JSONFailure.cancelled, performing: operation) }
         return true
     }.value
     #expect(cancelled)
@@ -167,7 +167,7 @@ private enum E2CallbackError: Error, Equatable { case sentinel }
                 try object.append("after", value: 2)
             }
             return false
-        } catch is CancellationError { return true } catch { return false }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return true } catch { return false }
     }.value
     #expect(during)
 }

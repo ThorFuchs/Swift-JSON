@@ -112,10 +112,10 @@ private func numericQuery(_ source: String, scale: Int? = nil) throws -> [JSON] 
     let task = Task {
         var context = try CLIJobContext()
         context.meter.checkpointObserver = { work in if work >= 5000 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws:CancellationError.self) { _ = try ExactDecimal.binary("*",a,a,context:&context) }
+        #expect(throws: JSONFailure.cancelled) { _ = try ExactDecimal.binary("*",a,a,context:&context) }
         #expect(context.meter.used(.numericWorkUnits) >= 5000)
         try context.reclaimValueLeases(); #expect(context.meter.used(.retainedBytes) == 0)
-        #expect(throws:CancellationError.self) { try context.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try context.checkpoint() }
     }
     try await task.value
 }

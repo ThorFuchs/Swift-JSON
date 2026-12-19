@@ -53,7 +53,7 @@ private struct SuppliedInput: FilterInput {
         let value: JSON?
         do { value = try source() }
         catch {
-            let proposed = error is CancellationError ? JSONTransformFailure(.cancelled, "cancelled") : JSONTransformFailure(.provider, "providerFailed")
+            let proposed = error.isJSONCancellation ? JSONTransformFailure(.cancelled, "cancelled") : JSONTransformFailure(.provider, "providerFailed")
             health.latch(proposed)
             try health.check(context: &context)
             throw proposed

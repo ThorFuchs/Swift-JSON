@@ -27,7 +27,7 @@ extension JSON {
         limits: JSONLimits = .balanced,
         @JSONContentBuilder _ content: () -> Content
     ) throws -> JSON {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         var members: [JSONDSLMember] = []
         content().writeValueFields(to: &members)
@@ -52,7 +52,7 @@ extension JSON {
         limits: JSONLimits = .balanced,
         @JSONContentBuilder _ content: () -> Content
     ) throws -> JSON {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         var nodes: [JSONDSLNode] = []
         content().writeValueElements(to: &nodes)

@@ -72,11 +72,11 @@ private struct BudgetEmptyInput:FilterInput{mutating func next(context:inout CLI
         var context=try CLIJobContext(),source=BudgetEmptyInput(),vm=try FilterVM(program:plan,input:.init(value:.number(0)),context:&context)
         context.meter.checkpointObserver={work in if work>=1000{withUnsafeCurrentTask{$0?.cancel()}}}
         var cancelled=false
-        do{while var value=try vm.next(input:&source,context:&context){try value.release(context:&context)}}catch is CancellationError{cancelled=true}
+        do{while var value=try vm.next(input:&source,context:&context){try value.release(context:&context)}}catch let cancellation as JSONFailure where cancellation.isCancellation{cancelled=true}
         #expect(cancelled && context.used(.totalWorkUnits)>=1000)
         try vm.close(context:&context)
         #expect(context.meter.used(.retainedBytes)==0 && context.used(.collectionValues)==0 && context.used(.bindings)==0 && context.used(.runtimeFrames)==0)
-        #expect(throws:CancellationError.self){try context.checkpoint()}
+        #expect(throws: JSONFailure.cancelled){try context.checkpoint()}
     }
     try await task.value
 }

@@ -2,8 +2,7 @@
 import JSON
 
 /// A structured query compilation refusal with a zero-based UTF-8 byte position.
-/// Resource and configuration failures are `JSONFailure`; cancellation is
-/// `CancellationError`. A nesting refusal is a policy boundary, not invalid RFC syntax.
+/// Resource and configuration failures, and cancellation, are `JSONFailure`. A nesting refusal is a policy boundary, not invalid RFC syntax.
 public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
     /// The stable reason for rejecting a query before evaluation.
     public enum Reason: String, Sendable {
@@ -25,8 +24,10 @@ public struct JSONPathCompilationFailure: Error, Sendable, Equatable {
     ///   - includeLocation: Opt in to available location metadata; no source is inferred.
     ///   - limits: Finite budget for this projection.
     /// - Throws: Projection resource or configuration failure, or task cancellation.
-    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic {
-        try JSONStructuredDiagnostic.make(family: "JSONPathCompilationFailure", category: "compilation", code: reason.rawValue, offset: byteOffset, includeLocation: includeLocation, limits: limits)
+    public func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws(JSONFailure) -> JSONStructuredDiagnostic {
+        try JSONFailure.typed {
+            try JSONStructuredDiagnostic.make(family: "JSONPathCompilationFailure", category: "compilation", code: reason.rawValue, offset: byteOffset, includeLocation: includeLocation, limits: limits)
+        }
     }
 }
 
@@ -42,8 +43,10 @@ public struct CompiledJSONPath: Sendable {
     ///   - limits: Finite policy for this independent evaluation.
     /// - Returns: Complete ordered occurrences, including repeats.
     /// - Throws: Resource or configuration failure, or cancellation; no partial successful result.
-    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws -> [JSONPathMatch] {
-        try JSONPathEvaluator(limits: limits).evaluate(root, using: self)
+    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced) throws(JSONFailure) -> [JSONPathMatch] {
+        try JSONFailure.typed {
+            try JSONPathEvaluator(limits: limits).evaluate(root, using: self)
+        }
     }
     /// Evaluates this plan and returns the successful evaluation's accounting.
     /// - Parameters:
@@ -52,10 +55,12 @@ public struct CompiledJSONPath: Sendable {
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Returns: Complete ordered occurrences and statistics; output bytes count normalized paths.
     /// - Throws: Resource or configuration failure, or cancellation; no report on failure.
-    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> [JSONPathMatch] {
-        let report = try evaluateReport(root, limits: limits)
-        statistics = report.statistics
-        return report.result
+    public func evaluate(_ root: JSON, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> [JSONPathMatch] {
+        try JSONFailure.typed {
+            let report = try evaluateReport(root, limits: limits)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Evaluates this plan and returns the successful evaluation's accounting.
     /// - Parameters:
@@ -128,8 +133,10 @@ public struct JSONPathEvaluator: Sendable {
     /// - Parameters:
     ///   - root: The immutable JSON value to admit and query.
     ///   - plan: A compiled query re-admitted to the evaluation policy.
-    public func evaluate(_ root: JSON, using plan: CompiledJSONPath) throws -> [JSONPathMatch] {
-        try evaluateReport(root, using: plan).result
+    public func evaluate(_ root: JSON, using plan: CompiledJSONPath) throws(JSONFailure) -> [JSONPathMatch] {
+        try JSONFailure.typed {
+            try evaluateReport(root, using: plan).result
+        }
     }
 
     /// Evaluates a plan and reports its charged resource usage.
@@ -141,10 +148,12 @@ public struct JSONPathEvaluator: Sendable {
     ///   - root: The immutable JSON value to admit and query.
     ///   - plan: A compiled query re-admitted to the evaluation policy.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func evaluate(_ root: JSON, using plan: CompiledJSONPath, statistics: inout JSONOperationStatistics) throws -> [JSONPathMatch] {
-        let report = try evaluateReport(root, using: plan)
-        statistics = report.statistics
-        return report.result
+    public func evaluate(_ root: JSON, using plan: CompiledJSONPath, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> [JSONPathMatch] {
+        try JSONFailure.typed {
+            let report = try evaluateReport(root, using: plan)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Evaluates a plan and reports its charged resource usage.
     /// Output bytes count emitted normalized-path UTF-8, not serialized values.

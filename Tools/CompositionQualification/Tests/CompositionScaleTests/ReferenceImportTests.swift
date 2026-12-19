@@ -118,12 +118,12 @@ import Testing
         var progress = ImportProgress()
         return try JSON.withComposition { scope in
             do { return try importReferences(fixture, scope: scope, progress: &progress, cancelAt: 8) }
-            catch is CancellationError {
+            catch let cancellation as JSONFailure where cancellation.isCancellation {
                 #expect(progress.completedReferences == 8)
                 return []
             }
         }
     }
     do { _ = try await task.value; Issue.record("Caught cancellation finalized") }
-    catch is CancellationError {}
+    catch let cancellation as JSONFailure where cancellation.isCancellation {}
 }

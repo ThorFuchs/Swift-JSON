@@ -35,7 +35,7 @@ final class ProbeReadScope {
     func run<T>(_ path: [JSONLocationComponent], _ body: (JSONCodingState) throws -> T) throws -> T {
         do { return try body(check()) }
         catch {
-            if error is CancellationError || (error as? JSONFailure)?.category == .resource {
+            if error.isJSONCancellation || (error as? JSONFailure)?.category == .resource {
                 if terminal == nil { terminal = error }
                 throw error
             }

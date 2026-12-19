@@ -54,7 +54,7 @@ private actor QACancellingSink {
                 await sink.accept(chunk)
             }
             Issue.record("Cancelled writer completed")
-        } catch is CancellationError { }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(await sink.accepted == Array(expected.prefix(3)))
     }
     try await task.value

@@ -58,7 +58,7 @@ A validation result with isValid false is an ordinary schema verdict. JSONFailur
 with category resource and its resource.metric/limit/attemptedUsage identify a
 budget error. JSONSchemaCompilationFailure identifies an unavailable offline
 reference or other compile error; JSONSchemaEvaluationFailure identifies an
-operational evaluation error. Cancellation propagates as CancellationError.
+operational evaluation error. Cancellation propagates as `JSONFailure.cancelled`.
 Do not convert these thrown failures into isValid false.
 
 For exact IDs keep JSONNumber; integer exponent notation is mathematical integer

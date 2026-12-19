@@ -35,8 +35,10 @@ extension JSONPatch {
     ///   - source: The value the patch will be applied to.
     ///   - target: The value the patch must produce.
     ///   - options: Finite limits for admission, comparison and the produced operations.
-    public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws -> JSONPatch {
-        try differenceReport(from: source, to: target, options: options).result
+    public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws(JSONFailure) -> JSONPatch {
+        try JSONFailure.typed {
+            try differenceReport(from: source, to: target, options: options).result
+        }
     }
     /// Computes the structural difference with cumulative work accounting.
     ///
@@ -51,10 +53,12 @@ extension JSONPatch {
     ///   - target: The value the patch must produce.
     ///   - options: Finite limits for admission, comparison and the produced operations.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSONPatch {
-        let report = try Self.differenceReport(from: source, to: target, options: options)
-        statistics = report.statistics
-        return report.result
+    public static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONPatch {
+        try JSONFailure.typed {
+            let report = try Self.differenceReport(from: source, to: target, options: options)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Computes the structural difference with cumulative work accounting.
     ///

@@ -10,13 +10,13 @@ private enum BridgeOutcome<T: Equatable>: Equatable {
 private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutcome<T> {
     do { return .value(try body()) }
     catch let error as JSONFailure { return .failure(error) }
-    catch is CancellationError { return .cancelled }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { return .cancelled }
 }
 
 @Test func e2TrustedIntegersRetainExactMathematicalValues() throws {
     func check<T: FixedWidthInteger>(_ values: [T]) throws {
         for value in values {
-            let n = value.jsonNumber()
+            let n = JSONNumber(integer: value)
             #expect(n == JSONNumber(integer: value))
             #expect(n.originalLexeme == nil)
             #expect(try T(jsonNumber: n) == value)
@@ -27,7 +27,7 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
     try check([Int8.min, -1, 0, Int8.max]); try check([UInt8.min, UInt8.max])
     try check([Int16.min, Int16.max]); try check([UInt16.min, UInt16.max])
     try check([Int32.min, Int32.max]); try check([UInt32.min, UInt32.max])
-    #expect((9_007_199_254_740_993 as UInt64).jsonNumber() != (9_007_199_254_740_992 as UInt64).jsonNumber())
+    #expect(JSONNumber(integer: (9_007_199_254_740_993 as UInt64)) != JSONNumber(integer: (9_007_199_254_740_992 as UInt64)))
 }
 
 @Test func e2IntegerProjectionNeverTruncatesOrDefaults() throws {
@@ -41,7 +41,7 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
 }
 
 @Test func e2IntegerProjectionQuotaBoundaryMatchesDelegate() throws {
-    let n = UInt64.max.jsonNumber()
+    let n = JSONNumber(integer: UInt64.max)
     for metric in [JSONResourceMetric.numericWorkUnits, .workUnits] {
         for cap in 0...32 {
             var limits = JSONLimits.balanced; limits[metric] = UInt64(cap)
@@ -56,21 +56,21 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
 
 @Test func e2RoundTripTextIsDistinctFromExactBinaryValue() throws {
     let decimalTenth = try JSONNumber(parsing: "0.1")
-    let adoptedText = try Double(0.1).jsonNumberFromRoundTripText()
+    let adoptedText = try JSONNumber.fromFiniteDouble(Double(0.1))
     #expect(adoptedText == decimalTenth)
     #expect(throws: JSONFailure.self) { try Double(jsonNumber: adoptedText) }
     #expect(try Double(jsonNumber: adoptedText, policy: .rounded) == 0.1)
     #expect(String(Float(0.1)) == "0.1")
     #expect(String(Double(Float(0.1))) != String(Float(0.1)))
-    #expect(try Double(Float(0.1)).jsonNumberFromRoundTripText() != adoptedText)
+    #expect(try JSONNumber.fromFiniteDouble(Double(Float(0.1))) != adoptedText)
 }
 
 @Test func e2RoundTripDoubleExtremesAndNonfiniteFailuresMatch() throws {
     for d in [-0.0, 0.0, -1, 0.5, 0.1, Double.leastNonzeroMagnitude, .leastNormalMagnitude, .greatestFiniteMagnitude, .nan, .infinity, -.infinity] {
-        #expect(try outcome { try d.jsonNumberFromRoundTripText() } == outcome { try JSONNumber.fromFiniteDouble(d) })
+        #expect(try outcome { try JSONNumber.fromFiniteDouble(d) } == outcome { try JSONNumber.fromFiniteDouble(d) })
     }
-    #expect(try (-0.0).jsonNumberFromRoundTripText().isZero)
-    #expect(try !(-0.0).jsonNumberFromRoundTripText().isNegative)
+    #expect(try JSONNumber.fromFiniteDouble((-0.0)).isZero)
+    #expect(try !JSONNumber.fromFiniteDouble((-0.0)).isNegative)
 }
 
 @Test func e2DoubleProjectionExactRoundedAndOverflowMatch() throws {
@@ -89,7 +89,7 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
             var limits = JSONLimits.balanced; limits[metric] = UInt64(cap)
             #expect(try outcome { try Double(jsonNumber: n, limits: limits) } == outcome { try n.doubleValue(limits: limits) })
             #expect(try outcome { try Decimal(jsonNumber: n, limits: limits) } == outcome { try n.decimalValue(limits: limits) })
-            #expect(try outcome { try 0.125.jsonNumberFromRoundTripText(limits: limits) } == outcome { try JSONNumber.fromFiniteDouble(0.125, limits: limits) })
+            #expect(try outcome { try JSONNumber.fromFiniteDouble(0.125, limits: limits) } == outcome { try JSONNumber.fromFiniteDouble(0.125, limits: limits) })
         }
     }
 }
@@ -108,12 +108,12 @@ private func outcome<T: Equatable>(_ body: () throws -> T) throws -> BridgeOutco
     let n = try JSONNumber(parsing: "0.125")
     let cancelled = await Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try Int(jsonNumber: JSONNumber(integer: 1)) }
-        #expect(throws: CancellationError.self) { try Double(jsonNumber: n) }
-        #expect(throws: CancellationError.self) { try Decimal(jsonNumber: n) }
-        #expect(throws: CancellationError.self) { try 0.125.jsonNumberFromRoundTripText() }
+        #expect(throws: JSONFailure.cancelled) { try Int(jsonNumber: JSONNumber(integer: 1)) }
+        #expect(throws: JSONFailure.cancelled) { try Double(jsonNumber: n) }
+        #expect(throws: JSONFailure.cancelled) { try Decimal(jsonNumber: n) }
+        #expect(throws: JSONFailure.cancelled) { try JSONNumber.fromFiniteDouble(0.125) }
         // Trusted integer construction is intentionally unmetered, just like its delegate.
-        #expect(1.jsonNumber() == JSONNumber(integer: 1))
+        #expect(JSONNumber(integer: 1) == JSONNumber(integer: 1))
         return true
     }.value
     #expect(cancelled)

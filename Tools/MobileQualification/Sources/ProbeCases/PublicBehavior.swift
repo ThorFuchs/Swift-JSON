@@ -125,5 +125,5 @@ public func streamAndCancellation() async throws {
         return try value.read { _ in true }
     }
     do { _ = try await task.value; throw ProbeFailure.assertion("cancelled read succeeded") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
 }

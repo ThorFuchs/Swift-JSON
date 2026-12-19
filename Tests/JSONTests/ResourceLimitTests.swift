@@ -81,7 +81,7 @@ func invalidCancellationConfiguration(quantum: UInt64) {
     }
     task.cancel()
     do { try await task.value; Issue.record("Cancelled entry must throw") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }
 
 #if canImport(Dispatch)
@@ -123,7 +123,7 @@ private final class OwnedCancellationProgress: Sendable {
             do {
                 if numeric { _ = try JSONNumber.parse(bytes,meter: &meter) }
                 else { _ = try JSONParser().parse(bytes,meter: &meter) }
-            } catch is CancellationError {
+            } catch let cancellation as JSONFailure where cancellation.isCancellation {
                 return meter.used(numeric ? .numericWorkUnits : .inputBytes)
             }
             return 0

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable strict UTF-8 parser with invocation-owned state.
 ///
 /// Each call accepts exactly one root, trailing JSON whitespace and EOF. With
@@ -22,7 +26,7 @@ public struct JSONParser: Sendable {
     ///
     /// - Parameters:
     ///   - text: The encoded input text to admit.
-    public func parse(_ text: String) throws -> JSON { try copyAndParse(text.utf8) }
+    public func parse(_ text: String) throws(JSONFailure) -> JSON { try JSONFailure.typed { try copyAndParse(text.utf8) } }
     /// Parses exactly one strict UTF-8 JSON document.
     ///
     /// - Returns: The admitted root after trailing whitespace and EOF.
@@ -30,16 +34,47 @@ public struct JSONParser: Sendable {
     ///
     /// - Parameters:
     ///   - data: The owned input bytes supplied by the caller.
-    public func parse(_ data: Data) throws -> JSON { try copyAndParse(data) }
+    public func parse(_ data: Data) throws(JSONFailure) -> JSON { try JSONFailure.typed { try copyAndParse(data) } }
+    /// Parses exactly one strict UTF-8 JSON document from any byte collection, such
+    /// as an `ArraySlice<UInt8>`, a `String.UTF8View` or a server body's byte view.
+    ///
+    /// The bytes are admitted against `inputBytes` and copied once.
+    /// - Returns: The admitted root after trailing whitespace and EOF.
+    /// - Throws: `JSONFailure` for syntax, admission or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - bytes: The UTF-8 bytes supplied by the caller.
+    public func parse<Bytes: Collection>(_ bytes: Bytes) throws(JSONFailure) -> JSON where Bytes.Element == UInt8 {
+        try JSONFailure.typed {
+            try copyAndParse(bytes)
+        }
+    }
+    /// Parses a byte collection and records the successful operation's counts.
+    ///
+    /// - Returns: The admitted root after trailing whitespace and EOF.
+    /// - Throws: `JSONFailure` for syntax, admission or configuration failure, or cancellation.
+    ///
+    /// - Parameters:
+    ///   - bytes: The UTF-8 bytes supplied by the caller.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
+    public func parse<Bytes: Collection>(_ bytes: Bytes, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSON where Bytes.Element == UInt8 {
+        try JSONFailure.typed {
+            let report = try copyAndParseWithReport(bytes)
+            statistics = report.statistics
+            return report.result
+        }
+    }
     /// Parses text and reports the successful operation, including the UTF-8 copy.
     /// - Parameter text: The encoded input text to admit.
     /// - Returns: The complete strict root and cumulative parsing statistics.
     /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
     /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func parseText(_ text: String, statistics: inout JSONOperationStatistics) throws -> JSON {
-        let report = try parseTextReport(text)
-        statistics = report.statistics
-        return report.result
+    public func parseText(_ text: String, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            let report = try parseTextReport(text)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Parses text and reports the successful operation, including the UTF-8 copy.
     /// - Parameter text: The encoded input text to admit.
@@ -53,10 +88,12 @@ public struct JSONParser: Sendable {
     /// - Returns: The complete strict root and cumulative parsing statistics.
     /// - Throws: Syntax, resource or configuration failure, or cancellation; no report on failure.
     /// - Parameter statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func parseData(_ data: Data, statistics: inout JSONOperationStatistics) throws -> JSON {
-        let report = try parseDataReport(data)
-        statistics = report.statistics
-        return report.result
+    public func parseData(_ data: Data, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            let report = try parseDataReport(data)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Parses owned Data and reports the successful operation, including its byte copy.
     /// - Parameter data: The input bytes supplied by the caller.
@@ -88,7 +125,7 @@ public struct JSONParser: Sendable {
     ///
     /// - Parameters:
     ///   - bytes: The UTF-8 bytes supplied by the caller.
-    public func parse(_ bytes: [UInt8]) throws -> JSON { try parseReport(bytes).result }
+    public func parse(_ bytes: [UInt8]) throws(JSONFailure) -> JSON { try JSONFailure.typed { try parseReport(bytes).result } }
     /// Parses owned UTF-8 bytes and returns successful parsing accounting.
     ///
     /// - Returns: A certified root and versioned charged counts.
@@ -97,10 +134,12 @@ public struct JSONParser: Sendable {
     /// - Parameters:
     ///   - bytes: The UTF-8 bytes supplied by the caller.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func parse(_ bytes: [UInt8], statistics: inout JSONOperationStatistics) throws -> JSON {
-        let report = try parseReport(bytes)
-        statistics = report.statistics
-        return report.result
+    public func parse(_ bytes: [UInt8], statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            let report = try parseReport(bytes)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Parses owned UTF-8 bytes and returns successful parsing accounting.
     ///

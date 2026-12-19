@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable value and optional coherent owned source snapshot.
 ///
 /// Replacing the root discards source bytes and spans so stale locations cannot escape.

@@ -1,4 +1,4 @@
-# Prepare strict Responses schema fragments
+# Prepare provider schema fragments
 
 Use explicit provider profiles to check an offline schema and preserve its declarations.
 
@@ -9,20 +9,26 @@ import JSONSchema
 let document = try JSONSchemaDocument(JSONParser().parse(
     #"{"type":"object","properties":{"topic":{"type":"string"}},"required":["topic"],"additionalProperties":false}"#
 ))
-let bridge = OpenAIJSONSchemaBridge(profile: .openAIResponsesFormatV1)
+let bridge = JSONProviderSchema(profile: .openAIResponsesFormatV1)
 let checked = try JSONOperationReport.collecting { statistics in try bridge.check(document, statistics: &statistics) }
 if checked.result.isCompatible {
-    let fragment = try JSONOperationReport.collecting { statistics in try bridge.responseFormat(document, name: "summary", statistics: &statistics) }
+    let fragment = try JSONOperationReport.collecting { statistics in try bridge.fragment(document, name: "summary", statistics: &statistics) }
     // The caller inserts fragment.result at Responses text.format.
     // statistics reports this complete helper operation's cumulative work.
     _ = fragment.statistics[.workUnits]
 }
 ```
 
-Use a separate `.openAIResponsesFunctionV1` facade and ``OpenAIJSONSchemaBridge/functionTool(_:name:description:registry:)``
-for flat function tools. These helpers construct native JSON; they never make requests,
-read credentials or select a model. Data/String conveniences use the same strict native
-writer and preserve exact number lexemes. Every compound WithReport method accounts
+A profile names the provider, the API purpose and a frozen rule revision. Use a
+separate `.openAIResponsesFunctionV1` facade with the same
+``JSONProviderSchema/fragment(_:name:description:registry:)`` call for flat function tools.
+``JSONSchemaProviderProfile`` is an open type: profiles for further providers can be added
+in later releases without breaking `switch` statements, and a profile this release does
+not implement throws ``JSONSchemaProviderFailure/unsupportedProfile``.
+These helpers construct native JSON; they never make requests, read credentials or
+select a model. ``JSONProviderSchema/fragmentBytes(_:name:description:registry:)`` uses
+the same strict native writer and preserves exact number lexemes. Every compound method
+with `statistics:` accounts
 for compilation, profile checking, metadata, envelope and any owned output copies in
 one finite operation. Separate public calls have separate budgets; carry remaining
 work explicitly, and end the application operation if a stage throws.

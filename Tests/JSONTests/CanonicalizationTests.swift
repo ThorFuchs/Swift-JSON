@@ -147,5 +147,5 @@ private func expectInexact(_ body: () throws -> Void) {
     }
     task.cancel()
     do { try await task.value; Issue.record("Cancelled canonical writing must throw") }
-    catch { #expect(error is CancellationError) }
+    catch { #expect(error.isJSONCancellation) }
 }

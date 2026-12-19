@@ -99,7 +99,7 @@ private func providerDirectory() throws -> URL {
         do { _ = try CLISchemaCommand.run(args, context: &context); Issue.record("Expected cancellation") }
         catch { #expect(CLIDiagnostics.classify(error).exit == 130) }
         let work = context.used(.totalWorkUnits)
-        #expect(throws: CancellationError.self) { try context.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try context.checkpoint() }
         #expect(context.used(.totalWorkUnits) == work && context.committedResults == 0)
     }
     try await task.value

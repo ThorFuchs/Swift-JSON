@@ -62,6 +62,14 @@ Data defaults to strict Base64. Date defaults to its own Codable representation;
 explicit ISO-8601 uses bounded UTC text. Caller model callbacks can discard fields
 and execute arbitrary caller work; their result is not a raw-preservation guarantee.
 
+## Code models like Foundation
+
+``JSON/JSON/Decoder`` and ``JSON/JSON/Encoder`` have the strategy properties of Foundation's
+`JSONDecoder` and `JSONEncoder`: dates, `Data`, member names (snake_case or custom)
+and non-finite floats. They edit one ``JSONCodingOptions`` and pick the direct path
+for `JSONDecodable` and `JSONEncodable` models. `JSON.decode(_:from:)`
+and `JSON.encode(_:)` are one-line forms with default strategies.
+
 ## Observe limits without confusing them with memory measurements
 
 ``JSONOperationReport`` exposes successful versioned counts and logical retention.

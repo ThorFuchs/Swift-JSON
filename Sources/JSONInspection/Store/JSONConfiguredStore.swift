@@ -228,7 +228,7 @@ public struct JSONStoreBuilder: Sendable {
     /// - Returns: Immutable admitted store and the one original operation report.
     /// - Throws: Profile/source/capacity/core resource errors or cancellation.
     public func build() throws -> JSONOperationReport<JSONConfiguredStore> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         try caps.validate()
         var reducer = StoreReducer(profile: profile, accounting: .init(caps: caps))

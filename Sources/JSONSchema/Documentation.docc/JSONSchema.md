@@ -130,7 +130,7 @@ An ordinary invalid verdict is a completed evaluation, not a thrown operational 
 - ``JSONSchemaReferenceTarget``
 
 ### Provider request fragments
-- ``OpenAIJSONSchemaBridge``
+- ``JSONProviderSchema``
 - ``JSONSchemaProviderProfile``
 - ``JSONSchemaProviderLimits``
 - ``JSONSchemaProviderCompatibility``

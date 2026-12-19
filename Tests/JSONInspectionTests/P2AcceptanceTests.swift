@@ -176,7 +176,7 @@ private struct P2PhaseProbe<Inner: JSONTraversalOwnedReducer>: JSONTraversalOwne
         var reducer = P2PhaseProbe(inner: StructuralSetReducer(maximumUniqueItems: 2, limits: limits), trace: trace, targetDepth: 1, targetIndex: 1)
         return try walk.inspectOwned(options: .init(depthLimit: 1), reducer: &reducer)
     }
-    do { _ = try await task.value; Issue.record("Cancellation must throw") } catch is CancellationError { }
+    do { _ = try await task.value; Issue.record("Cancellation must throw") } catch let cancellation as JSONFailure where cancellation.isCancellation { }
     #expect(trace.state.withLock { $0.calls >= 32 })
     #expect(cleared.withLock { $0 })
 }
@@ -313,7 +313,7 @@ private struct P2PhaseProbe<Inner: JSONTraversalOwnedReducer>: JSONTraversalOwne
         var reducer = P2MatrixCellProbe(inner: NumericMatrixReducer(maximumRows: 1, maximumColumns: 128, maximumElements: 128, limits: limits), trace: trace)
         return try walk.inspectOwned(options: .init(depthLimit: 2), reducer: &reducer)
     }
-    do { _ = try await task.value; Issue.record("Cancellation must throw") } catch is CancellationError { }
+    do { _ = try await task.value; Issue.record("Cancellation must throw") } catch let cancellation as JSONFailure where cancellation.isCancellation { }
     #expect(trace.state.withLock { $0.calls >= 32 })
     #expect(cleared.withLock { $0 })
 }
@@ -447,8 +447,9 @@ private func p2Late<Inner: JSONTraversalOwnedReducer & Sendable>(document: JSOND
         do { _ = try await task.value; Issue.record("No successful artifact after terminal/final failure") }
         catch let error as JSONFailure {
             if mode == .twice { #expect(error.code == .invalidOperation) }
+            else if error.isCancellation { #expect(mode == .cancelled) }
             else { #expect(mode == .work && error.resource?.metric == .workUnits) }
-        } catch is CancellationError { #expect(mode == .cancelled) }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { #expect(mode == .cancelled) }
         catch is P2LateError { #expect(mode == .caller) }
         #expect(cleared.withLock { $0 })
     }

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An RFC 6901 Pointer with exact decoded-scalar tokens.
 ///
 /// Object tokens remain keys even when numeric. Array evaluation requires strict
@@ -89,9 +93,11 @@ public struct JSONPointer: Sendable, Hashable {
     /// - Parameters:
     ///   - fragment: An encoded # URI fragment.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public static func uriFragment(_ fragment: String, limits: JSONLimits = .balanced) throws -> Self {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        return try uriFragment(fragment, meter: &meter)
+    public static func uriFragment(_ fragment: String, limits: JSONLimits = .balanced) throws(JSONFailure) -> Self {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            return try uriFragment(fragment, meter: &meter)
+        }
     }
     package static func uriFragment(_ fragment: String, meter: inout JSONWorkMeter) throws -> Self {
         try Self.parse(fragmentText(fragment, meter: &meter), meter: &meter)
@@ -153,9 +159,11 @@ public struct JSONPointer: Sendable, Hashable {
     /// - Parameters:
     ///   - key: The exact decoded-scalar member key, without normalization.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func appending(key: String, limits: JSONLimits = .balanced) throws -> Self {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        return try appending(key: key, meter: &meter)
+    public func appending(key: String, limits: JSONLimits = .balanced) throws(JSONFailure) -> Self {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            return try appending(key: key, meter: &meter)
+        }
     }
     package func appending(key: String, meter: inout JSONWorkMeter) throws -> Self {
         try meter.require(.pointerTokens, UInt64(tokens.count) + 1)
@@ -171,9 +179,11 @@ public struct JSONPointer: Sendable, Hashable {
     /// - Parameters:
     ///   - index: A nonnegative runtime array index.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func appending(index: Int, limits: JSONLimits = .balanced) throws -> Self {
-        guard index >= 0 else { throw JSONFailure(.pointer, code: .invalidIndex) }
-        return try appending(key: String(index), limits: limits)
+    public func appending(index: Int, limits: JSONLimits = .balanced) throws(JSONFailure) -> Self {
+        try JSONFailure.typed {
+            guard index >= 0 else { throw JSONFailure(.pointer, code: .invalidIndex) }
+            return try appending(key: String(index), limits: limits)
+        }
     }
     /// Returns a new Pointer with the supplied key, index or decoded tokens appended.
     ///
@@ -182,9 +192,11 @@ public struct JSONPointer: Sendable, Hashable {
     /// - Parameters:
     ///   - other: The decoded Pointer tokens to append.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func appending(_ other: Self, limits: JSONLimits = .balanced) throws -> Self {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        return try Self.decodedTokens([tokens, other.tokens].lazy.flatMap { $0 }, meter: &meter)
+    public func appending(_ other: Self, limits: JSONLimits = .balanced) throws(JSONFailure) -> Self {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            return try Self.decodedTokens([tokens, other.tokens].lazy.flatMap { $0 }, meter: &meter)
+        }
     }
     /// Converts a typed location to RFC 6901 tokens, intentionally erasing key/index kind.
     /// A numeric object key and an array index can yield the same Pointer text.
@@ -193,15 +205,17 @@ public struct JSONPointer: Sendable, Hashable {
     ///   - location: The root-relative typed path; indices must be nonnegative.
     ///   - limits: Finite token, byte, work and retention ceilings.
     /// - Throws: Negative index, resource or configuration failure, or cancellation.
-    public static func fromLocation(_ location: [JSONLocationComponent], limits: JSONLimits = .balanced) throws -> JSONPointer {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        var admission = JSONTypedLocationAdmission(), keys: [JSONKey] = []
-        for part in location {
-            let key = try admission.admit(part, diagnostic: false, meter: &meter)
-            keys.append(key)
+    public static func fromLocation(_ location: [JSONLocationComponent], limits: JSONLimits = .balanced) throws(JSONFailure) -> JSONPointer {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            var admission = JSONTypedLocationAdmission(), keys: [JSONKey] = []
+            for part in location {
+                let key = try admission.admit(part, diagnostic: false, meter: &meter)
+                keys.append(key)
+            }
+            try meter.checkpoint()
+            return Self(admitted: keys)
         }
-        try meter.checkpoint()
-        return Self(admitted: keys)
     }
     /// Resolves this Pointer against one admitted root and returns its typed path.
     /// The actual container, not token spelling, decides whether each hop is a key or index.
@@ -210,29 +224,31 @@ public struct JSONPointer: Sendable, Hashable {
     ///   - value: The immutable root against which to resolve the Pointer.
     ///   - limits: Finite inclusive root, token, byte, work and retention ceilings.
     /// - Throws: Invalid index, missing target, wrong kind, resource/configuration failure or cancellation.
-    public func typedLocation(in value: JSON, limits: JSONLimits = .balanced) throws -> [JSONLocationComponent] {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        try JSONAdmission.value(value, meter: &meter)
-        let admitted = try Self.decodedTokens(tokens, meter: &meter)
-        var current = value, path: [JSONLocationComponent] = []
-        var admission = JSONTypedLocationAdmission()
-        for token in admitted.tokens {
-            try meter.work()
-            let part: JSONLocationComponent
-            switch current {
-            case .object(let object):
-                guard let child = try object.lookup(token.string, meter: &meter) else { throw JSONFailure(.pointer, code: .missingTarget) }
-                part = .key(token); current = child
-            case .array(let array):
-                let index = try Self.arrayIndex(token.string, count: array.count, allowEnd: false, meter: &meter)
-                part = .index(index); current = array[index]
-            default: throw JSONFailure(.typeMismatch, code: .wrongKind)
+    public func typedLocation(in value: JSON, limits: JSONLimits = .balanced) throws(JSONFailure) -> [JSONLocationComponent] {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            try JSONAdmission.value(value, meter: &meter)
+            let admitted = try Self.decodedTokens(tokens, meter: &meter)
+            var current = value, path: [JSONLocationComponent] = []
+            var admission = JSONTypedLocationAdmission()
+            for token in admitted.tokens {
+                try meter.work()
+                let part: JSONLocationComponent
+                switch current {
+                case .object(let object):
+                    guard let child = try object.lookup(token.string, meter: &meter) else { throw JSONFailure(.pointer, code: .missingTarget) }
+                    part = .key(token); current = child
+                case .array(let array):
+                    let index = try Self.arrayIndex(token.string, count: array.count, allowEnd: false, meter: &meter)
+                    part = .index(index); current = array[index]
+                default: throw JSONFailure(.typeMismatch, code: .wrongKind)
+                }
+                _ = try admission.admit(part, diagnostic: false, meter: &meter)
+                path.append(part)
             }
-            _ = try admission.admit(part, diagnostic: false, meter: &meter)
-            path.append(part)
+            try meter.checkpoint()
+            return path
         }
-        try meter.checkpoint()
-        return path
     }
     /// Resolves exact object keys and strict runtime array indices.
     ///
@@ -242,11 +258,13 @@ public struct JSONPointer: Sendable, Hashable {
     /// - Parameters:
     ///   - value: The value supplied by the caller.
     ///   - limits: Finite inclusive capacities and work quotas for this call.
-    public func resolve(in value: JSON, limits: JSONLimits = .balanced) throws -> JSON {
-        var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
-        try JSONAdmission.value(value, meter: &meter)
-        let admitted = try Self.decodedTokens(tokens, meter: &meter)
-        return try admitted.resolve(in: value, meter: &meter)
+    public func resolve(in value: JSON, limits: JSONLimits = .balanced) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
+            try JSONAdmission.value(value, meter: &meter)
+            let admitted = try Self.decodedTokens(tokens, meter: &meter)
+            return try admitted.resolve(in: value, meter: &meter)
+        }
     }
     package func resolve(in value: JSON, meter: inout JSONWorkMeter) throws -> JSON {
         try meter.require(.pointerTokens, UInt64(tokens.count))
