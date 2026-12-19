@@ -1,6 +1,6 @@
 # Release roadmap
 
-Updated 16 December 2026. The latest published release is
+Updated 19 December 2026. The latest published release is
 [1.13.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0).
 `main` is the 2.0 line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
@@ -20,30 +20,48 @@ programme and its gates) is kept at
 - Tags and publication remain deliberate maintainer actions under
   [RELEASING.md](../RELEASING.md).
 
-## 2.0.0 — Foundation speed, Codable parity, JSONC
+## 2.0.0 — Foundation speed, a Swift-native API, JSONC
 
-[Milestone 2.0.0](https://github.com/ThorFuchs/Swift-JSON/milestone/1).
+[Milestone 2.0.0](https://github.com/ThorFuchs/Swift-JSON/milestone/1). What changes for
+clients is in the [migration guide](Migration/2.0.md).
 
-| Work | Issue | Notes |
+Done on `main`:
+
+| Work | Issues | Notes |
 | --- | --- | --- |
-| Performance rebuild W1–W7: buffer writer, numbers, direct Codable encoder and decoder, value model, modules, SWAR scanning | PR #156 and successors | Goal: parse, decode and encode at least as fast as Foundation on the comparative benchmarks. Statistics counters such as `workUnits` become implementation-defined. The deployment floor stays macOS 15 / iOS 18 / tvOS 18 / watchOS 11 / visionOS 2. |
-| Codable parity with Foundation: `Decimal` and `URL` as numbers and strings, plain decimal notation for `Double`/`Float` | #165 | Built into the new encoder and decoder (W2–W4). Changes encoded output, so it belongs in the major. |
-| Opt-in JSONC: comments and trailing commas | #140 | After W4, on the rebuilt lexer. New failure codes. Strict RFC 8259 stays the default. |
-| CLI contract audit (CLI00) | #159 | Documentation only. Any CLI break it finds can still ship in 2.0. |
+| Performance rebuild W1–W5 and first W6/W7 steps: buffer parser and writer, numbers, Codable encoder and decoder, value model, work meter, module performance, SWAR scans | #156, #205, #208, #210 | Statistics counters such as `workUnits` are implementation-defined. The deployment floor stays macOS 15 / iOS 18 / tvOS 18 / watchOS 11 / visionOS 2. |
+| Codable parity with Foundation: `Decimal`, `URL`, plain decimal number spelling | #165 | Changes encoded output. |
+| Opt-in JSONC | #140 | Strict RFC 8259 stays the default. |
+| Direct model coding (`JSONReader`, `JSONEmitter`, `@JSONCodable` in Swift-JSON-Macros) | #195, #199 | |
+| API wave: open failure codes, typed throws, one method per operation, value ergonomics, Foundation-style coders, byte I/O, async sequences, typed DSLs, product cleanup | #180 (#170–#178) | |
+| Foundation Models bridge, product `JSONFoundationModels` | #179 (#206) | |
 
-Pre-releases: `2.0.0-beta.1` after W4, when parse, decode and encode reach
-Foundation level; `2.0.0` after W6. Fixes for 1.x go to a `release/1.x` branch
-from the 1.13.0 tag, only on request.
+2.0.0-beta.1 freezes the public API. Before the tag (#200): the public API baseline
+(`Documentation/Architecture/PublicAPI.txt`, checked by the docs lane), a complete
+migration guide, README and CHANGELOG. Tag and release are maintainer actions.
 
-## 2.1.0 — CLI and Developer Kit on the 2.0 API
+Between beta and 2.0.0 only additions and fixes land: macro parity and the
+`#json` / `#jsonPath` macros in Swift-JSON-Macros, and the rest of W6 module
+performance (#201) and W7 SWAR scanning (#202).
 
-[Milestone 2.1.0](https://github.com/ThorFuchs/Swift-JSON/milestone/2).
+Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
+(#12) and Swift-JSON-Hummingbird adopt 2.0 at the beta tag.
 
-- CLI Developer Surface epic #137: CLI01 distribution and discoverability (#160)
-  and CLI02 structural diff and patch commands (#161) first.
-- Developer Kit for 2.0 (#157), successor of the unpublished kit 0.5.0.
-- Merge patch generation (RFC 7396, #167), also as `swift-json diff --merge`.
-- I-JSON profile (RFC 7493, #168).
+## 2.1.0 — CLI, tooling and generation on the 2.0 API
+
+[Milestone 2.1.0](https://github.com/ThorFuchs/Swift-JSON/milestone/2), in this order:
+
+1. CLI commands as a public library, product `JSONCommands` (#182); the executable
+   becomes a thin wrapper.
+2. Structural diff and patch commands (CLI02, #161) with merge patch generation
+   (RFC 7396, #167) and ID-based array matching for `JSONPatch.difference` (#204).
+3. `inspect` command (CLI03, #162).
+4. Infer a JSON Schema from data (#183), then generate Swift (and TypeScript) types
+   from data or schema, product `JSONCodeGen` (#184).
+5. I-JSON profile (RFC 7493, #168).
+6. CLI distribution and discoverability (CLI01, #160) with `--number-style` (#203).
+7. Developer Kit for 2.0 (#157), after the 2.0.0 tag.
+8. `@JSONSchema` macro in Swift-JSON-Macros.
 
 ## 2.2.0 — First binary format
 
@@ -56,11 +74,10 @@ from the 1.13.0 tag, only on request.
 
 ## Later
 
-- CLI03 inspect (#162), CLI04 verified schema examples (#163), CLI05 agent and CI
-  qualification (#164).
-- Built-in RFC 3986 resolver for schema IDs (#158), after the module work.
-- Foundation Models bridge (`feat/jf1-foundation-models-compatibility` spike):
-  candidate for a separate package next to Swift-JSON.
+- CLI04 verified schema examples (#163) and CLI05 agent and CI qualification
+  (#164), milestone 2.2.0.
+- Built-in RFC 3986 resolver for schema IDs (#158), milestone 2.2.0.
+- `RawSpan` input and output, once the deployment floor allows Span API.
 - A macOS 14 / iOS 17 floor (#80, closed) only when a consumer needs it.
 
 Watched, not planned: JSON Schema "v1" (the announced stable successor of
