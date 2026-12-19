@@ -1,8 +1,8 @@
 # Working in Swift-JSON
 
 Swift-JSON is an exact JSON library family for Swift: fourteen libraries and the
-`swift-json` CLI, with no external root dependencies. It needs Swift 6.4+, Swift
-language mode 6 and, for native work, a macOS/SDK 27+ host. Deployment minimums
+`swift-json` CLI, with no external root dependencies. It needs Swift 6.2+ (full qualification
+on 6.4), Swift language mode 6 and, for native work, a macOS/SDK 27+ host. Deployment minimums
 are declared in `Package.swift`.
 
 ## Build and test

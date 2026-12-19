@@ -113,12 +113,12 @@ private struct Generator {
     #expect(report.statistics[.workUnits] > 0)
     var limits = JSONLimits.balanced; limits[.operations] = 2
     do { _ = try JSONPatch.difference(from: source, to: target, options: .init(limits: limits)); Issue.record("Expected an operation limit failure") }
-    catch let failure as JSONFailure { #expect(failure.code == .limitExceeded && failure.resource?.metric == .operations) }
+    catch let failure { #expect(failure.code == .limitExceeded && failure.resource?.metric == .operations) }
     limits[.operations] = 3
     #expect(try JSONPatch.difference(from: source, to: target, options: .init(limits: limits)).operations.count == 3)
     limits = .balanced; limits[.workUnits] = 10
     do { _ = try JSONPatch.difference(from: source, to: target, options: .init(limits: limits)); Issue.record("Expected a work limit failure") }
-    catch let failure as JSONFailure { #expect(failure.category == .resource) }
+    catch let failure { #expect(failure.category == .resource) }
     // Inputs are values; the difference never changes them.
     #expect(source == (try parse(#"{"a":[1,2,3],"b":{"c":"x"}}"#)))
 

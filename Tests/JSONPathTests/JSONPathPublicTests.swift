@@ -36,7 +36,7 @@ import Testing
     limits = .balanced; limits[.compiledPlanBytes] = 0
     let plan = try compiler.compile("$")
     do { _ = try JSONPathEvaluator(limits: limits).evaluate(.null, using: plan); Issue.record("plan re-admission bypassed") }
-    catch let failure as JSONFailure { #expect(failure.resource?.metric == .compiledPlanBytes) }
+    catch let failure { #expect(failure.resource?.metric == .compiledPlanBytes) }
 }
 
 @Test func pathPublicFacadeCancellationAndIndependentReuse() async throws {

@@ -42,7 +42,7 @@ private func patchGapFailure(_ code: JSONFailure.Code, _ body: () throws -> Void
     #expect(report.statistics[.workUnits] > one.statistics[.workUnits])
     var limits = JSONLimits.balanced; limits[.workUnits] = one.statistics[.workUnits]
     do { _ = try twice.applying(to:input,options:.init(limits:limits)); Issue.record("Expected cumulative refusal") }
-    catch let failure as JSONFailure { #expect(failure.category == .resource && failure.resource?.metric == .workUnits) }
+    catch let failure { #expect(failure.category == .resource && failure.resource?.metric == .workUnits) }
     let absent = try JSONPointer(parsing: "/missing")
     do { _ = try JSONPatch(operations:[.move(from:absent,path:absent)]).applying(to:input); Issue.record("Expected absent source") }
     catch let failure as JSONFailure { #expect(failure.code == .missingTarget) }
@@ -73,7 +73,7 @@ private func patchGapFailure(_ code: JSONFailure.Code, _ body: () throws -> Void
     for badPath in ["/a~1b/1/child", "/a~1b/1/child/deeper"] {
         let failing = try JSONPatch(operations: [.replace(path: path, value: 17), .add(path: JSONPointer(parsing: badPath), value: 3)])
         do { _ = try failing.applying(to: input); Issue.record("Expected scalar parent refusal") }
-        catch let failure as JSONFailure { #expect(failure.category == .typeMismatch && failure.code == .wrongKind) }
+        catch let failure { #expect(failure.category == .typeMismatch && failure.code == .wrongKind) }
         #expect(try input == JSONParser().parse(#"{"a/b":[{"~":[1,2]},null]}"#))
     }
 }

@@ -95,8 +95,15 @@ package struct TransformRuntimeContext: ~Copyable {
     package var divisionScale: Int? = nil
     package var committedResults: UInt64 = 0
     package init(limits: TransformRuntimeLimits = .init()) throws {
+        // Swift 6.2 debug builds can crash when this init throws after the
+        // defaulted stored properties exist. Do all throwing work before
+        // self is touched, then delegate to a non-throwing init.
         try limits.validate()
-        meter = try .init(limits: limits.effectiveCore, domain: .parsing, trackAcceptedCapacities: true)
+        let meter = try JSONWorkMeter(limits: limits.effectiveCore, domain: .parsing, trackAcceptedCapacities: true)
+        self.init(validated: limits, meter: meter)
+    }
+    private init(validated limits: TransformRuntimeLimits, meter: consuming JSONWorkMeter) {
+        self.meter = meter
         self.limits = limits
         leaseRefunds = TransformLeaseRefunds()
     }

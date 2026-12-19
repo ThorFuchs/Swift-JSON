@@ -368,7 +368,9 @@ package struct JSONTapeKey {
     static func hash(_ key: String) -> UInt64 {
         var hash: UInt64 = 14695981039346656037
         let done: Void? = key.utf8.withContiguousStorageIfAvailable { buffer in
-            for unsafe byte in unsafe buffer { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+            // Index loop: Swift 6.2's type checker crashes on `for unsafe ... in unsafe buffer`.
+            var index = 0
+            while index < buffer.count { hash = (hash ^ UInt64(unsafe buffer[index])) &* 1099511628211; index &+= 1 }
         }
         if done == nil {
             for byte in key.utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }

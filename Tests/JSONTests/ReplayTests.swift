@@ -18,7 +18,7 @@ import JSON
         do {
             let value = try JSONParser().parse(bytes); accepted += 1
             #expect(try JSONParser().parse(JSONWriter().write(value)) == value,"Replay seed=0x53574946544a534f case=\(index)")
-        } catch let failure as JSONFailure {
+        } catch let failure {
             if failure.category == .resource {
                 // This fixed mutation creates a legal exponent beyond the advertised profile.
                 // Resource exhaustion is an operational outcome, not syntactic invalidity.

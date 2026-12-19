@@ -17,7 +17,7 @@ private func both(_ text: String, syntax: JSONSyntax = .jsonc) throws -> JSON {
         let value = try parser.parse(bytes)
         #expect(reference == .success(value), "\(text)")
         return value
-    } catch let failure as JSONFailure {
+    } catch let failure {
         #expect(reference == .failure(failure), "\(text)")
         throw failure
     }
