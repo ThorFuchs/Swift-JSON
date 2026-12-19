@@ -37,12 +37,12 @@ import JSONSchema
                         let path = try scope.pointer(tokens: [])
                         _ = try scope.resolve(path, in: .array(Array(repeating: .null, count: 256)))
                     }
-                } catch is CancellationError { }
+                } catch let cancellation as JSONFailure where cancellation.isCancellation { }
                 return 1
             }
         }
         do { _ = try await task.value; Issue.record("caught cancellation completed at stage \(stage)") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(seen.withLock { $0 != nil })
         if stage == 1 { #expect(seen.withLock { ($0 ?? 0) > 4098 }) }
     }

@@ -53,10 +53,10 @@ package enum CLISchemaCommand {
         if let purpose {
             var limits: JSONSchemaProviderLimits = context.limits.profileName == "conservative" ? .conservative : context.limits.profileName == "offline" ? .offline : .balanced
             limits.json = context.meter.limits
-            let bridge = OpenAIJSONSchemaBridge(profile: purpose, limits: limits)
+            let bridge = JSONProviderSchema(profile: purpose, limits: limits)
             let value: JSON, status: Int32
             do {
-                value = try bridge.prepare(raw, name: arguments.options["name"]!, description: arguments.options["description"], registry: registry, purpose: purpose, meter: &context.meter)
+                value = try bridge.prepare(raw, name: arguments.options["name"]!, description: arguments.options["description"], registry: registry, meter: &context.meter)
                 status = 0
             } catch JSONSchemaProviderFailure.incompatible(let compatibility) {
                 value = try compatibilityJSON(compatibility, context: &context); status = 1

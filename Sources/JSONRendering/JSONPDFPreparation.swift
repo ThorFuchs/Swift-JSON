@@ -32,7 +32,7 @@ extension JSONExportDocument {
             // The WebKit page backend needs WebPage (macOS/iOS 26). Earlier systems
             // report the same typed unavailability as platforms without WebKit.
             guard #available(macOS 26.0, iOS 26.0, visionOS 26.0, *) else {
-                try Task.checkCancellation()
+                try JSONFailure.checkCancellation()
                 try options.validate()
                 _ = try pdfInput()
                 throw JSONPDFFailure.backendUnavailable
@@ -40,7 +40,7 @@ extension JSONExportDocument {
             return try await preparingPDFWithReport(
                 options: options, factory: { JSONPDFWebPage() }, observer: nil)
         #else
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             try options.validate()
             _ = try pdfInput()
             throw JSONPDFFailure.backendUnavailable
@@ -53,7 +53,7 @@ extension JSONExportDocument {
             factory: @escaping @MainActor () -> any JSONPDFPageBackend,
             observer: (@MainActor (JSONPDFStage) -> Void)?
         ) async throws -> JSONPDFPreparationReport {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             try options.validate()
             let job = try JSONPDFJob(
                 document: self, options: options, factory: factory, observer: observer)
@@ -98,7 +98,7 @@ extension JSONExportDocument {
             deadline = started.advanced(by: .milliseconds(Int64(options.timeoutMilliseconds)))
         }
         func run() async throws -> JSONPDFPreparationReport {
-            try Task.checkCancellation()
+            try JSONFailure.checkCancellation()
             let cancellation = self.cancellation
             return try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in
@@ -117,14 +117,14 @@ extension JSONExportDocument {
                 }
             } onCancel: {
                 cancellation.cancel()
-                Task { @MainActor [weak self] in self?.finish(.failure(CancellationError())) }
+                Task { @MainActor [weak self] in self?.finish(.failure(JSONFailure.cancelled)) }
             }
         }
         private func finish(_ result: Result<JSONPDFPreparationReport, any Error>) {
             guard !terminal else { return }
             let result: Result<JSONPDFPreparationReport, any Error> =
                 cancellation.isCancelled
-                ? .failure(CancellationError()) : result
+                ? .failure(JSONFailure.cancelled) : result
             terminal = true
             if case .failure(let error) = result { meter.recordFailure(error) }
             backend?.stop()
@@ -140,7 +140,7 @@ extension JSONExportDocument {
             continuation = nil
         }
         private func check() throws {
-            guard !terminal, !cancellation.isCancelled else { throw CancellationError() }
+            guard !terminal, !cancellation.isCancelled else { throw JSONFailure.cancelled }
             try meter.checkpoint()
             if ContinuousClock.now >= deadline { throw JSONPDFFailure.timedOut }
         }
@@ -167,7 +167,7 @@ extension JSONExportDocument {
         }
         private func prepare() async throws -> JSONPDFPreparationReport {
             try advance(.input)
-            guard let document else { throw CancellationError() }
+            guard let document else { throw JSONFailure.cancelled }
             try meter.work(UInt64(document.availableFormats.count))
             let input = try document.pdfInput()
             try pdfRequire(.htmlBytes, UInt64(input.html.count), options.limits.maxHTMLBytes)

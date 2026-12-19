@@ -284,9 +284,10 @@ Core exact values, native writer defaults and all 49 metrics retain their meanin
 
 ## Provider-specific schema fragments (1.4 development)
 
-`OpenAIJSONSchemaBridge(profile:limits:)` in JSONSchema provides `check` (optionally with `statistics:`),
-`responseFormat`/`functionTool`, and their complete Data/String and WithReport forms.
-Profiles are `.openAIResponsesFormatV1` and `.openAIResponsesFunctionV1`; native JSON schemas,
+`JSONProviderSchema(profile:limits:)` in JSONSchema (named `OpenAIJSONSchemaBridge` before 2.0)
+provides `check`, `fragment` and `fragmentBytes`, each optionally with `statistics:`.
+Profiles are open `JSONSchemaProviderProfile` values; this release implements
+`.openAIResponsesFormatV1` and `.openAIResponsesFunctionV1`; native JSON schemas,
 offline registries and exact typed issue paths stay authoritative. A compatible local check
 is neither native validation of an instance nor a service-acceptance guarantee. Finite limits
 and all phase accounting are specified in [Providers](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and the frozen

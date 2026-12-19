@@ -2,7 +2,6 @@
 // Public-only before/after examples; guide fences are verified by qualify_ergonomics.py.
 import Foundation
 import JSON
-import JSONBridges
 import JSONSchema
 
 func runE2CoreExamples() throws {
@@ -31,13 +30,13 @@ func runE2CoreExamples() throws {
 func runE2BridgeExamples() throws {
     let count: UInt64 = 9_007_199_254_740_993
     let before = JSONNumber(integer: count)
-    let after = count.jsonNumber() // Trusted construction, without an operation meter.
+    let after = JSONNumber(integer: count) // Trusted construction, without an operation meter.
     precondition(before == after)
     let recovered = try UInt64(jsonNumber: after)
     precondition(recovered == count)
     let tenth = try JSONNumber(parsing: "0.1")
     let rounded = try Double(jsonNumber: tenth, policy: .rounded)
-    let adoptedText = try rounded.jsonNumberFromRoundTripText()
+    let adoptedText = try JSONNumber.fromFiniteDouble(rounded)
     precondition(adoptedText == tenth)
     let decimal = try Decimal(jsonNumber: tenth)
     precondition(decimal == Decimal(string: "0.1"))

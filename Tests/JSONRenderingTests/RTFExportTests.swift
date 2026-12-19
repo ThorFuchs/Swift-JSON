@@ -113,10 +113,10 @@ import UIKit
         meter.checkpointObserver = { work in
             if work >= baseline.operation[.workUnits] / 2 { withUnsafeCurrentTask { $0?.cancel() } }
         }
-        #expect(throws: CancellationError.self) { try JSONExportDocument.prepare(root, options: options, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try JSONExportDocument.prepare(root, options: options, meter: &meter) }
         #expect(meter.used(.outputBytes) > 1_000 && meter.used(.outputBytes) < baseline.operation[.outputBytes])
         #expect(meter.used(.retainedBytes) == 17)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
     }
     try await task.value
 }

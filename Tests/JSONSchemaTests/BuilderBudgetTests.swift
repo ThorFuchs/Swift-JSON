@@ -108,10 +108,10 @@ import JSONSchema
                 try builder.append("type", value: "integer")
                 withUnsafeCurrentTask { $0?.cancel() }
                 do { try builder.append("description", value: "later") }
-                catch is CancellationError { }
+                catch let cancellation as JSONFailure where cancellation.isCancellation { }
             }
             return false
-        } catch is CancellationError { return true }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
     }
     #expect(try await task.value)
 }

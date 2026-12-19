@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Original versioned, digest-checked envelope over RFC 8785 canonical JSON.
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A versioned, self-checking record of one JSON payload, written as RFC 8785 canonical JSON.
 ///

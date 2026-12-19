@@ -51,7 +51,7 @@ import JSON
         var cancelled = try JSONWorkMeter(limits:.balanced,domain:.regex)
         withUnsafeCurrentTask { $0?.cancel() }
         do { _ = try RegexCompiler.compile(#"\u{1f680}"#,meter:&cancelled); return false }
-        catch is CancellationError { return true }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
     }
     #expect(try await task.value)
 }

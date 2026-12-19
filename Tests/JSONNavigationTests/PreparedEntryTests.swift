@@ -97,7 +97,7 @@ private struct PreparedProbe: JSONReadPreparation, JSONTraversalOwnedReducer {
         return try walk.inspectPreparedOwned(reducer: &reducer)
     }
     do { _ = try await task.value; Issue.record("Expected cancellation within profile text") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
 }
 
 @Test func navigationPreparedD0CaughtProfileFailurePrecedesAdmission() throws {
@@ -113,7 +113,7 @@ private struct PreparedProbe: JSONReadPreparation, JSONTraversalOwnedReducer {
         return try JSONTraversal(document: .init(root: .null)).inspectPreparedOwned(reducer: &reducer)
     }
     do { _ = try await task.value; Issue.record("Expected original cancellation") }
-    catch is CancellationError { }
+    catch let cancellation as JSONFailure where cancellation.isCancellation { }
 }
 
 @Test func navigationPreparedD0ForbiddenPreAdmissionAccessLatches() throws {

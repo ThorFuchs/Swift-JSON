@@ -204,7 +204,7 @@ extension Probes {
         let cancelled = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             do { _ = try JSONParser(options: .init(limits: limits)).parse("0"); return false }
-            catch is CancellationError { return true }
+            catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
         }
         try require(await cancelled.value, "Cancellation not observed")
         let sink = Sink()
@@ -214,7 +214,7 @@ extension Probes {
                     await sink.accept(chunk); withUnsafeCurrentTask { $0?.cancel() }
                 }
                 return false
-            } catch is CancellationError { return true }
+            } catch let cancellation as JSONFailure where cancellation.isCancellation { return true }
         }
         try require(try await stopped.value, "Writer cancellation not observed")
         try require(await sink.calls == 1, "Writes after cancellation")
@@ -276,7 +276,7 @@ extension Probes {
         let canceled = Task { await gate.wait(); return try JSONExportDocument.prepare(root) }
         canceled.cancel(); await gate.release()
         var canceledCorrectly = false
-        do { _ = try await canceled.value } catch is CancellationError { canceledCorrectly = true }
+        do { _ = try await canceled.value } catch let cancellation as JSONFailure where cancellation.isCancellation { canceledCorrectly = true }
         try require(canceledCorrectly, "Portable cancellation ignored")
         print("CASE export_terminal_cancellation passed")
         let prepared = try JSONExportDocument.prepare(root)

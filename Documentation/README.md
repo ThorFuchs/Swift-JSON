@@ -23,7 +23,7 @@ Release 1.12.1 contains fourteen DocC catalogs: thirteen product references and 
 | JSON | [JSON](../Sources/JSON/Documentation.docc/JSON.md) | [Exact values and native coding](../Sources/JSON/Documentation.docc/ExactValuesAndCoding.md) |
 | JSONSchema | [JSONSchema](../Sources/JSONSchema/Documentation.docc/JSONSchema.md) | [Offline schema validation](../Sources/JSONSchema/Documentation.docc/OfflineValidation.md) |
 | JSONSchemaExamples | [JSONSchemaExamples](../Sources/JSONSchemaExamples/Documentation.docc/JSONSchemaExamples.md) | [Verified candidates](../Sources/JSONSchemaExamples/Documentation.docc/VerifiedCandidates.md) |
-| JSONBridges | [JSONBridges](../Sources/JSONBridges/Documentation.docc/JSONBridges.md) | [Opt-in native conversions](../Sources/JSONBridges/Documentation.docc/NumericFidelity.md) |
+| JSONBridges | [JSONBridges](../Sources/JSONBridges/Documentation.docc/JSONBridges.md) | [Foundation interop](../Sources/JSONBridges/Documentation.docc/FoundationInterop.md) |
 | JSONStreaming | [JSONStreaming](../Sources/JSONStreaming/Documentation.docc/JSONStreaming.md) | [Completion and backpressure](../Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md) |
 | JSONRendering | [JSONRendering](../Sources/JSONRendering/Documentation.docc/JSONRendering.md) | [Formatted rendering](../Sources/JSONRendering/Documentation.docc/FormattedRendering.md) |
 | JSONInspection | [JSONInspection](../Sources/JSONInspection/Documentation.docc/Navigation.md) | [Exact traversal](../Sources/JSONInspection/Documentation.docc/Traversal.md) |

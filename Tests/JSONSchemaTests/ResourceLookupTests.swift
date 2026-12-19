@@ -22,7 +22,7 @@ import JSON
         var limits = JSONLimits.balanced; limits[.cancellationQuantum] = 1
         var meter = try JSONWorkMeter(limits: limits, domain: .schemaCompilation)
         meter.checkpointObserver = { work in if work > 0 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { _ = try JSONSchemaRegistry.builtinResourceRoot(in: [directory], meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { _ = try JSONSchemaRegistry.builtinResourceRoot(in: [directory], meter: &meter) }
         #expect(meter.used(.workUnits) > 0 && meter.used(.retainedBytes) == 0)
     }
     try await task.value

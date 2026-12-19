@@ -140,7 +140,7 @@ private func arrayTask(_ gate: SourceGate) -> Task<ReadOutcome,Never> {
     let gate = SourceGate(["[0]"]), task = arrayTask(gate)
     await gate.waitForHeldOrFinished(); task.cancel(); await gate.reply(.eof)
     let result = await task.value; await gate.close()
-    #expect(result.error is CancellationError && result.terminalNil)
+    #expect(result.error?.isJSONCancellation == true && result.terminalNil)
     let final = await gate.snapshot()
     #expect(final.values == [0] && final.documentCompletions == 0 && final.pulls == 2)
 }
@@ -267,7 +267,7 @@ private func writerTask(_ gate:SinkGate,limits:JSONLimits = .balanced) -> Task<W
     let gate=SinkGate(),task=writerTask(gate)
     await gate.waitForHeldOrFinished();task.cancel();await gate.reply(.accept)
     let result=await task.value;let final=await gate.snapshot()
-    #expect(result.error is CancellationError && result.report == nil)
+    #expect(result.error?.isJSONCancellation == true && result.report == nil)
     #expect(final.calls == 1 && final.bytes == Array("[1".utf8))
 }
 @Test(StreamingTestPolicy.deadline) func qaStreamingOutputQuotaRefusalFollowsHeldChunkAcceptance() async throws {

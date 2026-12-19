@@ -19,8 +19,10 @@ public struct JSONMergePatch: Sendable {
     /// - Parameters:
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
-    public func applying(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSON {
-        try applyingReport(to: value, options: options).result
+    public func applying(to value: JSON, options: JSONPatchOptions = .init()) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            try applyingReport(to: value, options: options).result
+        }
     }
     /// Applies a patch with cumulative work and intermediate-stage admission.
     ///
@@ -31,10 +33,12 @@ public struct JSONMergePatch: Sendable {
     ///   - value: The value supplied by the caller.
     ///   - options: The value configuration used by this facade or operation.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func applying(to value: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws -> JSON {
-        let report = try applyingReport(to: value, options: options)
-        statistics = report.statistics
-        return report.result
+    public func applying(to value: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSON {
+        try JSONFailure.typed {
+            let report = try applyingReport(to: value, options: options)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Applies a patch with cumulative work and intermediate-stage admission.
     ///

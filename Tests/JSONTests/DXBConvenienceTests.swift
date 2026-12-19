@@ -145,11 +145,11 @@ private func dxbCoreFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     #expect(try dxbCoreFailure { try invalidParser.parseTextReport(text) }?.code == .invalidLimits)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try parser.parseTextReport(text) }
-        #expect(throws: CancellationError.self) { try invalidParser.parseTextReport(text) }
-        #expect(throws: CancellationError.self) { try parser.parseDataReport(data) }
-        #expect(throws: CancellationError.self) { try parser.parseDocumentReport(data) }
-        #expect(throws: CancellationError.self) { try writer.writeStringReport(baseline.result) }
+        #expect(throws: JSONFailure.cancelled) { try parser.parseTextReport(text) }
+        #expect(throws: JSONFailure.cancelled) { try invalidParser.parseTextReport(text) }
+        #expect(throws: JSONFailure.cancelled) { try parser.parseDataReport(data) }
+        #expect(throws: JSONFailure.cancelled) { try parser.parseDocumentReport(data) }
+        #expect(throws: JSONFailure.cancelled) { try writer.writeStringReport(baseline.result) }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in

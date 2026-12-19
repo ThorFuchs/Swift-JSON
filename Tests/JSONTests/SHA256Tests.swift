@@ -96,9 +96,9 @@ private struct DigestVectors: Decodable {
         do {
             _ = try JSONSHA256Core.hexadecimal(Array(repeating: UInt8(97), count: 1024), accounting: &meter)
             Issue.record("Expected cancellation inside compression")
-        } catch is CancellationError {
+        } catch let cancellation as JSONFailure where cancellation.isCancellation {
             #expect(meter.used(.retainedBytes) == 0)
-            #expect(throws: CancellationError.self) { try meter.checkpoint() }
+            #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
             return meter.used(.workUnits)
         }
         return 0

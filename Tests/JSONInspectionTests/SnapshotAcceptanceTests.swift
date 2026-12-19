@@ -184,7 +184,7 @@ private func snapshotFailure(_ body: () throws -> Void) -> JSONFailure? {
             return try builder.build()
         }
         do { _ = try await task.value; Issue.record("No artifact may escape cancellation") }
-        catch is CancellationError { }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
         #expect(observed.withLock { $0 } && invalidated.withLock { $0 })
     }
 }

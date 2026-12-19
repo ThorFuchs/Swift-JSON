@@ -42,7 +42,7 @@ compiled plan representation or evaluation accounting.
 Malformed or ill-typed queries throw ``JSONPathCompilationFailure``. A
 nesting-policy refusal is distinct from malformed syntax. Resource and
 configuration failures remain `JSONFailure`; cancellation remains
-`CancellationError`. No failed invocation publishes a successful report.
+`JSONFailure.cancelled`. No failed invocation publishes a successful report.
 The five standard functions use exact value semantics; I-Regexp uses the
 pinned Unicode 13.0.0 scalar tables. Invalid regex syntax or non-string
 regex arguments yield logical false, not a resource refusal. The full

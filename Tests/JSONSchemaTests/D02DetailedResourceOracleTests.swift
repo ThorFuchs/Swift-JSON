@@ -166,7 +166,7 @@ private struct D02QualificationFailure: Error {
         do {
             _ = try evaluator.evaluateDetailedCapture(instance,at: plan.plan.root,meter: &meter)
             throw D02QualificationFailure(reason: "Cancelled invocation published a fragment")
-        } catch is CancellationError {
+        } catch let cancellation as JSONFailure where cancellation.isCancellation {
             let issues = meter.used(.issues)
             guard meter.used(.workUnits) >= threshold, issues > 0 else {
                 throw D02QualificationFailure(reason: "No evidence of active diagnostic capture")
@@ -174,7 +174,7 @@ private struct D02QualificationFailure: Error {
             do {
                 try meter.checkpoint()
                 throw D02QualificationFailure(reason: "Cancellation did not remain terminal")
-            } catch is CancellationError { return issues }
+            } catch let cancellation as JSONFailure where cancellation.isCancellation { return issues }
         }
     }
     let admittedBeforeCancellation = try await task.value
@@ -186,7 +186,7 @@ private struct D02QualificationFailure: Error {
         withUnsafeCurrentTask { $0?.cancel() }
         return try complete.result.output()
     }
-    await #expect(throws: CancellationError.self) { _ = try await cancelledOutput.value }
+    await #expect(throws: JSONFailure.cancelled) { _ = try await cancelledOutput.value }
     #expect(try complete.result.output() == replay.result.output())
 }
 
@@ -310,7 +310,7 @@ private struct D02QualificationFailure: Error {
             do {
                 _ = try result.materializeDetailed(meter: &meter)
                 throw D02QualificationFailure(reason: "Cancelled \(phase) published JSON")
-            } catch is CancellationError {
+            } catch let cancellation as JSONFailure where cancellation.isCancellation {
                 let progress = meter.used(.workUnits)
                 let nodes = meter.used(.nodes)
                 let bytes = meter.used(.outputBytes)
@@ -331,11 +331,11 @@ private struct D02QualificationFailure: Error {
                 do {
                     try meter.work()
                     throw D02QualificationFailure(reason: "Cancelled meter accepted further work")
-                } catch is CancellationError {}
+                } catch let cancellation as JSONFailure where cancellation.isCancellation {}
                 do {
                     try meter.checkpoint()
                     throw D02QualificationFailure(reason: "Cancellation did not remain terminal")
-                } catch is CancellationError {}
+                } catch let cancellation as JSONFailure where cancellation.isCancellation {}
                 return progress
             }
         }

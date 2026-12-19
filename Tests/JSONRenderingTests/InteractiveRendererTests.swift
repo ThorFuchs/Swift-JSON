@@ -145,10 +145,10 @@ private func exact(_ root: JSON) throws -> [UInt8] {
     let task = Task {
         var meter = try JSONWorkMeter(limits: .balanced, domain: .writing); try meter.retain(17)
         meter.checkpointObserver = { work in if work >= 20_000 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try interactive().render(.array(Array(repeating: .number(1), count: 40)), meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try interactive().render(.array(Array(repeating: .number(1), count: 40)), meter: &meter) }
         #expect(meter.used(.workUnits) >= 20_000 && meter.used(.outputBytes) > 0)
         #expect(meter.used(.retainedBytes) == 17)
-        #expect(throws: CancellationError.self) { try meter.checkpoint() }
+        #expect(throws: JSONFailure.cancelled) { try meter.checkpoint() }
         try meter.release(17)
     }
     try await task.value

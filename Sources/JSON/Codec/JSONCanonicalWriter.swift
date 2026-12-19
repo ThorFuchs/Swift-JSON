@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Original implementation of RFC 8785, JSON Canonicalization Scheme (JCS).
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A writer for RFC 8785 canonical JSON, the JSON Canonicalization Scheme (JCS).
 ///
@@ -53,7 +57,7 @@ public struct JSONCanonicalWriter: Sendable {
     ///
     /// - Parameters:
     ///   - value: The exact root to admit and canonicalize.
-    public func write(_ value: JSON) throws -> Data { try writeReport(value).result }
+    public func write(_ value: JSON) throws(JSONFailure) -> Data { try JSONFailure.typed { try writeReport(value).result } }
     /// Writes RFC 8785 canonical bytes with successful operation accounting.
     ///
     /// - Returns: Owned canonical bytes and counts; output bytes are charged before growth.
@@ -63,10 +67,12 @@ public struct JSONCanonicalWriter: Sendable {
     /// - Parameters:
     ///   - value: The exact root to admit and canonicalize.
     ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
-    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws -> Data {
-        let report = try writeReport(value)
-        statistics = report.statistics
-        return report.result
+    public func write(_ value: JSON, statistics: inout JSONOperationStatistics) throws(JSONFailure) -> Data {
+        try JSONFailure.typed {
+            let report = try writeReport(value)
+            statistics = report.statistics
+            return report.result
+        }
     }
     /// Writes RFC 8785 canonical bytes with successful operation accounting.
     ///

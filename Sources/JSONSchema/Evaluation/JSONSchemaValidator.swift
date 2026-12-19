@@ -95,7 +95,7 @@ public struct JSONSchemaValidator: Sendable {
 
     // D01.1 internal qualification entry; deliberately not the public facade.
     package func validateDetailedLeafWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedFragment> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try options.limits.validate()
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaEvaluation)
         try JSONAdmission.value(instance, meter: &meter)
@@ -105,7 +105,7 @@ public struct JSONSchemaValidator: Sendable {
     }
     // D01.2A internal only; annotations intentionally refuse.
     package func validateDetailedApplicationsWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedFragment> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try options.limits.validate()
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaEvaluation)
         try JSONAdmission.value(instance, meter: &meter)
@@ -115,7 +115,7 @@ public struct JSONSchemaValidator: Sendable {
     }
     // D01.2B internal qualification entry. No public API admission yet.
     package func validateDetailedCaptureWithReport(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONOperationReport<JSONDetailedFragment> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try options.limits.validate()
         var meter = try JSONWorkMeter(limits: options.limits, domain: .schemaEvaluation)
         try JSONAdmission.value(instance, meter: &meter)

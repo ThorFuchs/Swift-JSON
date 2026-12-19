@@ -204,7 +204,7 @@ private func composition(_ account: inout Account, shared: CompiledJSONSchema) t
             catch { return error }
         }.value
         let (bytes, calls) = await sink.snapshot()
-        #expect(error is CancellationError && bytes == Array(prefix.utf8) && calls == cancelAt)
+        #expect(error.isJSONCancellation && bytes == Array(prefix.utf8) && calls == cancelAt)
     }
 }
 @Test func qaE2EAnnotationsFromFailedBranchesDoNotAuthorizeProperties() throws {

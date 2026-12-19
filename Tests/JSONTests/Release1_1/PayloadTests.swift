@@ -147,7 +147,7 @@ private struct InterruptingPayload: Encodable {
         withUnsafeCurrentTask { $0?.cancel() }
         return try payload.valueReport()
     }
-    await #expect(throws: CancellationError.self) { try await task.value }
+    await #expect(throws: JSONFailure.cancelled) { try await task.value }
     let inOwnedLoop = Task { try JSONValueEncoder().encode(InterruptingPayload(payload: payload)) }
-    await #expect(throws: CancellationError.self) { try await inOwnedLoop.value }
+    await #expect(throws: JSONFailure.cancelled) { try await inOwnedLoop.value }
 }

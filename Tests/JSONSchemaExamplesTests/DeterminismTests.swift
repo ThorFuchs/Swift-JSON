@@ -80,8 +80,8 @@ private func resource(_ error: any Error, _ metric: JSONResourceMetric) -> Bool 
         let trigger = meter.used(.workUnits) + 3 + 5
         meter.checkpointObserver = { work in if work >= trigger { withUnsafeCurrentTask { $0?.cancel() } } }
         do { _ = try rng.uniform(upperBound: 0x8000000000000001, trace: &trace, meter: &meter); Issue.record("Cancellation ignored") }
-        catch is CancellationError { }
-        #expect(throws: CancellationError.self) { try rng.next(meter: &meter) }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { }
+        #expect(throws: JSONFailure.cancelled) { try rng.next(meter: &meter) }
         #expect(rng.draws == 0)
     }
     try await task.value
@@ -242,8 +242,8 @@ private func resource(_ error: any Error, _ metric: JSONResourceMetric) -> Bool 
     let task = Task {
         var meter = try JSONWorkMeter(limits: .balanced, domain: .core)
         meter.checkpointObserver = { work in if work >= 100 { withUnsafeCurrentTask { $0?.cancel() } } }
-        #expect(throws: CancellationError.self) { try SchemaExampleExact.construct(value, meter: &meter) }
-        #expect(throws: CancellationError.self) { try meter.work() }
+        #expect(throws: JSONFailure.cancelled) { try SchemaExampleExact.construct(value, meter: &meter) }
+        #expect(throws: JSONFailure.cancelled) { try meter.work() }
     }
     try await task.value
 }

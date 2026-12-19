@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable native Codable decoder over exact JSON values.
 ///
 /// Integers require exact conversion. Float and Double decode by finite rounding.
@@ -144,30 +148,8 @@ package final class JSONNativeDecoder: Decoder {
         if type == JSONNumber.self {
             guard tape.isNumber(node) else { throw mismatch(type) }; return tape.number(node) as! T
         }
-        if type == Data.self && state.options.dataStrategy == .base64 {
-            guard tape.isString(node) else { throw mismatch(type) }
-            do { return try JSONBase64.decode(tape.string(node), meter: &state.meter) as! T }
-            catch let error as JSONFailure where error.category != .resource {
-                throw DecodingError.dataCorrupted(.init(codingPath: codingPath,debugDescription: "Invalid base64",underlyingError: error))
-            }
-        }
-        if type == Date.self && state.options.dateStrategy != .deferredToDate {
-            if state.options.dateStrategy == .secondsSince1970 {
-                let seconds = try JSONSingleDecodingContainer(decoder: self).decode(Double.self)
-                return Date(timeIntervalSince1970: seconds) as! T
-            }
-            guard tape.isString(node) else { throw mismatch(type) }
-            let string = tape.string(node)
-            var length = 0
-            for _ in string.utf8 {
-                try state.meter.work(); length += 1
-                guard length <= 128 else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath,debugDescription: "ISO-8601 text exceeds fixed format capacity")) }
-            }
-            try state.meter.checkpoint()
-            let strategy = Date.ISO8601FormatStyle().year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true)
-            guard let date = try? strategy.parse(string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid ISO-8601 date")) }
-            try state.meter.checkpoint(); return date as! T
-        }
+        if type == Data.self, let data = try decodeData() { return data as! T }
+        if type == Date.self, let date = try decodeDate() { return date as! T }
         // Foundation's JSON coders treat Decimal as a JSON number and URL as its
         // absolute string; the types' own Codable forms are structural (#165).
         if type == Decimal.self {
@@ -184,7 +166,12 @@ package final class JSONNativeDecoder: Decoder {
             guard let url = URL(string: string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid URL string")) }
             return url as! T
         }
-        let result = try T(from: self)
+        let result: T
+        if !state.plainKeys, let verbatim = T.self as? any JSONVerbatimKeyedDecodable.Type {
+            result = try verbatim.decodeVerbatimKeys(from: self) as! T
+        } else {
+            result = try T(from: self)
+        }
         // Dictionary's String equality normalizes canonically equivalent keys.
         // Its standard Decodable implementation is caller projection work; never
         // return a successfully decoded value after that projection lost members.
@@ -194,6 +181,42 @@ package final class JSONNativeDecoder: Decoder {
                 debugDescription: "String dictionary cannot preserve scalar-distinct JSON keys"))
         }
         return result
+    }
+    /// `Data` under the configured strategy; nil for the type's own Codable form.
+    private func decodeData() throws -> Data? {
+        switch state.options.dataStrategy {
+        case .deferredToData: return nil
+        case .custom(_, let decode): return try decode(value())
+        case .base64:
+            guard tape.isString(node) else { throw mismatch(Data.self) }
+            do { return try JSONBase64.decode(tape.string(node), meter: &state.meter) }
+            catch let error as JSONFailure where error.category != .resource {
+                throw DecodingError.dataCorrupted(.init(codingPath: codingPath,debugDescription: "Invalid base64",underlyingError: error))
+            }
+        }
+    }
+    /// `Date` under the configured strategy; nil for the type's own Codable form.
+    private func decodeDate() throws -> Date? {
+        switch state.options.dateStrategy {
+        case .deferredToDate: return nil
+        case .custom(_, let decode): return try decode(value())
+        case .secondsSince1970:
+            return Date(timeIntervalSince1970: try JSONSingleDecodingContainer(decoder: self).decode(Double.self))
+        case .millisecondsSince1970:
+            return Date(timeIntervalSince1970: try JSONSingleDecodingContainer(decoder: self).decode(Double.self) / 1000)
+        case .iso8601:
+            guard tape.isString(node) else { throw mismatch(Date.self) }
+            let string = tape.string(node)
+            var length = 0
+            for _ in string.utf8 {
+                try state.meter.work(); length += 1
+                guard length <= 128 else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath,debugDescription: "ISO-8601 text exceeds fixed format capacity")) }
+            }
+            try state.meter.checkpoint()
+            let strategy = Date.ISO8601FormatStyle().year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true)
+            guard let date = try? strategy.parse(string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid ISO-8601 date")) }
+            try state.meter.checkpoint(); return date
+        }
     }
     package func integer<T: FixedWidthInteger>(_ type: T.Type) throws -> T {
         try Self.integer(type, at: node, tape: tape, state: state, path: { self.codingPath })
@@ -212,7 +235,10 @@ package final class JSONNativeDecoder: Decoder {
         catch let error as JSONFailure where error.category == .conversion { throw DecodingError.dataCorrupted(.init(codingPath: path(), debugDescription: "Integer cannot represent JSON number", underlyingError: error)) }
     }
     package static func floating<T: BinaryFloatingPoint & LosslessStringConvertible>(_ type: T.Type, at index: Int, tape: JSONTape, state: JSONCodingState, path: () -> [any CodingKey]) throws -> T {
-        guard tape.isNumber(index) else { throw mismatch(type, path: path()) }
+        guard tape.isNumber(index) else {
+            if tape.isString(index), let value = state.options.nonFiniteValue(tape.string(index), as: T.self) { return value }
+            throw mismatch(type, path: path())
+        }
         let number = conversionNumber(at: index, tape: tape)
         if let fast = number.fastBinary(T.self) {
             try state.meter.work(subsystem: .numericWorkUnits); return fast.value

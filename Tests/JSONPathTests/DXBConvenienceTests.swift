@@ -51,8 +51,8 @@ private func dxbPathFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     let expected = try plan.evaluateReport(root)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try plan.evaluate(root) }
-        #expect(throws: CancellationError.self) { try plan.evaluateReport(root) }
+        #expect(throws: JSONFailure.cancelled) { try plan.evaluate(root) }
+        #expect(throws: JSONFailure.cancelled) { try plan.evaluateReport(root) }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in

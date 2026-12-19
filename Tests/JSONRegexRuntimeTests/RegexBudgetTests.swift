@@ -62,7 +62,7 @@ private final class RegexCancellationProgress: Sendable {
         invocation.checkpointObserver = { if $0 >= 4096 { withUnsafeCurrentTask { $0?.cancel() } } }
         #endif
         do { _ = try pathological.search(String(repeating: "a",count: 1_000)+"!",meter: &invocation) }
-        catch is CancellationError { return invocation.used(.regexSearchWorkUnits) }
+        catch let cancellation as JSONFailure where cancellation.isCancellation { return invocation.used(.regexSearchWorkUnits) }
         return 0
     }
     #if canImport(Dispatch)

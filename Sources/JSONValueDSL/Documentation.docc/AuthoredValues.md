@@ -23,7 +23,7 @@ let instance = try JSON.makeObject {
 Import JSON for its exact-number API and JSONValueDSL for syntax. These declarations
 retain distinct decoded scalar keys, their insertion order and exact numeric values.
 Finalization throws existing JSONFailure for exact duplicates and resource/configuration
-failures; cancellation propagates as CancellationError. A partial value is not returned.
+failures; cancellation propagates as `JSONFailure.cancelled`. A partial value is not returned.
 Errors must not be replaced with null or defaults. Parse explicit decimal text before
 entering the nonthrowing authored closure, so conversion errors propagate normally.
 

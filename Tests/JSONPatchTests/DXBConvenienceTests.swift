@@ -55,7 +55,7 @@ private func dxbPatchFailure<T>(_ body: () throws -> T) throws -> JSONFailure? {
     let expected = try patch.applyingDocumentReport(to: root)
     let cancelled = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        #expect(throws: CancellationError.self) { try patch.applyingDocumentReport(to: root) }
+        #expect(throws: JSONFailure.cancelled) { try patch.applyingDocumentReport(to: root) }
     }
     await cancelled.value
     try await withThrowingTaskGroup(of: Bool.self) { group in

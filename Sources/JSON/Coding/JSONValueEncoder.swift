@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 /// An immutable native Codable encoder that produces exact JSON values.
 ///
 /// JSON, JSONObject and JSONNumber bypass lossy foreign serialization. Arbitrary
@@ -246,7 +250,15 @@ package final class JSONNativeEncoder: Encoder {
     }
     package func encode<T: Encodable>(_ value: T) throws {
         if let scalar = try Self.scalar(value, depth: depth, state: state, path: { self.codingPath }) { try set(scalar) }
-        else { try value.encode(to: self) }
+        else { try Self.encodeCaller(value, to: self) }
+    }
+    /// Runs the caller's `encode(to:)`; string-keyed dictionaries keep their keys
+    /// under a key strategy.
+    @inline(__always) package static func encodeCaller<T: Encodable>(_ value: T, to encoder: JSONNativeEncoder) throws {
+        if !encoder.state.plainKeys, let dictionary = value as? any JSONVerbatimKeyedEncodable {
+            try dictionary.encodeVerbatimKeys(to: encoder); return
+        }
+        try value.encode(to: encoder)
     }
     /// The finished value of a type the encoder writes itself, or nil for any other type.
     ///
@@ -280,23 +292,39 @@ package final class JSONNativeEncoder: Encoder {
             return .array(try floatingElements(values, depth: depth, state: state, path: path))
         }
         if type == ObjectIdentifier([Int64].self), let values = value as? [Int64] { return .array(values.map { .number(JSONNumber(integer: $0)) }) }
-        if type == ObjectIdentifier(Data.self), state.options.dataStrategy == .base64, let data = value as? Data {
-            let encoded = try JSONBase64.encode(data, meter: &state.meter)
-            try state.meter.release(encoded.bytes)
-            return .string(encoded.text)
-        }
-        if type == ObjectIdentifier(Date.self), state.options.dateStrategy != .deferredToDate, let date = value as? Date {
-            if state.options.dateStrategy == .secondsSince1970 { return try floating(date.timeIntervalSince1970, state: state, path: path) }
-            let seconds = date.timeIntervalSince1970
-            guard seconds.isFinite, seconds >= -62_167_219_200, seconds < 253_402_300_800 else {
-                throw EncodingError.invalidValue(date, .init(codingPath: path(), debugDescription: "ISO-8601 year must be 0000...9999"))
+        if type == ObjectIdentifier(Data.self), let data = value as? Data {
+            switch state.options.dataStrategy {
+            case .deferredToData: break
+            case .custom(let encode, _): return try strategyValue(encode(data), depth: depth, state: state)
+            case .base64:
+                let encoded = try JSONBase64.encode(data, meter: &state.meter)
+                try state.meter.release(encoded.bytes)
+                return .string(encoded.text)
             }
-            try state.meter.retain(128); try state.meter.checkpoint()
-            let text = date.ISO8601Format(.iso8601.year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true))
-            try state.meter.checkpoint(); try state.meter.release(128)
-            return .string(text)
+        }
+        if type == ObjectIdentifier(Date.self), let date = value as? Date {
+            switch state.options.dateStrategy {
+            case .deferredToDate: break
+            case .custom(let encode, _): return try strategyValue(encode(date), depth: depth, state: state)
+            case .secondsSince1970: return try floating(date.timeIntervalSince1970, state: state, path: path)
+            case .millisecondsSince1970: return try floating(date.timeIntervalSince1970 * 1000, state: state, path: path)
+            case .iso8601:
+                let seconds = date.timeIntervalSince1970
+                guard seconds.isFinite, seconds >= -62_167_219_200, seconds < 253_402_300_800 else {
+                    throw EncodingError.invalidValue(date, .init(codingPath: path(), debugDescription: "ISO-8601 year must be 0000...9999"))
+                }
+                try state.meter.retain(128); try state.meter.checkpoint()
+                let text = date.ISO8601Format(.iso8601.year().month().day().timeZone(separator: .colon).time(includingFractionalSeconds: true))
+                try state.meter.checkpoint(); try state.meter.release(128)
+                return .string(text)
+            }
         }
         return nil
+    }
+    /// A caller strategy's value, with its nested levels checked against the depth ceiling.
+    private static func strategyValue(_ value: JSON, depth: Int, state: JSONCodingState) throws -> JSON {
+        try admitElements(of: value, below: depth, state: state)
+        return value
     }
     package func floating<T: BinaryFloatingPoint>(_ value: T) throws {
         try set(Self.floating(value, state: state, path: { self.codingPath }))
@@ -313,7 +341,10 @@ package final class JSONNativeEncoder: Encoder {
         return result
     }
     package static func floating<T: BinaryFloatingPoint>(_ value: T, state: JSONCodingState, path: () -> [any CodingKey]) throws -> JSON {
-        guard value.isFinite else { throw EncodingError.invalidValue(value, .init(codingPath: path(), debugDescription: "Nonfinite JSON number")) }
+        guard value.isFinite else {
+            if let text = state.options.nonFiniteText(value) { return .string(text) }
+            throw EncodingError.invalidValue(value, .init(codingPath: path(), debugDescription: "Nonfinite JSON number"))
+        }
         // A Double's shortest digits come straight from its bits; the number is
         // constructed, so it has no lexeme and writes in the normalized spelling.
         if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) {

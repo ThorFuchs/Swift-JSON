@@ -55,7 +55,7 @@ import Testing
         do {
             for _ in 0..<1000 { _ = try object.lookup(key, meter: &meter) }
             return 0
-        } catch is CancellationError { return meter.statistics()[.workUnits] }
+        } catch let cancellation as JSONFailure where cancellation.isCancellation { return meter.statistics()[.workUnits] }
     }
     #expect(try await task.value >= 1400)
 }

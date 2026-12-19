@@ -77,7 +77,7 @@ private struct DXWaveCancellingSource: AsyncSequence, Sendable {
 @Test func dxWaveNDJSONActiveCancellation() async throws {
     let task = Task { try await NDJSONValueSequence(DXWaveCancellingSource()).collectComplete(maximumCount: 3) }
     do { _ = try await task.value; Issue.record("Cancellation must not return prefix") }
-    catch is CancellationError {}
+    catch let cancellation as JSONFailure where cancellation.isCancellation {}
 }
 
 @Test func dxWaveSharedStreamingCollectors() async throws {

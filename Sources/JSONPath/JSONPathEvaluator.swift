@@ -18,7 +18,7 @@ extension JSONPathEvaluator {
                                  limits: JSONLimits = .balanced,
                                  evaluationCheckpointObserver: (@Sendable (UInt64) -> Void)? = nil)
         throws -> JSONOperationReport<[JSONPathMatch]> {
-        try Task.checkCancellation()
+        try JSONFailure.checkCancellation()
         try limits.validate()
         let meter = try JSONWorkMeter(limits: limits, domain: .core)
         var invocation = Invocation(meter: meter)
