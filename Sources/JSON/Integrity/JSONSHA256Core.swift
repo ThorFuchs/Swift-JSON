@@ -41,7 +41,7 @@ package enum JSONSHA256Core {
         try accounting.hashWork(compressionWork)
         words.withUnsafeMutableBufferPointer { w in
             state.withUnsafeMutableBufferPointer { s in
-                constants.withUnsafeBufferPointer { k in compressBlock(w, s, k) }
+                constants.withUnsafeBufferPointer { k in unsafe compressBlock(w, s, k) }
             }
         }
     }
@@ -51,33 +51,35 @@ package enum JSONSHA256Core {
         _ k: UnsafeBufferPointer<UInt32>
     ) {
         for i in 16..<64 {
-            let x = w[i &- 15], y = w[i &- 2]
+            let x = unsafe w[i &- 15], y = unsafe w[i &- 2]
             let s0 = rotate(x, by: 7) ^ rotate(x, by: 18) ^ (x >> 3)
             let s1 = rotate(y, by: 17) ^ rotate(y, by: 19) ^ (y >> 10)
             // Wrapping UInt32 addition is required by SHA-256, never resource math.
-            w[i] = w[i &- 16] &+ s0 &+ w[i &- 7] &+ s1
+            unsafe w[i] = unsafe w[i &- 16] &+ s0 &+ w[i &- 7] &+ s1
         }
-        var a = s[0], b = s[1], c = s[2], d = s[3]
-        var e = s[4], f = s[5], g = s[6], h = s[7]
+        var a = unsafe s[0], b = unsafe s[1], c = unsafe s[2], d = unsafe s[3]
+        var e = unsafe s[4], f = unsafe s[5], g = unsafe s[6], h = unsafe s[7]
         for i in 0..<64 {
             let s1 = rotate(e, by: 6) ^ rotate(e, by: 11) ^ rotate(e, by: 25)
             let choice = (e & f) ^ (~e & g)
-            let t1 = h &+ s1 &+ choice &+ k[i] &+ w[i]
+            let t1 = unsafe h &+ s1 &+ choice &+ k[i] &+ w[i]
             let s0 = rotate(a, by: 2) ^ rotate(a, by: 13) ^ rotate(a, by: 22)
             let majority = (a & b) ^ (a & c) ^ (b & c)
             let t2 = s0 &+ majority
             h = g; g = f; f = e; e = d &+ t1
             d = c; c = b; b = a; a = t1 &+ t2
         }
-        s[0] = s[0] &+ a; s[1] = s[1] &+ b; s[2] = s[2] &+ c; s[3] = s[3] &+ d
-        s[4] = s[4] &+ e; s[5] = s[5] &+ f; s[6] = s[6] &+ g; s[7] = s[7] &+ h
+        unsafe s[0] = unsafe s[0] &+ a; unsafe s[1] = unsafe s[1] &+ b
+        unsafe s[2] = unsafe s[2] &+ c; unsafe s[3] = unsafe s[3] &+ d
+        unsafe s[4] = unsafe s[4] &+ e; unsafe s[5] = unsafe s[5] &+ f
+        unsafe s[6] = unsafe s[6] &+ g; unsafe s[7] = unsafe s[7] &+ h
     }
 
     private static func clear<B: JSONHashAccounting & ~Copyable>(
         _ words: inout [UInt32], accounting: inout B
     ) throws {
         try accounting.hashWork(clearWork)
-        words.withUnsafeMutableBufferPointer { w in for i in 0..<16 { w[i] = 0 } }
+        for i in 0..<16 { words[i] = 0 }
     }
     /// Fixed scratch: 8 state words + 64 schedule words + 8 compression words + a fixed frame.
     package static let scratchBytes: UInt64 = 336
@@ -105,28 +107,30 @@ package enum JSONSHA256Core {
     package static func absorb<C: Collection, B: JSONHashAccounting & ~Copyable>(
         _ bytes: C, into hash: inout State, accounting: inout B
     ) throws where C.Element == UInt8 {
-        let contiguous = try bytes.withContiguousStorageIfAvailable { buffer in
-            try absorbBuffer(UnsafeRawBufferPointer(buffer), into: &hash, accounting: &accounting)
+        let handled: Bool? = try bytes.withContiguousStorageIfAvailable { buffer in
+            try unsafe absorbBuffer(UnsafeRawBufferPointer(buffer), into: &hash, accounting: &accounting)
+            return true
         }
-        if contiguous != nil { return }
+        if handled != nil { return }
         var chunk: [UInt8] = []
         chunk.reserveCapacity(4096)
         for byte in bytes {
             chunk.append(byte)
             if chunk.count == 4096 {
-                try chunk.withUnsafeBytes { try absorbBuffer($0, into: &hash, accounting: &accounting) }
+                try chunk.withUnsafeBytes { try unsafe absorbBuffer($0, into: &hash, accounting: &accounting) }
                 chunk.removeAll(keepingCapacity: true)
             }
         }
-        try chunk.withUnsafeBytes { try absorbBuffer($0, into: &hash, accounting: &accounting) }
+        try chunk.withUnsafeBytes { try unsafe absorbBuffer($0, into: &hash, accounting: &accounting) }
     }
 
     private static func absorbBuffer<B: JSONHashAccounting & ~Copyable>(
         _ bytes: UnsafeRawBufferPointer, into hash: inout State, accounting: inout B
     ) throws {
         var offset = 0
-        while offset < bytes.count {
-            let count = min(64 &- hash.used, bytes.count &- offset)
+        let total = bytes.count
+        while offset < total {
+            let count = min(64 &- hash.used, total &- offset)
             guard hash.length <= UInt64.max / 8 - UInt64(count) else { throw JSONHashFailure.lengthOverflow }
             hash.length += UInt64(count)
             try accounting.hashInput(hash.length); try accounting.hashWork(8 * UInt64(count))
@@ -135,13 +139,13 @@ package enum JSONSHA256Core {
                     // Whole block: load 16 big-endian words directly (the words are clear).
                     for word in 0..<16 {
                         let base = offset &+ word &* 4
-                        w[word] = UInt32(bytes[base]) << 24 | UInt32(bytes[base &+ 1]) << 16
+                        unsafe w[word] = unsafe UInt32(bytes[base]) << 24 | UInt32(bytes[base &+ 1]) << 16
                             | UInt32(bytes[base &+ 2]) << 8 | UInt32(bytes[base &+ 3])
                     }
                 } else {
                     for index in 0..<count {
                         let position = hash.used &+ index
-                        w[position >> 2] |= UInt32(bytes[offset &+ index]) << UInt32(24 &- (position & 3) &* 8)
+                        unsafe w[position >> 2] |= unsafe UInt32(bytes[offset &+ index]) << UInt32(24 &- (position & 3) &* 8)
                     }
                 }
             }
