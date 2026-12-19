@@ -38,7 +38,10 @@ Done on `main`:
 
 2.0.0-beta.1 freezes the public API. Before the tag (#200): the public API baseline
 (`Documentation/Architecture/PublicAPI.txt`, checked by the docs lane), a complete
-migration guide, README and CHANGELOG. Tag and release are maintainer actions.
+migration guide, README and CHANGELOG. The release preparation sets the CLI
+version to `2.0.0-beta.1` and adds the [release notes](ReleaseNotes/2.0.0-beta.1.md);
+the GitHub release is a prerelease, so 1.13.0 stays the latest stable release.
+Tag and release are maintainer actions.
 
 Between beta and 2.0.0 only additions and fixes land: macro parity and the
 `#json` / `#jsonPath` macros in Swift-JSON-Macros, and the rest of W6 module
