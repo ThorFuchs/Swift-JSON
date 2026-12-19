@@ -117,26 +117,50 @@ public enum JSONComparison {
         }
         try meter.work(); return true
     }
+    /// Compares a pair that needs no stack; nil for two arrays or two objects.
+    @inline(__always)
+    private static func leafEquals(_ a: JSON, _ b: JSON, meter: inout JSONWorkMeter) throws -> Bool? {
+        switch (a, b) {
+        case (.null, .null): return true
+        case (.boolean(let l), .boolean(let r)): return l == r
+        case (.number(let l), .number(let r)): return try l.compare(to: r, meter: &meter) == .orderedSame
+        case (.string(let l), .string(let r)): return try textEquals(l, r, meter: &meter)
+        case (.array, .array), (.object, .object): return nil
+        default: return false
+        }
+    }
     package static func equals(_ lhs: JSON, _ rhs: JSON, meter: inout JSONWorkMeter) throws -> Bool {
+        try meter.retain(JSONLogicalWeights.frame)
+        // Scalars and mismatched kinds: the same charges as one stack step, without
+        // allocating a stack.
+        switch (lhs, rhs) {
+        case (.array, .array), (.object, .object): break
+        default:
+            try meter.release(JSONLogicalWeights.frame); try meter.work()
+            return try leafEquals(lhs, rhs, meter: &meter) ?? false
+        }
+        // The stack reserves each container's children before pushing them, so its
+        // allocations follow the documents, not the allocator's spare capacity.
         var stack: [(JSON, JSON)] = []
-        try meter.retain(JSONLogicalWeights.frame); stack.append((lhs, rhs))
+        stack.reserveCapacity(16)
+        stack.append((lhs, rhs))
         func run(meter: inout JSONWorkMeter) throws -> Bool {
         while let (a, b) = stack.popLast() {
             try meter.release(JSONLogicalWeights.frame); try meter.work()
+            if let leaf = try leafEquals(a, b, meter: &meter) {
+                if !leaf { return false }
+                continue
+            }
             switch (a, b) {
-            case (.null, .null): break
-            case (.boolean(let l), .boolean(let r)): if l != r { return false }
-            case (.number(let l), .number(let r)):
-                if try l.compare(to: r, meter: &meter) != .orderedSame { return false }
-            case (.string(let l), .string(let r)):
-                if try !textEquals(l, r, meter: &meter) { return false }
             case (.array(let l), .array(let r)):
                 if l.count != r.count { return false }
+                reserve(&stack, l.count)
                 for index in l.indices {
                     try meter.work(); try meter.retain(JSONLogicalWeights.frame); stack.append((l[index], r[index]))
                 }
             case (.object(let l), .object(let r)):
                 if l.count != r.count { return false }
+                reserve(&stack, l.count)
                 for member in l {
                     guard let other = try r.lookup(member.key.string, meter: &meter) else { return false }
                     try meter.work(); try meter.retain(JSONLogicalWeights.frame); stack.append((member.value, other))
@@ -149,6 +173,13 @@ public enum JSONComparison {
         let result = try run(meter: &meter)
         while stack.popLast() != nil { try meter.release(JSONLogicalWeights.frame); try meter.checkpoint() }
         return result
+    }
+    /// Grows the stack geometrically to hold `more` elements, independent of the
+    /// capacity the allocator happens to round a buffer up to.
+    @inline(__always)
+    private static func reserve(_ stack: inout [(JSON, JSON)], _ more: Int) {
+        let needed = stack.count + more
+        if needed > stack.capacity { stack.reserveCapacity(Swift.max(needed, 2 * stack.capacity)) }
     }
 }
 
