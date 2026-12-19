@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (2.0.0)
+## Unreleased
+
+## 2.0.0-beta.1 — Foundation speed, a Swift-native API, JSONC (2026-12-19)
+
+First beta of 2.0; it freezes the public API ([baseline](Documentation/Architecture/PublicAPI.txt)). Until 2.0.0 only additions and fixes land. Release notes: [2.0.0-beta.1](Documentation/ReleaseNotes/2.0.0-beta.1.md).
 
 Swift-JSON 2.0 changes the public API on purpose. Each change and the edit a 1.x
 client needs is in the [migration guide](Documentation/Migration/2.0.md).
