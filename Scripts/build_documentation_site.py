@@ -142,7 +142,7 @@ footer {{ border-top: 1px solid var(--border); padding: 24px 0 36px; color: var(
 <main id="content" class="container"><div class="eyebrow">Swift-JSON documentation</div>
 <h1>Exact JSON. Clear contracts.</h1>
 <p class="intro">Keep decimal values exact, Unicode scalar keys distinct and resource use explicit. Explore {len(PRODUCTS)} Swift libraries that carry those semantics from input bytes to validated, transformed and encoded output.</p>
-<p class="baseline">Swift 6.4+ · Swift language mode 6 · macOS/SDK 27+ · No package dependencies</p>
+<p class="baseline">Swift 6.2+ · Swift language mode 6 · macOS/SDK 27+ · No package dependencies</p>
 <p class="baseline">{stable}</p>
 <section class="details"><h2>Start with a task</h2><p><a href="{BASE_PATH}/developer/">Developer guide: Everyday, Control and Expert</a> — complete examples, explicit products and operation boundaries.</p></section>
 <section class="grid" aria-label="Product references">{''.join(cards)}</section>

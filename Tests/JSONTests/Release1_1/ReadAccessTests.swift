@@ -187,7 +187,7 @@ private func expectAccess(_ path: [JSONLocationComponent], _ code: JSONFailure.C
     let escaped = try document.read { try $0["child"] }
     #expect(throws: JSONFailure.self) { try escaped.requiredValue() }
     let scope = try JSONReadScope(document, limits: .balanced)
-    weak let state = scope.state
+    weak var state = scope.state
     let cursor = JSONReadCursor(scope: scope, selection: JSONReadPath(scope: scope, components: [], bytes: 0))
     _ = try scope.complete(try cursor["child"])
     #expect(scope.document == nil && scope.state == nil && state == nil)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lower the toolchain floor to Swift 6.2: the manifest declares `swift-tools-version: 6.2` ([ADR 0010](Documentation/Decisions/0010-swift-6.2-floor.md)). Three spellings that Swift 6.2 rejects or miscompiles were changed without behavior changes (`JSONSHA256.finalize`, the schema example transport, `TransformRuntimeContext.init`); the last one avoids a Swift 6.2.x debug-build crash when the initializer throws. A new CI workflow builds and tests on Swift 6.2.0 and 6.2.3, debug and release.
+
 ## 1.14.0 — Faster parsing and cheaper resource accounting (2026-12-17)
 
 Maintenance release from `release/1.x` (1.13.0 plus #150, #154 and #212); `main` is the 2.0 line.

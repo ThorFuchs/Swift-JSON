@@ -38,7 +38,7 @@ import Testing
 @Test func readerProbeInvalidatesEscapesAndReleasesRootAndSource() throws {
     let document = try JSONParser().parseDocument(Data(#"{"name":"Ada"}"#.utf8), source: "probe.json")
     let scope = try ProbeReadScope(document, limits: .balanced)
-    weak let state = scope.state
+    weak var state = scope.state
     let cursor = ProbeReadCursor(scope: scope, path: [])
     #expect(try cursor["name"].requiredString() == "Ada")
     scope.invalidate()
