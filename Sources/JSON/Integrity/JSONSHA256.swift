@@ -88,6 +88,10 @@ public struct JSONSHA256: ~Copyable {
     ///
     /// - Throws: `JSONFailure` when a budget is exhausted, or `CancellationError`.
     public consuming func finalize() throws -> JSONSHA256Digest {
+        // Swift 6.2: take the fields out of consuming self first; passing
+        // &state and &meter directly is flagged as overlapping access.
+        var state = self.state
+        var meter = self.meter
         let words = try JSONSHA256Core.finish(&state, accounting: &meter)
         try meter.hashWork(32)
         try meter.hashRelease(JSONSHA256Core.scratchBytes)

@@ -1,7 +1,7 @@
 # Swift-JSON
 
 [![Release 1.12.1](https://img.shields.io/badge/release-1.12.1-2ea44f)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1)
-[![Swift 6.4+](https://img.shields.io/badge/Swift-6.4%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
+[![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml)
 [![Linux CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml)
@@ -58,7 +58,7 @@ familiar route from Swift models to the exact value model.
 
 | Requirement | Supported baseline |
 | --- | --- |
-| Swift tools and compiler | 6.4 or later |
+| Swift tools and compiler | 6.2 or later (6.2.0 and 6.2.3 tested in CI; full qualification on 6.4) |
 | Swift language mode | 6 |
 | Deployment target | macOS 15, iOS/iPadOS 18, tvOS 18, watchOS 11, visionOS 2 and later; Linux; WASI |
 | Development SDK | macOS/SDK 27 (Xcode 27) for Swift 6.4 |
@@ -708,7 +708,7 @@ swift build -c release --product swift-json
 
 Release 1.12.1 has thirteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
-with Swift 6.4+ (`swift build -c release --product swift-json`), or use
+with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
 
 ```sh

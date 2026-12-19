@@ -10,7 +10,8 @@ in that line; users of older 1.x versions should upgrade. The `main` branch trac
 development and receives best-effort maintenance. No paid support, response-time SLA or older-line
 backport commitment is implied.
 
-The package requires Swift tools/compiler 6.4+ and Swift language mode 6.
+The package requires Swift tools/compiler 6.2+ and Swift language mode 6. Swift 6.2.0
+and 6.2.3 build and run the root test suite in CI; the full qualification lanes run on Swift 6.4.
 Apple deployment minima are macOS 15 and iOS/iPadOS 18. Native development
 and qualification require macOS/SDK 27+; evidence below OS 27 is compile-time,
 not a runtime claim for every older OS.

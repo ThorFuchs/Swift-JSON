@@ -2,7 +2,7 @@
 
 Latest published stable: [1.12.1 — Consumer integration and diagnostic hardening](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1).
 Thirteen libraries plus CLI, fourteen catalogs, macOS 15 / iOS 18 deployment minima,
-Swift 6.4+. See the [release notes](ReleaseNotes/1.12.1.md),
+Swift 6.2+ (qualified on 6.4). See the [release notes](ReleaseNotes/1.12.1.md),
 [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md), and
 [source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md). The site tracks main;
 matching release assets provide the frozen reference.
@@ -46,6 +46,7 @@ Online references track main; tagged releases include matching compiled catalogu
 ## Behavioral contracts
 
 - [Process decisions (ADRs)](Decisions/0001-lean-process.md)
+- [Swift 6.2 toolchain floor (ADR 0010)](Decisions/0010-swift-6.2-floor.md)
 - [Actual public API and ownership](Architecture/API.md)
 - [Exact numbers, conversion and scalar identity](Architecture/NumbersAndUnicode.md)
 - [Finite resource accounting](Architecture/ResourceLimits.md), [49 metric policies](Architecture/ResourceProfiles.json) and [cap ownership](Qualification/LimitsMatrix.json)
