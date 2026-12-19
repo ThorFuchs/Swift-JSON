@@ -132,6 +132,7 @@ extension JSON {
     public struct Encoder: Sendable {
         /// Layout choices with Foundation's names.
         public struct OutputFormatting: OptionSet, Sendable {
+            /// The raw bits of the set.
             public let rawValue: UInt
             /// Creates a set from its raw bits.
             ///

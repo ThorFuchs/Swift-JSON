@@ -60,15 +60,10 @@ public struct JSONTopLevelArraySequence<Source: AsyncSequence>: AsyncSequence wh
         public mutating func next() async throws -> Element? { try await next(isolation: nil) }
 
         /// Pulls at most one result on the caller's actor, without an executor hop.
-
         ///
-
         /// - Parameter actor: The caller's isolation, passed on to the source.
-
         /// - Returns: The next result, or nil after termination.
-
         /// - Throws: Source, syntax or resource errors, or cancellation.
-
         public mutating func next(isolation actor: isolated (any Actor)?) async throws -> Element? {
             if driver == nil { driver = try JSONArrayStreamDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()

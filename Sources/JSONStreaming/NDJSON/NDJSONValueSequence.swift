@@ -55,15 +55,10 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
         public mutating func next() async throws -> JSON? { try await next(isolation: nil) }
 
         /// Pulls at most one result on the caller's actor, without an executor hop.
-
         ///
-
         /// - Parameter actor: The caller's isolation, passed on to the source.
-
         /// - Returns: The next result, or nil after termination.
-
         /// - Throws: Source, syntax or resource errors, or cancellation.
-
         public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSON? {
             if driver == nil { driver = try NDJSONDriver(upstream: source!, limits: limits); source = nil }
             return try await driver!.next()
