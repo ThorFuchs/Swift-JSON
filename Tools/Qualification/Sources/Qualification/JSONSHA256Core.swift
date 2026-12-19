@@ -23,41 +23,63 @@ package enum JSONSHA256Core {
         0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
     ]
-    private static func rotate(_ value: UInt32, by count: Int) -> UInt32 {
-        (value >> count) | (value << (32 - count))
+    private static func rotate(_ value: UInt32, by count: UInt32) -> UInt32 {
+        (value >> count) | (value << (32 &- count))
     }
+    /// Work units of one compression: 48 schedule rows and 64 rounds of <=64
+    /// primitive units each (shifts, accesses, arithmetic), plus state load and fold.
+    private static let compressionWork: UInt64 = 48 * 64 + 8 + 64 * 64 + 32
+    /// Work units of clearing the 16 message words after a compression.
+    private static let clearWork: UInt64 = 16 * 2
+
+    /// Charges one compression up front, then runs it. The meter splits the charge
+    /// into cancellation quanta, so checks stay at most `cancellationQuantum` apart
+    /// while the arithmetic itself runs without per-round metering.
     private static func compress<B: JSONHashAccounting & ~Copyable>(
         _ words: inout [UInt32], state: inout [UInt32], accounting: inout B
     ) throws {
+        try accounting.hashWork(compressionWork)
+        words.withUnsafeMutableBufferPointer { w in
+            state.withUnsafeMutableBufferPointer { s in
+                constants.withUnsafeBufferPointer { k in unsafe compressBlock(w, s, k) }
+            }
+        }
+    }
+
+    private static func compressBlock(
+        _ w: UnsafeMutableBufferPointer<UInt32>, _ s: UnsafeMutableBufferPointer<UInt32>,
+        _ k: UnsafeBufferPointer<UInt32>
+    ) {
         for i in 16..<64 {
-            // Conservative primitive blocks include shifts, accesses and arithmetic.
-            // Each block is <=64 units; the production meter checks cancellation.
-            try accounting.hashWork(64)
-            let x = words[i - 15], y = words[i - 2]
+            let x = unsafe w[i &- 15], y = unsafe w[i &- 2]
             let s0 = rotate(x, by: 7) ^ rotate(x, by: 18) ^ (x >> 3)
             let s1 = rotate(y, by: 17) ^ rotate(y, by: 19) ^ (y >> 10)
             // Wrapping UInt32 addition is required by SHA-256, never resource math.
-            words[i] = words[i - 16] &+ s0 &+ words[i - 7] &+ s1
+            unsafe w[i] = unsafe w[i &- 16] &+ s0 &+ w[i &- 7] &+ s1
         }
-        try accounting.hashWork(8)
-        var a = state[0], b = state[1], c = state[2], d = state[3]
-        var e = state[4], f = state[5], g = state[6], h = state[7]
+        var a = unsafe s[0], b = unsafe s[1], c = unsafe s[2], d = unsafe s[3]
+        var e = unsafe s[4], f = unsafe s[5], g = unsafe s[6], h = unsafe s[7]
         for i in 0..<64 {
-            try accounting.hashWork(64)
             let s1 = rotate(e, by: 6) ^ rotate(e, by: 11) ^ rotate(e, by: 25)
             let choice = (e & f) ^ (~e & g)
-            let t1 = h &+ s1 &+ choice &+ constants[i] &+ words[i]
+            let t1 = unsafe h &+ s1 &+ choice &+ k[i] &+ w[i]
             let s0 = rotate(a, by: 2) ^ rotate(a, by: 13) ^ rotate(a, by: 22)
             let majority = (a & b) ^ (a & c) ^ (b & c)
             let t2 = s0 &+ majority
             h = g; g = f; f = e; e = d &+ t1
             d = c; c = b; b = a; a = t1 &+ t2
         }
-        try accounting.hashWork(32)
-        state[0] = state[0] &+ a; state[1] = state[1] &+ b
-        state[2] = state[2] &+ c; state[3] = state[3] &+ d
-        state[4] = state[4] &+ e; state[5] = state[5] &+ f
-        state[6] = state[6] &+ g; state[7] = state[7] &+ h
+        unsafe s[0] = unsafe s[0] &+ a; unsafe s[1] = unsafe s[1] &+ b
+        unsafe s[2] = unsafe s[2] &+ c; unsafe s[3] = unsafe s[3] &+ d
+        unsafe s[4] = unsafe s[4] &+ e; unsafe s[5] = unsafe s[5] &+ f
+        unsafe s[6] = unsafe s[6] &+ g; unsafe s[7] = unsafe s[7] &+ h
+    }
+
+    private static func clear<B: JSONHashAccounting & ~Copyable>(
+        _ words: inout [UInt32], accounting: inout B
+    ) throws {
+        try accounting.hashWork(clearWork)
+        for i in 0..<16 { words[i] = 0 }
     }
     /// Fixed scratch: 8 state words + 64 schedule words + 8 compression words + a fixed frame.
     package static let scratchBytes: UInt64 = 336
@@ -79,18 +101,58 @@ package enum JSONSHA256Core {
         return State()
     }
 
+    /// Absorbs `bytes`. Input and work are charged once per run of bytes that fills
+    /// (or ends inside) a 64-byte block, before those bytes are absorbed, so totals
+    /// equal a per-byte charge and no byte is absorbed past an exhausted budget.
     package static func absorb<C: Collection, B: JSONHashAccounting & ~Copyable>(
         _ bytes: C, into hash: inout State, accounting: inout B
     ) throws where C.Element == UInt8 {
+        let handled: Bool? = try bytes.withContiguousStorageIfAvailable { buffer in
+            try unsafe absorbBuffer(UnsafeRawBufferPointer(buffer), into: &hash, accounting: &accounting)
+            return true
+        }
+        if handled != nil { return }
+        var chunk: [UInt8] = []
+        chunk.reserveCapacity(4096)
         for byte in bytes {
-            guard hash.length < UInt64.max / 8 else { throw JSONHashFailure.lengthOverflow }
-            hash.length += 1
-            try accounting.hashInput(hash.length); try accounting.hashWork(8)
-            hash.words[hash.used / 4] |= UInt32(byte) << (24 - (hash.used % 4) * 8)
-            hash.used += 1
+            chunk.append(byte)
+            if chunk.count == 4096 {
+                try chunk.withUnsafeBytes { try unsafe absorbBuffer($0, into: &hash, accounting: &accounting) }
+                chunk.removeAll(keepingCapacity: true)
+            }
+        }
+        try chunk.withUnsafeBytes { try unsafe absorbBuffer($0, into: &hash, accounting: &accounting) }
+    }
+
+    private static func absorbBuffer<B: JSONHashAccounting & ~Copyable>(
+        _ bytes: UnsafeRawBufferPointer, into hash: inout State, accounting: inout B
+    ) throws {
+        var offset = 0
+        let total = bytes.count
+        while offset < total {
+            let count = min(64 &- hash.used, total &- offset)
+            guard hash.length <= UInt64.max / 8 - UInt64(count) else { throw JSONHashFailure.lengthOverflow }
+            hash.length += UInt64(count)
+            try accounting.hashInput(hash.length); try accounting.hashWork(8 * UInt64(count))
+            hash.words.withUnsafeMutableBufferPointer { w in
+                if count == 64 {
+                    // Whole block: load 16 big-endian words directly (the words are clear).
+                    for word in 0..<16 {
+                        let base = offset &+ word &* 4
+                        unsafe w[word] = unsafe UInt32(bytes[base]) << 24 | UInt32(bytes[base &+ 1]) << 16
+                            | UInt32(bytes[base &+ 2]) << 8 | UInt32(bytes[base &+ 3])
+                    }
+                } else {
+                    for index in 0..<count {
+                        let position = hash.used &+ index
+                        unsafe w[position >> 2] |= unsafe UInt32(bytes[offset &+ index]) << UInt32(24 &- (position & 3) &* 8)
+                    }
+                }
+            }
+            hash.used += count; offset += count
             if hash.used == 64 {
                 try compress(&hash.words, state: &hash.state, accounting: &accounting)
-                for i in 0..<16 { try accounting.hashWork(2); hash.words[i] = 0 }
+                try clear(&hash.words, accounting: &accounting)
                 hash.used = 0
             }
         }
@@ -104,7 +166,7 @@ package enum JSONSHA256Core {
         hash.words[hash.used / 4] |= UInt32(0x80) << (24 - (hash.used % 4) * 8)
         if hash.used >= 56 {
             try compress(&hash.words, state: &hash.state, accounting: &accounting)
-            for i in 0..<16 { try accounting.hashWork(2); hash.words[i] = 0 }
+            try clear(&hash.words, accounting: &accounting)
         }
         try accounting.hashWork(8)
         let bits = hash.length * 8 // Length was checked before increment, no overflow.
