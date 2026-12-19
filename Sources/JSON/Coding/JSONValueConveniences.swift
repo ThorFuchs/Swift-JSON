@@ -21,8 +21,19 @@ extension JSON {
     /// - Parameters:
     ///   - type: The target Decodable model.
     ///   - coding: Native strategies, Sendable context and finite limits.
+    ///   - statistics: Receives the charged counts when the operation succeeds; unchanged on failure.
     /// - Throws: Native/caller coding errors, resource/configuration failure or cancellation.
-    public func decodeWithReport<T: Decodable>(_ type: T.Type, coding: JSONCodingOptions = .init()) throws -> JSONOperationReport<T> {
-        try JSONValueDecoder(options: coding).decodeWithReport(type, from: self)
+    public func decode<T: Decodable>(_ type: T.Type, coding: JSONCodingOptions = .init(), statistics: inout JSONOperationStatistics) throws -> T {
+        let report = try decodeReport(type, coding: coding)
+        statistics = report.statistics
+        return report.result
+    }
+    /// Decodes a Swift model and reports successful owned native coding work.
+    /// - Parameters:
+    ///   - type: The target Decodable model.
+    ///   - coding: Native strategies, Sendable context and finite limits.
+    /// - Throws: Native/caller coding errors, resource/configuration failure or cancellation.
+    package func decodeReport<T: Decodable>(_ type: T.Type, coding: JSONCodingOptions = .init()) throws -> JSONOperationReport<T> {
+        try JSONValueDecoder(options: coding).decodeReport(type, from: self)
     }
 }

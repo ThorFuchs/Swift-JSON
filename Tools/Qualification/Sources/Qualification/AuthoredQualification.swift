@@ -108,9 +108,9 @@ func qualifyAuthored(root: URL) async throws -> [AuthoredReceipt] {
     budget.check(isResource({ _ = try JSONParser(options: .init(limits: limits)).parse("[0,1]") },metric: .nodes),"node-limit-plus-one")
     limits = .balanced; limits[.operations] = 0
     budget.check(isResource({ _ = try patch.applying(to: original,options: .init(limits: limits)) },metric: .operations),"operation-zero")
-    let bytes = Array("[1,2]".utf8), parseReport = try JSONParser().parseWithReport(bytes)
+    let bytes = Array("[1,2]".utf8), parseReport = try JSONOperationReport.collecting { statistics in try JSONParser().parse(bytes, statistics: &statistics) }
     budget.check(parseReport.statistics[.inputBytes] == UInt64(bytes.count) && parseReport.statistics[.nodes] == 3 && parseReport.statistics[.workUnits] > 0,"parser-report-counts")
-    let writeReport = try JSONWriter().writeWithReport(parseReport.result)
+    let writeReport = try JSONOperationReport.collecting { statistics in try JSONWriter().write(parseReport.result, statistics: &statistics) }
     budget.check(writeReport.statistics[.outputBytes] == UInt64(writeReport.result.count),"writer-report-counts")
     let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(JSONParser().parse(#"{"type":"integer","minimum":9007199254740993}"#)))
     budget.check(try JSONSchemaValidator().validate(.number(JSONNumber(parsing: "9007199254740992")),against: plan).isValid == false,"exact-schema-bound")

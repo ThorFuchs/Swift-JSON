@@ -39,7 +39,7 @@ func runProductExamples() async throws {
     precondition(patched == .document(expected))
     let merged = try JSONMergePatch(.null).applying(to: value)
     precondition(merged == .null)
-    let report = try JSONWriter().writeWithReport(expected)
+    let report = try JSONOperationReport.collecting { statistics in try JSONWriter().write(expected, statistics: &statistics) }
     precondition(report.statistics[.outputBytes] == UInt64(report.result.count))
     let resource = try JSONSchemaDocument(true, retrievalURI: JSONSchemaURI("https://example.test/schema"))
     let registry = try JSONSchemaRegistry(documents: [resource])

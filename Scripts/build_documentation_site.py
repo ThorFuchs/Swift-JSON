@@ -14,7 +14,6 @@ import sys
 import urllib.parse
 
 from documentation_catalog import PRODUCTS, CATALOGS
-from generate_cli_identity import GENERATED as CLI_IDENTITY
 from developer_guide import check as check_developer_guide, site_html
 from documentation_release import REPOSITORY, load_metadata
 from preflight import collect
@@ -67,9 +66,10 @@ def source_commit():
     if top.returncode or pathlib.Path(top.stdout.strip()).resolve() != ROOT:
         return None
     dirty = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True, check=True)
-    # Scripts/ci.py regenerates the CLI source identity between releases (#198). It is
-    # derived from the committed sources, so it alone does not make the inputs differ.
-    changed = [line for line in dirty.stdout.splitlines() if line.strip() and line[3:] != CLI_IDENTITY.as_posix()]
+    # Scripts/ci.py regenerates the CLI source identity between releases (it is
+    # derived from the committed sources), so that one file may differ.
+    changed = [line for line in dirty.stdout.splitlines()
+               if line.strip() and not line.endswith('Sources/JSONCLIEngine/CLIBuildIdentity.swift')]
     if changed:
         if os.environ.get('GITHUB_ACTIONS') == 'true':
             raise ValueError('Publication inputs differ from the checked-out commit')

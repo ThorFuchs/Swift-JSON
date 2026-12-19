@@ -125,7 +125,7 @@ private func expectInexact(_ body: () throws -> Void) {
 
 @Test func canonicalWritingIsBoundedAndReported() throws {
     let root = try JSONParser().parse(#"{"z":[1,2,3],"a":"text"}"#)
-    let report = try JSONCanonicalWriter().writeWithReport(root)
+    let report = try JSONCanonicalWriter().writeReport(root)
     #expect(report.result.count == 24)
     #expect(report.statistics[.outputBytes] == 24)
     #expect(report.statistics.domain == .writing)

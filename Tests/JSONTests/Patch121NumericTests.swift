@@ -14,8 +14,8 @@ import Testing
         let bytes = Array(text.utf8), data = Data(bytes)
         let operations: [() throws -> JSON] = [
             { try JSON.parse(text) }, { try parser.parse(bytes) }, { try parser.parse(data) },
-            { try parser.parseWithReport(bytes).result }, { try parser.parseTextWithReport(text).result },
-            { try parser.parseDataWithReport(data).result }, { try parser.parseDocument(data).root },
+            { try parser.parseReport(bytes).result }, { try parser.parseTextReport(text).result },
+            { try parser.parseDataReport(data).result }, { try parser.parseDocument(data).root },
             { try parser.parseDocumentReport(data).result.root }, { try parser.decode(JSON.self, from: data) },
         ]
         for parse in operations {
@@ -56,14 +56,14 @@ import Testing
         #expect(tuned[metric] == JSONLimits.balanced[metric])
     }
     for sample in samples {
-        let original = try JSONParser().parseTextWithReport(sample)
-        #expect(try JSONParser(options: .init(limits: tuned)).parseTextWithReport(sample).statistics == original.statistics)
+        let original = try JSONParser().parseTextReport(sample)
+        #expect(try JSONParser(options: .init(limits: tuned)).parseTextReport(sample).statistics == original.statistics)
         let numeric = original.statistics[.numericWorkUnits]
         #expect(numeric > 0 && original.statistics[.workUnits] >= numeric)
         var exact = JSONLimits.balanced; exact[.numericWorkUnits] = numeric
-        #expect(try JSONParser(options: .init(limits: exact)).parseTextWithReport(sample).statistics == original.statistics)
+        #expect(try JSONParser(options: .init(limits: exact)).parseTextReport(sample).statistics == original.statistics)
         exact[.numericWorkUnits] -= 1
-        do { _ = try JSONParser(options: .init(limits: exact)).parseTextWithReport(sample); Issue.record("Accepted N-1 numeric budget") }
+        do { _ = try JSONParser(options: .init(limits: exact)).parseTextReport(sample); Issue.record("Accepted N-1 numeric budget") }
         catch let failure as JSONFailure {
             #expect(failure.category == .resource && failure.resource?.metric == .numericWorkUnits)
             #expect(failure.resource?.limit == numeric - 1 && failure.resource?.attemptedUsage == numeric)
