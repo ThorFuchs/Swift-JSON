@@ -1,6 +1,6 @@
 # Working in Swift-JSON
 
-Swift-JSON is an exact JSON library family for Swift: thirteen libraries and the
+Swift-JSON is an exact JSON library family for Swift: fourteen libraries and the
 `swift-json` CLI, with no external root dependencies. It needs Swift 6.4+, Swift
 language mode 6 and, for native work, a macOS/SDK 27+ host. Deployment minimums
 are declared in `Package.swift`.
@@ -25,7 +25,7 @@ it (see `RELEASING.md`).
 
 - **Products:** JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch,
   JSONRendering, JSONBridges, JSONPath, JSONInspection, JSONTransform,
-  JSONValueDSL, JSONSchemaDSL and the `swift-json` executable. JSONDSLCore is
+  JSONValueDSL, JSONSchemaDSL, JSONFoundationModels and the `swift-json` executable. JSONDSLCore is
   shared structure without its own product. JSONFilterRuntime, JSONCLIEngine and
   JSONRegexRuntime are package-private.
 - **Dependencies:** root dependencies stay empty. Optional products depend on

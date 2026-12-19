@@ -2,6 +2,7 @@
 
 ## Unreleased (2.0.0)
 
+- New product `JSONFoundationModels` ([ADR 0008](Documentation/Decisions/0008-foundation-models-bridge.md), #179): `JSON(generatedContent)` reads completed Foundation Models output exactly, `json.generatedContent()` refuses values the framework would round (binary64 numbers, merged keys), `GenerationSchema(jsonSchema:)` builds a generation schema from a compiled JSON Schema (also from JSONSchemaDSL) and `schema.jsonSchema()` exports the JSON Schema of a `@Generable` type for validation. `JSONGenerationSchemaProfile.check` names the first declaration guided generation cannot use, on every platform.
 - Make the private work meter cheap on its hot path: fixed raw ledgers instead of copy-on-write arrays, inlined fast paths for `work`, `charge`, `require` and `retain`, and no dynamic exclusivity tracking for invocation-confined state. Cancellation is observed once per `cancellationQuantum` of work and at each public builder append, no longer on every `retain`.
 - Charge byte runs in bulk instead of one meter call per byte (input copy, text admission, writer and payload copies, Base64, numeric digits, HTML, Schema URIs). Long text comparisons charge per cancellation quantum.
 - Reported `workUnits` and related counters change accordingly; limits, failure categories and verdicts are unchanged. Linux, release, 274 KB feed: Codable decode 123 ms -> 27 ms, encode 130 ms -> 29 ms, parse 44 ms -> 14 ms.
