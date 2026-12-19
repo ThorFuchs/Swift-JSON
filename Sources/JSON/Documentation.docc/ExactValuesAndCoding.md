@@ -64,7 +64,7 @@ and execute arbitrary caller work; their result is not a raw-preservation guaran
 
 ## Code models like Foundation
 
-``JSON/Decoder`` and ``JSON/Encoder`` have the strategy properties of Foundation's
+``JSON/JSON/Decoder`` and ``JSON/JSON/Encoder`` have the strategy properties of Foundation's
 `JSONDecoder` and `JSONEncoder`: dates, `Data`, member names (snake_case or custom)
 and non-finite floats. They edit one ``JSONCodingOptions`` and pick the direct path
 for `JSONDecodable` and `JSONEncodable` models. `JSON.decode(_:from:)`

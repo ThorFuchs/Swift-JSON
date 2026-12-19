@@ -19,5 +19,3 @@ core JSON module.
 ### Converting Foundation objects
 
 - <doc:FoundationInterop>
-- ``JSON/JSON/init(foundationObject:limits:)``
-- ``JSON/JSON/foundationObject(limits:)``

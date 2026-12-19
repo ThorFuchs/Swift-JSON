@@ -109,8 +109,8 @@ belongs exclusively to each invocation.
 - ``JSONValueEncoder``
 - ``JSONValueDecoder``
 - ``JSONCodingOptions``
-- ``JSON/Decoder``
-- ``JSON/Encoder``
+- ``JSON/JSON/Decoder``
+- ``JSON/JSON/Encoder``
 
 ### Direct model coding
 - ``JSONDecodable``

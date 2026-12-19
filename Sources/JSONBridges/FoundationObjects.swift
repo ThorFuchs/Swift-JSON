@@ -16,7 +16,7 @@ public extension JSON {
     /// - Parameters:
     ///   - foundationObject: The object graph to convert.
     ///   - limits: Finite capacities for the converted value.
-    /// - Throws: ``JSONFailure`` for an unsupported value (code ``JSONFailure/Code/wrongKind``),
+    /// - Throws: `JSONFailure` for an unsupported value (code `wrongKind`),
     ///   a non-finite number, an exceeded limit or cancellation.
     init(foundationObject: Any, limits: JSONLimits = .balanced) throws {
         var meter = try JSONWorkMeter(limits: limits, domain: .core)
