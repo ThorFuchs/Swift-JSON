@@ -11,6 +11,7 @@ Final release of 2.0: the 2.0.0-beta.1 API plus one addition. Release notes: [2.
 - Migration guide: `compileWithReport` replacements for JSONSchemaCompiler and JSONTransformProgram, cancellation in catch chains, Double lexeme change.
 - Migration guide: documents that `JSONExportDocument.prepareWithReport` and `preparingPDFWithReport` keep their report methods in 2.0.
 - README points to 2.0.0 as the latest release.
+- `JSONTransformFailure.Category`, `JSONSchemaCompilationFailure.Category` and `JSONSchemaEvaluationFailure.Category` stay exhaustive enums and are frozen for 2.x (documented in the migration guide and on the types).
 
 ## 2.0.0-beta.1 — Foundation speed, a Swift-native API, JSONC (2026-12-19)
 

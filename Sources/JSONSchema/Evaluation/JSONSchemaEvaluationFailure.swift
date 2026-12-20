@@ -3,6 +3,9 @@ import JSON
 /// An operational evaluation or output error, separate from invalidity.
 public struct JSONSchemaEvaluationFailure: Error, Sendable, Equatable {
     /// The operational condition that prevented a completed result.
+    ///
+    /// The cases are frozen for all 2.x releases: an exhaustive `switch` keeps
+    /// compiling, and new failures are reported under an existing category.
     public enum Category: String, Sendable {
         /// An active reference repeats without advancing the instance location.
         case nonproductiveReference
