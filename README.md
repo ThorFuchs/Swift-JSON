@@ -1,14 +1,22 @@
-# Swift-JSON
+<!-- swift-banner:start -->
+<h1 align="center" id="swift-json">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Documentation/Identity/compact/dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="Documentation/Identity/compact/light.svg">
+    <img alt="Swift JSON" src="Documentation/Identity/compact/light.png" width="100%">
+  </picture>
+</h1>
+<!-- swift-banner:end -->
 
-[![Release 1.13.0](https://img.shields.io/badge/release-1.13.0-2ea44f)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0)
-[![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ThorFuchs/Swift-JSON)](https://github.com/ThorFuchs/Swift-JSON/releases/latest)
 [![Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml)
 [![Linux CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml)
+[![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-555?logo=apple&logoColor=white)](#requirements-and-products)
 [![iOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-555?logo=apple&logoColor=white)](#requirements-and-products)
 [![Linux](https://img.shields.io/badge/Linux-arm64%20%7C%20x86__64-555?logo=linux&logoColor=white)](Documentation/Architecture/Linux.md)
 [![WASI](https://img.shields.io/badge/WASI-wasm32-654FF0?logo=webassembly&logoColor=white)](Documentation/Architecture/WebAssembly.md)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **Exact JSON for modern Swift — from strict input to validated, transformed and canonical output.**
 
@@ -18,11 +26,11 @@ cancellation part of the operation contract. `main` is Swift-JSON 2.0, heading
 for `2.0.0-beta.1`: fourteen libraries and a CLI with no external root-package
 dependencies, Codable coding near Foundation's cost, direct model coding for
 `@JSONCodable` types at two to four times less, Foundation-style `JSON.Decoder`/`JSON.Encoder`,
-typed throws, opt-in JSONC and a Foundation Models bridge. The latest published
-release is 1.13.0. Moving from 1.x: [migration guide](Documentation/Migration/2.0.md);
+typed throws, opt-in JSONC and a Foundation Models bridge. For the current stable version, see the
+[latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest). Moving from 1.x: [migration guide](Documentation/Migration/2.0.md);
 what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 
-[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
+[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
 ## What's new
 
@@ -647,7 +655,7 @@ Choose a task in the [Developer guide](Documentation/DeveloperGuide/README.md):
 Everyday, Control and Expert paths cover all library products through
 standalone source-bound examples. The original task examples use the 1.11.0
 API surface and were admitted in 1.12.0; the additional 1.12 guides require 1.12.0+.
-Use the latest published release (1.13.0) for new integrations.
+Use the [latest stable release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) for new integrations.
 
 Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSON](https://thorfuchs.github.io/Swift-JSON/JSON/documentation/json/),
