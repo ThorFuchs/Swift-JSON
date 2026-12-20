@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2.0.0 — Foundation speed, a Swift-native API, JSONC (2026-12-21)
+
+Final release of 2.0, same API and behavior as 2.0.0-beta.1. Release notes: [2.0.0](Documentation/ReleaseNotes/2.0.0.md). Everything that changed from 1.x is listed under 2.0.0-beta.1 below and in the [migration guide](Documentation/Migration/2.0.md).
+
+- Migration guide: documents that `JSONExportDocument.prepareWithReport` and `preparingPDFWithReport` keep their report methods in 2.0.
+- README points to 2.0.0 as the latest release.
+
 ## 2.0.0-beta.1 — Foundation speed, a Swift-native API, JSONC (2026-12-19)
 
 First beta of 2.0; it freezes the public API ([baseline](Documentation/Architecture/PublicAPI.txt)). Until 2.0.0 only additions and fixes land. Release notes: [2.0.0-beta.1](Documentation/ReleaseNotes/2.0.0-beta.1.md).
@@ -15,7 +22,7 @@ client needs is in the [migration guide](Documentation/Migration/2.0.md).
 - Typed DSLs: `JSON.makeObject`/`JSON.makeArray` with `JSONField`/`JSONElement`, schema components such as `JSONObjectSchema` and `JSONProperty` ([ADR 0003](Documentation/Decisions/0003-typed-dsls.md), #187).
 - Failure codes, categories and operation domains are open `RawRepresentable` structs; a `switch` needs a `default` (#193).
 - Cancellation is `JSONFailure.cancelled` (category `.cancellation`) instead of `CancellationError`; pure operations (parser, writer, canonical writer, Pointer, Patch, Merge Patch, JSONPath evaluation) declare `throws(JSONFailure)` (#209).
-- One method per operation: the `…WithReport` twins are gone; pass `statistics: &statistics` or use `JSONOperationReport.collecting` (#194, #196).
+- One method per operation: the `…WithReport` twins are gone (except export and PDF preparation); pass `statistics: &statistics` or use `JSONOperationReport.collecting` (#194, #196).
 - Plain decimal number spelling and Foundation-compatible `Decimal`/`URL` coding (#165; details below).
 - Reported work counters such as `workUnits` are implementation-defined and changed with the performance rebuild; limits, failure categories and verdicts are unchanged.
 
