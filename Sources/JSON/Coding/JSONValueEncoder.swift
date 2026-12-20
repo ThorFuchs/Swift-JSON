@@ -348,7 +348,10 @@ package final class JSONNativeEncoder: Encoder {
         // A Double's shortest digits come straight from its bits; the number is
         // constructed, so it has no lexeme and writes in the normalized spelling.
         // It keeps its floating-point identity (`isFloatingPoint`) without a lexeme.
-        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) {
+        // Negative zero takes the text path below, so its lexeme `-0.0` keeps the
+        // sign that the decimal value (one zero) does not carry.
+        if T.significandBitCount == 52, !(value == 0 && value.sign == .minus),
+           let small = SmallDecimal(shortest: Double(value)) {
             return .number(JSONNumber(small: small, floatingPoint: true))
         }
         // Swift's shortest round-trip spelling, without a dynamic cast for Float and Double.

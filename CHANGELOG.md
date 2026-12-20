@@ -6,7 +6,9 @@
 
 Final release of 2.0: the 2.0.0-beta.1 API plus one addition. Release notes: [2.0.0](Documentation/ReleaseNotes/2.0.0.md). Everything that changed from 1.x is listed under 2.0.0-beta.1 below and in the [migration guide](Documentation/Migration/2.0.md).
 
-- New `JSONNumber.isFloatingPoint` (additive): true for numbers built from a `Double` or `Float` (Codable encoders, `fromFiniteDouble`) and for parsed tokens with a fraction or exponent. The mark survives `JSON` values and the native decoder; equality, hashing and written spelling are unchanged. Lets template engines such as Swift-Liquid print `2.0` for a Double again.
+- New `JSONNumber.isFloatingPoint` (additive): true for numbers built from a `Double` or `Float` (Codable encoders, `fromFiniteDouble`) and for parsed tokens with a fraction or exponent. The mark survives `JSON` values and the native decoder; equality, hashing and written spelling are unchanged, and `JSONNumber` stays 40 bytes (`originalLexeme` is now a computed property, [ADR 0011](Documentation/Decisions/0011-floating-point-identity.md), #219). Lets template engines such as Swift-Liquid print `2.0` for a Double again.
+- Negative zero: an encoded `Double`/`Float` `-0.0` keeps the lexeme `-0.0`, and `-0`/`-0.0` decode to negative zero as with Foundation (2.0.0-beta.1 returned positive zero).
+- Migration guide: `compileWithReport` replacements for JSONSchemaCompiler and JSONTransformProgram, cancellation in catch chains, Double lexeme change.
 - Migration guide: documents that `JSONExportDocument.prepareWithReport` and `preparingPDFWithReport` keep their report methods in 2.0.
 - README points to 2.0.0 as the latest release.
 

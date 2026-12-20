@@ -26,6 +26,7 @@ public struct JSONNumber: Sendable, Hashable {
     /// ``originalLexeme`` has a fraction or an exponent (`2.0`, `1e3`), as most JSON
     /// readers treat such a token as a float. Equality, hashing and the written
     /// spelling ignore it: `2.0` and `2` are equal, and a `Double` 2.0 is written `2`.
+    /// A `Double` or `Float` negative zero keeps its sign in ``originalLexeme`` (`-0.0`).
     public var isFloatingPoint: Bool {
         guard let lexeme else { return false }
         return lexeme.isEmpty || lexeme.utf8.contains { $0 == 46 || $0 | 0x20 == 101 }

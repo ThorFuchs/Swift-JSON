@@ -383,15 +383,18 @@ public struct JSONReader: ~Copyable {
             guard let value = coding.nonFiniteValue(text, as: T.self) else { throw dataCorrupted("Expected a number or a configured non-finite text") }
             return value
         }
-        let (storage, _) = try numberToken(type)
+        let (storage, range) = try numberToken(type)
         let number = JSONNumber(storage: storage, lexeme: nil)
         if let fast = number.fastBinary(T.self) {
-            try meter.work(subsystem: .numericWorkUnits); return fast.value
+            try meter.work(subsystem: .numericWorkUnits)
+            // `-0` and `-0.0` decode to negative zero, as Foundation's JSONDecoder does.
+            if fast.value == 0 && bytes[range.lowerBound] == 45 { return -fast.value.magnitude }
+            return fast.value
         }
         let text = try number.binaryConversionText(meter: &meter)
         try meter.checkpoint()
         guard let result = T(text), result.isFinite else { throw dataCorrupted("Floating-point range exceeded") }
-        return result
+        return result == 0 && bytes[range.lowerBound] == 45 ? -result.magnitude : result
     }
     /// Reads an exact number with its original spelling.
     public mutating func decodeNumber() throws -> JSONNumber {
