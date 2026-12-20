@@ -44,3 +44,14 @@ deferred pending a formatting, locale and admission contract. Conversions betwee
 Each throwing initializer forwards one existing delegate and limits unchanged. It
 creates no cache or hidden multi-stage quota. Use the owning APIs for reports;
 logical retained bytes are distinct from RSS and caller work from owned work.
+
+## Integers and floating-point values
+
+``JSONNumber/isFloatingPoint`` tells a floating-point value from an integer
+without changing the number's value. It is true for numbers built from a
+`Double` or `Float` (the Codable encoders, ``JSONEmitter`` and
+``JSONNumber/fromFiniteDouble(_:limits:)``) and for parsed tokens with a fraction
+or an exponent, such as `2.0` or `1e3`. Template engines and other consumers that
+print `2.0` for a float and `2` for an integer can rely on it. Equality, hashing
+and the written spelling ignore it: a `Double` 2.0 is written `2`, as Foundation
+writes it, so parsing that output again gives an integer.

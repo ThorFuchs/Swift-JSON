@@ -312,7 +312,7 @@ public struct JSONEmitter: ~Copyable {
             try encode(text); return
         }
         let number: JSONNumber
-        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small) }
+        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small, floatingPoint: true) }
         else {
             let text: String
             switch T.significandBitCount {
@@ -320,7 +320,7 @@ public struct JSONEmitter: ~Copyable {
             case 23: text = Float(value).description
             default: text = String(describing: value)
             }
-            number = try JSONNumber.unadmitted(text, meter: &meter)
+            number = try JSONNumber.unadmitted(text, meter: &meter).markedFloatingPoint
         }
         try encode(number)
     }

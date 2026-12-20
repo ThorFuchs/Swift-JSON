@@ -347,8 +347,9 @@ package final class JSONNativeEncoder: Encoder {
         }
         // A Double's shortest digits come straight from its bits; the number is
         // constructed, so it has no lexeme and writes in the normalized spelling.
+        // It keeps its floating-point identity (`isFloatingPoint`) without a lexeme.
         if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) {
-            return .number(JSONNumber(small: small))
+            return .number(JSONNumber(small: small, floatingPoint: true))
         }
         // Swift's shortest round-trip spelling, without a dynamic cast for Float and Double.
         let text: String
@@ -358,7 +359,7 @@ package final class JSONNativeEncoder: Encoder {
         default: text = String(describing: value)
         }
         // Swift's spelling is at most 24 bytes; storing the value admits and charges it.
-        return .number(try JSONNumber.unadmitted(text, meter: &state.meter))
+        return .number(try JSONNumber.unadmitted(text, meter: &state.meter).markedFloatingPoint)
     }
     /// The depth ceiling for the elements of a finished scalar array stored at `depth`:
     /// they sit one level deeper, as they would under an unkeyed container.

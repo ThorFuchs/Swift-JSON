@@ -736,6 +736,7 @@ JSON	property	JSONKey.string	let string: String
 JSON	property	JSONMember.key	let key: JSONKey
 JSON	property	JSONMember.value	let value: JSON
 JSON	property	JSONNumber.description	var description: String { get }
+JSON	property	JSONNumber.isFloatingPoint	var isFloatingPoint: Bool { get }
 JSON	property	JSONNumber.isInteger	var isInteger: Bool { get }
 JSON	property	JSONNumber.isNegative	var isNegative: Bool { get }
 JSON	property	JSONNumber.isZero	var isZero: Bool { get }
