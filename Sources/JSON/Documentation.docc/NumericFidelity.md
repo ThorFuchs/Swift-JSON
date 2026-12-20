@@ -49,7 +49,7 @@ logical retained bytes are distinct from RSS and caller work from owned work.
 
 ``JSONNumber/isFloatingPoint`` tells a floating-point value from an integer
 without changing the number's value. It is true for numbers built from a
-`Double` or `Float` (the Codable encoders, ``JSONEmitter`` and
+`Double` or `Float` (the Codable encoders and
 ``JSONNumber/fromFiniteDouble(_:limits:)``) and for parsed tokens with a fraction
 or an exponent, such as `2.0` or `1e3`. Template engines and other consumers that
 print `2.0` for a float and `2` for an integer can rely on it. Equality, hashing

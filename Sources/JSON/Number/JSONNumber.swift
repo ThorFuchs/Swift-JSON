@@ -22,7 +22,7 @@ public struct JSONNumber: Sendable, Hashable {
     /// Whether the number came from a floating-point source rather than an integer.
     ///
     /// True when the number was built from a `Double` or `Float` (by the Codable
-    /// encoders, ``JSONEmitter`` or ``fromFiniteDouble(_:limits:)``), or when its
+    /// encoders or ``fromFiniteDouble(_:limits:)``), or when its
     /// ``originalLexeme`` has a fraction or an exponent (`2.0`, `1e3`), as most JSON
     /// readers treat such a token as a float. Equality, hashing and the written
     /// spelling ignore it: `2.0` and `2` are equal, and a `Double` 2.0 is written `2`.
