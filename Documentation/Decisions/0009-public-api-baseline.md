@@ -1,6 +1,6 @@
 # ADR 0009: Public API baseline for 2.x
 
-- Status: proposed for 2.0.0-beta.1 (#200)
+- Status: accepted for 2.0.0-beta.1 (#200)
 - Tracking: [#200](https://github.com/ThorFuchs/Swift-JSON/issues/200)
 
 ## Context

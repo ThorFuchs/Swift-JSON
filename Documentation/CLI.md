@@ -1,6 +1,6 @@
 # Command-line workflows
 
-The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in published 1.13.0. It uses the
+The `swift-json` executable, introduced in 1.5.0, accompanies thirteen libraries in 2.0.0. It uses the
 same exact decimal/scalar model, strict grammar, explicit offline schema resources
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.
@@ -47,8 +47,8 @@ source, compiler and architecture; library WASI results are a separate boundary.
 ## Version and source identity
 
 Development main and a versioned release candidate are distinct sources. Read
-`--version` and `--version --json` from the selected checkout. Published stable
-1.13.0 reports `1.13.0` with
+`--version` and `--version --json` from the selected checkout. Release
+2.0.0 reports `2.0.0` with
 a separate generated source identity. The distinct RFC 9535 `jsonpath` command
 shipped in 1.12.0; it is absent from the published 1.11.0 tag.
 Use `swift-json jsonpath QUERY [INPUT]` for ordered normalized path/value NDJSON

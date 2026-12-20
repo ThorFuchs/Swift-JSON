@@ -670,7 +670,7 @@ and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/do
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 1.13.0 includes fourteen catalogs: thirteen library references and the
+Release 2.0.0 includes fourteen catalogs: thirteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -716,7 +716,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the thirteen libraries in 1.13.0. It provides strict
+`swift-json` accompanies the thirteen libraries in 2.0.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
@@ -737,7 +737,7 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 1.13.0 has thirteen libraries plus the executable, with no external root
+Release 2.0.0 has thirteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
 with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
@@ -760,7 +760,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. The published 1.13.0 reports `1.13.0`
+deterministic source digest. Release 2.0.0 reports `2.0.0`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 

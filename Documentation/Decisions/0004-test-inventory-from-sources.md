@@ -1,6 +1,6 @@
 # ADR 0004: Test inventory from sources, no pinned counts
 
-- Status: proposed
+- Status: accepted (#189)
 - Follows: [ADR 0001](0001-lean-process.md), "simplifying them further is follow-up work"
 
 ## Context
