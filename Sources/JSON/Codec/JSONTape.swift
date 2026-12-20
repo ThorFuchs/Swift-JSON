@@ -94,6 +94,13 @@ package final class JSONTape: Sendable {
         let entry = entries[index]
         return entry.kind == .small ? smalls[entry.side] : nil
     }
+    /// Whether a number entry is spelled with a leading minus sign. The decimal value has
+    /// one zero, so binary floating-point decoding reads this for a negative zero.
+    package func hasMinusSign(_ index: Int) -> Bool {
+        let entry = entries[index]
+        if entry.kind == .number { return numbers[entry.side].originalLexeme?.utf8.first == 45 }
+        return bytes[entry.offset] == 45
+    }
     /// The exact number of a number entry, with its original spelling.
     package func number(_ index: Int) -> JSONNumber {
         let entry = entries[index]

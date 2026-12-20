@@ -312,7 +312,9 @@ public struct JSONEmitter: ~Copyable {
             try encode(text); return
         }
         let number: JSONNumber
-        if T.significandBitCount == 52, let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small) }
+        // Negative zero takes the text path, as in the Codable encoder: `.preserved` writes `-0.0`.
+        if T.significandBitCount == 52, !(value == 0 && value.sign == .minus),
+           let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small) }
         else {
             let text: String
             switch T.significandBitCount {
