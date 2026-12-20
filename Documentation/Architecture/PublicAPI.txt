@@ -740,7 +740,7 @@ JSON	property	JSONNumber.isFloatingPoint	var isFloatingPoint: Bool { get }
 JSON	property	JSONNumber.isInteger	var isInteger: Bool { get }
 JSON	property	JSONNumber.isNegative	var isNegative: Bool { get }
 JSON	property	JSONNumber.isZero	var isZero: Bool { get }
-JSON	property	JSONNumber.originalLexeme	let originalLexeme: String?
+JSON	property	JSONNumber.originalLexeme	var originalLexeme: String? { get }
 JSON	property	JSONObject.description	var description: String { get }
 JSON	property	JSONObject.endIndex	var endIndex: Int { get }
 JSON	property	JSONObject.members	let members: [JSONMember]

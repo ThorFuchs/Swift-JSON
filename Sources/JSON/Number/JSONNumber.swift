@@ -10,10 +10,15 @@ public struct JSONNumber: Sendable, Hashable {
     // short coefficient uses `small`, so equal values share one storage case.
     package enum Storage: Sendable { case small(SmallDecimal), decimal(DecimalComponents) }
     private let storage: Storage
+    /// The admitted spelling, or a marker for constructed numbers: nil for an
+    /// integer source, the empty string (never an admitted token, and free to
+    /// store) for a binary floating-point source. Keeps `JSONNumber` at 40 bytes.
+    private let lexeme: String?
     /// The original admitted JSON token spelling, or nil for constructed numbers.
-    public let originalLexeme: String?
-    /// Set when the number was built from a Swift binary floating-point value.
-    private let binaryFloatingPointSource: Bool
+    public var originalLexeme: String? {
+        guard let lexeme, !lexeme.isEmpty else { return nil }
+        return lexeme
+    }
     /// Whether the number came from a floating-point source rather than an integer.
     ///
     /// True when the number was built from a `Double` or `Float` (by the Codable
@@ -22,9 +27,8 @@ public struct JSONNumber: Sendable, Hashable {
     /// readers treat such a token as a float. Equality, hashing and the written
     /// spelling ignore it: `2.0` and `2` are equal, and a `Double` 2.0 is written `2`.
     public var isFloatingPoint: Bool {
-        if binaryFloatingPointSource { return true }
-        guard let lexeme = originalLexeme else { return false }
-        return lexeme.utf8.contains { $0 == 46 || $0 | 0x20 == 101 }
+        guard let lexeme else { return false }
+        return lexeme.isEmpty || lexeme.utf8.contains { $0 == 46 || $0 | 0x20 == 101 }
     }
     package var components: DecimalComponents {
         switch storage {
@@ -61,19 +65,24 @@ public struct JSONNumber: Sendable, Hashable {
            value.coefficient < SmallDecimal.coefficientLimit {
             storage = .small(value)
         } else { storage = .decimal(.integer(integer)) }
-        originalLexeme = nil; binaryFloatingPointSource = false
+        lexeme = nil
     }
     package init(components: DecimalComponents, lexeme: String? = nil) {
         if let small = SmallDecimal(normalized: components) { storage = .small(small) }
         else { storage = .decimal(components) }
-        originalLexeme = lexeme; binaryFloatingPointSource = false
+        self.lexeme = lexeme
     }
     package init(small: SmallDecimal, lexeme: String? = nil, floatingPoint: Bool = false) {
-        storage = .small(small); originalLexeme = lexeme; binaryFloatingPointSource = floatingPoint
+        storage = .small(small); self.lexeme = Self.marked(lexeme, floatingPoint)
     }
     /// The same value and spelling, marked as built from a binary floating-point value.
     package var markedFloatingPoint: Self {
-        Self(storage: storage, lexeme: originalLexeme, floatingPoint: true)
+        Self(storage: storage, lexeme: lexeme, floatingPoint: true)
+    }
+    /// A constructed floating-point number without spelling stores the empty marker.
+    @inline(__always)
+    private static func marked(_ lexeme: String?, _ floatingPoint: Bool) -> String? {
+        floatingPoint && lexeme == nil ? "" : lexeme
     }
     /// Parses one exact JSON decimal token under finite digit, exponent and work limits.
     /// Equivalent spellings normalize to mathematical identity while retaining the lexeme.
@@ -312,7 +321,7 @@ public struct JSONNumber: Sendable, Hashable {
         return storage
     }
     package init(storage: Storage, lexeme: String?, floatingPoint: Bool = false) {
-        self.storage = storage; originalLexeme = lexeme; binaryFloatingPointSource = floatingPoint
+        self.storage = storage; self.lexeme = Self.marked(lexeme, floatingPoint)
     }
     /// The shape of a short well-formed token, found in one forward pass.
     private struct ShortScan {
