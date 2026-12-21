@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Lower the toolchain floor to Swift 6.2: the manifest declares `swift-tools-version: 6.2` ([ADR 0010](Documentation/Decisions/0010-swift-6.2-floor.md)). Three spellings that Swift 6.2 rejects or miscompiles were changed without behavior changes (`JSONSHA256.finalize`, the schema example transport, `TransformRuntimeContext.init`); the last one avoids a Swift 6.2.x debug-build crash when the initializer throws. A new CI workflow builds and tests on Swift 6.2.0 and 6.2.3, debug and release.
+- Fix two JSON Schema annotation bugs found by the official annotation test suite through Bowtie: `contentSchema` is no longer reported as an annotation when `contentMediaType` is absent (Validation 8.5), and annotations collected while evaluating `propertyNames` no longer appear on the object's property values, in both basic and detailed output. Validation verdicts and errors are unchanged.
 
 ## 1.14.0 — Faster parsing and cheaper resource accounting (2026-12-17)
 

@@ -222,7 +222,8 @@ package struct JSONSchemaEvaluation {
         // The semantic accept below remains solely responsible for validity
         // and evaluated sets. Stage each selected polarity independently.
         let valid = child.outcome.valid
-        if application == .not || (application == .if && !valid) ||
+        // A valid propertyNames subschema only carries annotations about the name; drop them.
+        if application == .not || (application == .if && !valid) || (application == .propertyNames && valid) ||
             (valid && !arena.hasEvidence(child.detailIndex) && arena.isComplete(child.detailIndex)) {
             try arena.retire(child.detailIndex,meter: &meter); return
         }
@@ -254,7 +255,9 @@ package struct JSONSchemaEvaluation {
             if let keyword, node.vocabulary.applies(keyword) {
                 switch keyword {
                 case .title,.description,.default,.examples,.deprecated,.readOnly,.writeOnly: include = true
-                case .format,.contentEncoding,.contentMediaType,.contentSchema: include = frame.instance.stringValue != nil
+                case .format,.contentEncoding,.contentMediaType: include = frame.instance.stringValue != nil
+                // contentSchema is ignored when contentMediaType is absent (Validation 8.5).
+                case .contentSchema: include = try frame.instance.stringValue != nil && object.lookup("contentMediaType",meter: &meter) != nil
                 default: include = false
                 }
             } else { include = true }
@@ -469,7 +472,10 @@ package struct JSONSchemaEvaluation {
             if child.valid { try frame.outcome.evaluated.insert(index,meter: &meter); if options.collectAnnotations { let i = try capture(keyword,frame: &frame,meter: &meter); try frame.applicatorAnnotations[i].locations.insert(index,meter: &meter) } }
             try merge(&child,into: &frame.outcome,evaluated: false,meter: &meter)
         case .propertyName:
+            // A property name is not a property value: keep the verdict and errors,
+            // but never let annotations collected on the name reach the object.
             frame.outcome.valid = frame.outcome.valid && child.valid
+            try discardAnnotations(&child,meter: &meter)
             try merge(&child,into: &frame.outcome,evaluated: false,meter: &meter)
         case .composition(let keyword):
             if keyword == .not {
