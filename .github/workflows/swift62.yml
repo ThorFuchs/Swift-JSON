@@ -37,7 +37,11 @@ jobs:
           persist-credentials: false
       - name: Show toolchain
         run: swift --version
-      - name: Build and test
-        # Swift 6.2 runs every test target in one process. The streaming tests'
-        # 60-second time limits assume the runner does nothing else meanwhile.
-        run: swift test -c '${{ matrix.configuration }}' --disable-xctest
+      # Swift 6.2 runs every test target in one process. The streaming tests
+      # (qaStreaming*) await other tasks under 60-second time limits; next to the
+      # CPU-bound suites they can starve on a 4-core runner. So the suite runs in
+      # two invocations: everything else first, then the streaming tests alone.
+      - name: Build and test (all but streaming)
+        run: swift test -c '${{ matrix.configuration }}' --disable-xctest --skip qaStreaming
+      - name: Test (streaming)
+        run: swift test -c '${{ matrix.configuration }}' --disable-xctest --filter qaStreaming
