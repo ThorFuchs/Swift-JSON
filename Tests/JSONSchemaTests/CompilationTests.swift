@@ -102,3 +102,17 @@ private func schemaInput(_ text: String, uri: String? = nil) throws -> JSONSchem
     var limits = JSONLimits.balanced; limits[.aggregateRegexPatternBytes] = a.statistics[.aggregateRegexPatternBytes]
     #expect(throws: JSONFailure.self) { try JSONSchemaCompiler(options: .init(limits: limits)).compile(many) }
 }
+
+@Test func subschemaMayRepeatTheDialectInEffect() throws {
+    // Bowtie's smoke check sends exactly this "bottom" schema to every harness.
+    let official = "https://json-schema.org/draft/2020-12/schema"
+    let bottom = try JSONSchemaCompiler().compile(schemaInput(#"{"$schema":"\#(official)","not":{"$schema":"\#(official)"}}"#))
+    for text in ["null", "true", "37", "37.37", #""37""#, "[37]", #"{"foo":37}"#] {
+        #expect(try !JSONSchemaValidator().validate(JSONParser().parse(text), against: bottom).isValid)
+    }
+    let implicit = try JSONSchemaCompiler().compile(schemaInput(#"{"properties":{"a":{"$schema":"\#(official)","type":"string"}}}"#))
+    #expect(try !JSONSchemaValidator().validate(JSONParser().parse(#"{"a":1}"#), against: implicit).isValid)
+    #expect(throws: JSONSchemaCompilationFailure.self) {
+        try JSONSchemaCompiler().compile(schemaInput(#"{"$schema":"\#(official)","not":{"$schema":"http://json-schema.org/draft-07/schema#"}}"#))
+    }
+}
