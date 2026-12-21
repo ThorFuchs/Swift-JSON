@@ -4,7 +4,7 @@
 
 - Fix two JSON Schema annotation bugs found by the official annotation test suite through Bowtie: `contentSchema` is no longer reported as an annotation when `contentMediaType` is absent (Validation 8.5), and annotations collected while evaluating `propertyNames` no longer appear on the object's property values, in both basic and detailed output. Validation verdicts and errors are unchanged.
 
-## 2.0.0 — Foundation speed, a Swift-native API, JSONC (2026-12-20)
+## 2.0.0 — Foundation speed, a Swift-native API, JSONC (2026-12-21)
 
 Final release of 2.0: the 2.0.0-beta.1 API plus one addition. Release notes: [2.0.0](Documentation/ReleaseNotes/2.0.0.md). Everything that changed from 1.x is listed under 2.0.0-beta.1 below and in the [migration guide](Documentation/Migration/2.0.md).
 
