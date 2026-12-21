@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.0.1 — JSON Schema annotation fixes (2026-12-21)
+
+Patch release: no API changes. Release notes: [2.0.1](Documentation/ReleaseNotes/2.0.1.md).
+
 - Fix two JSON Schema annotation bugs found by the official annotation test suite through Bowtie: `contentSchema` is no longer reported as an annotation when `contentMediaType` is absent (Validation 8.5), and annotations collected while evaluating `propertyNames` no longer appear on the object's property values, in both basic and detailed output. Validation verdicts and errors are unchanged.
 - Accept a `$schema` below a resource root when it repeats the dialect already in effect, instead of failing compilation. Bowtie's smoke check sends `{"$schema": D, "not": {"$schema": D}}` to every implementation. Draft 2020-12 section 8.1.1 says `$schema` MUST NOT appear there, so a different dialect at that position still fails with a dialect error and can never change vocabularies.
 
