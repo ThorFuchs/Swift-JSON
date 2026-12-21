@@ -284,7 +284,7 @@ private struct JSONSchemaCompilation {
     mutating func dialect(_ id: Int, meter: inout JSONWorkMeter) throws {
         guard let object = nodes[id].raw.objectValue,
               let text = try object.lookup("$schema", meter: &meter)?.stringValue else { return }
-        guard resources[nodes[id].resource].root == id else { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
+        let atResourceRoot = resources[nodes[id].resource].root == id
         let uri: JSONSchemaURI
         do { uri = try JSONSchemaURI.parse(text, relativeTo: nil, meter: &meter) }
         catch is JSONSchemaCompilationFailure { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
@@ -312,6 +312,20 @@ private struct JSONSchemaCompilation {
                 nodes[root].formatAssertion = nodes[resourceRoot].formatAssertion
                 try reserve(8,meter: &meter); selectedRoots.append(root)
             }
+        }
+        guard atResourceRoot else {
+            // Draft 2020-12 section 8.1.1 says "$schema" MUST NOT appear below a resource root.
+            // Accept it only when it repeats the dialect already in effect, so it cannot change
+            // vocabularies; any other dialect stays a compilation failure.
+            let inherited: Int
+            if let current = nodes[id].metaSchema { inherited = current }
+            else {
+                let officialURI = try JSONSchemaURI.parse("https://json-schema.org/draft/2020-12/schema", relativeTo: nil, meter: &meter)
+                guard let official = try findResource(officialURI, meter: &meter) else { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
+                inherited = resources[official].root
+            }
+            guard root == inherited else { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
+            return
         }
         nodes[id].metaSchema = root
         if let declaration = try nodes[root].raw.objectValue?.lookup("$vocabulary", meter: &meter) {

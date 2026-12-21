@@ -2,7 +2,7 @@
   "schema_version": 2,
   "root_functions": {
     "JSONTests": 233,
-    "JSONSchemaTests": 119,
+    "JSONSchemaTests": 120,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 51,
     "JSONPatchTests": 26,
@@ -78,7 +78,7 @@
   ],
   "portable_root_functions": {
     "JSONTests": 233,
-    "JSONSchemaTests": 119,
+    "JSONSchemaTests": 120,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 51,
     "JSONPatchTests": 26,
@@ -95,7 +95,7 @@
   },
   "wasi_root_functions": {
     "JSONTests": 233,
-    "JSONSchemaTests": 119,
+    "JSONSchemaTests": 120,
     "JSONRegexRuntimeTests": 23,
     "JSONStreamingTests": 51,
     "JSONPatchTests": 26,
