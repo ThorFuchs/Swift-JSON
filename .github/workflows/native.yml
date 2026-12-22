@@ -37,7 +37,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 -B Scripts/native_lanes.py >> "$GITHUB_OUTPUT"
       - name: Preserve source preflight receipts
         if: always()
@@ -55,7 +55,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests: apple (+ docs when documentation inputs changed).
+        # Pure authoring edits to main: docs only (includes Apple symbols).
+        # Other pull requests: apple (+ docs when documentation inputs changed).
         # main, release branches and dispatch: native, archive, safety,
         # docs, composition and platform-floor. See Scripts/native_lanes.py.
         include: ${{ fromJSON(needs.preflight.outputs.lanes) }}
