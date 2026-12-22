@@ -25,9 +25,13 @@ it (see `RELEASING.md`).
 
 - **Products:** JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch,
   JSONRendering, JSONBridges, JSONPath, JSONInspection, JSONTransform,
-  JSONValueDSL, JSONSchemaDSL, JSONFoundationModels and the `swift-json` executable. JSONDSLCore is
-  shared structure without its own product. JSONFilterRuntime, JSONCLIEngine and
-  JSONRegexRuntime are package-private.
+  JSONValueDSL, JSONSchemaDSL, JSONFoundationModels, JSONCommands and the
+  `swift-json` executable. JSONDSLCore is shared structure without its own
+  product. JSONFilterRuntime, JSONCLIEngine, JSONCLIHost and JSONRegexRuntime are
+  package-private.
+- **Commands:** `swift-json` commands live in JSONCLIEngine, which does no I/O
+  itself (`CLIHost`). JSONCommands runs them in memory; only the executable links
+  the POSIX host in JSONCLIHost. Add new commands to the engine, never to `Main.swift`.
 - **Dependencies:** root dependencies stay empty. Optional products depend on
   `JSON` (plus what their contract names); the core never imports or re-exports
   optional products.
