@@ -29,11 +29,11 @@ typed throws, opt-in JSONC and a Foundation Models bridge. For the current stabl
 [latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest). Moving from 1.x: [migration guide](Documentation/Migration/2.0.md);
 what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 
-[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) · [Developer kit](Documentation/AgentDeveloperKit.md)
+[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) · [Developer kit](Documentation/AgentDeveloperKit.md) · [Macros, Vapor and Hummingbird](#the-swift-json-family)
 
 ## What's new
 
-Swift-JSON 2.0 (on `main`, unreleased):
+Swift-JSON 2.0:
 
 - **Speed.** A rebuilt parser, writer, work meter and Codable layer bring Codable
   decoding and encoding close to Foundation's `JSONDecoder`/`JSONEncoder`; the direct
@@ -915,6 +915,17 @@ read-only store interpretation, transformation and checked rebuilds after Patch.
 Its separate capacity mode records owned-work/retention counters and fixture hashes;
 it makes no timing, RSS or default joint-capacity claim. Developer kit 0.2.0
 includes compiled store, batch and Transform selection recipes for 1.9.0.
+
+## The Swift JSON family
+
+| Package | What it does | Links |
+|---|---|---|
+| **Swift JSON** | The engine: exact values, strict parsing, JSON Schema, JSON Patch, JSONPath, streaming and a command-line tool | [Site](https://thorfuchs.github.io/Swift-JSON/) · [Source](https://github.com/ThorFuchs/Swift-JSON) |
+| **Swift JSON Macros** | `@JSONCodable` models without containers, and JSON and JSONPath literals checked while compiling | [Site](https://thorfuchs.github.io/Swift-JSON-Macros/) · [Source](https://github.com/ThorFuchs/Swift-JSON-Macros) |
+| **Swift JSON Vapor** | Exact JSON requests, responses and schema validation for Vapor 5 and Vapor 4 | [Site](https://thorfuchs.github.io/Swift-JSON-Vapor/) · [Source](https://github.com/ThorFuchs/Swift-JSON-Vapor) |
+| **Swift JSON Hummingbird** | Exact JSON requests, responses and schema validation for Hummingbird 2 | [Site](https://thorfuchs.github.io/Swift-JSON-Hummingbird/) · [Source](https://github.com/ThorFuchs/Swift-JSON-Hummingbird) |
+
+The four packages have their own versions and releases. Swift-JSON itself has no dependencies, so macros (swift-syntax) and server adapters live next to it.
 
 ## Related projects
 

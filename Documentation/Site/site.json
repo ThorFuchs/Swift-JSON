@@ -25,9 +25,9 @@
     ]}
   ],
   "support": {"name": "JSONDSLCore", "text": "Shared structure behind the two DSL libraries. You do not import it yourself."},
-  "related": [
-    {"name": "Swift-JSON-Macros", "url": "https://github.com/ThorFuchs/Swift-JSON-Macros", "text": "@JSONCodable and checked JSON and JSONPath literals"},
-    {"name": "Swift-JSON-Vapor", "url": "https://github.com/ThorFuchs/Swift-JSON-Vapor", "text": "Vapor integration"},
-    {"name": "Swift-JSON-Hummingbird", "url": "https://github.com/ThorFuchs/Swift-JSON-Hummingbird", "text": "Hummingbird integration"}
+  "family": [
+    {"name": "Swift JSON Macros", "repository": "Swift-JSON-Macros", "text": "@JSONCodable models without containers, and JSON and JSONPath literals checked while compiling."},
+    {"name": "Swift JSON Vapor", "repository": "Swift-JSON-Vapor", "text": "Exact JSON requests, responses and schema validation for Vapor 5 and Vapor 4."},
+    {"name": "Swift JSON Hummingbird", "repository": "Swift-JSON-Hummingbird", "text": "Exact JSON requests, responses and schema validation for Hummingbird 2."}
   ]
 }
