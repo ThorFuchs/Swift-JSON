@@ -95,7 +95,7 @@ def substitute(text, resolve):
 
 def site_header(build):
     links = (('#get-started', 'Get started'), ('#capabilities', 'Capabilities'), ('#gallery', 'Gallery'),
-             ('#reference', 'API reference'), ('developer/', 'Developer guide'))
+             ('#reference', 'API reference'), ('developer/', 'Developer guide'), ('#family', 'Family'))
     nav = '\n'.join(f'      <a href="{BASE_PATH}/{path}">{title}</a>' for path, title in links)
     return f'''<header class="top">
   <div class="wrap top-row">
@@ -206,7 +206,7 @@ class Landing:
             'module_count': number_word(len(build.modules)).capitalize(), 'task_count': str(build.tasks),
             'package_line': esc(package_line(build)), 'release_facts': self.release_facts(),
             'kit_version': esc(build.kit_version), 'kit_library': esc(build.kit_library),
-            'module_groups': self.module_groups(), 'frozen_reference': self.frozen_reference(),
+            'module_groups': self.module_groups(), 'frozen_reference': self.frozen_reference(), 'family': self.family(),
             'cli_setup': esc(self.cli_setup()), 'commands': self.commands()}
         text = substitute((self.design / 'index.html').read_text(), self.resolve)
         shown = set(build.gallery['programs']) | set(build.gallery['inputs'])
@@ -270,12 +270,17 @@ class Landing:
                 out.append(f'    <h3 class="group" id="reference-{group["id"]}">{esc(group["title"])}</h3>\n'
                            f'    <p>{esc(group["summary"])}</p>\n    <ul class="modules">\n' + '\n'.join(cards) + '\n    </ul>')
         support = self.content['support']
-        related = ' · '.join(f'<a href="{esc(r["url"])}">{esc(r["name"])}</a> ({esc(r["text"])})' for r in self.content['related'])
         name = support['name']
         out.append('    <h3 class="group">More</h3>\n    <p>'
-                   f'<a href="{self.build.route(f"{name}/documentation/{name.lower()}/")}">{name}</a>: {esc(support["text"])}</p>\n'
-                   f'    <p>Separate packages, with their own versions: {related}.</p>')
+                   f'<a href="{self.build.route(f"{name}/documentation/{name.lower()}/")}">{name}</a>: {esc(support["text"])}</p>')
         return '\n'.join(out)
+
+    def family(self):
+        owner, host = REPOSITORY.rsplit('/', 1)[0], SITE_URL.removesuffix(BASE_PATH + '/')
+        cards = [f'      <li><a class="name" href="{host}/{esc(p["repository"])}/">{esc(p["name"])}</a><p>{esc(p["text"])}</p>'
+                 f'<p class="meta"><a href="{owner}/{esc(p["repository"])}">Source<span class="visually-hidden"> of {esc(p["name"])}</span> on GitHub</a></p></li>'
+                 for p in self.content['family']]
+        return '    <ul class="modules family">\n' + '\n'.join(cards) + '\n    </ul>'
 
     def card(self, module):
         name = module['name']
