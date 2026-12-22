@@ -1,0 +1,2 @@
+rejected: patch, failedTest
+currency is still "EUR"
