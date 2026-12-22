@@ -1,0 +1,2 @@
+rejected: duplicateKey at byte 49
+found: "amount"

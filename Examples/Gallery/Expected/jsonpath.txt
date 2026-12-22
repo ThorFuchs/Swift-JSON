@@ -1,0 +1,2 @@
+{"path":"$['items'][0]['sku']","value":"A-100"}
+{"path":"$['items'][1]['sku']","value":"B-200"}

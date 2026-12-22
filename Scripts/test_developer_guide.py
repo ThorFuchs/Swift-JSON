@@ -14,7 +14,8 @@ import io
 
 import developer_guide as guide
 import developer_guide_graph as graph
-from build_documentation_site import BASE_PATH, verify_site, landing
+import documentation_pages as pages
+from build_documentation_site import site_routes, verify_site
 
 
 class SourceBindings(unittest.TestCase):
@@ -104,25 +105,34 @@ class SiteControls(unittest.TestCase):
                 p=self.site/t['owner']/'documentation/documentation'/name/'index.html'
                 p.parent.mkdir(parents=True,exist_ok=True);p.write_text('<!doctype html><title>Fixture</title>')
         self.page=self.site/'developer/index.html'
-        self.page.write_text(guide.site_html(BASE_PATH,self.tasks,'https://github.com/ThorFuchs/Swift-JSON'))
+        for name in ('assets/site.css','assets/site.js','assets/favicon.svg','build-info.json'):
+            p=self.site/name;p.parent.mkdir(exist_ok=True);p.touch()
+        self.build=pages.Build('development','9.9.9')
+        self.page.write_text(pages.developer_page(self.build,self.tasks))
 
     def test_all_task_links_and_ids(self):
-        self.assertEqual(verify_site(self.site),1+2*len(self.tasks))
+        verify_site(self.site)
+        page=self.page.read_text()
         for t in self.tasks:
-            self.assertEqual(self.page.read_text().count('id="'+t['id']+'"'),1)
-        self.assertIn(BASE_PATH+'/developer/',landing(None))
+            self.assertEqual(page.count('id="'+t['id']+'"'),1)
+            self.assertEqual(page.count('href="#'+t['id']+'"'),1)
+            base='href="'+pages.BASE_PATH+'/'+t['owner']+'/documentation/documentation/'
+            self.assertIn(base+t['guide'].lower()+'/"',page)
+            self.assertIn(base+'developertasks/"',page)
 
     def test_missing_guide_route_rejected(self):
         t=self.tasks[0]
         (self.site/t['owner']/'documentation/documentation'/t['guide'].lower()/'index.html').unlink()
         with self.assertRaisesRegex(ValueError,'Missing local route'): verify_site(self.site)
+        self.build.routes=site_routes(self.site)
+        with self.assertRaisesRegex(ValueError,'Missing documentation route'): pages.developer_page(self.build,self.tasks)
 
     def test_code_and_prose_are_escaped(self):
         page=self.page.read_text()
         self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;',page)
         self.assertNotIn('<script>',page)
         tasks=copy.deepcopy(self.tasks);tasks[0]['description']='<img src=x onerror=alert(1)>'
-        page=guide.site_html(BASE_PATH,tasks,'https://github.com/ThorFuchs/Swift-JSON')
+        page=pages.developer_page(self.build,tasks)
         self.assertIn('&lt;img src=x onerror=alert(1)&gt;',page)
         self.assertNotIn('<img src=x',page)
 

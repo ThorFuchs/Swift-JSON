@@ -12,8 +12,10 @@ import sys
 import tarfile
 
 import documentation_catalog
+import documentation_pages
 import public_api
 import schema_example_documentation
+from build_documentation_site import source_commit
 from preflight import collect
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -195,6 +197,7 @@ def main():
         receipt['dxc0305_consumers'] = json.loads((wave_output / 'receipt.json').read_text())
         if receipt['dxc0305_execution']['exit_code'] or receipt['dxc0305_consumers']['status'] != 'PASS_DXC0305_CONSUMERS':
             raise ValueError('Independent DX-C03/C04 consumers failed')
+        links = documentation_pages.source_links(source_commit(), ROOT)
         for product in documentation_catalog.CATALOGS:
             graphs, selected, count = verified_catalog_graphs(
                 output, product, receipt['raw_catalog_graphs'][product])
@@ -203,7 +206,7 @@ def main():
             command = ['xcrun', 'docc', 'convert', str(ROOT / 'Sources' / product / 'Documentation.docc'),
                        '--additional-symbol-graph-dir', str(graphs), '--output-dir', str(output / (product + '.doccarchive')),
                        '--fallback-bundle-identifier', 'org.swift-json.' + product,
-                       '--warnings-as-errors', '--diagnostics-file', str(diagnostic)]
+                       '--warnings-as-errors', '--diagnostics-file', str(diagnostic), *links]
             entry = dict(run(command, output / (product + '.log'), 180), product=product,
                          public_symbols=count, graphs=selected,
                          diagnostics=json.loads(diagnostic.read_text()) if diagnostic.exists() else None)
@@ -214,7 +217,7 @@ def main():
                 output / (product + '.doccarchive'), ROOT / 'Sources' / product / 'Documentation.docc', product)
         receipt['catalog_bundle'] = package_catalogs(output)
         command = ['python3', '-B', 'Scripts/build_documentation_site.py']
-        receipt['site_build'] = run(command, output / 'pages-site.log', 900)
+        receipt['site_build'] = run(command, output / 'pages-site.log', 1800)
         receipt['site'] = json.loads((ROOT / '.build/handoff/pages/receipt.json').read_text())
         if receipt['site_build']['exit_code'] or receipt['site']['status'] != 'passed':
             raise ValueError('Static documentation site failed')

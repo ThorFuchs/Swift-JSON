@@ -1,0 +1,5 @@
+[
+  { "op": "test", "path": "/amount", "value": 19.9 },
+  { "op": "replace", "path": "/amount", "value": 24.85 },
+  { "op": "replace", "path": "/items/0/quantity", "value": 3 }
+]

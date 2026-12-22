@@ -1,0 +1,5 @@
+valid: false
+/currency fails enum
+/amount fails multipleOf
+/items/0/quantity fails minimum
+/items/1 fails required

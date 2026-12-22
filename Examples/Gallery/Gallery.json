@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "programs": [
+    {"target": "ExactOrder", "inputs": []},
+    {"target": "StrictInput", "inputs": ["duplicate-key.json"]},
+    {"target": "SchemaValid", "inputs": ["order.schema.json", "order.json"]},
+    {"target": "SchemaDiagnostics", "inputs": ["order.schema.json", "invalid-order.json"]},
+    {"target": "PatchApply", "inputs": ["order.json", "order.patch.json"]},
+    {"target": "PatchRejected", "inputs": ["order.json", "stale.patch.json"]},
+    {"target": "PathQuery", "inputs": ["order.json"]},
+    {"target": "InputBudget", "inputs": ["order.json"]},
+    {"target": "StreamComplete", "inputs": ["orders.ndjson"]},
+    {"target": "StreamTruncated", "inputs": ["truncated.ndjson"]}
+  ],
+  "commands": [
+    {"id": "validate-valid", "title": "Validate an order", "exit": 0,
+     "arguments": ["validate", "--schema", "order.schema.json", "order.json"]},
+    {"id": "validate-invalid", "title": "Find what is wrong", "exit": 1,
+     "arguments": ["validate", "--schema", "order.schema.json", "--max-issues", "2", "invalid-order.json"]},
+    {"id": "jsonpath", "title": "Query with JSONPath", "exit": 0,
+     "arguments": ["jsonpath", "$.items[*].sku", "order.json"]},
+    {"id": "stream-check", "title": "Check a stream", "exit": 0,
+     "arguments": ["stream", "check", "--framing", "ndjson", "orders.ndjson"]},
+    {"id": "stream-truncated", "title": "Detect a cut-off stream", "exit": 5,
+     "arguments": ["stream", "check", "--framing", "ndjson", "truncated.ndjson"]},
+    {"id": "patch-stale", "title": "Refuse a stale patch", "exit": 5,
+     "arguments": ["patch", "--patch", "stale.patch.json", "order.json"]}
+  ]
+}

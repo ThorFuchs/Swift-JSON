@@ -1,0 +1,10 @@
+{
+  "id": 9007199254740993,
+  "customer": "Ada",
+  "currency": "euro",
+  "amount": 19.905,
+  "items": [
+    { "sku": "A-100", "quantity": 0, "price": 4.95 },
+    { "sku": "B-200", "price": 10.00 }
+  ]
+}
