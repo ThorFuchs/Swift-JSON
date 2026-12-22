@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Select the macOS lanes for one Native CI run.
 
-Pull requests run the short `apple` lane (Apple toolchain build and tests plus
+Ordinary pull requests run the short `apple` lane (Apple toolchain build and tests plus
 the Apple-only probes) and the `docs` lane when documentation inputs changed.
 Everything the Linux workflow already executes on both architectures stays
-there. Pushes to main and release branches, manual dispatches (also on a pull
+there. Pure documentation updates to main keep just the native docs lane.
+Release branches, other pushes to main, manual dispatches (also on a pull
 request branch) and pull requests into a release branch run the complete
 six-lane qualification.
 """
@@ -19,8 +20,17 @@ DOCS_INPUTS = re.compile(r'^(Sources/|Documentation/|Examples/|README\.md$|Packa
                          r'|\.github/workflows/native\.yml$)')
 
 
+# Only authoring inputs. Scripts, examples, workflow edits and package inputs
+# may affect execution beyond the docs lane and must keep the usual matrix.
+DOCS_ONLY = re.compile(r'(?:README\.md|Documentation/(?:Site|Identity)/.+|Sources/[^/]+/Documentation\.docc/.+)')
+
+
 def select(event, ref, base_ref, changed):
     """Return (scope, lanes) for a workflow event; changed is None when unknown."""
+    main_update = ((event == 'pull_request' and base_ref == 'main') or
+                   (event == 'push' and ref == 'refs/heads/main'))
+    if main_update and changed and all(DOCS_ONLY.fullmatch(path) for path in changed):
+        return 'documentation', [('docs', 60)]
     if event == 'pull_request' and not base_ref.startswith('release/'):
         lanes = list(PULL_REQUEST)
         if changed is None or any(DOCS_INPUTS.match(path) for path in changed):
@@ -34,11 +44,12 @@ def select(event, ref, base_ref, changed):
 
 
 def changed_files(base_sha):
-    if not base_sha:
+    if not re.fullmatch('[0-9a-f]{40}', base_sha or ''):
         return None
-    result = subprocess.run(['git', 'diff', '--name-only', base_sha, 'HEAD'],
-                            capture_output=True, text=True)
-    return result.stdout.splitlines() if result.returncode == 0 else None
+    result = subprocess.run(['git', 'diff', '--name-only', '--no-renames', '-z', base_sha, 'HEAD'],
+                            capture_output=True)
+    # A move out of Sources must include the deleted path in the decision.
+    return [os.fsdecode(p) for p in result.stdout.split(b'\0') if p] if result.returncode == 0 else None
 
 
 def main():
