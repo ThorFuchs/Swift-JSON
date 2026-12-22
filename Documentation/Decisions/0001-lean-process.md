@@ -33,6 +33,18 @@ every change slow and outside contributions practically impossible.
 5. **Short decisions.** Public API, dependency, platform or process changes get a
    short ADR in this folder.
 
+## Amendment for documentation-only updates
+
+A pull request into `main` or a push to `main` that changes only the root README,
+site assets, identity artwork or DocC catalog contents runs the native `docs`
+lane alone. The publisher and required checks remain in place. The catalog
+compiler still needs Apple symbols from FoundationModels and CoreTransferable.
+Linux retains preflight, portable tests, the aggregate gates and Pages deployment.
+
+Mixed diffs, an unknown diff, changed build scripts and workflow edits retain
+their regular checks. Renames include both paths. Release branches and manual
+qualification always use the full matrix.
+
 ## Consequences
 
 - A typical pull request occupies the macOS runner for one or two jobs instead
