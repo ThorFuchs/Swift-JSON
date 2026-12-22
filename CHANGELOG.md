@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The [documentation website](https://thorfuchs.github.io/Swift-JSON/) has a new landing page, a gallery of checked examples, a grouped module overview and a common header on every DocC page. It now documents the latest stable release instead of `main`, with source links to the tagged commit (#226, [ADR 0012](Documentation/Decisions/0012-stable-documentation-site.md)). Existing addresses keep working.
+- The website and README introduce the Swift JSON family: Macros, Vapor and Hummingbird, each with its own documentation website.
 
 ## 2.0.1 — JSON Schema annotation fixes (2026-12-21)
 
