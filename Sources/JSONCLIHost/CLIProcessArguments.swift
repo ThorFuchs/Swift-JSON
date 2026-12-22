@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import JSONFilterRuntime
+import JSONCLIEngine
 
 /// Decode process-owned argv only after finite admission. CommandLine.arguments
 /// would replace invalid UTF-8 before the strict CLI could inspect it.
@@ -26,21 +27,5 @@ package enum CLIProcessArguments {
             result.append(text)
         }
         return result
-    }
-    package static func preferences(_ arguments: [String], context: inout CLIJobContext) throws -> (json: Bool, report: Bool) {
-        var json = false, report = false, index = 1
-        while index < arguments.count {
-            try context.work(UInt64(arguments[index].utf8.count)+1)
-            let argument = arguments[index]; index += 1
-            if ["--", "--args", "--jsonargs"].contains(argument) { break }
-            if argument == "--diagnostics=json" { json = true }
-            if argument == "--report=json" { report = true }
-            if ["--diagnostics", "--report"].contains(argument), index < arguments.count {
-                if argument == "--diagnostics" { json = arguments[index] == "json" }
-                else { report = arguments[index] == "json" }
-                index += 1
-            }
-        }
-        return (json, report)
     }
 }

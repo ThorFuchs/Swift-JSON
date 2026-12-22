@@ -16,7 +16,8 @@
       {"name": "JSONPath", "entry": "JSONPathCompiler", "text": "Run RFC 9535 queries and get every match with its exact path."},
       {"name": "JSONPatch", "entry": "JSONPatch", "text": "Apply JSON Patch (RFC 6902) and Merge Patch (RFC 7396) as one step, or compute a difference."},
       {"name": "JSONTransform", "entry": "JSONTransformProgram", "text": "Compile a filter once and pull its results one at a time."},
-      {"name": "JSONInspection", "entry": "JSONStructuralSnapshot", "text": "Walk a document and study its structure: tables, sets, matrices and graphs."}
+      {"name": "JSONInspection", "entry": "JSONStructuralSnapshot", "text": "Walk a document and study its structure: tables, sets, matrices and graphs."},
+      {"name": "JSONCommands", "entry": "JSONCommand", "text": "Run the swift-json commands in your app and get exactly what the CLI prints."}
     ]},
     {"id": "streams", "title": "Streams and presentation", "summary": "Handle data as it arrives, and show it to people.", "modules": [
       {"name": "JSONStreaming", "entry": "NDJSONValueSequence", "text": "Read NDJSON, text sequences and large arrays as async sequences, and write with backpressure."},

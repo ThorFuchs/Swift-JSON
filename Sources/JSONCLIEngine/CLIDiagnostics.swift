@@ -4,13 +4,6 @@ import JSONRendering
 import JSONSchema
 import JSONPath
 import JSONFilterRuntime
-#if canImport(Darwin)
-import Darwin
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// Failure diagnostics use prepaid, finite work and ownership. A terminal native
 /// ledger is never replaced just to serialize an error; payload bytes are absent.
@@ -56,7 +49,7 @@ package struct CLIDiagnostics {
         // Schema errors remain operational; no unknown error becomes validation false.
         return .init(.input, "operationFailed")
     }
-    package func emit(error: CLIError?, completed: Bool, wantsReport: Bool, json: Bool, context: inout CLIJobContext) {
+    package func emit(error: CLIError?, completed: Bool, wantsReport: Bool, json: Bool, host: any CLIHost, context: inout CLIJobContext) {
         let capacity = min(allowance, context.limits[.diagnosticBytes])
         guard capacity > 0 else { return }
         var output = "", used: UInt64 = 0
@@ -118,25 +111,6 @@ package struct CLIDiagnostics {
         }
         let bytes = Array(output.utf8)
         guard context.acceptTerminalDiagnostics(UInt64(bytes.count)), !bytes.isEmpty else { return }
-        // Best effort has a fixed four-poll bound and no retry growth after terminal error.
-        let flags = fcntl(STDERR_FILENO, F_GETFL)
-        guard flags >= 0, fcntl(STDERR_FILENO, F_SETFL, flags | O_NONBLOCK) == 0 else { return }
-        defer { _ = fcntl(STDERR_FILENO, F_SETFL, flags) }
-        var offset = 0
-        for _ in 0..<4 {
-            if offset == bytes.count { break }
-            var state = pollfd(fd: STDERR_FILENO, events: Int16(POLLOUT), revents: 0)
-            guard unsafe poll(&state, 1, 100) > 0 else { continue }
-            let count = bytes.withUnsafeBytes {
-                #if canImport(Darwin)
-                unsafe Darwin.write(STDERR_FILENO, $0.baseAddress!.advanced(by: offset), bytes.count - offset)
-                #elseif canImport(Glibc)
-                unsafe Glibc.write(STDERR_FILENO, $0.baseAddress!.advanced(by: offset), bytes.count - offset)
-                #elseif canImport(WASILibc)
-                unsafe WASILibc.write(STDERR_FILENO, $0.baseAddress!.advanced(by: offset), bytes.count - offset)
-                #endif
-            }
-            guard count > 0 else { break }; offset += count
-        }
+        host.writeDiagnostics(bytes)
     }
 }

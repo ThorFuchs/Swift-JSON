@@ -993,6 +993,167 @@ JSON	typealias	JSONObject.Element	typealias Element = JSONMember
 JSON	typealias	JSONObject.Index	typealias Index = Int
 JSONBridges	init	JSON.init(foundationObject:limits:)	init(foundationObject: Any, limits: JSONLimits = .balanced) throws
 JSONBridges	method	JSON.foundationObject(limits:)	func foundationObject(limits: JSONLimits = .balanced) throws -> Any
+JSONCommands	conformsTo	JSONCommand	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.Framing	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.Framing	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.Framing	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.Framing	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.Framing	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.Layout	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.Layout	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.Layout	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.Layout	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.NumberStyle	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.NumberStyle	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.NumberStyle	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.NumberStyle	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.NumberStyle	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.Presentation	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.Presentation	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.Presentation	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.Presentation	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.Presentation	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.QueryOptions	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.QueryOptions	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.QueryOptions	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.QueryOptions	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.RenderFormat	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.RenderFormat	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.RenderFormat	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.RenderFormat	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.StreamMode	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.StreamMode	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.StreamMode	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.StreamMode	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.StreamMode	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.Theme	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.Theme	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.Theme	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.Theme	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.Theme	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommandFailure	Swift.CustomStringConvertible
+JSONCommands	conformsTo	JSONCommandFailure	Swift.Equatable
+JSONCommands	conformsTo	JSONCommandFailure	Swift.Error
+JSONCommands	conformsTo	JSONCommandFailure	Swift.Hashable
+JSONCommands	conformsTo	JSONCommandFailure	Swift.Sendable
+JSONCommands	conformsTo	JSONCommandFailure	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.CaseIterable
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.Equatable
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.Hashable
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.Sendable
+JSONCommands	conformsTo	JSONCommandFailure.Category	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommandLimits	Swift.CaseIterable
+JSONCommands	conformsTo	JSONCommandLimits	Swift.Equatable
+JSONCommands	conformsTo	JSONCommandLimits	Swift.Hashable
+JSONCommands	conformsTo	JSONCommandLimits	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommandLimits	Swift.Sendable
+JSONCommands	conformsTo	JSONCommandLimits	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommandMatch	Swift.Equatable
+JSONCommands	conformsTo	JSONCommandMatch	Swift.Hashable
+JSONCommands	conformsTo	JSONCommandMatch	Swift.Sendable
+JSONCommands	conformsTo	JSONCommandMatch	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommandResult	Swift.Equatable
+JSONCommands	conformsTo	JSONCommandResult	Swift.Hashable
+JSONCommands	conformsTo	JSONCommandResult	Swift.Sendable
+JSONCommands	conformsTo	JSONCommandResult	Swift.SendableMetatype
+JSONCommands	enum	JSONCommand.Framing	enum Framing
+JSONCommands	enum	JSONCommand.Layout	enum Layout
+JSONCommands	enum	JSONCommand.NumberStyle	enum NumberStyle
+JSONCommands	enum	JSONCommand.Presentation	enum Presentation
+JSONCommands	enum	JSONCommand.RenderFormat	enum RenderFormat
+JSONCommands	enum	JSONCommand.StreamMode	enum StreamMode
+JSONCommands	enum	JSONCommand.Theme	enum Theme
+JSONCommands	enum	JSONCommandFailure.Category	enum Category
+JSONCommands	enum	JSONCommandLimits	enum JSONCommandLimits
+JSONCommands	enum.case	JSONCommand.Framing.document	case document
+JSONCommands	enum.case	JSONCommand.Framing.ndjson	case ndjson
+JSONCommands	enum.case	JSONCommand.Framing.values	case values
+JSONCommands	enum.case	JSONCommand.Layout.compact	case compact
+JSONCommands	enum.case	JSONCommand.Layout.spaces(_:)	case spaces(Int)
+JSONCommands	enum.case	JSONCommand.Layout.tabs	case tabs
+JSONCommands	enum.case	JSONCommand.NumberStyle.normalized	case normalized
+JSONCommands	enum.case	JSONCommand.NumberStyle.preserved	case preserved
+JSONCommands	enum.case	JSONCommand.Presentation.interactive	case interactive
+JSONCommands	enum.case	JSONCommand.Presentation.static	case `static`
+JSONCommands	enum.case	JSONCommand.RenderFormat.html(theme:presentation:title:)	case html(theme: Theme = .system, presentation: Presentation = .static, title: String? = nil)
+JSONCommands	enum.case	JSONCommand.RenderFormat.markdown	case markdown
+JSONCommands	enum.case	JSONCommand.RenderFormat.text	case text
+JSONCommands	enum.case	JSONCommand.StreamMode.array	case array
+JSONCommands	enum.case	JSONCommand.StreamMode.cat	case cat
+JSONCommands	enum.case	JSONCommand.StreamMode.check	case check
+JSONCommands	enum.case	JSONCommand.Theme.dark	case dark
+JSONCommands	enum.case	JSONCommand.Theme.light	case light
+JSONCommands	enum.case	JSONCommand.Theme.system	case system
+JSONCommands	enum.case	JSONCommandFailure.Category.cancelled	case cancelled
+JSONCommands	enum.case	JSONCommandFailure.Category.compile	case compile
+JSONCommands	enum.case	JSONCommandFailure.Category.input	case input
+JSONCommands	enum.case	JSONCommandFailure.Category.io	case io
+JSONCommands	enum.case	JSONCommandFailure.Category.language	case language
+JSONCommands	enum.case	JSONCommandFailure.Category.resource	case resource
+JSONCommands	enum.case	JSONCommandFailure.Category.usage	case usage
+JSONCommands	enum.case	JSONCommandLimits.balanced	case balanced
+JSONCommands	enum.case	JSONCommandLimits.conservative	case conservative
+JSONCommands	enum.case	JSONCommandLimits.offline	case offline
+JSONCommands	init	JSONCommand.QueryOptions.init()	init()
+JSONCommands	init	JSONCommand.init(arguments:files:)	init(arguments: [String], files: [String : [UInt8]] = [:])
+JSONCommands	method	JSONCommand.allowingComments()	func allowingComments() -> JSONCommand
+JSONCommands	method	JSONCommand.run(on:limits:)	@concurrent func run(on input: [UInt8], limits: JSONCommandLimits = .balanced) async -> JSONCommandResult
+JSONCommands	method	JSONCommand.run(on:limits:)	@concurrent func run(on text: String, limits: JSONCommandLimits = .balanced) async -> JSONCommandResult
+JSONCommands	method	JSONCommand.shellCommand(file:)	func shellCommand(file: String? = nil) -> String
+JSONCommands	method	JSONCommandResult.get()	@discardableResult func get() throws(JSONCommandFailure) -> JSONCommandResult
+JSONCommands	method	JSONCommandResult.jsonPathMatches()	func jsonPathMatches() throws -> [JSONCommandMatch]
+JSONCommands	method	JSONCommandResult.values()	func values() throws -> [JSON]
+JSONCommands	property	JSONCommand.QueryOptions.asciiOutput	var asciiOutput: Bool
+JSONCommands	property	JSONCommand.QueryOptions.exitStatus	var exitStatus: Bool
+JSONCommands	property	JSONCommand.QueryOptions.inputFraming	var inputFraming: Framing?
+JSONCommands	property	JSONCommand.QueryOptions.joinOutput	var joinOutput: Bool
+JSONCommands	property	JSONCommand.QueryOptions.jsonVariables	var jsonVariables: [String : String]
+JSONCommands	property	JSONCommand.QueryOptions.layout	var layout: Layout
+JSONCommands	property	JSONCommand.QueryOptions.nullInput	var nullInput: Bool
+JSONCommands	property	JSONCommand.QueryOptions.rawInput	var rawInput: Bool
+JSONCommands	property	JSONCommand.QueryOptions.rawOutput	var rawOutput: Bool
+JSONCommands	property	JSONCommand.QueryOptions.slurp	var slurp: Bool
+JSONCommands	property	JSONCommand.QueryOptions.sortKeys	var sortKeys: Bool
+JSONCommands	property	JSONCommand.QueryOptions.variables	var variables: [String : String]
+JSONCommands	property	JSONCommand.arguments	var arguments: [String]
+JSONCommands	property	JSONCommand.files	var files: [String : [UInt8]]
+JSONCommands	property	JSONCommand.name	var name: String? { get }
+JSONCommands	property	JSONCommandFailure.byteOffset	let byteOffset: UInt64?
+JSONCommands	property	JSONCommandFailure.category	let category: Category
+JSONCommands	property	JSONCommandFailure.code	let code: String
+JSONCommands	property	JSONCommandFailure.description	var description: String { get }
+JSONCommands	property	JSONCommandFailure.exitStatus	let exitStatus: Int32
+JSONCommands	property	JSONCommandFailure.limit	let limit: UInt64?
+JSONCommands	property	JSONCommandFailure.metric	let metric: String?
+JSONCommands	property	JSONCommandMatch.path	let path: String
+JSONCommands	property	JSONCommandMatch.value	let value: JSON
+JSONCommands	property	JSONCommandResult.diagnostics	let diagnostics: [UInt8]
+JSONCommands	property	JSONCommandResult.diagnosticsText	var diagnosticsText: String { get }
+JSONCommands	property	JSONCommandResult.exitStatus	let exitStatus: Int32
+JSONCommands	property	JSONCommandResult.failure	let failure: JSONCommandFailure?
+JSONCommands	property	JSONCommandResult.files	let files: [String : [UInt8]]
+JSONCommands	property	JSONCommandResult.output	let output: [UInt8]
+JSONCommands	property	JSONCommandResult.outputText	var outputText: String { get }
+JSONCommands	struct	JSONCommand	struct JSONCommand
+JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
+JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
+JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
+JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
+JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
+JSONCommands	type.method	JSONCommand.jsonPath(_:)	static func jsonPath(_ query: String) -> JSONCommand
+JSONCommands	type.method	JSONCommand.parse(arguments:files:)	static func parse(arguments: [String], files: [String : [UInt8]] = [:]) throws(JSONCommandFailure) -> JSONCommand
+JSONCommands	type.method	JSONCommand.patch(_:)	static func patch(_ patch: [UInt8]) -> JSONCommand
+JSONCommands	type.method	JSONCommand.pointer(_:allowMissing:)	static func pointer(_ pointer: String, allowMissing: Bool = false) -> JSONCommand
+JSONCommands	type.method	JSONCommand.query(_:options:)	static func query(_ filter: String, options: QueryOptions = .init()) -> JSONCommand
+JSONCommands	type.method	JSONCommand.render(_:)	static func render(_ format: RenderFormat = .html()) -> JSONCommand
+JSONCommands	type.method	JSONCommand.schemaCheck(resources:)	static func schemaCheck(resources: [String : [UInt8]] = [:]) -> JSONCommand
+JSONCommands	type.method	JSONCommand.stream(_:framing:)	static func stream(_ mode: StreamMode, framing: Framing? = nil) -> JSONCommand
+JSONCommands	type.method	JSONCommand.validate(schema:resources:maxIssues:)	static func validate(schema: [UInt8], resources: [String : [UInt8]] = [:], maxIssues: Int? = nil) -> JSONCommand
+JSONCommands	type.property	JSONCommand.Layout.standard	static let standard: JSONCommand.Layout
 JSONDSLCore	conformsTo	JSONContentChoice	JSONSchemaNodesContent
 JSONDSLCore	conformsTo	JSONContentChoice	JSONSchemaPropertiesContent
 JSONDSLCore	conformsTo	JSONContentChoice	JSONValueElementsContent

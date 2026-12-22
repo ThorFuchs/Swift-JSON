@@ -27,6 +27,7 @@ TASK_IDS = (
     'text-sequences', 'root-array-completion', 'exact-bridge', 'authored-schema',
     'inspection-batch', 'inspection-shape', 'inspection-projection', 'inspection-graph',
     'inspection-store', 'render-static', 'bounded-errors', 'generation-schema',
+    'run-commands',
 )
 DEPENDENCIES = {
     owner: ('JSON', owner) for owner in PRODUCTS if owner != 'JSON'

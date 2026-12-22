@@ -13,6 +13,7 @@ import JSONPath
 import JSONTransform
 import JSONValueDSL
 import JSONSchemaDSL
+import JSONCommands
 
 private struct OneChunk: AsyncSequence, Sendable {
     let bytes: [UInt8]

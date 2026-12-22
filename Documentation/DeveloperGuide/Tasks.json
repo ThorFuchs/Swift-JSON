@@ -475,6 +475,25 @@
         "JSONFoundationModels"
       ],
       "marker": "DX-A generation-schema PASS"
+    },
+    {
+      "id": "run-commands",
+      "owner": "JSONCommands",
+      "tier": "Everyday",
+      "title": "Run a swift-json command in your app",
+      "description": "Run the CLI's jsonpath and validate commands in-process and get exactly the bytes, diagnostics and exit status the executable produces.",
+      "boundary": "Commands read only the document and the files they carry; nothing touches the file system or the process. Failures are results with a category, code and exit status, and get() throws them.",
+      "guide": "RunningCommands",
+      "target": "GuideRunCommands",
+      "imports": [
+        "JSON",
+        "JSONCommands"
+      ],
+      "products": [
+        "JSON",
+        "JSONCommands"
+      ],
+      "marker": "DX-A run-commands PASS"
     }
   ]
 }
