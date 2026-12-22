@@ -257,7 +257,7 @@ extension JSONNumber {
     ///   - limits: Finite inclusive capacities and work quotas for this call.
     public static func fromFiniteDouble(_ value: Double, limits: JSONLimits = .balanced) throws -> Self {
         guard value.isFinite else { throw JSONFailure(.conversion, code: .inexactConversion) }
-        return try Self(parsing: String(value), limits: limits)
+        return try Self(parsing: String(value), limits: limits).markedFloatingPoint
     }
     /// Projects the decimal to a finite Double under the selected fidelity policy.
     ///

@@ -1,4 +1,4 @@
-# ADR 0006: The CLI commands are the public JSONCommands library
+# ADR 0013: The CLI commands are the public JSONCommands library
 
 - Status: accepted for 2.1.0 (issue #182; owner go 2026-12-18)
 

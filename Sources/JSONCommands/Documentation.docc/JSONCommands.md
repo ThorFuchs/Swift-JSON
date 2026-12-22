@@ -43,6 +43,11 @@ can offer "run this in the shell".
 
 ## Topics
 
+### Developer tasks
+
+- <doc:DeveloperTasks>
+- <doc:RunningCommands>
+
 ### Commands
 
 - ``JSONCommand``

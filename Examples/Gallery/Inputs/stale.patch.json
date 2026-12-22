@@ -1,0 +1,4 @@
+[
+  { "op": "replace", "path": "/currency", "value": "USD" },
+  { "op": "test", "path": "/amount", "value": 19.99 }
+]

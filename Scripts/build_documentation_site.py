@@ -13,43 +13,16 @@ import subprocess
 import sys
 import urllib.parse
 
+import documentation_gallery
+import documentation_pages
 from documentation_catalog import PRODUCTS, CATALOGS
-from developer_guide import check as check_developer_guide, site_html
+from documentation_pages import BASE_PATH, SITE_URL
+from developer_guide import check as check_developer_guide
 from documentation_release import REPOSITORY, load_metadata
 from preflight import collect
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BASE_PATH = '/Swift-JSON'
-SITE_URL = 'https://thorfuchs.github.io' + BASE_PATH + '/'
-GUIDES = {'JSON': ('Exact values and native coding', 'exactvaluesandcoding'),
-          'JSONSchema': ('Offline schema validation', 'offlinevalidation'),
-          'JSONSchemaExamples': ('Verified exact candidates', 'verifiedcandidates'),
-          'JSONStreaming': ('Completion and backpressure', 'completionandbackpressure'),
-          'JSONPatch': ('Choosing and applying patches', 'applyingpatches'),
-          'JSONRendering': ('Exact interactive HTML', 'interactiverendering'),
-          'JSONBridges': ('Foundation interop', 'foundationinterop'),
-          'JSONInspection': ('Exact bounded structural traversal', 'traversal'),
-          'JSONPath': ('Bounded RFC 9535 queries', 'boundedqueries'),
-          'JSONInspection': ('Choose structural tasks', 'developertasks'),
-          'JSONTransform': ('Scoped exact transformations', 'scopedtransforms'),
-          'JSONValueDSL': ('Trusted exact value authoring', 'authoredvalues'),
-          'JSONSchemaDSL': ('Authored schemas, engine validation', 'authoredschemas'),
-          'JSONFoundationModels': ('Exact values for guided generation', 'guidedgeneration')}
-DESCRIPTIONS = {
-    'JSON': 'Exact values, strict UTF-8, native Codable, Pointer, presence and finite resource reports.',
-    'JSONSchema': 'Draft 2020-12, explicit offline registries, immutable plans, annotations and bounded regex.',
-    'JSONSchemaExamples': 'Opt-in deterministic exact candidates and conservative typed proposals, with native offline certification and finite budgets.',
-    'JSONStreaming': 'Pull events and values, strict NDJSON, RFC 7464, root-array completion and awaited output chunks.',
-    'JSONPatch': 'Transactional RFC 6902 JSON Patch and RFC 7396 Merge Patch with exact value semantics.',
-    'JSONRendering': 'Exact standalone HTML with offline disclosure/search and native-byte copy/download.',
-    'JSONBridges': 'Conversions between exact JSON values and Foundation Any graphs.',
-    'JSONInspection': 'Exact typed DFS with physical and virtual scopes, explicit coverage and one cumulative budget.',
-    'JSONPath': 'Immutable RFC 9535 queries, ordered occurrences, exact paths, typed filters and finite budgets.',
-    'JSONInspection': 'Observed rows, complete source snapshots, checked projections, directed graphs, batches and configured read-only stores.',
-    'JSONTransform': 'Exact query plans and guarded pull executions with cumulative finite limits.',
-    'JSONValueDSL': 'Trusted authored exact objects and arrays with finite finalization.',
-    'JSONSchemaDSL': 'Trusted authored schema declarations using native compilation and evaluation.',
-    'JSONFoundationModels': 'Exact JSON values and JSON Schema for Foundation Models generated content and generation schemas.'}
+ROUTES = ROOT / 'Documentation/Site/routes.txt'
 
 
 class Links(HTMLParser):
@@ -81,11 +54,7 @@ def source_commit():
 
 def source_version():
     """Read the source line's existing version authority, never the latest release."""
-    source = (ROOT / 'Sources/JSONCLIEngine/CLIReleaseVersion.swift').read_text()
-    versions = re.findall(r'^\s*package static let value = "([^"]+)"\s*$', source, re.MULTILINE)
-    if len(versions) != 1:
-        raise ValueError('Missing or ambiguous CLI source version')
-    return versions[0]
+    return documentation_gallery.source_version(ROOT)
 
 
 def observed_release():
@@ -97,66 +66,12 @@ def observed_release():
     return None
 
 
-def landing(commit, release=None):
-    cards = []
-    for product in PRODUCTS:
-        route = BASE_PATH + '/' + product + '/documentation/' + product.lower() + '/'
-        title, guide = GUIDES[product]
-        guide_route = BASE_PATH + '/' + product + '/documentation/documentation/' + guide + '/'
-        cards.append(f'''<article class="card">
-<h2><a href="{route}">{product}</a></h2><p>{DESCRIPTIONS[product]}</p>
-<a class="reference" href="{route}">API reference <span aria-hidden="true">→</span></a>
-<a href="{guide_route}">{title}</a></article>''')
-    source = (f'<a href="{REPOSITORY}/commit/{commit}"><code>{commit[:12]}</code></a>'
-              if commit else 'Local preview')
-    if release:
-        stable = (f'Latest stable: <a href="{html.escape(release["release_url"], quote=True)}">'
-                  f'Swift-JSON {html.escape(release["version"])}</a>. For a frozen reference, use its ')
-        if release['documentation_url']:
-            stable += f'<a href="{html.escape(release["documentation_url"], quote=True)}">compiled DocC catalogs</a> or '
-        stable += f'<a href="{html.escape(release["source_url"], quote=True)}">tagged source documentation</a>.'
-    else:
-        stable = (f'<a href="{REPOSITORY}/releases/latest">Latest stable release and versioned documentation</a>. '
-                  'This local preview has no observed release metadata.')
-    return f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swift-JSON Documentation</title>
-<meta name="description" content="Exact JSON for modern Swift. Explore the JSON, JSONSchema, JSONStreaming, JSONPatch and JSONRendering API references and guides.">
-<link rel="canonical" href="{SITE_URL}">
-<style>
-:root {{ color-scheme: light dark; --background: #f7f9fc; --surface: #fff; --text: #182335; --muted: #4e5d73; --link: #135dc7; --border: #dce3ed; }}
-* {{ box-sizing: border-box; }} body {{ margin: 0; background: var(--background); color: var(--text); font: 17px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
-a {{ color: var(--link); text-underline-offset: .18em; }} a:hover {{ text-decoration-thickness: 2px; }} a:focus-visible {{ outline: 3px solid var(--link); outline-offset: 5px; border-radius: 2px; }}
-.skip {{ position: absolute; top: -100px; left: 1rem; padding: .6rem 1rem; background: var(--surface); }} .skip:focus {{ top: 1rem; }}
-.container {{ max-width: 1080px; margin: 0 auto; padding: 0 28px; }}
-header {{ border-bottom: 1px solid var(--border); background: var(--surface); }} nav {{ display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; }}
-.brand {{ font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: -.025em; }} .nav-links {{ display: flex; flex-wrap: wrap; gap: 24px; font-size: 15px; }}
-main {{ padding-top: 58px; }} .eyebrow {{ font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }}
-h1 {{ font-size: clamp(36px, 6vw, 54px); line-height: 1.12; letter-spacing: -.045em; margin: 16px 0 22px; }}
-.intro {{ max-width: 790px; font-size: 21px; line-height: 1.6; color: var(--muted); }} .baseline {{ margin: 22px 0 36px; font-size: 15px; color: var(--muted); }}
-.grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }}
-.card {{ display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }}
-.card h2 {{ font-size: 25px; margin: 0; letter-spacing: -.025em; }} .card h2 a {{ color: var(--text); text-decoration: none; }} .card p {{ color: var(--muted); margin: 14px 0 22px; flex: 1; }} .card > a {{ font-size: 15px; }} .reference {{ font-weight: 650; margin-bottom: 12px; }}
-.details {{ margin: 42px 0 48px; max-width: 840px; }} .details h2 {{ font-size: 22px; margin-bottom: 12px; }} .details p {{ color: var(--muted); }}
-footer {{ border-top: 1px solid var(--border); padding: 24px 0 36px; color: var(--muted); font-size: 14px; }} code {{ font-size: .95em; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --background: #111823; --surface: #192332; --text: #e8edf5; --muted: #b2bfd1; --link: #88b9ff; --border: #33435a; }} }}
-@media (max-width: 650px) {{ .container {{ padding: 0 20px; }} nav {{ align-items: flex-start; flex-direction: column; gap: 8px; padding-top: 16px; padding-bottom: 16px; }} main {{ padding-top: 38px; }} .grid {{ grid-template-columns: 1fr; }} .card {{ padding: 24px; }} .intro {{ font-size: 19px; }} }}
-</style></head><body>
-<a class="skip" href="#content">Skip to documentation</a>
-<header><nav class="container" aria-label="Main navigation"><a class="brand" href="{BASE_PATH}/">Swift-JSON</a>
-<div class="nav-links"><a href="{BASE_PATH}/developer/">Developer guide</a><a href="{REPOSITORY}#installation">Get started</a><a href="{REPOSITORY}">GitHub</a><a href="{REPOSITORY}/issues">Support</a></div></nav></header>
-<main id="content" class="container"><div class="eyebrow">Swift-JSON documentation</div>
-<h1>Exact JSON. Clear contracts.</h1>
-<p class="intro">Keep decimal values exact, Unicode scalar keys distinct and resource use explicit. Explore {len(PRODUCTS)} Swift libraries that carry those semantics from input bytes to validated, transformed and encoded output.</p>
-<p class="baseline">Swift 6.4+ · Swift language mode 6 · macOS/SDK 27+ · No package dependencies</p>
-<p class="baseline">{stable}</p>
-<section class="details"><h2>Start with a task</h2><p><a href="{BASE_PATH}/developer/">Developer guide: Everyday, Control and Expert</a> — complete examples, explicit products and operation boundaries.</p></section>
-<section class="grid" aria-label="Product references">{''.join(cards)}</section>
-<section class="details"><h2>Start with the contract</h2>
-<p>Read the <a href="{REPOSITORY}#readme">package overview and executable examples</a>, then choose a reference above. The <a href="{REPOSITORY}/blob/main/Documentation/README.md">behavior contracts</a> explain exact numbers, scalar identity, offline schema evaluation, cumulative budgets and stream completion.</p>
-<p>These native DocC references track <code>main</code> and publish after native, safety and documentation CI pass. Retain your resolved package commit for reproducible dependencies. Build source: {source}. <a href="{BASE_PATH}/build-info.json">Build information</a>.</p></section></main>
-<footer><div class="container">Maintained by <a href="https://github.com/ThorFuchs">Thorsten Fuchs</a> · <a href="{REPOSITORY}/blob/main/LICENSE">Apache-2.0</a> · <a href="{REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md">Upstream notices</a> · <a href="{REPOSITORY}/security/advisories/new">Private vulnerability reporting</a></div></footer>
-</body></html>'''
+def developer_kit(source):
+    """The kit version in a source tree and the library version it was validated with."""
+    plugin = json.loads((source / 'plugins/swift-json/plugin.json').read_text())
+    references = source / 'plugins/swift-json/skills/swift-json/references'
+    compatibility = json.loads((references / 'compatibility.json').read_text())
+    return {'kit_version': plugin['version'], 'kit_library': compatibility['validated_library']['version']}
 
 
 def verify_site(site):
@@ -244,9 +159,24 @@ def install_guide_navigation_index(product_root, product):
     destination.write_bytes(data)
 
 
-def verify_navigation_indexes(site):
+def guide_titles(product_root, product):
+    """Each authored guide's address and title, in the order of DocC's own navigation."""
+    data, _ = navigation_index(product_root, product)
+    prefix, found = '/documentation/documentation/', {}
+
+    def visit(nodes):
+        for node in nodes:
+            path = node.get('path') or ''
+            if path.startswith(prefix):
+                found.setdefault(path[len(prefix):], node['title'])
+            visit(node.get('children', []))
+    visit(json.loads(data)['interfaceLanguages']['swift'])
+    return list(found.items())
+
+
+def verify_navigation_indexes(site, products=PRODUCTS):
     records = []
-    for product in PRODUCTS:
+    for product in products:
         data, guides = navigation_index(site / product, product)
         alias = site / product / 'index/documentation/index.json'
         if alias.is_symlink() or alias.read_bytes() != data:
@@ -257,11 +187,157 @@ def verify_navigation_indexes(site):
     return records
 
 
+def site_routes(site):
+    """Addresses below the site root that a static host answers directly."""
+    folders = {p.parent.relative_to(site).as_posix() + '/' for p in site.rglob('index.html')}
+    return {'' if route == './' else route for route in folders}
+
+
+def read_routes(path=ROUTES):
+    """Published addresses to keep, and `old -> new` lines for addresses that moved."""
+    kept, moved = [], {}
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        old, arrow, new = (part.strip() for part in line.partition('->'))
+        if old in kept or old in moved or not old.endswith('/') or bool(arrow) != bool(new):
+            raise ValueError('Invalid or duplicate published route: ' + line)
+        if arrow:
+            moved[old] = new
+        else:
+            kept.append(old)
+    return kept, moved
+
+
+def redirect_page(target, title):
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<meta http-equiv="refresh" content="0; url={target}"><link rel="canonical" href="https://thorfuchs.github.io{target}">'
+            f'<title>{html.escape(title)} · Swift-JSON</title><p><a href="{target}">Open {html.escape(title)}</a>.</p></html>')
+
+
+def keep_routes(site, path=ROUTES):
+    """Fail when a published address disappears; write a redirect for one that moved."""
+    kept, moved = read_routes(path)
+    present = site_routes(site)
+    lost = [route for route in kept if route not in present]
+    if lost:
+        raise ValueError('Published routes are missing: ' + ', '.join(lost)
+                         + '. Restore them or record `old -> new` in Documentation/Site/routes.txt')
+    for old, new in moved.items():
+        if old in present or new not in present:
+            raise ValueError('Redirect replaces a page or has no target: ' + old + ' -> ' + new)
+        page = site / old / 'index.html'
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(redirect_page(BASE_PATH + '/' + new, 'the new address'))
+    return {'kept': len(kept), 'redirects': moved}
+
+
+def verify_identity(site, build):
+    """The landing page, DocC pages, source links and build-info.json name one source."""
+    info = json.loads((site / 'build-info.json').read_text())
+    if (info['channel'], info['source_version'], info['source_commit']) != (build.channel, build.version, build.commit):
+        raise ValueError('build-info.json describes another source')
+    page = (site / 'index.html').read_text()
+    for name, value in (('channel', build.channel), ('version', build.version), ('commit', build.commit or '')):
+        if f'<meta name="swift-json-docs:{name}" content="{value}">' not in page:
+            raise ValueError('The landing page names another ' + name)
+    label = '<span>' + html.escape(build.version_label) + '</span>'
+    links = 0
+    for catalog in info['catalogs']:
+        for path in (site / catalog / 'documentation').rglob('*.html'):
+            if label not in path.read_text():
+                raise ValueError('Stale version in the DocC header: ' + path.relative_to(site).as_posix())
+        for path in (site / catalog / 'data').rglob('*.json'):
+            source = json.loads(path.read_text()).get('metadata', {}).get('remoteSource')
+            if source is None:
+                continue
+            if not build.commit or not source['url'].startswith(f'{REPOSITORY}/blob/{build.commit}/Sources/'):
+                raise ValueError('Source link to another commit: ' + source['url'])
+            links += 1
+    if build.commit and not links:
+        raise ValueError('The references have no source links')
+    return links
+
+
+def assemble(output, catalogs, build, *, products, support, environment, tasks, kit, docc, receipt, info=None):
+    """Turn compiled catalogs and checked examples into one verified static site."""
+    site = output / 'site'
+    if site.exists():
+        shutil.rmtree(site)
+    site.mkdir(parents=True)
+    for product in products + support:
+        command = list(docc) + ['process-archive', 'transform-for-static-hosting',
+                                str(catalogs / (product + '.doccarchive')), '--output-path', str(site / product),
+                                '--hosting-base-path', BASE_PATH + '/' + product]
+        log = output / (product + '.log')
+        with log.open('w') as stream:
+            result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=180)
+        receipt['transforms'].append({'product': product, 'command': [arg.replace(str(ROOT), '.') for arg in command],
+                                      'exit_code': result.returncode, 'log': log.name,
+                                      'log_sha256': hashlib.sha256(log.read_bytes()).hexdigest()})
+        if result.returncode:
+            raise ValueError('Native static-hosting transformation failed: ' + product)
+        if not (site / product / 'documentation' / product.lower() / 'index.html').is_file():
+            raise ValueError('Missing product root: ' + product)
+        if product in products:
+            install_guide_navigation_index(site / product, product)
+            build.modules[product] = guide_titles(site / product, product)
+        documentation_pages.dress_catalog(site / product, build)
+        # DocC transforms its emitted routes but retains the original archive
+        # root template. Make the product entry point an explicit static redirect.
+        (site / product / 'index.html').write_text(
+            redirect_page(f'{BASE_PATH}/{product}/documentation/{product.lower()}/', f'the {product} reference'))
+    build.tasks, build.kit_version, build.kit_library = len(tasks), kit['kit_version'], kit['kit_library']
+    build.routes = site_routes(site)
+    pages = {'index.html': documentation_pages.landing(build), '404.html': documentation_pages.not_found_page(build),
+             'developer/index.html': documentation_pages.developer_page(build, tasks), '.nojekyll': '',
+             **{'gallery/inputs/' + name: text for name, text in build.gallery['inputs'].items()}}
+    for name, text in pages.items():
+        path = site / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    for name, source in documentation_pages.ASSETS.items():
+        path = site / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(source.read_bytes())
+    receipt['developer_guide_tasks'] = len(tasks)
+    receipt['developer_guide_sha256'] = hashlib.sha256((site / 'developer/index.html').read_bytes()).hexdigest()
+    receipt['gallery'] = {'version': build.gallery['version'],
+                          'programs': {name: p['source_sha256'] for name, p in build.gallery['programs'].items()},
+                          'commands': [c['id'] for c in build.gallery['commands']]}
+    receipt['published_routes'] = keep_routes(site)
+    release = build.release
+    (site / 'build-info.json').write_text(json.dumps({
+        'repository': REPOSITORY, 'source_commit': build.commit,
+        'ci_run': REPOSITORY + '/actions/runs/' + os.environ['GITHUB_RUN_ID'] if os.environ.get('GITHUB_RUN_ID') else None,
+        'swift': environment.get('swift'), 'sdk': environment.get('sdk'),
+        'macos': environment.get('macos'), 'swift_language_mode': '6',
+        'products': list(products), 'catalogs': list(products + support), 'channel': build.channel,
+        'source_version': build.version,
+        'latest_stable_observed': release['tag'] if release else None,
+        'stable_release': release['release_url'] if release else None,
+        'latest_release': release, 'tooling_commit': source_commit(),
+        'gallery': receipt['gallery'], **(info or {})}, indent=2) + '\n')
+    routes = sorted(site_routes(site))
+    (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>' + html.escape(SITE_URL + urllib.parse.quote(route, safe='/')) + '</loc></url>\n' for route in routes) + '</urlset>\n')
+    (site / 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: ' + SITE_URL + 'sitemap.xml\n')
+    receipt['navigator_indexes'] = verify_navigation_indexes(site, products)
+    receipt['local_links_verified'] = verify_site(site)
+    receipt['source_links_verified'] = verify_identity(site, build)
+    receipt['static_routes'] = len(routes)
+    paths = sorted(p for p in site.rglob('*') if p.is_file())
+    manifest = output / 'site.MANIFEST.sha256'
+    manifest.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.relative_to(site).as_posix() + '\n' for p in paths))
+    receipt['site_files'] = len(paths)
+    receipt['site_manifest'] = manifest.name
+    receipt['site_manifest_sha256'] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+
 def main():
+    """Assemble the candidate site of this checkout; the docs lane ran its qualification."""
     output = ROOT / '.build/handoff/pages'
     output.mkdir(parents=True, exist_ok=True)
-    site = output / 'site'
-    receipt = {'schema_version': 1, 'status': 'failed', 'site_url': SITE_URL,
+    receipt = {'schema_version': 1, 'status': 'failed', 'site_url': SITE_URL, 'channel': 'development',
                'environment': collect(), 'transforms': []}
     try:
         if receipt['environment']['status'] != 'passed':
@@ -282,76 +358,15 @@ def main():
             raise ValueError('Zero qualified DocC inputs')
         receipt['catalog_input_files'] = len(inputs)
         receipt['catalog_manifest_sha256'] = hashlib.sha256(manifest.read_bytes()).hexdigest()
-        if site.exists():
-            shutil.rmtree(site)
-        site.mkdir()
-        for product in CATALOGS:
-            command = ['xcrun', 'docc', 'process-archive', 'transform-for-static-hosting',
-                       str(catalogs / (product + '.doccarchive')), '--output-path', str(site / product),
-                       '--hosting-base-path', BASE_PATH + '/' + product]
-            log = output / (product + '.log')
-            with log.open('w') as stream:
-                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=180)
-            entry = {'product': product, 'command': [arg.replace(str(ROOT), '.') for arg in command],
-                     'exit_code': result.returncode, 'log': log.relative_to(ROOT).as_posix(),
-                     'log_sha256': hashlib.sha256(log.read_bytes()).hexdigest()}
-            receipt['transforms'].append(entry)
-            if result.returncode:
-                raise ValueError('Native static-hosting transformation failed: ' + product)
-            routes = [product.lower()]
-            if product in PRODUCTS:
-                install_guide_navigation_index(site / product, product)
-                routes.append('documentation/' + GUIDES[product][1])
-            for route in routes:
-                if not (site / product / 'documentation' / route / 'index.html').is_file():
-                    raise ValueError('Missing product root or guide: ' + route)
-            if product == 'JSONSchemaExamples':
-                guides = ['verifiedcandidates', 'typedconstruction', 'advancedconstruction',
-                          'deterministicconstruction', 'policiesandlimits']
-                for guide in guides:
-                    if not (site / product / 'documentation/documentation' / guide / 'index.html').is_file():
-                        raise ValueError('Missing schema-examples guide: ' + guide)
-                receipt['schema_example_guides_verified'] = guides
-            # DocC transforms its emitted routes but retains the original archive
-            # root template. Make the product entry point an explicit static redirect.
-            route = BASE_PATH + '/' + product + '/documentation/' + product.lower() + '/'
-            (site / product / 'index.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url={route}"><link rel="canonical" href="https://thorfuchs.github.io{route}"><title>{product} · Swift-JSON</title><p><a href="{route}">Open the {product} reference</a>.</p></html>')
         commit = source_commit()
         receipt['source_commit'] = commit
-        (site / 'index.html').write_text(landing(commit, release))
-        tasks = check_developer_guide()
-        developer = site / 'developer'
-        developer.mkdir()
-        (developer / 'index.html').write_text(site_html(BASE_PATH, tasks, REPOSITORY + '/blob/' + (commit or 'main') + '/Documentation/DeveloperGuide/README.md'))
-        receipt['developer_guide_tasks'] = len(tasks)
-        receipt['developer_guide_sha256'] = hashlib.sha256((developer / 'index.html').read_bytes()).hexdigest()
-        (site / '.nojekyll').touch()
-        (site / '404.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found · Swift-JSON</title><h1>Page not found</h1><p><a href="{BASE_PATH}/">Open Swift-JSON documentation</a> or <a href="{REPOSITORY}">browse the source</a>.</p></html>')
-        (site / 'build-info.json').write_text(json.dumps({
-            'repository': REPOSITORY, 'source_commit': commit,
-            'ci_run': REPOSITORY + '/actions/runs/' + os.environ['GITHUB_RUN_ID'] if os.environ.get('GITHUB_RUN_ID') else None,
-            'swift': receipt['environment']['swift'], 'sdk': receipt['environment']['sdk'],
-            'macos': receipt['environment']['macos'], 'swift_language_mode': '6',
-            'products': list(PRODUCTS), 'catalogs': list(CATALOGS), 'channel': 'development',
-            'source_version': source_version(),
-            'latest_stable_observed': release['tag'] if release else None,
-            'stable_release': release['release_url'] if release else None,
-            'latest_release': release}, indent=2) + '\n')
-        routes = sorted(p.relative_to(site).parent.as_posix() + '/' for p in site.rglob('index.html'))
-        urls = [SITE_URL if route == './' else SITE_URL + urllib.parse.quote(route, safe='/') for route in routes]
-        (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>' + html.escape(url) + '</loc></url>\n' for url in urls) + '</urlset>\n')
-        (site / 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: ' + SITE_URL + 'sitemap.xml\n')
-        receipt['navigator_indexes'] = verify_navigation_indexes(site)
-        receipt['local_links_verified'] = verify_site(site)
-        receipt['static_routes'] = len(routes)
-        paths = sorted(p for p in site.rglob('*') if p.is_file())
-        manifest = output / 'site.MANIFEST.sha256'
-        manifest.write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.relative_to(site).as_posix() + '\n' for p in paths))
-        receipt['site_files'] = len(paths)
-        receipt['site_manifest'] = manifest.relative_to(ROOT).as_posix()
-        receipt['site_manifest_sha256'] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        gallery = documentation_gallery.run(ROOT, output / 'gallery')
+        build = documentation_pages.Build('development', source_version(), commit, release, gallery)
+        assemble(output, catalogs, build, products=PRODUCTS, support=CATALOGS[len(PRODUCTS):],
+                 environment=receipt['environment'], tasks=check_developer_guide(), kit=developer_kit(ROOT),
+                 docc=('xcrun', 'docc'), receipt=receipt)
         receipt['status'] = 'passed'
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         receipt['error'] = str(error)
     (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps(receipt, indent=2))

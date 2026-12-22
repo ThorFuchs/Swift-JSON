@@ -58,7 +58,7 @@ private struct WideFields: Encodable {
     do {
         _ = try JSONParser().parse(malformed)
         Issue.record("Duplicate was not recognized")
-    } catch let error as JSONFailure {
+    } catch let error {
         #expect(error.code == .duplicateKey)
         #expect(error.location?.byteOffset == UInt64(prefix.utf8.count))
     }

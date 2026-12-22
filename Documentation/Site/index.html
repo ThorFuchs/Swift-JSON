@@ -1,0 +1,313 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Layout adapted from Docs/Site/index.html of Swift Math Engine (Apache-2.0).
+     Rendered by Scripts/documentation_pages.py; see Documentation/DocumentationTooling.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift JSON {{version}}: exact JSON for Swift</title>
+<meta name="description" content="Read, validate, change and stream JSON in Swift with exact numbers, offline JSON Schema, JSON Patch, JSONPath and finite resource limits. Guides, checked examples and API reference.">
+<meta name="color-scheme" content="light dark">
+<meta name="swift-json-docs:channel" content="{{channel}}">
+<meta name="swift-json-docs:version" content="{{version}}">
+<meta name="swift-json-docs:commit" content="{{commit}}">
+<meta property="og:title" content="Swift JSON {{version}}">
+<meta property="og:description" content="Exact JSON for Swift, from strict input to validated, changed and streamed output.">
+<link rel="canonical" href="{{site_url}}">
+<link rel="icon" href="{{base}}/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{base}}/assets/site.css">
+<script src="{{base}}/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{site_header}}
+{{preview_banner}}
+
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">Swift 6.2+ · Apple platforms, Linux and WASI</p>
+      <h1 id="hero-title">Read, validate and change JSON with exact numbers.</h1>
+      <p class="lead">Swift JSON keeps every number exact, reports the path of every schema violation and puts finite limits on parsing, validation and queries. {{module_count}} libraries and a command-line tool share one value model, and the package has no dependencies.</p>
+      <p class="actions">
+        <a class="button primary" href="#get-started">Get started</a>
+        <a class="button" href="#reference">API reference</a>
+      </p>
+      <dl class="release-facts" aria-label="Documented source">
+{{release_facts}}
+      </dl>
+    </div>
+    <figure class="hero-art">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{base}}/assets/identity/dark.svg">
+        <img src="{{base}}/assets/identity/light.svg" width="1600" height="540" alt="The Swift JSON wordmark beside a JSON tree that holds an exact integer">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section id="get-started" class="band" aria-labelledby="get-started-title">
+  <div class="wrap">
+    <h2 id="get-started-title">Get started</h2>
+    <p class="section-lead">Read an order whose ID does not fit in a <code>Double</code>. This program was compiled and run against {{version_text}} when this page was built.</p>
+    <ol class="steps">
+      <li>
+        <h3>Add the package</h3>
+        <p>In the <code>dependencies</code> of your <code>Package.swift</code>:</p>
+        <div class="code"><button class="copy" type="button" data-copy="package-line" aria-label="Copy the package dependency">Copy</button><pre id="package-line" tabindex="0" role="region" aria-label="Package dependency"><code>{{package_line}}</code></pre></div>
+        <p>Then give your target the <code>JSON</code> product:</p>
+        <div class="code"><button class="copy" type="button" data-copy="product-line" aria-label="Copy the product dependency">Copy</button><pre id="product-line" tabindex="0" role="region" aria-label="Product dependency"><code>.product(name: "JSON", package: "swift-json")</code></pre></div>
+      </li>
+      <li>
+        <h3>Read an exact order</h3>
+        <p>The <code>main.swift</code> of an executable target:</p>
+        <div class="code"><button class="copy" type="button" data-copy="quickstart" aria-label="Copy the Swift program">Copy</button><pre id="quickstart" tabindex="0" role="region" aria-label="Swift program"><code>{{code:ExactOrder}}</code></pre></div>
+      </li>
+      <li>
+        <h3>Run it</h3>
+        <div class="code"><pre><code>swift run</code></pre></div>
+        {{output:ExactOrder}}
+      </li>
+    </ol>
+    <p><strong>Value and spelling are separate.</strong> The value is always exact: the ID stays {{observed:ExactOrder:9007199254740993}}, and <code>19.90</code> equals <code>19.9</code>. The spelling is a choice you make when writing. By default the writer uses the shortest plain decimal, so <code>19.90</code> becomes <code>19.9</code>. With <code>numberStyle: .preserved</code> it repeats the digits it read, including the trailing zero.</p>
+    <p class="note">Read more in <a href="{{guide:JSON/exactvaluesandcoding}}">Exact values and native coding</a> and <a href="{{guide:JSON/numericfidelity}}">Numeric fidelity</a>. Coming from <code>JSONDecoder</code>? <a href="{{symbol:JSON/json/decoder}}">JSON.Decoder</a> and <a href="{{symbol:JSON/json/encoder}}">JSON.Encoder</a> work with your <code>Codable</code> types.</p>
+  </div>
+</section>
+
+<section id="capabilities" class="band alt" aria-labelledby="capabilities-title">
+  <div class="wrap">
+    <h2 id="capabilities-title">What Swift JSON does</h2>
+
+    <article class="feature" aria-labelledby="f-exact">
+      <div class="feature-text">
+        <p class="eyebrow">Exact values</p>
+        <h3 id="f-exact">The data you read is the data you keep</h3>
+        <p>Numbers are stored as exact decimals, not as binary floating point. Text and keys are compared by their Unicode scalars. Input that other parsers accept in silence, such as a repeated key, is an error.</p>
+        <ul class="checks">
+          <li>Converting to <code>Double</code> is exact or fails, unless you ask for rounding.</li>
+          <li>A missing member and an explicit <code>null</code> stay distinct.</li>
+          <li>Objects keep their member order.</li>
+        </ul>
+        <p class="links"><a href="{{module:JSON}}">JSON</a> · <a href="{{guide:JSON/numericfidelity}}">Numeric fidelity</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="How values are kept">
+        <table class="facts-table">
+          <thead><tr><th scope="col">Input</th><th scope="col">Observed</th></tr></thead>
+          <tbody>
+            <tr><td><code>9007199254740993</code></td><td>{{observed:ExactOrder:9007199254740993}} as an integer<br>{{observed:ExactOrder:9007199254740992}} after a trip through <code>Double</code></td></tr>
+            <tr><td><code>19.90</code></td><td>equals <code>19.9</code><br>written as {{observed:ExactOrder:19.9}} or, preserved, {{observed:ExactOrder:19.90}}</td></tr>
+            <tr><td>two <code>"amount"</code> keys</td><td>{{observed:StrictInput:duplicateKey}} at {{observed:StrictInput:byte 49}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-schema">
+      <div class="feature-text">
+        <p class="eyebrow">JSON Schema</p>
+        <h3 id="f-schema">Validation that says where and why</h3>
+        <p>Compile a Draft 2020-12 schema once and share the plan between tasks. Every violation names the value and the rule it broke. Compilation and validation never fetch a URL; you supply referenced schemas yourself.</p>
+        <ul class="checks">
+          <li>Decimal rules such as <code>multipleOf: 0.01</code> are evaluated exactly.</li>
+          <li>An invalid document is a result. A broken schema or an exhausted budget is an error.</li>
+        </ul>
+        <p class="links"><a href="{{module:JSONSchema}}">JSONSchema</a> · <a href="{{guide:JSONSchema/offlinevalidation}}">Offline schema validation</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Violations found in the invalid order">
+        <table class="facts-table">
+          <thead><tr><th scope="col">Value in the order</th><th scope="col">Failed rule</th></tr></thead>
+          <tbody>
+            <tr><td>{{observed:SchemaDiagnostics:/currency}}</td><td>{{observed:SchemaDiagnostics:enum}}</td></tr>
+            <tr><td>{{observed:SchemaDiagnostics:/amount}}</td><td>{{observed:SchemaDiagnostics:multipleOf}}</td></tr>
+            <tr><td>{{observed:SchemaDiagnostics:/items/0/quantity}}</td><td>{{observed:SchemaDiagnostics:minimum}}</td></tr>
+            <tr><td>{{observed:SchemaDiagnostics:/items/1}}</td><td>{{observed:SchemaDiagnostics:required}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-change">
+      <div class="feature-text">
+        <p class="eyebrow">JSON Patch and JSONPath</p>
+        <h3 id="f-change">Change a document, or find what is in it</h3>
+        <p>JSON Patch applies a list of edits as one step: if any operation or test fails, you get an error and your original value is unchanged. JSONPath returns every match with its exact location, in order.</p>
+        <ul class="checks">
+          <li>RFC 6902 JSON Patch, including the difference between two documents, and RFC 7396 Merge Patch.</li>
+          <li>RFC 9535 JSONPath, with queries that you compile once and reuse.</li>
+        </ul>
+        <p class="links"><a href="{{module:JSONPatch}}">JSONPatch</a> · <a href="{{module:JSONPath}}">JSONPath</a> · <a href="{{guide:JSONPatch/applyingpatches}}">Applying patches</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Patch and query results">
+        <table class="facts-table">
+          <thead><tr><th scope="col">Operation</th><th scope="col">Observed</th></tr></thead>
+          <tbody>
+            <tr><td>Test, then replace the amount</td><td>{{observed:PatchApply:19.90 -> 24.85}}</td></tr>
+            <tr><td>Test against a stale amount</td><td>{{observed:PatchRejected:failedTest}}, nothing changed</td></tr>
+            <tr><td><code>$.items[?@.price &lt; 5].sku</code></td><td>{{observed:PathQuery:"A-100"}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-stream">
+      <div class="feature-text">
+        <p class="eyebrow">Streaming and limits</p>
+        <h3 id="f-stream">Know when a stream is complete, and what it may cost</h3>
+        <p>Read values as the bytes arrive. The reader pulls the next chunk only when you ask for more, and a stream that breaks off ends in an error, never in a shorter success. Parsing, validation, queries and patches have limits for input size, depth, retained data and work.</p>
+        <ul class="checks">
+          <li>NDJSON, RFC 7464 text sequences, large root arrays and single documents.</li>
+          <li>Limits are finite by default. Lower them for untrusted input.</li>
+          <li>Cancelling a task stops the work.</li>
+        </ul>
+        <p class="links"><a href="{{module:JSONStreaming}}">JSONStreaming</a> · <a href="{{guide:JSONStreaming/completionandbackpressure}}">Completion and backpressure</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Stream and limit results">
+        <table class="facts-table">
+          <thead><tr><th scope="col">Input</th><th scope="col">Observed</th></tr></thead>
+          <tbody>
+            <tr><td>Three complete records</td><td>{{observed:StreamComplete:complete: 3 records}}</td></tr>
+            <tr><td>Cut off in the third record</td><td>{{observed:StreamTruncated:unexpectedEOF}} in {{observed:StreamTruncated:record 3}}</td></tr>
+            <tr><td>An order over the input limit</td><td>{{observed:InputBudget:limitExceeded}}: {{observed:InputBudget:inputBytes}} is 128, the order {{observed:InputBudget:needs 216}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-tools">
+      <div class="feature-text">
+        <p class="eyebrow">Command line and Developer Kit</p>
+        <h3 id="f-tools">The same engine outside your app</h3>
+        <p><code>swift-json</code> formats, validates, patches, queries and renders JSON from a shell. Its exit status separates an invalid document from a failed operation, so scripts can act on it.</p>
+        <p>The Developer Kit is a skill for coding agents. It finds the version your project uses, picks the matching products and checks the result in your code. Kit {{kit_version}} ships with this source and was validated with Swift JSON {{kit_library}}.</p>
+      </div>
+      <ul class="formats" aria-label="Tools and guides">
+        <li><a href="{{guide:JSON/commandline}}"><strong>CLI</strong><span>swift-json, from the shell</span></a></li>
+        <li><a href="{{source_blob}}/Documentation/AgentDeveloperKit.md"><strong>Kit</strong><span>a skill for coding agents</span></a></li>
+        <li><a href="{{base}}/developer/"><strong>Guide</strong><span>{{task_count}} tasks as complete programs</span></a></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section id="gallery" class="band" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <h2 id="gallery-title">Gallery</h2>
+    <p class="section-lead">One order, followed through the libraries, including the cases that fail. Every program and command below ran against {{version_text}} while this site was built, and the build stops if an output changes.</p>
+    <ul class="jump" aria-label="Gallery examples">
+      <li><a href="#strict-input">Strict input</a></li>
+      <li><a href="#schema">JSON Schema</a></li>
+      <li><a href="#patch">JSON Patch</a></li>
+      <li><a href="#jsonpath">JSONPath</a></li>
+      <li><a href="#streaming">Streaming</a></li>
+      <li><a href="#limits">Limits</a></li>
+      <li><a href="#command-line">Command line</a></li>
+    </ul>
+    {{input:order.json}}
+
+    <article class="example" id="strict-input" aria-labelledby="strict-input-title">
+      <h3 id="strict-input-title">Reject ambiguous input</h3>
+      <p>This order states its amount twice. Many parsers keep one of the two and say nothing. Swift JSON reports the second key and its position.</p>
+      <div class="pair">
+        <div>{{input:duplicate-key.json}}</div>
+        <div>{{program:StrictInput}}{{output:StrictInput}}</div>
+      </div>
+      <p class="links"><a href="{{symbol:JSON/jsonfailure}}">JSONFailure</a> · <a href="{{guide:JSON/locationinterop}}">Locations and structured diagnostics</a></p>
+    </article>
+
+    <article class="example" id="schema" aria-labelledby="schema-title">
+      <h3 id="schema-title">Validate an order offline</h3>
+      <p>The schema asks for a known currency, an amount in whole cents and at least one item with a positive quantity.</p>
+      <h4 class="case">The order is valid</h4>
+      <div class="pair">
+        <div>{{input:order.schema.json}}</div>
+        <div>{{program:SchemaValid}}{{output:SchemaValid}}</div>
+      </div>
+      <h4 class="case">An invalid order names every problem</h4>
+      <div class="pair">
+        <div>{{input:invalid-order.json}}</div>
+        <div>{{program:SchemaDiagnostics}}{{output:SchemaDiagnostics}}</div>
+      </div>
+      <p class="links"><a href="{{guide:JSONSchema/offlinevalidation}}">Offline schema validation</a> · <a href="{{symbol:JSONSchema/jsonvalidationissue}}">JSONValidationIssue</a></p>
+    </article>
+
+    <article class="example" id="patch" aria-labelledby="patch-title">
+      <h3 id="patch-title">Change an order safely</h3>
+      <p>A <code>test</code> operation guards the edit: the patch applies only if the order still has the amount the author of the patch saw.</p>
+      <h4 class="case">The test passes and both edits apply</h4>
+      <div class="pair">
+        <div>{{input:order.patch.json}}</div>
+        <div>{{program:PatchApply}}{{output:PatchApply}}</div>
+      </div>
+      <h4 class="case">The test fails and nothing changes</h4>
+      <div class="pair">
+        <div>{{input:stale.patch.json}}</div>
+        <div>{{program:PatchRejected}}{{output:PatchRejected}}</div>
+      </div>
+      <p class="links"><a href="{{guide:JSONPatch/applyingpatches}}">Choosing and applying patches</a> · <a href="{{symbol:JSONPatch/jsonpatch}}">JSONPatch</a></p>
+    </article>
+
+    <article class="example" id="jsonpath" aria-labelledby="jsonpath-title">
+      <h3 id="jsonpath-title">Find items with a bounded query</h3>
+      <p>Select the SKU of every item that costs less than 5. The query may use at most 10,000 units of work; a query that needs more fails instead of returning part of the matches.</p>
+      <div class="pair">
+        <div><div class="panel"><header>Query</header><pre><code>$.items[?@.price &lt; 5].sku</code></pre></div><p class="note">Input: <a href="{{base}}/gallery/inputs/order.json">order.json</a>, shown above.</p></div>
+        <div>{{program:PathQuery}}{{output:PathQuery}}</div>
+      </div>
+      <p class="links"><a href="{{guide:JSONPath/boundedqueries}}">Bounded queries</a> · <a href="{{symbol:JSONPath/jsonpathmatch}}">JSONPathMatch</a></p>
+    </article>
+
+    <article class="example" id="streaming" aria-labelledby="streaming-title">
+      <h3 id="streaming-title">Stream orders to a certain end</h3>
+      <p>Each line is one order, and the bytes arrive 16 at a time. Records are usable as soon as they are complete. The loop ends normally only if the stream does.</p>
+      <h4 class="case">Three records, then the end</h4>
+      <div class="pair">
+        <div>{{input:orders.ndjson}}</div>
+        <div>{{program:StreamComplete}}{{output:StreamComplete}}</div>
+      </div>
+      <h4 class="case">The connection breaks in the third record</h4>
+      <div class="pair">
+        <div>{{input:truncated.ndjson}}</div>
+        <div>{{program:StreamTruncated}}{{output:StreamTruncated}}</div>
+      </div>
+      <p class="links"><a href="{{guide:JSONStreaming/completionandbackpressure}}">Completion and backpressure</a> · <a href="{{symbol:JSONStreaming/ndjsonvaluesequence}}">NDJSONValueSequence</a></p>
+    </article>
+
+    <article class="example" id="limits" aria-labelledby="limits-title">
+      <h3 id="limits-title">Set a limit and read the refusal</h3>
+      <p>The error names the limit, its value and what the input needed.</p>
+      <div class="pair">
+        <div><div class="panel"><header>Limit</header><pre><code>inputBytes = 128</code></pre></div><p class="note">Input: <a href="{{base}}/gallery/inputs/order.json">order.json</a>, shown above.</p></div>
+        <div>{{program:InputBudget}}{{output:InputBudget}}</div>
+      </div>
+      <p class="links"><a href="{{symbol:JSON/jsonlimits}}">JSONLimits</a> · <a href="{{source_blob}}/Documentation/Architecture/ResourceLimits.md">Finite resource accounting</a></p>
+    </article>
+
+    <article class="example" id="command-line" aria-labelledby="command-line-title">
+      <h3 id="command-line-title">The same work from the command line</h3>
+      <p>Build <code>swift-json</code> from the documented source and download the files above:</p>
+      <div class="code"><button class="copy" type="button" data-copy="cli-setup" aria-label="Copy the setup commands">Copy</button><pre id="cli-setup" tabindex="0" role="region" aria-label="Setup commands"><code>{{cli_setup}}</code></pre></div>
+      <p class="note" style="margin-top:16px">Then run any of these in the same folder:</p>
+      <div class="commands">
+{{commands}}
+      </div>
+      <p class="links"><a href="{{guide:JSON/commandline}}">Use the command-line executable</a> · <a href="{{source_blob}}/Documentation/CLI.md">All commands and exit codes</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="reference" class="band alt" aria-labelledby="reference-title">
+  <div class="wrap">
+    <h2 id="reference-title">API reference</h2>
+    <p class="section-lead">Choose a library by what you want to do. Each has an overview, guides and every public declaration, documented from {{version_text}}.</p>
+{{module_groups}}
+    <p class="note">On any reference page, press <kbd>/</kbd> to search its symbols and guides. The bar at the top leads back here.</p>
+    {{frozen_reference}}
+  </div>
+</section>
+</main>
+
+{{site_footer}}
+</body>
+</html>

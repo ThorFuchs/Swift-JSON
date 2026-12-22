@@ -2,9 +2,9 @@
 
 Latest published stable: [1.12.1 — Consumer integration and diagnostic hardening](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1).
 Thirteen libraries plus CLI, fourteen catalogs, macOS 15 / iOS 18 deployment minima,
-Swift 6.4+. See the [release notes](ReleaseNotes/1.12.1.md),
+Swift 6.2+ (qualified on 6.4). See the [release notes](ReleaseNotes/1.12.1.md),
 [publication record](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/Release1.12.1Publication.md), and
-[source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md). The site tracks main;
+[source-line matrix](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Qualification/ReleaseLines.md). The site documents the latest stable release;
 matching release assets provide the frozen reference.
 
 Start with the [Developer guide](DeveloperGuide/README.md) for task selection,
@@ -37,15 +37,16 @@ Release 1.12.1 contains fourteen DocC catalogs: thirteen product references and 
 
 [Browse the public documentation](https://thorfuchs.github.io/Swift-JSON/) or
 [build and view the DocC catalogs locally](DocumentationTooling.md). The site
-tracks `main` and publishes only after the complete required Native CI matrix passes.
+documents the latest stable release and publishes only after the complete required Native CI matrix passes.
 Compiled archives and public symbol graphs remain available in CI artifacts.
 
 The [CLI guide](CLI.md) covers executable workflows and release/source metadata.
-Online references track main; tagged releases include matching compiled catalogues.
+Online references describe the latest stable release; tagged releases include matching compiled catalogues.
 
 ## Behavioral contracts
 
 - [Process decisions (ADRs)](Decisions/0001-lean-process.md)
+- [Swift 6.2 toolchain floor (ADR 0010)](Decisions/0010-swift-6.2-floor.md)
 - [Actual public API and ownership](Architecture/API.md)
 - [Exact numbers, conversion and scalar identity](Architecture/NumbersAndUnicode.md)
 - [Finite resource accounting](Architecture/ResourceLimits.md), [49 metric policies](Architecture/ResourceProfiles.json) and [cap ownership](Qualification/LimitsMatrix.json)

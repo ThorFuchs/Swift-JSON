@@ -5,6 +5,9 @@ import JSON
 /// This is an operational failure, not an instance-invalid verdict.
 public struct JSONSchemaCompilationFailure: Error, Sendable, Equatable {
     /// The schema-compilation condition that failed.
+    ///
+    /// The cases are frozen for all 2.x releases: an exhaustive `switch` keeps
+    /// compiling, and new failures are reported under an existing category.
     public enum Category: String, Sendable {
         /// The schema root is neither an object nor a Boolean.
         case rootKind

@@ -12,7 +12,7 @@ GitHub Actions runs every lane below except `wasm`.
 | --- | --- | --- |
 | `source-preflight` | Linux and macOS, every PR | Public inventory, CLI identity, harness and event-reader tests, HTML asset mirror |
 | `apple` | macOS, every PR | Apple toolchain manifest, build, root tests and Apple-only probes |
-| `docs` | macOS, PRs that touch docs inputs; main | DocC catalogs, API comment coverage, executable guide and README examples, static site |
+| `docs` | macOS, PRs that touch docs inputs; main | DocC catalogs, API comment coverage, executable guide and README examples, stable and candidate website |
 | `linux`, `linux-safety`, `composition` | Linux x86_64 and arm64, every PR | Portable build, tests and consumers; sanitizers; composition scale |
 | `native`, `safety`, `archive`/`archive-pr`, `platform-floor` | macOS, main, release branches and dispatch | Full native qualification, sanitizers, Git-free reproduction, deployment minimums |
 | `wasm` | manual | Swift WASI SDK build and tests under Node and WasmKit ([WebAssembly](../Documentation/Architecture/WebAssembly.md)) |
@@ -41,7 +41,10 @@ python3 -B Scripts/test_inventory.py --names             # every function
 | `python3 -B Scripts/developer_guide.py [--write]` | Check or regenerate the executable developer guide |
 | `python3 -B Scripts/qualify_developer_guide.py --output PATH` | Native Debug/Release execution of every guide |
 | `python3 Scripts/verify_html_assets.py [--write]` | Check or regenerate the JSONRendering asset mirror and CSP hashes |
-| `python3 Scripts/build_documentation_site.py` | Transform qualified DocC archives and verify static routes/assets |
+| `python3 -B Scripts/build_documentation_release.py` | Documentation site of the latest stable release, or of this checkout with `--candidate` ([guide](../Documentation/DocumentationTooling.md#publish-and-preview-the-website)) |
+| `python3 -B Scripts/documentation_gallery.py --output PATH [--write]` | Run the website's examples and compare or accept their output |
+| `python3 -B Scripts/serve_documentation.py [SITE]` | Serve a built site under `/Swift-JSON/`, as GitHub Pages does |
+| `python3 Scripts/build_documentation_site.py` | Assemble and verify the candidate site from qualified DocC archives (docs lane) |
 | `python3 Scripts/qualification_watchdog.py --timeout 900 --output PATH -- COMMAND` | Process-group timeout and native receipt |
 | `python3 Scripts/archive_candidate.py --output PATH` | Public source archive with exact hashes and byte-equal rebuild |
 | `python3 Scripts/qualify_linux_reproduction.py --output PATH` | Source archive, byte-equal rebuild, clean extraction, build/tests and consumer |

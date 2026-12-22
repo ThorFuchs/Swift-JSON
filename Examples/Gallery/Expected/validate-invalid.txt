@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "issues": [
+    {
+      "instanceLocation": "/currency",
+      "keywordLocation": "/properties/currency/enum"
+    },
+    {
+      "instanceLocation": "/amount",
+      "keywordLocation": "/properties/amount/multipleOf"
+    }
+  ],
+  "truncated": true
+}

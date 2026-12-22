@@ -241,12 +241,16 @@ package final class JSONNativeDecoder: Decoder {
         }
         let number = conversionNumber(at: index, tape: tape)
         if let fast = number.fastBinary(T.self) {
-            try state.meter.work(subsystem: .numericWorkUnits); return fast.value
+            try state.meter.work(subsystem: .numericWorkUnits)
+            // `-0` and `-0.0` decode to negative zero, as Foundation's JSONDecoder does.
+            if fast.value == 0 && tape.hasMinusSign(index) { return -fast.value.magnitude }
+            return fast.value
         }
         let text = try number.binaryConversionText(meter: &state.meter)
         try state.meter.checkpoint()
         guard let result = T(text), result.isFinite else { throw DecodingError.dataCorrupted(.init(codingPath: path(), debugDescription: "Floating-point range exceeded")) }
-        try state.meter.checkpoint(); return result
+        try state.meter.checkpoint()
+        return result == 0 && tape.hasMinusSign(index) ? -result.magnitude : result
     }
     /// Decodes the scalar types that need no decoder of their own; nil for any other type.
     /// Type identity is compared first, so other types pay no cast.

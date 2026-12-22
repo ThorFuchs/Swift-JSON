@@ -1,6 +1,6 @@
 # ADR 0002: JSONC as an opt-in input dialect
 
-- Status: proposed for 2.0.0 ([#140](https://github.com/ThorFuchs/Swift-JSON/issues/140))
+- Status: accepted for 2.0.0 ([#140](https://github.com/ThorFuchs/Swift-JSON/issues/140))
 
 ## Context
 

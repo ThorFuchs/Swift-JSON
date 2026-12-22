@@ -1,28 +1,35 @@
-# Swift-JSON
+<!-- swift-banner:start -->
+<h1 align="center" id="swift-json">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Documentation/Identity/compact/dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="Documentation/Identity/compact/light.svg">
+    <img alt="Swift JSON" src="Documentation/Identity/compact/light.png" width="100%">
+  </picture>
+</h1>
+<!-- swift-banner:end -->
 
-[![Release 1.13.0](https://img.shields.io/badge/release-1.13.0-2ea44f)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0)
-[![Swift 6.4+](https://img.shields.io/badge/Swift-6.4%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ThorFuchs/Swift-JSON)](https://github.com/ThorFuchs/Swift-JSON/releases/latest)
 [![Native CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/native.yml)
 [![Linux CI](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON/actions/workflows/linux.yml)
+[![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)](#requirements-and-products)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-555?logo=apple&logoColor=white)](#requirements-and-products)
 [![iOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-555?logo=apple&logoColor=white)](#requirements-and-products)
 [![Linux](https://img.shields.io/badge/Linux-arm64%20%7C%20x86__64-555?logo=linux&logoColor=white)](Documentation/Architecture/Linux.md)
 [![WASI](https://img.shields.io/badge/WASI-wasm32-654FF0?logo=webassembly&logoColor=white)](Documentation/Architecture/WebAssembly.md)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **Exact JSON for modern Swift — from strict input to validated, transformed and canonical output.**
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. `main` is Swift-JSON 2.0, heading
-for `2.0.0-beta.1`: fourteen libraries and a CLI with no external root-package
+cancellation part of the operation contract. Swift-JSON 2.0: fourteen libraries and a CLI with no external root-package
 dependencies, Codable coding near Foundation's cost, direct model coding for
 `@JSONCodable` types at two to four times less, Foundation-style `JSON.Decoder`/`JSON.Encoder`,
-typed throws, opt-in JSONC and a Foundation Models bridge. The latest published
-release is 1.13.0. Moving from 1.x: [migration guide](Documentation/Migration/2.0.md);
+typed throws, opt-in JSONC and a Foundation Models bridge. For the current stable version, see the
+[latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest). Moving from 1.x: [migration guide](Documentation/Migration/2.0.md);
 what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 
-[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0) · [Developer kit](Documentation/AgentDeveloperKit.md)
+[Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) · [Developer kit](Documentation/AgentDeveloperKit.md)
 
 ## What's new
 
@@ -80,7 +87,7 @@ familiar route from Swift models to the exact value model.
 
 | Requirement | Supported baseline |
 | --- | --- |
-| Swift tools and compiler | 6.4 or later |
+| Swift tools and compiler | 6.2 or later (6.2.0 and 6.2.3 tested on Linux in CI; full qualification on 6.4) |
 | Swift language mode | 6 |
 | Deployment target | macOS 15, iOS/iPadOS 18, tvOS 18, watchOS 11, visionOS 2 and later; Linux; WASI |
 | Development SDK | macOS/SDK 27 (Xcode 27) for Swift 6.4 |
@@ -142,11 +149,11 @@ earlier stage receipts retain their original source and unfinished gates.
 Add the package to your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "1.13.0")
+.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0")
 ```
 
-For the 2.0 line, depend on the pre-release once it is tagged:
-`.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0-beta.1")`.
+1.x clients: the [migration guide](Documentation/Migration/2.0.md) lists every
+change; 1.x fixes land on `release/1.x` on request (latest 1.x: 1.14.0).
 
 Then add products to your target dependencies:
 
@@ -158,12 +165,12 @@ Then add products to your target dependencies:
 Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
 `JSONSchemaDSL` or (2.0) `JSONFoundationModels` in the same way when needed. A local checkout can use
-`.package(path: "../Swift-JSON")`. The requirement above accepts compatible 1.x
-releases from 1.13.0; use `exact: "1.13.0"` when reproducing this release.
+`.package(path: "../Swift-JSON")`. The requirement above accepts compatible 2.x
+releases from 2.0.0; use `exact: "2.0.1"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
-The website tracks `main`; release assets include compiled DocC catalogs for the
+The website documents the latest stable release; release assets include compiled DocC catalogs for the
 exact released source.
 
 ## 1.11 — bounded queries and diagnostics
@@ -648,7 +655,7 @@ Choose a task in the [Developer guide](Documentation/DeveloperGuide/README.md):
 Everyday, Control and Expert paths cover all library products through
 standalone source-bound examples. The original task examples use the 1.11.0
 API surface and were admitted in 1.12.0; the additional 1.12 guides require 1.12.0+.
-Use the latest published release (1.13.0) for new integrations.
+Use the [latest stable release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) for new integrations.
 
 Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSON](https://thorfuchs.github.io/Swift-JSON/JSON/documentation/json/),
@@ -664,15 +671,15 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
 [JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
-The site tracks `main` and publishes only after the complete required Native CI matrix passes.
-For the exact 1.13.0 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/1.13.0/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.13.0/Swift-JSON-1.13.0-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/1.13.0/Swift-JSON-1.13.0-DocC.MANIFEST.sha256).
+The site documents the latest stable release and publishes only after the complete required Native CI matrix passes.
+For the exact 2.0.1 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.0.1/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 1.13.0 includes fourteen catalogs: thirteen library references and the
+Release 2.0.0 includes fourteen catalogs: thirteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -718,7 +725,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the thirteen libraries in 1.13.0. It provides strict
+`swift-json` accompanies the thirteen libraries in 2.0.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
@@ -739,9 +746,9 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 1.13.0 has thirteen libraries plus the executable, with no external root
+Release 2.0.0 has thirteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
-with Swift 6.4+ (`swift build -c release --product swift-json`), or use
+with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
 
 ```sh
@@ -762,7 +769,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. The published 1.13.0 reports `1.13.0`
+deterministic source digest. Release 2.0.1 reports `2.0.1`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 

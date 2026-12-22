@@ -236,10 +236,22 @@ extension JSONCommand {
         /// Tab-indented plain text.
         case text
     }
-    /// Color scheme of rendered HTML.
-    public enum Theme: String, Sendable, Hashable { case system, light, dark }
-    /// Behavior of rendered HTML.
-    public enum Presentation: String, Sendable, Hashable { case `static`, interactive }
+    /// Color scheme of rendered HTML (`--theme`).
+    public enum Theme: String, Sendable, Hashable {
+        /// Follow the reader's light or dark appearance.
+        case system
+        /// Always light.
+        case light
+        /// Always dark.
+        case dark
+    }
+    /// Behavior of rendered HTML (`--presentation`).
+    public enum Presentation: String, Sendable, Hashable {
+        /// A formatted page without scripts.
+        case `static`
+        /// A page with an outline, search and JSON Pointer actions.
+        case interactive
+    }
 
     /// `render`: renders the document as HTML, Markdown or text.
     public static func render(_ format: RenderFormat = .html()) -> JSONCommand {

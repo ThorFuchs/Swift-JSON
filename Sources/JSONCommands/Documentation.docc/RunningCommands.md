@@ -1,0 +1,63 @@
+# Run swift-json commands in-process
+
+Give an app, a server or an agent the same commands as the terminal, with the
+same output.
+
+## Overview
+
+A ``JSONCommand`` is a CLI spelling plus the files it names. Run it on the bytes
+of a document; the result holds what `swift-json` writes to stdout and stderr
+and the exit status it returns:
+
+```swift
+import JSONCommands
+
+let store = #"{"book": [{"title": "Sayings", "price": 8.95}]}"#
+let cheap = try await JSONCommand.jsonPath("$.book[?@.price < 10].title")
+    .run(on: store)
+    .get()
+for match in try cheap.jsonPathMatches() {
+    print(match.path, match.value)        // $['book'][0]['title'] "Sayings"
+}
+```
+
+### Exit statuses are results
+
+Like the CLI, some commands use the exit status to answer: `validate` returns 1
+for an invalid document, `pointer --allow-missing` 4 when nothing matches and
+`query --exit-status` 1 or 4 for a false or missing last value. These runs
+completed, so ``JSONCommandResult/failure`` is `nil` and
+``JSONCommandResult/get()`` does not throw. A failure (exit status 2 or above)
+carries the CLI's category, code and, for resource limits, the metric:
+
+```swift
+let result = await JSONCommand(arguments: ["format", "--indent", "9"]).run(on: "[]")
+result.failure?.category                  // .usage
+result.diagnosticsText                    // "swift-json: usage: invalidIndentation\n"
+```
+
+### Files without a file system
+
+The library never reads or writes files. The document is standard input. A
+schema, a patch or schema resources travel inside the command as
+``JSONCommand/files``; the typed factories name them (`schema.json`,
+`patch.json`, `resource-1.json`, …). A path the command does not carry fails
+with category `io`. `--output out.json` is captured in
+``JSONCommandResult/files`` instead of written.
+
+### The same command in a terminal
+
+``JSONCommand/shellCommand(file:)`` spells a command for a POSIX shell, so an
+app can show the line a person can paste into a terminal:
+
+```swift
+JSONCommand.jsonPath("$..id").shellCommand(file: "data.json")
+// swift-json jsonpath -- '$..id' data.json
+```
+
+### Limits and cancellation
+
+Each run uses one of the CLI's limits profiles (``JSONCommandLimits``,
+`balanced` by default) unless the arguments pass `--limits` or
+`--limits-file`. Cancelling the task ends the run with category `cancelled`
+and exit status 130. Runs execute off the caller's actor.

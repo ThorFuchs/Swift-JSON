@@ -5,6 +5,9 @@ import JSONFilterRuntime
 /// A typed operational or language error without CLI exits or rejected payloads.
 public struct JSONTransformFailure: Error, Sendable, Equatable {
     /// The boundary at which the operation failed.
+    ///
+    /// The cases are frozen for all 2.x releases: an exhaustive `switch` keeps
+    /// compiling, and new failures are reported under an existing category.
     public enum Category: String, Sendable {
         /// Query grammar or declaration failure.
         case compilation

@@ -19,6 +19,10 @@ tags are protected and cannot be moved.
    compiled DocC archive from the `docs` lane and SHA-256 checksums.
 5. **Verify.** Resolve the new tag from a separate SwiftPM consumer. The Developer
    Kit workflow's post-release job can be dispatched for the exact-tag check.
+6. **Website.** Run Native CI on `main` ("Run workflow"). It rebuilds
+   [the documentation site](https://thorfuchs.github.io/Swift-JSON/) from the new tag
+   and publishes it; `build-info.json` there names the version and commit. If a gallery
+   output changed on purpose, update `Examples/Gallery/Expected/` first.
 
 Older release and qualification procedures are kept at commit
 [`b6dfadf`](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/RELEASING.md).

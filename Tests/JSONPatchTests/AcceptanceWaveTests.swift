@@ -33,6 +33,6 @@ import JSONPatch
     #expect(try patch.applying(to: input, options: .init(limits: limits)) == baseline.result)
     limits[.patchWorkUnits] -= 1
     do { _ = try patch.applying(to: input, options: .init(limits: limits)); Issue.record("Missing cumulative refusal") }
-    catch let failure as JSONFailure { #expect(failure.category == .resource && failure.resource?.metric == .patchWorkUnits) }
+    catch let failure { #expect(failure.category == .resource && failure.resource?.metric == .patchWorkUnits) }
     #expect(input.objectValue?["k0"] == .null && input.objectValue?["k63"] == .null)
 }

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- The [documentation website](https://thorfuchs.github.io/Swift-JSON/) has a new landing page, a gallery of checked examples, a grouped module overview and a common header on every DocC page. It now documents the latest stable release instead of `main`, with source links to the tagged commit (#226, [ADR 0012](Documentation/Decisions/0012-stable-documentation-site.md)). Existing addresses keep working.
+
+## 2.0.1 — JSON Schema annotation fixes (2026-12-21)
+
+Patch release: no API changes. Release notes: [2.0.1](Documentation/ReleaseNotes/2.0.1.md).
+
+- Fix two JSON Schema annotation bugs found by the official annotation test suite through Bowtie: `contentSchema` is no longer reported as an annotation when `contentMediaType` is absent (Validation 8.5), and annotations collected while evaluating `propertyNames` no longer appear on the object's property values, in both basic and detailed output. Validation verdicts and errors are unchanged.
+- Accept a `$schema` below a resource root when it repeats the dialect already in effect, instead of failing compilation. Bowtie's smoke check sends `{"$schema": D, "not": {"$schema": D}}` to every implementation. Draft 2020-12 section 8.1.1 says `$schema` MUST NOT appear there, so a different dialect at that position still fails with a dialect error and can never change vocabularies.
+
+## 2.0.0 — Foundation speed, a Swift-native API, JSONC (2026-12-21)
+
+Final release of 2.0: the 2.0.0-beta.1 API plus one addition. Release notes: [2.0.0](Documentation/ReleaseNotes/2.0.0.md). Everything that changed from 1.x is listed under 2.0.0-beta.1 below and in the [migration guide](Documentation/Migration/2.0.md).
+
+- New `JSONNumber.isFloatingPoint` (additive): true for numbers built from a `Double` or `Float` (Codable encoders, `fromFiniteDouble`) and for parsed tokens with a fraction or exponent. The mark survives `JSON` values and the native decoder; equality, hashing and written spelling are unchanged, and `JSONNumber` stays 40 bytes (`originalLexeme` is now a computed property, [ADR 0011](Documentation/Decisions/0011-floating-point-identity.md), #219). Lets template engines such as Swift-Liquid print `2.0` for a Double again.
+- Negative zero: an encoded `Double`/`Float` `-0.0` keeps the lexeme `-0.0`, and `-0`/`-0.0` decode to negative zero as with Foundation (2.0.0-beta.1 returned positive zero).
+- Migration guide: `compileWithReport` replacements for JSONSchemaCompiler and JSONTransformProgram, cancellation in catch chains, Double lexeme change.
+- Migration guide: documents that `JSONExportDocument.prepareWithReport` and `preparingPDFWithReport` keep their report methods in 2.0.
+- README points to 2.0.0 as the latest release.
+- `JSONTransformFailure.Category`, `JSONSchemaCompilationFailure.Category` and `JSONSchemaEvaluationFailure.Category` stay exhaustive enums and are frozen for 2.x (documented in the migration guide and on the types).
+
 ## 2.0.0-beta.1 — Foundation speed, a Swift-native API, JSONC (2026-12-19)
 
 First beta of 2.0; it freezes the public API ([baseline](Documentation/Architecture/PublicAPI.txt)). Until 2.0.0 only additions and fixes land. Release notes: [2.0.0-beta.1](Documentation/ReleaseNotes/2.0.0-beta.1.md).
@@ -15,12 +35,13 @@ client needs is in the [migration guide](Documentation/Migration/2.0.md).
 - Typed DSLs: `JSON.makeObject`/`JSON.makeArray` with `JSONField`/`JSONElement`, schema components such as `JSONObjectSchema` and `JSONProperty` ([ADR 0003](Documentation/Decisions/0003-typed-dsls.md), #187).
 - Failure codes, categories and operation domains are open `RawRepresentable` structs; a `switch` needs a `default` (#193).
 - Cancellation is `JSONFailure.cancelled` (category `.cancellation`) instead of `CancellationError`; pure operations (parser, writer, canonical writer, Pointer, Patch, Merge Patch, JSONPath evaluation) declare `throws(JSONFailure)` (#209).
-- One method per operation: the `…WithReport` twins are gone; pass `statistics: &statistics` or use `JSONOperationReport.collecting` (#194, #196).
+- One method per operation: the `…WithReport` twins are gone (except export and PDF preparation); pass `statistics: &statistics` or use `JSONOperationReport.collecting` (#194, #196).
 - Plain decimal number spelling and Foundation-compatible `Decimal`/`URL` coding (#165; details below).
 - Reported work counters such as `workUnits` are implementation-defined and changed with the performance rebuild; limits, failure categories and verdicts are unchanged.
 
 ### New
 
+- Lower the toolchain floor to Swift 6.2: the manifest declares `swift-tools-version: 6.2` ([ADR 0010](Documentation/Decisions/0010-swift-6.2-floor.md)). A few spellings that Swift 6.2 rejects or crashes on were changed without behavior changes (`JSONSHA256.finalize`, the schema example transport, `TransformRuntimeContext.init`, a key-hash loop, redundant `as JSONFailure` casts in tests). A new CI workflow builds and tests on Swift 6.2.0 and 6.2.3, debug and release.
 - Foundation-style `JSON.Decoder`/`JSON.Encoder` and `JSON.decode`/`JSON.encode` on shared `JSONCodingOptions`, with date, data, key and non-finite strategies ([ADR 0006](Documentation/Decisions/0006-foundation-style-coding.md), #209).
 - Value ergonomics: dictionary and string literals, `[key]`/`[index]`/`[pointer:]` subscripts, `intValue`/`doubleValue`, `description`, `JSONNumber: Comparable` (#190).
 - Byte collections as parser and decoder input; `into: inout [UInt8]` writer and encoder output (#209).

@@ -1,8 +1,10 @@
 # Release roadmap
 
-Updated 19 December 2026. The latest published release is
-[1.13.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.13.0).
-`main` is the 2.0 line. Planning lives in GitHub milestones and issues; this page
+Updated 21 December 2026. The latest published release is
+[2.0.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.1)
+([release notes](ReleaseNotes/2.0.1.md), JSON Schema annotation fixes on top of
+[2.0.0](ReleaseNotes/2.0.0.md)); 1.x continues on `release/1.x` (1.14.0).
+`main` is the 2.x line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
 programme and its gates) is kept at
 [33a5f1d](https://github.com/ThorFuchs/Swift-JSON/blob/33a5f1d/Documentation/ReleaseRoadmap.md).
@@ -40,15 +42,17 @@ Done on `main`:
 (`Documentation/Architecture/PublicAPI.txt`, checked by the docs lane), a complete
 migration guide, README and CHANGELOG. The release preparation sets the CLI
 version to `2.0.0-beta.1` and adds the [release notes](ReleaseNotes/2.0.0-beta.1.md);
-the GitHub release is a prerelease, so 1.13.0 stays the latest stable release.
-Tag and release are maintainer actions.
+the GitHub release was a prerelease (tagged 20 December 2026).
+2.0.0 follows with the same API: the release preparation sets the CLI version to
+`2.0.0` and adds the [release notes](ReleaseNotes/2.0.0.md). Tag and release are
+maintainer actions.
 
-Between beta and 2.0.0 only additions and fixes land: macro parity and the
-`#json` / `#jsonPath` macros in Swift-JSON-Macros, and the rest of W6 module
-performance (#201) and W7 SWAR scanning (#202).
+Before 2.0.0 the macro parity work and the `#json` / `#jsonPath` macros landed in
+Swift-JSON-Macros, together with W6 module performance (#201) and W7 SWAR
+scanning (#202).
 
 Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
-(#12) and Swift-JSON-Hummingbird adopt 2.0 at the beta tag.
+(#12), Swift-JSON-Hummingbird and Swift-JSON-Macros adopted 2.0 at the beta tag.
 
 ## 2.1.0 — CLI, tooling and generation on the 2.0 API
 

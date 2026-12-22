@@ -1,0 +1,47 @@
+name: Swift 6.2 floor
+# The manifest declares swift-tools-version 6.2, so consumers on Swift 6.2 can
+# depend on Swift-JSON. This workflow keeps that floor honest: it builds and runs
+# the root test suite on the oldest supported 6.2 releases, in debug and release.
+# Full qualification (sanitizers, WASI, native lanes) stays on Swift 6.4.
+on:
+  push:
+    branches: [main, 'release/1.x']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: swift62-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  floor:
+    name: Swift ${{ matrix.swift }} / ${{ matrix.configuration }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: ['6.2.0', '6.2.3']
+        configuration: [debug, release]
+        include:
+          # Official Swift Ubuntu 24.04 images, pinned by digest.
+          - swift: '6.2.0'
+            image: swift@sha256:471acf16d3ce9b270d2f15ea177b0e150bdf1595ae2acfcc4932d1a03f43c3fd
+          - swift: '6.2.3'
+            image: swift@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: swift --version
+      # Swift 6.2 runs every test target in one process. The streaming tests
+      # (qaStreaming*) await other tasks under 60-second time limits; next to the
+      # CPU-bound suites they can starve on a 4-core runner. So the suite runs in
+      # two invocations: everything else first, then the streaming tests alone.
+      - name: Build and test (all but streaming)
+        run: swift test -c '${{ matrix.configuration }}' --disable-xctest --skip qaStreaming
+      - name: Test (streaming)
+        run: swift test -c '${{ matrix.configuration }}' --disable-xctest --filter qaStreaming

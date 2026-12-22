@@ -133,10 +133,10 @@ private func expectInexact(_ body: () throws -> Void) {
     #expect(try JSONCanonicalWriter(limits: limits).write(root) == report.result)
     limits[.outputBytes] = 23
     do { _ = try JSONCanonicalWriter(limits: limits).write(root); Issue.record("Expected an output limit failure") }
-    catch let failure as JSONFailure { #expect(failure.code == .limitExceeded && failure.resource?.metric == .outputBytes) }
+    catch let failure { #expect(failure.code == .limitExceeded && failure.resource?.metric == .outputBytes) }
     limits = .balanced; limits[.maxDepth] = 1
     do { _ = try JSONCanonicalWriter(limits: limits).write(root); Issue.record("Expected a depth limit failure") }
-    catch let failure as JSONFailure { #expect(failure.category == .resource) }
+    catch let failure { #expect(failure.category == .resource) }
 }
 
 @Test func cancelledCanonicalWritingThrowsCancellation() async {

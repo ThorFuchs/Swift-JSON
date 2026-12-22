@@ -1,0 +1,33 @@
+{
+  "comment": "Navigation content of the documentation site. Scripts/documentation_pages.py reads it; the published modules come from the documented source.",
+  "groups": [
+    {"id": "values", "title": "Values and coding", "summary": "Read, build and write exact JSON.", "modules": [
+      {"name": "JSON", "entry": "JSON", "text": "Exact values, strict parsing and writing, Codable, JSON Pointer, limits and diagnostics. Start here."},
+      {"name": "JSONValueDSL", "entry": "JSONField", "text": "Write objects and arrays in Swift with a result builder."},
+      {"name": "JSONBridges", "text": "Convert to and from the Any values that JSONSerialization uses."}
+    ]},
+    {"id": "schemas", "title": "Schemas", "summary": "Describe data, check it and explain what is wrong.", "modules": [
+      {"name": "JSONSchema", "entry": "JSONSchemaCompiler", "text": "Compile Draft 2020-12 schemas and validate offline, with the path of every violation."},
+      {"name": "JSONSchemaDSL", "entry": "JSONObjectSchema", "text": "Write schemas in Swift, checked by the same compiler."},
+      {"name": "JSONSchemaExamples", "entry": "JSONSchemaExampleGenerator", "text": "Generate repeatable example values that pass their schema."},
+      {"name": "JSONFoundationModels", "entry": "JSONGenerationSchemaProfile", "text": "Use exact values and JSON Schema with Apple's Foundation Models framework."}
+    ]},
+    {"id": "queries", "title": "Queries and changes", "summary": "Find, inspect, change and transform parts of a document.", "modules": [
+      {"name": "JSONPath", "entry": "JSONPathCompiler", "text": "Run RFC 9535 queries and get every match with its exact path."},
+      {"name": "JSONPatch", "entry": "JSONPatch", "text": "Apply JSON Patch (RFC 6902) and Merge Patch (RFC 7396) as one step, or compute a difference."},
+      {"name": "JSONTransform", "entry": "JSONTransformProgram", "text": "Compile a filter once and pull its results one at a time."},
+      {"name": "JSONInspection", "entry": "JSONStructuralSnapshot", "text": "Walk a document and study its structure: tables, sets, matrices and graphs."},
+      {"name": "JSONCommands", "entry": "JSONCommand", "text": "Run the swift-json commands in your app and get exactly what the CLI prints."}
+    ]},
+    {"id": "streams", "title": "Streams and presentation", "summary": "Handle data as it arrives, and show it to people.", "modules": [
+      {"name": "JSONStreaming", "entry": "NDJSONValueSequence", "text": "Read NDJSON, text sequences and large arrays as async sequences, and write with backpressure."},
+      {"name": "JSONRendering", "entry": "JSONHTMLRenderer", "text": "Render JSON as standalone HTML, PDF, Markdown or text."}
+    ]}
+  ],
+  "support": {"name": "JSONDSLCore", "text": "Shared structure behind the two DSL libraries. You do not import it yourself."},
+  "related": [
+    {"name": "Swift-JSON-Macros", "url": "https://github.com/ThorFuchs/Swift-JSON-Macros", "text": "@JSONCodable and checked JSON and JSONPath literals"},
+    {"name": "Swift-JSON-Vapor", "url": "https://github.com/ThorFuchs/Swift-JSON-Vapor", "text": "Vapor integration"},
+    {"name": "Swift-JSON-Hummingbird", "url": "https://github.com/ThorFuchs/Swift-JSON-Hummingbird", "text": "Hummingbird integration"}
+  ]
+}

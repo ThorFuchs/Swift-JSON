@@ -50,7 +50,7 @@ struct SchemaExampleRandom: ~Copyable {
 // A finite transport buffer; trace bytes share the native diagnostic byte quota.
 struct SchemaExampleTransport: ~Copyable {
     private(set) var bytes: [UInt8] = []
-    let isTrace: Bool
+    private(set) var isTrace: Bool  // var, not let: Swift 6.2 rejects a mutating call in init of a ~Copyable struct with a let field
     init(header: String, isTrace: Bool = false, meter: inout JSONWorkMeter) throws {
         self.isTrace = isTrace
         for byte in header.utf8 { try append(byte, meter: &meter) }

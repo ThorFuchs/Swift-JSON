@@ -69,7 +69,7 @@ statistics; the consumer imports no private meters.
 | `.build/handoff/docc/receipt.json` | Commands, toolchain, counts, exits and diagnostics |
 | `.build/handoff/docc/compiled-catalogs.tar.gz` | All fourteen development catalogs with exact native filenames |
 | `.build/handoff/docc/compiled-catalogs.MANIFEST.sha256` | Hashes for every archived catalog file |
-| `.build/handoff/pages/site/` | Static site, task-oriented Developer Guide and all fourteen development references |
+| `.build/handoff/pages/site/` | Candidate site of this checkout: landing page, gallery, Developer Guide and all fourteen references |
 | `.build/handoff/pages/receipt.json` | Transformations, input/output hashes and route/asset verification |
 
 Open a `.doccarchive` in Xcode for the compiled reference. To preview a source
@@ -86,7 +86,7 @@ Use the URL printed by DocC. Substitute another product's catalog, graph directo
 and bundle identifier to preview it. Generated output is ignored and uploaded as
 Native CI artifacts, with 30-day hosted retention. Source catalogs and build scripts
 are versioned. [GitHub Pages](https://thorfuchs.github.io/Swift-JSON/) serves the
-same qualified references from `main`.
+references of the latest stable release, built the same way from its tag.
 
 CI transports the compiled catalogs in a tar archive because native DocC filenames
 can contain colons, which GitHub's artifact uploader rejects as individual files.
@@ -96,40 +96,91 @@ The manifest and receipt preserve file-level and archive-level digests.
 
 ## Publish and preview the website
 
-Each Native CI documentation build reads GitHub's
-[latest published release endpoint](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-once, using its existing read-only repository token. Drafts and prereleases are
-rejected. The exact response is retained as
-`.build/handoff/pages/latest-release.json`; its SHA-256, release ID, tag and
-publication time are recorded in the Pages receipt and public `build-info.json`.
-The landing page derives its stable version, tagged source link and any available
-compiled DocC download from that snapshot. A failed request or invalid configured
-snapshot fails the CI build instead of reusing a stale release label. This lookup
-adds no network behavior to the libraries or the rendered website.
+[The website](https://thorfuchs.github.io/Swift-JSON/) documents the latest stable
+release, not `main`. The docs lane builds two sites with the same scripts:
 
-The references continue to track the checked-out source, independently of the
-latest stable release. The source version comes from the existing CLI release
-version declaration; the landing heading has no manually maintained version.
-Release metadata refreshes whenever the documentation lane runs. For a local
-build with the same observed release input, fetch or reuse a retained snapshot:
+| Site | Documents | Output | CI artifact |
+| --- | --- | --- | --- |
+| Stable | The tag of the latest stable GitHub release | `.build/handoff/pages/stable/site/` | `github-pages`; published from `main` |
+| Candidate | The checked-out source, with a preview banner | `.build/handoff/pages/site/` | `documentation-candidate-preview`; never published |
+
+The channel, version and commit on the landing page, the bar above every DocC page,
+the source links and `build-info.json` must agree, or the build fails. For the stable
+site, `source_commit` is the tag's commit and `tooling_commit` is the checkout that
+built it: the page design (`Documentation/Site/`), the gallery (`Examples/Gallery/`)
+and the scripts. The candidate site is always `"channel": "development"`.
+
+### Build and look at the site locally
+
+This works on the supported Mac and, as an unqualified preview, on Linux with a
+Swift 6.4 toolchain. Fetch the tags first.
 
 ```sh
-python3 -B Scripts/documentation_release.py --output .build/handoff/pages/latest-release.json
-SWIFT_JSON_RELEASE_METADATA=.build/handoff/pages/latest-release.json python3 -B Scripts/ci.py --lane docs
+python3 -B Scripts/documentation_release.py \
+  --output .build/handoff/pages/latest-release.json \
+  --commit-output .build/handoff/pages/latest-release-commit.json
+python3 -B Scripts/build_documentation_release.py \
+  --metadata .build/handoff/pages/latest-release.json \
+  --commit .build/handoff/pages/latest-release-commit.json
+python3 -B Scripts/serve_documentation.py
 ```
 
-An unconfigured local preview remains offline and uses a version-neutral latest
-release link. An explicitly configured missing or malformed snapshot is an error.
-No release tag or frozen documentation archive is changed by this metadata step.
+Open `http://localhost:8771/Swift-JSON/`. For the checked-out source instead:
 
-The docs lane uses native `docc process-archive transform-for-static-hosting` to
-prepare each qualified archive under `/Swift-JSON/<product>`. A shared landing
-page links all thirteen development product references and guides. The supporting DSL reference
-is also deployed at `/Swift-JSON/JSONDSLCore/documentation/jsondslcore/`, without
-a product card. The build verifies product/guide and supporting-reference routes,
-local HTML links and assets, rejects private-path/credential markers and symlinks,
-and records a file manifest. Only the generated site is packaged for Pages;
-source graphs, command logs and private maintainer records are not website content.
+```sh
+python3 -B Scripts/build_documentation_release.py --candidate --output .build/handoff/pages/candidate
+python3 -B Scripts/serve_documentation.py .build/handoff/pages/candidate/site
+```
+
+A Linux build has no pages for declarations that exist only on Apple platforms. Its
+receipt says so with a `blocked` environment, and the publish job refuses it. To look at a CI
+artifact, extract its `artifact.tar` into an empty folder and pass that folder to
+`serve_documentation.py`.
+
+### What the build does
+
+1. `documentation_release.py` reads GitHub's
+   [latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+   and the commit of its tag. Drafts and prereleases are rejected. Both answers are
+   kept as build inputs; a failed request fails the build.
+2. `build_documentation_release.py` extracts that commit with `git archive`, after
+   comparing it with the local tag. It compiles every catalog with warnings as errors
+   and links each declaration to its source line.
+3. `documentation_gallery.py` builds the gallery programs and `swift-json` against the
+   same source, runs them and compares every output with `Examples/Gallery/Expected/`.
+4. `build_documentation_site.py` assembles the site: DocC's native
+   `transform-for-static-hosting` under `/Swift-JSON/<module>`, the DocC bar and colors,
+   the landing page, the developer guide from the source's own task registry, and the
+   sitemap. `documentation_pages.py` fills the templates; an unknown placeholder, a
+   missing route, a module without a navigation entry in `site.json` or a result that no
+   program printed is an error.
+
+### Change the site
+
+- Text and layout: `Documentation/Site/index.html` and `site.css`. Module descriptions
+  and groups: `site.json`. The guide list of each module comes from its DocC index.
+- Examples: see [Examples/Gallery](../Examples/Gallery/README.md). They must compile
+  against the latest stable release.
+- Addresses: `Documentation/Site/routes.txt` lists the published pages that must stay.
+  When one moves, record `old/ -> new/` there and the build writes a redirect.
+
+### Publish
+
+The publish job runs only on `main`, after all native, safety and docs jobs succeed,
+and deploys the `github-pages` artifact of that run. Just before the deployment it asks
+GitHub again and stops if the release is a draft, a prerelease or superseded, or if the
+tag names another commit. A stopped or failed run leaves the deployed site online.
+Only that job receives `pages: write` and `id-token: write`; the `github-pages`
+environment restricts deployments to `main`. Pull requests build both sites and cannot
+deploy.
+
+A new release does not start a build by itself, because a release event runs on a tag
+and the environment accepts only `main`. Run Native CI on `main` after publishing a
+release ([RELEASING.md](../RELEASING.md)). See
+[ADR 0012](Decisions/0012-stable-documentation-site.md) for the reasons and the
+remaining limits.
+
+### Navigation indexes and browser checks
 
 Authored guide URLs retain `/documentation/documentation/<guide>/`. The native
 DocC client requests `index/documentation/index.json` on those pages, while its
@@ -143,30 +194,9 @@ native docs lane; run them separately with `python3 -B Scripts/test_documentatio
 
 Browser acceptance must also open a guide directly, confirm the sidebar has links
 without a fetching error, follow a sidebar symbol link and return to a guide.
-Repeat direct guide navigation for all ten candidate catalogs and the five schema-example
+Repeat direct guide navigation for all catalogs and the five schema-example
 guides. A successful article render or static HTML-link check alone does not prove
 that the client fetched its navigator index.
-
-The Native CI workflow uploads the exact static artifact. Its separate deployment
-job runs only on `main`, after all native, safety and docs matrix jobs succeed.
-Only that job receives `pages: write` and `id-token: write`. The `github-pages`
-environment restricts deployments to `main`; action versions are pinned by commit.
-PRs build and check the site but cannot deploy it. The deployment job performs no
-Swift compilation or native qualification. See
-[GitHub's custom Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-
-For a browser preview, preserve the project base path with a local alias:
-
-```sh
-mkdir -p .build/handoff/pages/preview
-ln -sfn ../site .build/handoff/pages/preview/Swift-JSON
-python3 -m http.server 8771 --directory .build/handoff/pages/preview
-```
-
-Open `http://localhost:8771/Swift-JSON/`. The preview alias is local only and is
-not included in the deployment artifact. `build-info.json` identifies the source
-commit, native compiler/SDK and CI run; the site tracks the current `main`, without
-claiming a tagged package release. Generated files remain ignored by Git.
 
 ## Write useful API comments
 

@@ -15,7 +15,7 @@ FULL = [('native', 90), ('archive', 90), ('safety', 60), ('docs', 60),
         ('composition', 60), ('platform-floor', 120)]
 PULL_REQUEST = [('apple', 60)]
 DOCS_INPUTS = re.compile(r'^(Sources/|Documentation/|Examples/|README\.md$|Package\.swift$'
-                         r'|Scripts/(build_documentation|documentation_|developer_guide|test_documentation)'
+                         r'|Scripts/(build_documentation|documentation_|serve_documentation|developer_guide|test_documentation)'
                          r'|\.github/workflows/native\.yml$)')
 
 
