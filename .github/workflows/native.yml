@@ -72,10 +72,18 @@ jobs:
         if: matrix.lane == 'docs'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -B Scripts/documentation_release.py --output .build/handoff/pages/latest-release.json
+        run: python3 -B Scripts/documentation_release.py --output .build/handoff/pages/latest-release.json --commit-output .build/handoff/pages/latest-release-commit.json
       - run: python3 -B Scripts/ci.py --lane '${{ matrix.lane }}'
         env:
           SWIFT_JSON_RELEASE_METADATA: ${{ github.workspace }}/.build/handoff/pages/latest-release.json
+      # The public site documents the latest stable release: source, catalogs and examples
+      # come from its tag, the page design and scripts from this checkout.
+      - name: Build stable documentation site
+        if: matrix.lane == 'docs'
+        run: >-
+          python3 -B Scripts/build_documentation_release.py
+          --metadata .build/handoff/pages/latest-release.json
+          --commit .build/handoff/pages/latest-release-commit.json
       - name: Preserve native receipts
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -99,14 +107,32 @@ jobs:
             .build/handoff/docc/dxc0305-consumers/
             .build/handoff/pages/receipt.json
             .build/handoff/pages/latest-release.json
+            .build/handoff/pages/latest-release-commit.json
             .build/handoff/pages/site.MANIFEST.sha256
             .build/handoff/pages/*.log
-      - name: Package qualified documentation site
+            .build/handoff/pages/gallery/*.log
+            .build/handoff/pages/gallery/gallery.json
+            .build/handoff/pages/stable/receipt.json
+            .build/handoff/pages/stable/site.MANIFEST.sha256
+            .build/handoff/pages/stable/*.log
+            .build/handoff/pages/stable/docc/*.log
+            .build/handoff/pages/stable/gallery/*.log
+            .build/handoff/pages/stable/gallery/gallery.json
+      # Only the artifact named github-pages can be published, and only by the main-only job below.
+      - name: Package stable documentation site
         if: matrix.lane == 'docs'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: .build/handoff/pages/site
+          path: .build/handoff/pages/stable/site
           include-hidden-files: true # Preserve the verified .nojekyll file; only the generated site is uploaded.
+      - name: Package candidate documentation preview
+        if: matrix.lane == 'docs'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          name: documentation-candidate-preview
+          path: .build/handoff/pages/site
+          retention-days: 14
+          include-hidden-files: true
   required:
     # The canonical gate and three protected legacy aliases are identical.
     # Remove the aliases only after the new contexts protect main.
@@ -144,6 +170,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Read the stable build receipt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-docs
+          path: .build/native-docs
+      # Drafts, prereleases, superseded releases and moved tags stop here; the last
+      # deployed site stays online.
+      - name: Recheck release and tag commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B Scripts/documentation_release.py --recheck .build/native-docs/handoff/pages/stable/receipt.json
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - name: Publish qualified documentation

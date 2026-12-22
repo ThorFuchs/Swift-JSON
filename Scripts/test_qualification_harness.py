@@ -341,6 +341,11 @@ class HarnessTests(unittest.TestCase):
         self.assertLess(ARCHIVE_COMMAND_TIMEOUT_SECONDS, 90 * 60)
         self.assertIn("if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'", native['publish'])
         self.assertIn('needs: [qualification, required]', native['publish'])
+        # Only the stable build is packaged for Pages, and it is rechecked before deployment.
+        self.assertLess(native['publish'].index('documentation_release.py --recheck'), native['publish'].index('actions/deploy-pages@'))
+        self.assertIn('path: .build/handoff/pages/stable/site\n', native['qualification'])
+        self.assertIn('name: documentation-candidate-preview\n          path: .build/handoff/pages/site\n', native['qualification'])
+        self.assertNotIn('pages: write', native['qualification'])
         _, linux = self.workflow_jobs('linux.yml')
         self.assertNotIn('publish', linux)
         self.assertIn('swift@sha256:31d14d727f4451f25e29bac9c42563a098c39ac66415e8bad970f48038e38aca', linux['qualification'])

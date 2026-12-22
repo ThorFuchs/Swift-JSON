@@ -7,6 +7,7 @@ replace applicable licenses on adapted source, data or qualification fixtures.
 | --- | --- |
 | RhoePlatform/RhoeJSON, commit 51d37acc137422065b07ebeb7e4ecdb2d02b99ee | Selected API/concept adaptations; Apache-2.0. Original LICENSE and NOTICE retained under Licenses/RhoeJSON. The reference clone is not distributed. |
 | ridiculousfish/regress, pinned in UpstreamPins.json | Selectively adapted private native regex VM; Apache-2.0 alternative selected, both upstream licenses retained under Licenses. |
+| ThorFuchs/Swift-Math-Engine, commit 670ed0f | Documentation website layout, styles, DocC bar and preview server, adapted in Documentation/Site and Scripts (Apache-2.0, same author). Website only; not part of any library. |
 | JSONTestSuite and JSON-Schema-Test-Suite | Pinned fixtures and complete upstream licenses under Tests/Fixtures/External. |
 | JSONPath Compliance Test Suite, commit 9c3681e0822c4ac3c806c5c9b07c3737bc7d82be | Original cts.json, cts.schema.json, LICENSE and NOTICE retained byte-for-byte under Tests/Fixtures/External/jsonpath (BSD-2-Clause; Copyright 2020 VMware, Inc.). Qualification only. |
 | Official Draft 2020-12 meta-schemas | Nine byte-identical resources; BSD-3-Clause alternative selected, complete upstream BSD/AFL license retained. |

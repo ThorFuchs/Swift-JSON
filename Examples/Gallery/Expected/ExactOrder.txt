@@ -1,0 +1,5 @@
+id:        9007199254740993
+as Double: 9007199254740992
+19.90 equals 19.9: true
+normalized: {"id":9007199254740993,"amount":19.9}
+preserved:  {"id":9007199254740993,"amount":19.90}

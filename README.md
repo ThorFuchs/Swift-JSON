@@ -169,7 +169,7 @@ releases from 2.0.0; use `exact: "2.0.1"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
-The website tracks `main`; release assets include compiled DocC catalogs for the
+The website documents the latest stable release; release assets include compiled DocC catalogs for the
 exact released source.
 
 ## 1.11 — bounded queries and diagnostics
@@ -670,7 +670,7 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
 [JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
-The site tracks `main` and publishes only after the complete required Native CI matrix passes.
+The site documents the latest stable release and publishes only after the complete required Native CI matrix passes.
 For the exact 2.0.1 interface, use its
 [tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.0.1/Sources)
 or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.tar.gz)

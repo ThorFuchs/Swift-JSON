@@ -3,7 +3,6 @@
 """One source of truth for the task chooser, runnable guides and site routes."""
 import argparse
 import hashlib
-import html
 import json
 import pathlib
 import re
@@ -242,37 +241,6 @@ def check(root=ROOT,write=False):
         require((root/catalog_path(owner)/(owner+'.md')).read_text().count('<doc:DeveloperTasks>')==1,
                 'Task guide not curated exactly once: '+owner)
     return tasks
-
-
-def site_html(base_path,tasks,source_url):
-    """Render only our own reviewed text and literal code; never embed arbitrary HTML."""
-    def esc(s): return html.escape(s,quote=True)
-    nav=' '.join(f'<a href="#{tier.lower()}">{tier}</a>' for tier in TIERS)
-    sections=[]
-    chooser=[]
-    for tier,intro in TIERS.items():
-        choices=''.join(f'<li><a href="#{esc(t["id"])}">{esc(t["title"])}</a></li>' for t in tasks if t['tier']==tier)
-        chooser.append(f'<section><h3>{tier}</h3><ul>{choices}</ul></section>')
-        articles=[]
-        for t in tasks:
-            if t['tier'] != tier: continue
-            route=f'{base_path}/{t["owner"]}/documentation/documentation/{t["guide"].lower()}/'
-            tasks_route=f'{base_path}/{t["owner"]}/documentation/documentation/developertasks/'
-            articles.append(f'<article id="{esc(t["id"])}"><h3>{esc(t["title"])}</h3>'
-                            f'<p class="products">Products: {esc(", ".join(t["products"]))}</p>'
-                            f'<p>{esc(t["description"])}</p><details><summary>Complete Swift example</summary>'
-                            f'<pre><code>{esc(t["source"])}</code></pre></details><p><strong>Boundary.</strong> {esc(t["boundary"])}</p>'
-                            f'<p><a href="{esc(tasks_route)}">Runnable product guide</a> · <a href="{esc(route)}">Detailed contract</a></p></article>')
-        sections.append(f'<section id="{tier.lower()}"><h2>{tier}</h2><p>{esc(intro)}</p>'+''.join(articles)+'</section>')
-    # Full prose/choosers are on the generated source guide; online cards use identical registry and source bytes.
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Developer guide · Swift-JSON</title><style>
-:root {{color-scheme:light dark; font:16px/1.6 system-ui,sans-serif}} body {{max-width:70rem;margin:auto;padding:1.5rem}} a {{text-underline-offset:.18em}} a:focus-visible,summary:focus-visible {{outline:3px solid currentColor;outline-offset:3px}} nav {{display:flex;gap:1.2rem;flex-wrap:wrap}} article {{border-top:1px solid #8886;padding:1rem 0}} .products {{font-size:.92rem}} pre {{overflow:auto;padding:1rem;border:1px solid #8886;border-radius:.5rem}} summary {{cursor:pointer;font-weight:600}} section {{margin-top:2rem}} h1 {{font-size:clamp(2rem,4vw,3rem);line-height:1.1}} h3 {{margin-bottom:.4rem}}
-</style></head><body><header><nav aria-label="Guide navigation"><a href="{esc(base_path)}/">All product references</a>{nav}</nav></header>
-<main><h1>Developer guide</h1><p>Start with a task. Learn the public API through the original 1.11.0-surface tasks released in 1.12.0 through standalone examples, explicit products and clear operation boundaries. This site tracks development source; the released library is independently versioned.</p>
-<p>Swift 6.4+ · macOS 15 / iOS 18 deployment · select only the products named by each task. For a published dependency, pin <code>1.12.1</code> from the Swift-JSON repository. Each code sample is a complete executable.</p>
-<p><a href="{esc(source_url)}">Full installation instructions, framing and selection choosers</a></p>
-<h2>Choose a task</h2><nav aria-label="Task chooser">{''.join(chooser)}</nav>{''.join(sections)}</main></body></html>'''
 
 
 def main():
