@@ -180,6 +180,9 @@ pre:focus-visible { outline-offset: -3px; }
 .modules details ul { margin: 0; padding: 0 0 0 18px; }
 .modules details li { margin: 5px 0; }
 
+.modules.family { align-items: stretch; }
+.modules.family .name { font: 650 18px/1.4 var(--font); }
+
 /* Developer guide */
 .page { padding: 56px 0 72px; }
 .page h1 { font-size: clamp(32px, 4vw, 46px); }
