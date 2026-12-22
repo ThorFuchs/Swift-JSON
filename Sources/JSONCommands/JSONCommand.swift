@@ -9,7 +9,7 @@ import JSONFilterRuntime
 /// the named files it refers to (``files``: a schema, a patch, schema
 /// resources). Build one with the typed factories, such as
 /// ``jsonPath(_:)`` or ``validate(schema:resources:maxIssues:)``, or from the
-/// CLI spelling with ``parse(arguments:files:)``. ``run(on:limits:)`` returns
+/// CLI spelling with ``parse(arguments:files:)``. ``run(on:limits:)-([UInt8],_)`` returns
 /// exactly the bytes, diagnostics and exit status the `swift-json` executable
 /// produces for the same arguments, because both run the same engine.
 ///
@@ -29,7 +29,7 @@ public struct JSONCommand: Sendable, Hashable {
     public var files: [String: [UInt8]]
 
     /// Creates a command from its CLI spelling without checking it.
-    /// ``run(on:limits:)`` reports a usage failure for invalid arguments.
+    /// ``run(on:limits:)-([UInt8],_)`` reports a usage failure for invalid arguments.
     /// - Parameters:
     ///   - arguments: The arguments after `swift-json`.
     ///   - files: Named inputs the arguments refer to.
