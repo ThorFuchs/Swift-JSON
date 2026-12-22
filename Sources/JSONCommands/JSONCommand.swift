@@ -30,6 +30,9 @@ public struct JSONCommand: Sendable, Hashable {
 
     /// Creates a command from its CLI spelling without checking it.
     /// ``run(on:limits:)`` reports a usage failure for invalid arguments.
+    /// - Parameters:
+    ///   - arguments: The arguments after `swift-json`.
+    ///   - files: Named inputs the arguments refer to.
     public init(arguments: [String], files: [String: [UInt8]] = [:]) {
         self.arguments = arguments; self.files = files
     }
@@ -119,6 +122,10 @@ extension JSONCommand {
     }
 
     /// `format`: rewrites the document with the given layout.
+    /// - Parameters:
+    ///   - layout: Indentation of the written JSON.
+    ///   - sortKeys: Sort object keys by Unicode scalars (`--sort-keys`).
+    ///   - numberStyle: Spelling of written numbers (`--number-style`).
     public static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand {
         var arguments = ["format"] + layout.arguments
         if sortKeys { arguments.append("--sort-keys") }
@@ -129,12 +136,14 @@ extension JSONCommand {
     /// `pointer`: selects the value at an RFC 6901 JSON Pointer.
     /// - Parameter allowMissing: Exit with status 4 and no output, instead of
     ///   failing, when the pointer selects nothing.
+    /// - Parameter pointer: The pointer, such as `/store/book/0`.
     public static func pointer(_ pointer: String, allowMissing: Bool = false) -> JSONCommand {
         JSONCommand(arguments: ["pointer"] + (allowMissing ? ["--allow-missing"] : []) + ["--", pointer])
     }
 
     /// `jsonpath`: evaluates an RFC 9535 JSONPath query. Each match is one
     /// compact line `{"path":…,"value":…}` with its normalized path.
+    /// - Parameter query: The JSONPath query, such as `$.store.book[*]`.
     public static func jsonPath(_ query: String) -> JSONCommand {
         JSONCommand(arguments: ["jsonpath", "--", query])
     }
@@ -181,6 +190,9 @@ extension JSONCommand {
     }
 
     /// `query`: runs a filter in the jq-compatible transform language.
+    /// - Parameters:
+    ///   - filter: The filter program, such as `.items[] | .name`.
+    ///   - options: Output, input and variable options.
     public static func query(_ filter: String, options: QueryOptions = .init()) -> JSONCommand {
         JSONCommand(arguments: ["query"] + options.arguments + ["--", filter])
     }
@@ -206,6 +218,7 @@ extension JSONCommand {
 
     /// `schema check`: compiles the input document as a JSON Schema and writes
     /// compilation metadata.
+    /// - Parameter resources: Offline schema resources by retrieval URI.
     public static func schemaCheck(resources: [String: [UInt8]] = [:]) -> JSONCommand {
         var command = JSONCommand(arguments: ["schema", "check", "-"])
         command.addResources(resources)
@@ -223,6 +236,9 @@ extension JSONCommand {
     }
 
     /// `stream`: processes a stream of records.
+    /// - Parameters:
+    ///   - mode: Check, copy or split the records.
+    ///   - framing: How records are separated; `values` when `nil`.
     public static func stream(_ mode: StreamMode, framing: Framing? = nil) -> JSONCommand {
         JSONCommand(arguments: ["stream", mode.rawValue] + (framing.map { ["--framing", $0.rawValue] } ?? []))
     }
@@ -254,6 +270,7 @@ extension JSONCommand {
     }
 
     /// `render`: renders the document as HTML, Markdown or text.
+    /// - Parameter format: The output format and its options.
     public static func render(_ format: RenderFormat = .html()) -> JSONCommand {
         switch format {
         case .html(let theme, let presentation, let title):

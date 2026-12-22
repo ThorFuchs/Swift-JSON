@@ -150,7 +150,11 @@ extension JSONCommand {
                                  files: host.writtenFiles, failure: failure.map(JSONCommandFailure.init))
     }
 
-    /// Runs the command on UTF-8 text. See ``run(on:limits:)-(([UInt8],_))``.
+    /// Runs the command on UTF-8 text, like the byte overload.
+    /// - Parameters:
+    ///   - text: The input document as text.
+    ///   - limits: The resource limits profile.
+    /// - Returns: The output, diagnostics and exit status, also for failures.
     @concurrent
     public func run(on text: String, limits: JSONCommandLimits = .balanced) async -> JSONCommandResult {
         await run(on: Array(text.utf8), limits: limits)
