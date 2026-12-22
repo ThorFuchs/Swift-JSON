@@ -5,10 +5,10 @@ import JSONFilterRuntime
 import JSONTransform
 
 package enum CLIQueryCommand {
-    package static func run(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
+    package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         let source: String, files: [String]
         if let path = arguments.options["filter-file"] {
-            source = try textFile(path, maximum: context.limits[.querySourceBytes], querySource: true, context: &context)
+            source = try textFile(path, maximum: context.limits[.querySourceBytes], querySource: true, host: host, context: &context)
             files = arguments.positionals
         } else {
             guard let first = arguments.positionals.first else { throw CLIError(.usage, "missingFilter") }
@@ -33,17 +33,17 @@ package enum CLIQueryCommand {
             try? context.release(.bindings, context.used(.bindings) - bindingEntry)
             try? context.reclaimValueLeases()
         }
-        bindings = try makeBindings(arguments, context: &context)
+        bindings = try makeBindings(arguments, host: host, context: &context)
         let program = try JSONTransformProgram.compileAccounted(source, variables: Set(bindings.keys), context: &context)
         try context.domain(.core)
-        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputFiles + auxiliary, context: &context)
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputFiles + auxiliary, host: host, context: &context)
         let framing: CLIInputFraming
         if arguments.options["raw-input"] != nil { framing = arguments.options["slurp"] == nil ? .rawLines : .rawText }
         else {
             guard let selected = CLIInputFraming(rawValue: arguments.options["input-framing"] ?? "values"), [.values,.document,.ndjson].contains(selected) else { throw CLIError(.usage, "invalidInputFraming") }
             framing = selected
         }
-        var cursor = CLIInputCursor(files: inputFiles, framing: framing, syntax: context.syntax)
+        var cursor = CLIInputCursor(files: inputFiles, framing: framing, syntax: context.syntax, host: host)
         defer { try? cursor.close(context: &context) }
         var finalTruth: Bool?
         func evaluate(_ input: FilterYield, cursor: inout CLIInputCursor, context: inout CLIJobContext) throws {
@@ -106,7 +106,7 @@ package enum CLIQueryCommand {
         guard let first = bytes.first, first == 95 || (65...90).contains(first) || (97...122).contains(first), text != "ARGS" else { return false }
         return bytes.allSatisfy { $0 == 95 || (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }
     }
-    private static func makeBindings(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> [String: FilterYield] {
+    private static func makeBindings(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> [String: FilterYield] {
         try context.checkpoint()
         let entry = context.meter.used(.retainedBytes)
         var owned: UInt64 = 0
@@ -129,9 +129,9 @@ package enum CLIQueryCommand {
                 let entry = context.meter.used(.retainedBytes)
                 let json = try JSONParser().parse(Array(source.utf8), meter: &context.meter)
                 value = .init(value: json, lease: try CLIValueLease(ownedRetained: context.meter.used(.retainedBytes) - entry, context: &context))
-            case "rawfile": value = try FilterValues.produced(.string(textFile(source, maximum: context.meter.limits[.stringBytes], context: &context)), context: &context)
+            case "rawfile": value = try FilterValues.produced(.string(textFile(source, maximum: context.meter.limits[.stringBytes], host: host, context: &context)), context: &context)
             case "slurpfile":
-                var cursor = CLIInputCursor(files: [source], syntax: context.syntax), values: [FilterYield] = [], slots: UInt64 = 0, scratch: UInt64 = 0
+                var cursor = CLIInputCursor(files: [source], syntax: context.syntax, host: host), values: [FilterYield] = [], slots: UInt64 = 0, scratch: UInt64 = 0
                 defer {
                     try? cursor.close(context: &context)
                     try? context.release(.collectionValues, slots)
@@ -162,8 +162,8 @@ package enum CLIQueryCommand {
         owned += bindings["ARGS"]?.lease?.retained ?? 0
         return bindings
     }
-    private static func textFile(_ path: String, maximum: UInt64, querySource: Bool = false, context: inout CLIJobContext) throws -> String {
-        let source = try CLIInput(path: path)
+    private static func textFile(_ path: String, maximum: UInt64, querySource: Bool = false, host: any CLIHost, context: inout CLIJobContext) throws -> String {
+        let source = try CLIInput(path: path, host: host)
         var bytes: [UInt8] = []
         defer { try? context.meter.release(UInt64(bytes.count)) }
         while let chunk = try source.next(context: &context) {

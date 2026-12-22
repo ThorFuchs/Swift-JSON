@@ -5,21 +5,34 @@ import JSONPatch
 import JSONRendering
 import JSONFilterRuntime
 
-/// Executable-only engine. This is a package declaration, not a sixth library API.
+/// The command engine behind both the `swift-json` executable and the public
+/// `JSONCommands` library. All I/O goes through a ``CLIHost``.
 package enum CLIEngine {
-    package static func runCommandLine() -> Int32 {
+    /// Runs one invocation and returns its process exit status.
+    /// - Parameters:
+    ///   - host: Where inputs come from and output and diagnostics go.
+    ///   - defaultProfile: The limits profile when `--limits` is absent.
+    ///   - argv: Produces the arguments after the program name; `admitted` says
+    ///     whether their bytes were already charged while reading them.
+    package static func run(host: any CLIHost, defaultProfile: String = "balanced",
+                            argv readArguments: (inout CLIJobContext) throws -> (arguments: [String], admitted: Bool)) -> Int32 {
+        invoke(host: host, defaultProfile: defaultProfile, argv: readArguments).status
+    }
+    /// ``run(host:defaultProfile:argv:)`` that also returns the classified failure.
+    package static func invoke(host: any CLIHost, defaultProfile: String = "balanced",
+                               argv readArguments: (inout CLIJobContext) throws -> (arguments: [String], admitted: Bool)) -> (status: Int32, failure: CLIError?) {
         do {
             var context = try CLIJobContext(limits: .init(profile: .offline))
             var diagnostics = try CLIDiagnostics(context: &context)
             var arguments: CLIArguments?
             var preferences = (json: false, report: false)
             do {
-                let argv = try CLIProcessArguments.read(context: &context)
-                preferences = try CLIProcessArguments.preferences(argv, context: &context)
+                let (argv, admitted) = try readArguments(&context)
+                preferences = try Self.preferences(argv, context: &context)
                 if preferences.report { try diagnostics.reserve(8192, context: &context) }
-                let parsed = try CLIArguments(argv, admitted: true, context: &context); arguments = parsed
+                let parsed = try CLIArguments(argv, admitted: admitted, context: &context); arguments = parsed
                 let limits: CLILimits
-                do { limits = try resolveLimits(parsed, context: &context) }
+                do { limits = try resolveLimits(parsed, defaultProfile: defaultProfile, host: host, context: &context) }
                 catch let failure as JSONFailure where failure.category != .resource {
                     // Strict grammar/conversion errors in a configuration file are usage errors.
                     // Resource exhaustion, cancellation and I/O retain their operational category.
@@ -28,19 +41,35 @@ package enum CLIEngine {
                 try context.configure(limits)
                 context.limitsFileApplied = parsed.options["limits-file"] != nil
                 try diagnostics.reserve(min(parsed.options["report"] == "json" ? 8192 : 256, limits[.diagnosticBytes]), context: &context)
-                let exit = try execute(parsed, context: &context)
-                diagnostics.emit(error: nil, completed: true, wantsReport: parsed.options["report"] == "json", json: parsed.options["diagnostics"] == "json", context: &context)
-                return exit
+                let exit = try execute(parsed, host: host, context: &context)
+                diagnostics.emit(error: nil, completed: true, wantsReport: parsed.options["report"] == "json", json: parsed.options["diagnostics"] == "json", host: host, context: &context)
+                return (exit, nil)
             } catch {
                 let error = CLIDiagnostics.classify(error); context.latch(error)
-                diagnostics.emit(error: error, completed: false, wantsReport: arguments?.options["report"] == "json" || preferences.report, json: arguments?.options["diagnostics"] == "json" || preferences.json, context: &context)
-                return error.exit
+                diagnostics.emit(error: error, completed: false, wantsReport: arguments?.options["report"] == "json" || preferences.report, json: arguments?.options["diagnostics"] == "json" || preferences.json, host: host, context: &context)
+                return (error.exit, error)
             }
-        } catch { return CLIDiagnostics.classify(error).exit }
+        } catch { let error = CLIDiagnostics.classify(error); return (error.exit, error) }
     }
-    package static func resolveLimits(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> CLILimits {
+    package static func preferences(_ arguments: [String], context: inout CLIJobContext) throws -> (json: Bool, report: Bool) {
+        var json = false, report = false, index = 1
+        while index < arguments.count {
+            try context.work(UInt64(arguments[index].utf8.count)+1)
+            let argument = arguments[index]; index += 1
+            if ["--", "--args", "--jsonargs"].contains(argument) { break }
+            if argument == "--diagnostics=json" { json = true }
+            if argument == "--report=json" { report = true }
+            if ["--diagnostics", "--report"].contains(argument), index < arguments.count {
+                if argument == "--diagnostics" { json = arguments[index] == "json" }
+                else { report = arguments[index] == "json" }
+                index += 1
+            }
+        }
+        return (json, report)
+    }
+    package static func resolveLimits(_ arguments: CLIArguments, defaultProfile: String = "balanced", host: any CLIHost, context: inout CLIJobContext) throws -> CLILimits {
         let profile: JSONResourceProfile
-        switch arguments.options["limits"] ?? "balanced" {
+        switch arguments.options["limits"] ?? defaultProfile {
         case "conservative": profile = .conservative
         case "balanced": profile = .balanced
         case "offline": profile = .offline
@@ -48,7 +77,7 @@ package enum CLIEngine {
         }
         var result = CLILimits(profile: profile)
         if let path = arguments.options["limits-file"] {
-            let input = try CLIInput(path: path)
+            let input = try CLIInput(path: path, host: host)
             let value = try input.document(context: &context)
             guard case .object(let object) = value else { throw CLIError(.usage, "invalidLimitsFile") }
             for member in object {
@@ -74,23 +103,23 @@ package enum CLIEngine {
         }
         return result
     }
-    package static func execute(_ arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
+    package static func execute(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         // JSONC applies to inputs only; limits files and all output stay strict JSON.
         if arguments.options["jsonc"] != nil { context.syntax = .jsonc }
         if ["help", "--help", "-h"].contains(arguments.command) || arguments.hasHelp {
             let selected = arguments.hasHelp ? arguments.command : arguments.positionals.first
             guard arguments.hasHelp || arguments.positionals.count <= 1 else { throw CLIError(.usage, "helpArity") }
-            return try text(CLIHelp.text(for: selected), arguments: arguments, context: &context)
+            return try text(CLIHelp.text(for: selected), arguments: arguments, host: host, context: &context)
         }
         if arguments.command == "--version" {
             guard arguments.positionals.isEmpty || arguments.positionals == ["--json"] else { throw CLIError(.usage, "invalidVersionOption") }
             let version = arguments.positionals.isEmpty ? "swift-json \(CLIReleaseVersion.value)\n" : CLIHelp.versionJSON
-            return try text(version, arguments: arguments, context: &context)
+            return try text(version, arguments: arguments, host: host, context: &context)
         }
-        if arguments.command == "query" { return try CLIQueryCommand.run(arguments, context: &context) }
-        if arguments.command == "jsonpath" { return try CLIJSONPathCommand.run(arguments, context: &context) }
-        if arguments.command == "stream" { return try CLIStreamCommand.run(arguments, context: &context) }
-        if arguments.command == "schema" { return try CLISchemaCommand.run(arguments, context: &context) }
+        if arguments.command == "query" { return try CLIQueryCommand.run(arguments, host: host, context: &context) }
+        if arguments.command == "jsonpath" { return try CLIJSONPathCommand.run(arguments, host: host, context: &context) }
+        if arguments.command == "stream" { return try CLIStreamCommand.run(arguments, host: host, context: &context) }
+        if arguments.command == "schema" { return try CLISchemaCommand.run(arguments, host: host, context: &context) }
         let inputPath: String
         let pointerText: String?
         if arguments.command == "pointer" {
@@ -104,8 +133,8 @@ package enum CLIEngine {
         let inputs = [inputPath] + auxiliary + arguments.repeated.compactMap { name, value in name == "resource" ? value.split(separator: "=", maxSplits: 1).last.map(String.init) : nil }
         guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
         if arguments.command == "patch", arguments.options["patch"] == nil { throw CLIError(.usage, "missingPatch") }
-        let output = try CLIOutput(destination: arguments.options["output"] ?? arguments.options["html"], overwrite: arguments.overwrite, inputs: inputs, context: &context)
-        let input = try CLIInput(path: inputPath)
+        let output = try CLIOutput(destination: arguments.options["output"] ?? arguments.options["html"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
+        let input = try CLIInput(path: inputPath, host: host)
         let value = try input.document(context: &context)
         var exit: Int32 = 0
         switch arguments.command {
@@ -119,7 +148,7 @@ package enum CLIEngine {
             } else { try emit(pointer.resolve(in: value, meter: &context.meter), arguments: arguments, output: output, context: &context) }
         case "patch":
             try context.meter.resetValueBounds()
-            let patchJSON = try CLIInput(path: arguments.options["patch"]!).document(context: &context)
+            let patchJSON = try CLIInput(path: arguments.options["patch"]!, host: host).document(context: &context)
             try context.domain(.patch)
             let patch = try JSONPatch(json: patchJSON, meter: &context.meter)
             let result = try patch.applying(to: .document(value), meter: &context.meter)
@@ -127,14 +156,14 @@ package enum CLIEngine {
         case "validate":
             if let schemaPath = arguments.options["schema"] {
                 try context.meter.resetValueBounds()
-                let schema = try CLIInput(path: schemaPath).document(context: &context)
+                let schema = try CLIInput(path: schemaPath, host: host).document(context: &context)
                 try context.domain(.schemaCompilation)
                 var documents: [JSONSchemaDocument] = []
                 for (name, resource) in arguments.repeated where name == "resource" {
                     let pair = resource.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
                     guard pair.count == 2 else { throw CLIError(.usage, "invalidResource") }
                     try context.meter.resetValueBounds()
-                    let raw = try CLIInput(path: String(pair[1])).document(context: &context)
+                    let raw = try CLIInput(path: String(pair[1]), host: host).document(context: &context)
                     try context.domain(.schemaCompilation)
                     let uri = try JSONSchemaURI.parse(String(pair[0]), relativeTo: nil, meter: &context.meter)
                     documents.append(try JSONSchemaDocument(raw, retrievalURI: uri, meter: &context.meter))
@@ -217,8 +246,8 @@ package enum CLIEngine {
         for (key, value) in pairs { try context.work(); try context.meter.retain(JSONLogicalWeights.member); members.append(.init(try JSONKey(key, meter: &context.meter), value: value)) }
         return .object(try JSONObject.indexed(admitted: members, meter: &context.meter))
     }
-    private static func text(_ value: String, arguments: CLIArguments, context: inout CLIJobContext) throws -> Int32 {
-        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: [], context: &context)
+    private static func text(_ value: String, arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: [], host: host, context: &context)
         try context.meter.retain(UInt64(value.utf8.count)); try output.write(Array(value.utf8), context: &context)
         try output.finish(inputs: [], context: &context); return 0
     }

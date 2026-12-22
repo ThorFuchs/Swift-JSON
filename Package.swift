@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "JSONValueDSL", targets: ["JSONValueDSL"]),
         .library(name: "JSONSchemaDSL", targets: ["JSONSchemaDSL"]),
         .library(name: "JSONFoundationModels", targets: ["JSONFoundationModels"]),
+        .library(name: "JSONCommands", targets: ["JSONCommands"]),
         .executable(name: "swift-json", targets: ["JSONCLI"])
     ],
     targets: [
@@ -51,8 +52,13 @@ let package = Package(
         .target(name: "JSONTransform", dependencies: ["JSON", "JSONFilterRuntime"]),
         .testTarget(name: "JSONTransformTests", dependencies: ["JSON", "JSONTransform", "JSONFilterRuntime"]),
         .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath"]),
-        .executableTarget(name: "JSONCLI", dependencies: ["JSONCLIEngine"]),
-        .testTarget(name: "JSONCLITests", dependencies: ["JSONCLIEngine", "JSONFilterRuntime", "JSON", "JSONPatch", "JSONSchema", "JSONRendering"]),
+        // Since 2.1, the CLI commands are the public JSONCommands library; the engine does
+        // no I/O itself. JSONCLIHost holds the POSIX host only the executable uses.
+        .target(name: "JSONCommands", dependencies: ["JSON", "JSONCLIEngine"]),
+        .target(name: "JSONCLIHost", dependencies: ["JSONCLIEngine", "JSONFilterRuntime"]),
+        .executableTarget(name: "JSONCLI", dependencies: ["JSONCLIHost"]),
+        .testTarget(name: "JSONCLITests", dependencies: ["JSONCLIEngine", "JSONCLIHost", "JSONFilterRuntime", "JSON", "JSONPatch", "JSONSchema", "JSONRendering"]),
+        .testTarget(name: "JSONCommandsTests", dependencies: ["JSONCommands", "JSON"]),
         .testTarget(name: "JSONRenderingTests", dependencies: ["JSONRendering", "JSON"], resources: [.copy("Fixtures")]),
         .testTarget(name: "JSONTests", dependencies: ["JSON"], exclude: ["ImplementationPlan.md"]),
         .testTarget(name: "JSONSchemaTests", dependencies: ["JSONSchema"], exclude: ["ImplementationPlan.md"]),

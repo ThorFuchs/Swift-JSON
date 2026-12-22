@@ -93,6 +93,25 @@ The [CLI reference](Architecture/Release1.4/CLIReference.md),
 [advanced filters](Architecture/Release1.4/Advanced.md) and
 [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) define exact semantics.
 
+## Commands as a library (JSONCommands, 2.1)
+
+Every command is also available in-process through the `JSONCommands` product,
+with the same output bytes, diagnostics, reports and exit statuses:
+
+```swift
+import JSONCommands
+
+let result = await JSONCommand.validate(schema: schemaBytes).run(on: documentBytes)
+print(result.exitStatus, result.outputText)              // 0 or 1, {"valid":…}
+let same = try JSONCommand.parse(arguments: ["format", "--compact"])
+print(JSONCommand.jsonPath("$..id").shellCommand(file: "data.json"))
+// swift-json jsonpath -- '$..id' data.json
+```
+
+The library reads no files: the document is standard input, auxiliary files
+come from `JSONCommand.files`, and `--output` results are returned in
+`JSONCommandResult.files`. See [ADR 0013](Decisions/0013-cli-commands-library.md).
+
 ## Provisional programmatic transformations
 
 The unpublished 1.7.0 candidate offers an optional public library over the
