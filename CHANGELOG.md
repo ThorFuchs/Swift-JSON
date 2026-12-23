@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.0.2 — Faster parsing with source positions (2026-12-23)
+
+Patch release: no API changes. Release notes: [2.0.2](Documentation/ReleaseNotes/2.0.2.md).
+
+- `JSONParser.parseDocument` uses the buffer parser that `parse` has used since 2.0, so parsing with source positions is about five times as fast (a 2 MB document with 75,000 positions: 31 instead of 170 ms on Linux x86_64). Values, positions, their order and syntax errors are the same; the reported work units are lower, and input over the `inputBytes` limit now reports its full size as attempted usage, as `parse` does.
+
 ## 2.0.1 — JSON Schema annotation fixes (2026-12-21)
 
 Patch release: no API changes. Release notes: [2.0.1](Documentation/ReleaseNotes/2.0.1.md).

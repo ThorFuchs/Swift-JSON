@@ -165,7 +165,7 @@ Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
 `JSONSchemaDSL` or (2.0) `JSONFoundationModels` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 2.x
-releases from 2.0.0; use `exact: "2.0.1"` when reproducing this release.
+releases from 2.0.0; use `exact: "2.0.2"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
@@ -671,10 +671,10 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
 [JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
 The site tracks `main` and publishes only after the complete required Native CI matrix passes.
-For the exact 2.0.1 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.0.1/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.MANIFEST.sha256).
+For the exact 2.0.2 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.0.2/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.2/Swift-JSON-2.0.2-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.2/Swift-JSON-2.0.2-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
@@ -768,7 +768,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. Release 2.0.1 reports `2.0.1`
+deterministic source digest. Release 2.0.2 reports `2.0.2`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 

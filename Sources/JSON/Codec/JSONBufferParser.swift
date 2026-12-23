@@ -7,7 +7,8 @@
 /// the buffer, charges the meter once per token run instead of once per byte, and
 /// hands each finished token to a sink: `JSONValueSink` builds `JSON` values (each
 /// object's exact-key index serves both duplicate detection and the finished object),
-/// `JSONTapeSink` writes a flat `JSONTape` for Codable decoding.
+/// `JSONMappedValueSink` adds the source span of every value and key, and `JSONTapeSink`
+/// writes a flat `JSONTape` for Codable decoding.
 ///
 /// Parity rules with the token machine, which the differential tests check:
 /// - A token is lexed completely before the grammar judges it, so lexical and
@@ -140,23 +141,29 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
         try meter.work()
         switch byte {
         case 123, 125, 91, 93, 58, 44:
-            lexer.index += 1; try punctuation(byte, start: UInt64(start), meter: &meter)
+            lexer.index += 1; sink.token(start..<lexer.index)
+            try punctuation(byte, start: UInt64(start), meter: &meter)
         case 34:
             lexer.index += 1
             let key = expectingKey
             let text = try lexer.string(key: key, meter: &meter)
+            sink.token(start..<lexer.index)
             try acceptString(text, key: key, start: UInt64(start), meter: &meter)
         case 45, 48...57:
             let (storage, range) = try lexer.number(meter: &meter)
+            sink.token(start..<lexer.index)
             try scalar(UInt64(start), meter: &meter); try sink.number(storage, range: range, in: bytes, meter: &meter)
         case 116:
             try lexer.literal([116, 114, 117, 101])
+            sink.token(start..<lexer.index)
             try scalar(UInt64(start), meter: &meter); try sink.boolean(true, meter: &meter)
         case 102:
             try lexer.literal([102, 97, 108, 115, 101])
+            sink.token(start..<lexer.index)
             try scalar(UInt64(start), meter: &meter); try sink.boolean(false, meter: &meter)
         case 110:
             try lexer.literal([110, 117, 108, 108])
+            sink.token(start..<lexer.index)
             try scalar(UInt64(start), meter: &meter); try sink.null(meter: &meter)
         default: throw lexer.failure(at: start)
         }

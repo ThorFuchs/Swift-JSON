@@ -69,27 +69,14 @@ extension JSONParser {
     }
     private func copyAndParseDocument(_ data: Data, source: String?, meter: inout JSONWorkMeter) throws -> JSONDocument {
         if let source { try JSONAdmission.text(source, meter: &meter, owned: true) }
-        var bytes: [UInt8] = []
-        for byte in data { try meter.work(); try meter.require(.inputBytes, UInt64(bytes.count) + 1); try meter.retain(1); bytes.append(byte) }
-        return try parseDocument(bytes, source: source, meter: &meter)
+        // Admit the whole input before copying it once in bulk, as `parse` does.
+        let count = UInt64(data.count)
+        try meter.require(.inputBytes, count); try meter.work(count); try meter.retain(count)
+        return try parseDocument([UInt8](data), source: source, meter: &meter)
     }
     package func parseDocument(_ bytes: [UInt8], source: String?, meter: inout JSONWorkMeter) throws -> JSONDocument {
-        var machine = JSONTokenMachine(syntax: options.syntax), assembler = JSONValueAssembler(), mapping = JSONSourceMapBuilder(), index = 0
-        var result: JSON?
-        while index < bytes.count {
-            if let event = try machine.next(in: bytes, index: &index, meter: &meter) {
-                try mapping.consume(event, meter: &meter)
-                if let value = try assembler.consume(event, meter: &meter) { result = value }
-            }
-        }
-        while machine.state != .finished {
-            if let event = try machine.finish(meter: &meter) {
-                try mapping.consume(event, meter: &meter)
-                if let value = try assembler.consume(event, meter: &meter) { result = value }
-            }
-        }
-        guard let result else { throw JSONFailure(.syntax, code: .unexpectedEOF) }
+        let parsed = try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONMappedValueSink()).parse(meter: &meter)
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
-        return .init(root: result, source: source, bytes: Data(bytes), map: mapping.finish())
+        return .init(root: parsed.root, source: source, bytes: Data(bytes), map: parsed.map)
     }
 }
