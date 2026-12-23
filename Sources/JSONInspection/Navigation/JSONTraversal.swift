@@ -69,6 +69,24 @@ public struct JSONTraversal: Sendable {
         })
     }
 
+    /// Runs a reducer on the caller's ledger, which has already admitted the document.
+    /// The ledger is lent to the read scope and returned on success and on failure.
+    package func inspectOwned<Reducer: JSONTraversalOwnedReducer>(
+        scope: JSONTraversalScope = .subtree(at: []),
+        options: JSONTraversalOptions = .init(), reducer: inout Reducer, meter: inout JSONWorkMeter)
+        throws -> Reducer.Result {
+        let state = JSONCodingState(options: .init(limits: meter.limits),
+                                    meter: try JSONWorkMeter(limits: meter.limits, domain: .core))
+        state.exchangeLedger(&meter); defer { state.exchangeLedger(&meter) }
+        return try execute(scope: scope, options: options, collectionLimit: nil, lentLedger: state, { hit, value, context in
+            do { return try reducer.observe(hit, value: value, context: &context) }
+            catch { try context.recordFailure(error); throw error }
+        }, finish: { collection, context in
+            do { return try reducer.finish(collection.summary, context: &context) }
+            catch { try context.recordFailure(error); throw error }
+        }).result
+    }
+
     /// Profile preparation, admission and the ordinary reducer share one original scope.
     package func inspectPreparedOwned<Reducer: JSONTraversalOwnedReducer & JSONReadPreparation>(
         scope: JSONTraversalScope = .subtree(at: []),
@@ -98,13 +116,14 @@ public struct JSONTraversal: Sendable {
 
     private func execute<Result>(scope selection: JSONTraversalScope, options: JSONTraversalOptions,
                          collectionLimit: Int?,
-                         prepared: Bool = false,
+                         prepared: Bool = false, lentLedger: JSONCodingState? = nil,
                          prepare: (JSONReadScope) throws -> Void = { _ in },
                          _ visitor: (JSONTraversalHit, JSON, inout JSONTraversalContext) throws -> JSONTraversalAction,
                          finish: (JSONTraversalCollection, inout JSONTraversalContext) throws -> Result)
         throws -> JSONOperationReport<Result> {
-        let scope = try prepared ? JSONReadScope(preparingWith: limits)
-            : JSONReadScope(document, limits: limits)
+        let scope = if let lentLedger { JSONReadScope(document, admittedBy: lentLedger) }
+            else if prepared { try JSONReadScope(preparingWith: limits) }
+            else { try JSONReadScope(document, limits: limits) }
         defer {
             scope.invalidate()
             lifetimeObserver?(scope.document == nil, scope.state == nil)
@@ -116,7 +135,7 @@ public struct JSONTraversal: Sendable {
         }
         let state = try scope.check()
         var context = JSONTraversalContext(scope: scope)
-        state.meter.checkpointObserver = checkpointObserver
+        if lentLedger == nil { state.meter.checkpointObserver = checkpointObserver }
         guard options.depthLimit.map({ $0 >= 0 }) ?? true,
               collectionLimit.map({ $0 >= 0 }) ?? true else {
             throw JSONFailure(.configuration, code: .invalidLimits)

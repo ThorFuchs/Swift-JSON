@@ -64,7 +64,7 @@ Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
    `JSONPatch.difference` (#204), with the `swift-json diff` command.
 3. The remaining diff and patch commands (CLI02, #161): `diff --check` and
    `patch --merge`.
-4. `inspect` commands (CLI03, #162).
+4. `inspect shape` and `inspect structure` (CLI03, #162).
 5. `--number-style` for `jsonpath` and `stream` (#203) and the I-JSON profile
    (RFC 7493, #168).
 6. CLI distribution and discoverability (CLI01, #160), last, once the commands are

@@ -235,6 +235,27 @@ extension JSONCommand {
         return JSONCommand(arguments: arguments + ["--", "-", "after.json"], files: ["after.json": after])
     }
 
+    /// `inspect shape`: reports which kinds and members the rows of one array have,
+    /// with counts and the examined share of the rows. The counts describe this
+    /// document; they are not a schema.
+    /// - Parameters:
+    ///   - pointer: The RFC 6901 JSON Pointer of the array; the document itself when empty.
+    ///   - maxRows: Examine only this many rows from the start (`--max-rows`).
+    public static func inspectShape(at pointer: String = "", maxRows: Int? = nil) -> JSONCommand {
+        JSONCommand(arguments: ["inspect"] + (pointer.isEmpty ? [] : ["--at=" + pointer]) + (maxRows.map { ["--max-rows", String($0)] } ?? []) + ["shape"])
+    }
+
+    /// `inspect structure`: lists the document's nodes in order with JSON Pointer,
+    /// kind, depth and child count, without their values.
+    /// - Parameters:
+    ///   - pointer: The RFC 6901 JSON Pointer of the subtree; the document itself when empty.
+    ///   - maxDepth: Do not descend below this depth (`--max-depth`); the selected node has depth 0.
+    ///   - maxNodes: Stop after this many nodes (`--max-nodes`).
+    public static func inspectStructure(at pointer: String = "", maxDepth: Int? = nil, maxNodes: Int? = nil) -> JSONCommand {
+        JSONCommand(arguments: ["inspect"] + (pointer.isEmpty ? [] : ["--at=" + pointer]) + (maxDepth.map { ["--max-depth", String($0)] } ?? [])
+            + (maxNodes.map { ["--max-nodes", String($0)] } ?? []) + ["structure"])
+    }
+
     /// `validate`: validates the document against a JSON Schema 2020-12 and
     /// writes `{"valid":…,"issues":[…],"truncated":…}`; exit status 1 when invalid.
     /// - Parameters:

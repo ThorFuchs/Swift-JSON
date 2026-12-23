@@ -36,6 +36,18 @@ result.failure?.category                  // .usage
 result.diagnosticsText                    // "swift-json: usage: invalidIndentation\n"
 ```
 
+### Look at an unknown document
+
+``JSONCommand/inspectShape(at:maxRows:)`` counts the member names and kinds in the
+rows of an array. ``JSONCommand/inspectStructure(at:maxDepth:maxNodes:)`` lists the
+nodes with their JSON Pointers. Both reports state in `coverage` how much of the
+document they examined:
+
+```swift
+let shape = try await JSONCommand.inspectShape(at: "/book").run(on: store).get()
+print(shape.outputText)                   // {"version": 1, "inspection": "shape", …}
+```
+
 ### Files without a file system
 
 The library never reads or writes files. The document is standard input. A

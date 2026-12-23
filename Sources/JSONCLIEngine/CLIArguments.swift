@@ -13,13 +13,13 @@ package struct CLIArguments: Sendable {
     private static let commonValues: Set<String> = ["limits", "limits-file", "output", "diagnostics", "report"]
     private static let values: [String: Set<String>] = [
         "format": ["indent", "number-style"], "validate": ["schema", "resource", "max-issues"],
-        "pointer": [], "patch": ["patch"], "diff": ["match-key"], "stream": ["framing"], "schema": ["resource", "name", "description"],
+        "pointer": [], "patch": ["patch"], "diff": ["match-key"], "inspect": ["at", "max-rows", "max-depth", "max-nodes"], "stream": ["framing"], "schema": ["resource", "name", "description"],
         "render": ["format", "presentation", "theme", "title", "html", "layout", "string-preview", "inline-formatting", "value-previews"],
         "jsonpath": [],
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [
-        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["merge", "jsonc"], "diff": ["check", "merge", "jsonc"],
+        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["merge", "jsonc"], "diff": ["check", "merge", "jsonc"], "inspect": ["jsonc"],
         "stream": ["jsonc"], "schema": ["jsonc"], "render": ["full-values", "jsonc"],
         "jsonpath": ["jsonc"],
         "query": ["jsonc", "null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]

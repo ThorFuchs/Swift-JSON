@@ -20,7 +20,7 @@ package enum CLIHelp {
         #else
         let architecture = "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
+        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"inspect-shape\",\"inspect-structure\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -46,6 +46,7 @@ package enum CLIHelp {
             pointer      Select an RFC 6901 Pointer; null differs from absence.
             patch        Apply a staged JSON Patch or merge patch from --patch PATH.
             diff         Write the patch that turns one document into another.
+            inspect      Report the observed shape of an array, or the node structure.
             query FILTER Pull exact filter results with complete input validation.
             jsonpath QUERY Select ordered RFC 9535 occurrences from one strict document.
             stream       Check, copy records, or pull root-array elements.
@@ -93,6 +94,19 @@ package enum CLIHelp {
             Arrays without such a key on every element compare by position.
             --merge emits an RFC 7396 merge patch instead; {} when equal objects.
             A new null member cannot be expressed there and exits 5.
+
+            """
+        case "inspect": body = """
+            Usage: swift-json inspect shape|structure [INPUT] [--at POINTER] [OPTIONS]
+            shape reports the rows of one array: how many of each kind, and for object
+            rows every member name with present, missing, null and kind counts.
+            --max-rows N examines the first N rows only.
+            structure lists the nodes in document order with Pointer, kind, depth and
+            child count, never their values.
+            --max-depth N does not descend below depth N; --max-nodes N stops after N.
+            --at POINTER selects the array or subtree (default: the whole document).
+            Emits one version 1 object. Its coverage says whether everything was
+            examined. The counts describe this document; they are not a schema.
 
             """
         case "stream": body = """

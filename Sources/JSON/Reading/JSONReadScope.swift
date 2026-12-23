@@ -58,6 +58,11 @@ package final class JSONReadScope {
         self.document = document; self.state = state
         rootBytes = state.meter.used(.retainedBytes)
     }
+    /// Reads a document that the lent ledger in `state` has already admitted and still
+    /// owns, so nothing is admitted or released twice.
+    package init(_ document: JSONDocument, admittedBy state: JSONCodingState) {
+        self.document = document; self.state = state
+    }
     /// A prepared entry creates the same native ledger but has no source authority yet.
     package init(preparingWith limits: JSONLimits) throws {
         state = JSONCodingState(options: .init(limits: limits), meter: try JSONWorkMeter(
