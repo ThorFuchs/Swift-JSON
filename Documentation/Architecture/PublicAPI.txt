@@ -1155,7 +1155,7 @@ JSONCommands	type.method	JSONCommand.diff(to:as:check:)	static func diff(to afte
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inspectShape(at:maxRows:)	static func inspectShape(at pointer: String = "", maxRows: Int? = nil) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inspectStructure(at:maxDepth:maxNodes:)	static func inspectStructure(at pointer: String = "", maxDepth: Int? = nil, maxNodes: Int? = nil) -> JSONCommand
-JSONCommands	type.method	JSONCommand.jsonPath(_:)	static func jsonPath(_ query: String) -> JSONCommand
+JSONCommands	type.method	JSONCommand.jsonPath(_:numberStyle:)	static func jsonPath(_ query: String, numberStyle: NumberStyle = .normalized) -> JSONCommand
 JSONCommands	type.method	JSONCommand.mergePatch(_:)	static func mergePatch(_ patch: [UInt8]) -> JSONCommand
 JSONCommands	type.method	JSONCommand.parse(arguments:files:)	static func parse(arguments: [String], files: [String : [UInt8]] = [:]) throws(JSONCommandFailure) -> JSONCommand
 JSONCommands	type.method	JSONCommand.patch(_:)	static func patch(_ patch: [UInt8]) -> JSONCommand
@@ -1163,7 +1163,7 @@ JSONCommands	type.method	JSONCommand.pointer(_:allowMissing:)	static func pointe
 JSONCommands	type.method	JSONCommand.query(_:options:)	static func query(_ filter: String, options: QueryOptions = .init()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.render(_:)	static func render(_ format: RenderFormat = .html()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.schemaCheck(resources:)	static func schemaCheck(resources: [String : [UInt8]] = [:]) -> JSONCommand
-JSONCommands	type.method	JSONCommand.stream(_:framing:)	static func stream(_ mode: StreamMode, framing: Framing? = nil) -> JSONCommand
+JSONCommands	type.method	JSONCommand.stream(_:framing:numberStyle:)	static func stream(_ mode: StreamMode, framing: Framing? = nil, numberStyle: NumberStyle = .normalized) -> JSONCommand
 JSONCommands	type.method	JSONCommand.validate(schema:resources:maxIssues:)	static func validate(schema: [UInt8], resources: [String : [UInt8]] = [:], maxIssues: Int? = nil) -> JSONCommand
 JSONCommands	type.property	JSONCommand.Layout.standard	static let standard: JSONCommand.Layout
 JSONDSLCore	conformsTo	JSONContentChoice	JSONSchemaNodesContent

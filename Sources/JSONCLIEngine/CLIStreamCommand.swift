@@ -7,6 +7,8 @@ package enum CLIStreamCommand {
         guard let mode = arguments.positionals.first, ["check", "cat", "array"].contains(mode) else {
             throw CLIError(.usage, "invalidStreamCommand")
         }
+        // `check` writes no input numbers, so the option would silently do nothing.
+        guard mode != "check" || arguments.options["number-style"] == nil else { throw CLIError(.usage, "checkNumberStyleConflict") }
         let paths = Array(arguments.positionals.dropFirst())
         let files = paths.isEmpty ? ["-"] : paths
         let framing: CLIInputFraming

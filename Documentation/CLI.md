@@ -241,9 +241,9 @@ rather than later.
 | `diff` (2.1) | two documents | patch + LF, exit 1 for differences with `--check` | `--match-key`, `--merge` | JSONPatch |
 | `inspect shape` / `inspect structure` (2.1) | one document | version 1 report + LF | `--at`, `--max-rows` / `--max-depth`, `--max-nodes` | JSONInspection |
 | `query` | `values` (default), `document`, `ndjson`, `-n`, `-s`, `-R` | JSON or raw text per result | jq-style output flags, `--number-style` | JSONFilterRuntime (Transform) |
-| `jsonpath` | one document | NDJSON `{path,value}` | none | JSONPath |
+| `jsonpath` | one document | NDJSON `{path,value}` | `--number-style` (2.1) | JSONPath |
 | `stream check` | `values`, `document`, `ndjson` | `{completed,inputRecords}` | `--framing` | JSONStreaming |
-| `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing` | JSONStreaming |
+| `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing`, `--number-style` (2.1) | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
 | `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
@@ -277,19 +277,20 @@ For the input `[2.50, 0.1, 1E3, 100]`:
 | Command | Output |
 | --- | --- |
 | `format` (default `--number-style preserved`), `query '.'`, `pointer`, `render` | `2.50`, `0.1`, `1E3`, `100` |
-| `format --number-style normalized` | `25e-1`, `1e-1`, `1e3`, `1e2` |
-| `jsonpath`, `stream cat`, `stream array` (no option) | `25e-1`, `1e-1`, `1e3`, `1e2` |
-| `query` arithmetic results such as `.[0] + 0` | `25e-1` |
+| `format --number-style normalized` | `2.5`, `0.1`, `1000`, `100` |
+| `jsonpath`, `stream cat`, `stream array` (default `--number-style normalized`) | `2.5`, `0.1`, `1000`, `100` |
+| the same with `--number-style preserved` (2.1) | `2.50`, `0.1`, `1E3`, `100` |
+| `query` arithmetic results such as `.[0] + 0` | `2.5` |
 
-`100` printed as `1e2` surprises shell users and breaks tools that compare text.
-It has the same cause as the Codable notation in #165: the normalized spelling
-always uses an exponent.
+Before 2.0 the normalized spelling always used an exponent (`1e2` for `100`).
+The defaults of `jsonpath` and `stream` stay as they are in 2.x, so existing
+pipelines keep their output.
 
 ### Recommendations
 
-1. **In 2.0 (CLI output change, needs the major):** give `jsonpath`, `stream cat`
-   and `stream array` the shared `--number-style` option with default `preserved`,
-   like `format`. The `normalized` spelling becomes plain decimal notation in 2.0
+1. **Done:** `jsonpath`, `stream cat` and `stream array` have the shared
+   `--number-style` option since 2.1 (#203), with the default `normalized` unchanged.
+   The `normalized` spelling becomes plain decimal notation in 2.0
    (maintainer decision, 16 December 2026), following the JavaScript rule: no
    exponent up to 21 digits, otherwise `1e+22` or `1e-7`. `canonical` and
    `preserved` stay unchanged. Computed `query` results follow it.

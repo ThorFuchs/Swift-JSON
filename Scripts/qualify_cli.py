@@ -78,6 +78,8 @@ def main():
         run('inspect-structure', ['inspect','structure','--max-depth','1'], b'{"a/b":[1]}', check=lambda p: (lambda r: [(n['path'],n['kind'],n['children']) for n in r['nodes']] == [('','object',1),('/a~1b','array',1)] and r['coverage']['unexpandedNodes'] == 1)(json.loads(p.stdout)))
         run('inspect-shape-not-array', ['inspect','shape'], b'{}', exit=5, expected=b'', check=lambda p: b'wrongKind' in p.stderr)
         run('inspect-foreign-option', ['inspect','structure','--max-rows','1'], b'[]', exit=2, expected=b'')
+        run('stream-number-style', ['stream','array','--number-style','preserved'], b'[2.50,1E3,100]', expected=b'2.50\n1E3\n100\n')
+        run('stream-number-default', ['stream','cat'], b'2.50 1E3 100', expected=b'2.5\n1000\n100\n')
         run('html-invalid-title-is-usage', ['render','--title','\x01'], b'{}', exit=2, expected=b'')
         run('static-html', ['render'], b'{"x":"<script>"}', check=lambda p: b'<!doctype html>' in p.stdout and b'<script>' not in p.stdout and b'script-src \'none\'' in p.stdout)
         run('interactive-explicit', ['render','--presentation','interactive'], b'[1]', check=lambda p: b'<script' in p.stdout and b'<details' in p.stdout)
