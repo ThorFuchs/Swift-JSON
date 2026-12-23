@@ -5,7 +5,9 @@ same exact decimal/scalar model, strict grammar, explicit offline schema resourc
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.
 
-Build the selected release or source checkout with Swift 6.4+:
+From 2.1 on, releases include the program for macOS (Apple silicon) and Linux (arm64,
+x86_64); see [Install without Swift](#install-without-swift-21). To build the selected
+release or source checkout, use Swift 6.4+:
 
 ```sh
 swift build -c release --product swift-json
@@ -43,6 +45,36 @@ profiles and construct request fragments. They make no API request or remote
 acceptance guarantee. Apple model/schema helpers and full CLI/WASI execution remain
 outside the qualified CLI scope. Apple/Linux acceptance receipts identify actual
 source, compiler and architecture; library WASI results are a separate boundary.
+
+## Install without Swift (2.1)
+
+Download `swift-json-VERSION-SYSTEM.tar.gz` and its `.sha256` file from the
+[release](https://github.com/ThorFuchs/Swift-JSON/releases), where `SYSTEM` is
+`macos-arm64`, `linux-arm64` or `linux-x86_64`:
+
+```sh
+name=swift-json-2.1.0-linux-x86_64
+base=https://github.com/ThorFuchs/Swift-JSON/releases/download/2.1.0
+curl -fLO "$base/$name.tar.gz" -O "$base/$name.tar.gz.sha256"
+sha256sum -c "$name.tar.gz.sha256"          # macOS: shasum -a 256 -c
+mkdir -p ~/.local/opt ~/.local/bin           # any directories you like
+tar -xzf "$name.tar.gz" -C ~/.local/opt
+ln -s ~/.local/opt/$name/bin/swift-json ~/.local/bin/swift-json
+```
+
+- Keep the directory together and link to the program. `validate` and `schema` read the
+  official meta-schemas from the files next to it and fail with `metaSchema` without them.
+- Linux: the Swift runtime is linked in. The program needs glibc 2.34 or newer and
+  `libstdc++`: RHEL 9, Ubuntu 22.04, Debian 12 and later. Alpine (musl) is not supported.
+- macOS: macOS 15 or later. The program is not notarized, so macOS blocks a copy that a
+  browser downloaded; `curl` as above avoids that.
+- `share/` holds the completion scripts for bash, zsh and fish.
+- `gh attestation verify FILE --repo ThorFuchs/Swift-JSON` shows the workflow and commit
+  that built an archive.
+
+`python3 Scripts/package_cli.py` builds the archive for the current machine and
+`sh Scripts/test_cli_program.sh ARCHIVE` installs and runs it in an empty directory. See
+[ADR 0018](Decisions/0018-prebuilt-cli-programs.md).
 
 ## Version and source identity
 
