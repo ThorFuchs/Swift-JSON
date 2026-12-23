@@ -116,6 +116,19 @@ package enum CLIEngine {
             let version = arguments.positionals.isEmpty ? "swift-json \(CLIReleaseVersion.value)\n" : CLIHelp.versionJSON
             return try text(version, arguments: arguments, host: host, context: &context)
         }
+        if arguments.command == "capabilities" {
+            guard arguments.positionals.isEmpty else { throw CLIError(.usage, "capabilitiesArity") }
+            guard arguments.options["json"] != nil else { return try text(CLICapabilities.text, arguments: arguments, host: host, context: &context) }
+            let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: [], host: host, context: &context)
+            try emit(CLICapabilities.json, arguments: arguments, output: output, context: &context)
+            try output.finish(inputs: [], context: &context)
+            return 0
+        }
+        if arguments.command == "completions" {
+            guard arguments.positionals.count == 1 else { throw CLIError(.usage, "completionsArity") }
+            guard let script = CLICompletions.script(for: arguments.positionals[0]) else { throw CLIError(.usage, "unknownShell") }
+            return try text(script, arguments: arguments, host: host, context: &context)
+        }
         if arguments.command == "query" { return try CLIQueryCommand.run(arguments, host: host, context: &context) }
         if arguments.command == "jsonpath" { return try CLIJSONPathCommand.run(arguments, host: host, context: &context) }
         if arguments.command == "stream" { return try CLIStreamCommand.run(arguments, host: host, context: &context) }

@@ -93,6 +93,41 @@ The [CLI reference](Architecture/Release1.4/CLIReference.md),
 [advanced filters](Architecture/Release1.4/Advanced.md) and
 [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) define exact semantics.
 
+## What this build can do (`capabilities` and `completions`, 2.1)
+
+```sh
+swift-json capabilities            # version, commands and features in four lines
+swift-json capabilities --json     # everything, for scripts, apps and agents
+```
+
+`capabilities --json` writes one version 1 object with these members:
+
+| Member | Content |
+| --- | --- |
+| `executable` | Version, source identity, platform and architecture, as in `--version --json` |
+| `features` | The same names as in `--version --json` |
+| `commands` | Name, summary, `forms` (fixed words and operands) and `options` of every command |
+| `commonOptions` | Options that every command accepts |
+| `exitStatuses` | Status and meaning |
+| `limitMetrics` | Metric names that a `--limits-file` accepts, under `cli` and `json` |
+
+An option lists its spelling, `short` and `alias`, what it `takes` (`nothing`, `value`,
+`nameAndValue` or `remainingArguments`), the accepted `choices` or bounds and the
+`default`. `forms` names the only forms that accept it. Version 1 only gains members.
+In-process it is `JSONCommand.capabilities()`.
+
+Completion scripts for commands, options, fixed values and files:
+
+```sh
+eval "$(swift-json completions bash)"                       # in ~/.bashrc
+swift-json completions zsh > "${fpath[1]}/_swift-json"      # then start a new shell
+swift-json completions fish > ~/.config/fish/completions/swift-json.fish
+```
+
+The scripts are static text: completing never starts `swift-json`. Write them again after
+an update. The argument parser, `help`, `capabilities` and the completions share one
+command table ([ADR 0017](Decisions/0017-cli-command-table.md)).
+
 ## Commands as a library (JSONCommands, 2.1)
 
 Every command is also available in-process through the `JSONCommands` product,
@@ -313,8 +348,8 @@ pipelines keep their output.
 2. **In 2.0 (documentation only):** mark report work and retention figures as
    implementation-defined; keep `version: 1`.
 3. **In 2.0 (with #140):** `--jsonc` on input commands, output stays strict JSON.
-4. **2.1, CLI01 (#160):** `capabilities --json` generated from the command table
-   above instead of the hand-written `features` list, so it cannot drift.
+4. **Done in 2.1 (CLI01, #160):** `capabilities --json` and the `features` list are
+   generated from the parser's command table, so they cannot drift.
 5. **2.1, CLI02 (#161):** `diff` over `JSONPatch.difference` (done with #167 and
    #204), `diff --check` and `patch --merge` for RFC 7396 (done).
 6. **Candidates without an issue:** `canonicalize` (RFC 8785 JCS, in the library

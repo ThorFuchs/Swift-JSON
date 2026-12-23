@@ -29,6 +29,18 @@ def main():
         revision = re.search(r'revision = "([^"]+)"', rendered()).group(1)
         run('version', ['--version'], expected=('swift-json ' + version + '\n').encode(), cwd=temp)
         run('version-json', ['--version','--json'], check=lambda p: json.loads(p.stdout)['version'] == version and json.loads(p.stdout)['revision'] == revision and json.loads(p.stdout)['revisionKind'] == 'source-sha256', cwd=temp)
+        run('capabilities', ['capabilities','--json'], check=lambda p: json.loads(p.stdout)['version'] == 1 and json.loads(p.stdout)['executable']['revision'] == revision and not p.stderr, cwd=temp)
+        script = run('completions-bash', ['completions','bash'], check=lambda p: p.stdout and not p.stderr, cwd=temp).stdout
+        (temp / 'complete.bash').write_bytes(script)
+        # The script itself, in the host's bash (3.2 on macOS): command, option, value, form and file.
+        probe = """source ./complete.bash || exit 1
+        t() { COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _swift_json; echo "${COMPREPLY[*]}"; }
+        t swift-json st; t swift-json render --the; t swift-json render --theme = d; t swift-json query --arg a stream --slurpf
+        t swift-json stream --limits offline ''; t swift-json schema provider ''; t swift-json validate --schema ''"""
+        completed = subprocess.run(['bash', '--noprofile', '--norc', '-c', probe], capture_output=True, timeout=30, cwd=temp)
+        rows.append({'id': 'completions-bash-answers', 'command': ['bash', '-c', 'source complete.bash; …'], 'exit_code': completed.returncode, 'expected_exit': 0,
+                     'status': 'passed' if completed.stdout == b'stream\n--theme\ndark\n--slurpfile\ncheck cat array\nopenai-format openai-tool\n\n' and not completed.stderr else 'failed'})
+        if rows[-1]['status'] == 'failed': print('completions-bash-answers', completed, flush=True)
         run('missing-command', [], exit=2, expected=b'')
         run('unknown-option', ['format','--unknown'], exit=2, expected=b'')
         run('usage-json-diagnostic', ['format','--diagnostics=json','--unknown'], exit=2, expected=b'', check=lambda p: json.loads(p.stderr)['kind'] == 'diagnostic' and json.loads(p.stderr)['category'] == 'usage')

@@ -39,7 +39,7 @@ extension JSON: ExpressibleByDictionaryLiteral {
 }
 
 extension JSONObject {
-    fileprivate init(literalMembers elements: [(String, JSON)]) {
+    package init(literalMembers elements: [(String, JSON)]) {
         do {
             var meter = try JSONWorkMeter(limits: .offline, domain: .core)
             self = try Self.indexed(

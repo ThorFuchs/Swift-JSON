@@ -293,3 +293,11 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     #expect(await JSONCommand.pointer("/a").requiringIJSON().run(on: "{}").exitStatus == 2)
     #expect(JSONCommand(arguments: ["format", "--", "-x.json"]).requiringIJSON().arguments == ["format", "--i-json", "--", "-x.json"])
 }
+
+@Test func capabilitiesListEveryFactoryCommand() async throws {
+    let report = try JSONParser().parse(try await JSONCommand.capabilities().run(on: []).get().outputText)
+    let names = Set(try #require(try report.requiredMember("commands").arrayValue).compactMap { try $0.requiredMember("name").stringValue })
+    let commands: [JSONCommand] = [.format(), .pointer(""), .jsonPath("$"), .query("."), .patch([]), .diff(to: []), .inspectShape(), .validate(schema: []),
+                                   .schemaCheck(), .stream(.cat), .render(), .capabilities()]
+    #expect(commands.allSatisfy { names.contains($0.name!) })
+}

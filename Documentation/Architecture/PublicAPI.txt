@@ -1181,6 +1181,7 @@ JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
+JSONCommands	type.method	JSONCommand.capabilities()	static func capabilities() -> JSONCommand
 JSONCommands	type.method	JSONCommand.diff(to:as:check:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch(), check: Bool = false) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inspectShape(at:maxRows:)	static func inspectShape(at pointer: String = "", maxRows: Int? = nil) -> JSONCommand
