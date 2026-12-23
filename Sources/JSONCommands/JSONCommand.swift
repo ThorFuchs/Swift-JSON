@@ -203,6 +203,12 @@ extension JSONCommand {
         JSONCommand(arguments: ["patch", "--patch", "patch.json"], files: ["patch.json": patch])
     }
 
+    /// `patch --merge`: applies an RFC 7396 merge patch and writes the result.
+    /// - Parameter patch: The merge patch document's bytes.
+    public static func mergePatch(_ patch: [UInt8]) -> JSONCommand {
+        JSONCommand(arguments: ["patch", "--merge", "--patch", "patch.json"], files: ["patch.json": patch])
+    }
+
     /// The patch format the `diff` command writes.
     public enum DiffFormat: Sendable, Hashable {
         /// An RFC 6902 JSON Patch. With `matchKey`, array records are matched by that
@@ -212,17 +218,20 @@ extension JSONCommand {
         case mergePatch
     }
 
-    /// `diff`: writes the patch that turns the document into `after`. Exit status 0
-    /// whether or not the documents differ; equal documents give an empty patch.
+    /// `diff`: writes the patch that turns the document into `after`. Equal
+    /// documents give an empty patch.
     /// - Parameters:
     ///   - after: The changed document's bytes.
     ///   - format: The patch format and its options.
-    public static func diff(to after: [UInt8], as format: DiffFormat = .patch()) -> JSONCommand {
+    ///   - check: Exit with status 1 when the documents differ (`--check`); the patch is
+    ///     written either way. Otherwise the exit status is 0 for any two documents.
+    public static func diff(to after: [UInt8], as format: DiffFormat = .patch(), check: Bool = false) -> JSONCommand {
         var arguments = ["diff"]
         switch format {
         case .patch(let matchKey): if let matchKey { arguments.append("--match-key=" + matchKey) }
         case .mergePatch: arguments.append("--merge")
         }
+        if check { arguments.append("--check") }
         return JSONCommand(arguments: arguments + ["--", "-", "after.json"], files: ["after.json": after])
     }
 

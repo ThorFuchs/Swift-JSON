@@ -24,7 +24,7 @@ optional JSON reports go to stderr; invalidity differs from operational failure.
 | Exit | Meaning |
 | --- | --- |
 | 0 | Completed success |
-| 1 | Completed invalidity, provider incompatibility or query false/null with `-e` |
+| 1 | Completed invalidity, differing documents with `diff --check`, provider incompatibility or query false/null with `-e` |
 | 2 | Usage/configuration or an explicitly unavailable capability |
 | 3 | Query compilation failure |
 | 4 | Empty query with `-e`, or explicitly allowed absent Pointer |
@@ -112,7 +112,7 @@ The library reads no files: the document is standard input, auxiliary files
 come from `JSONCommand.files`, and `--output` results are returned in
 `JSONCommandResult.files`. See [ADR 0013](Decisions/0013-cli-commands-library.md).
 
-## Computing patches (`diff`, 2.1)
+## Computing, checking and applying patches (`diff` and `patch`, 2.1)
 
 `swift-json diff BEFORE AFTER` writes the RFC 6902 patch that turns `BEFORE` into
 `AFTER`; `patch --patch` applies it again. One of the two may be `-` for stdin.
@@ -121,7 +121,9 @@ come from `JSONCommand.files`, and `--output` results are returned in
 swift-json diff before.json after.json > changes.json
 swift-json patch --patch changes.json before.json   # equal to after.json
 swift-json diff --match-key id before.json after.json
-swift-json diff --merge before.json after.json       # RFC 7396 merge patch
+swift-json diff --merge before.json after.json > merge.json   # RFC 7396 merge patch
+swift-json patch --merge --patch merge.json before.json
+swift-json diff --check expected.json actual.json   # exit 1 when they differ
 ```
 
 - `--match-key KEY` matches array records by a unique string or number member, so a
@@ -129,11 +131,18 @@ swift-json diff --merge before.json after.json       # RFC 7396 merge patch
   compared by position, as without the option.
 - `--merge` writes a merge patch. A new or changed `null` member in `AFTER` cannot be
   expressed; the command then writes nothing and exits 5 with `unrepresentableNull`.
-- The options exclude each other (exit 2). Equal documents give `[]` (or `{}` for
-  equal objects with `--merge`), and differences still exit 0.
+- `--check` exits 1 when the documents differ and 0 when they are equal; the patch is
+  written either way, so a failing CI step shows what changed. Equality is the exact
+  model's: `1.0` equals `1` and key order does not count, but text in a different
+  Unicode normalization differs. Malformed input still exits 5.
+- `patch --merge` applies the patch file as a merge patch. A `null` root patch writes
+  `null`; it does not remove the root.
+- `--match-key` and `--merge` exclude each other (exit 2). Equal documents give `[]` (or `{}` for
+  equal objects with `--merge`), and differences exit 0 without `--check`.
 
 Both inputs, the comparison and the output share one ledger, and `--output` is
-installed atomically. In-process it is `JSONCommand.diff(to:as:)`.
+installed atomically. In-process they are `JSONCommand.diff(to:as:check:)`,
+`JSONCommand.patch(_:)` and `JSONCommand.mergePatch(_:)`.
 
 ## Provisional programmatic transformations
 
@@ -188,7 +197,8 @@ rather than later.
 | `format` | one document | JSON + LF | `--compact`, `--indent`, `--tab`, `--sort-keys`, `--number-style` | JSON |
 | `validate` | one document | `{valid,issues,truncated}` | `--schema`, `--resource`, `--max-issues` | JSONSchema |
 | `pointer` | one document | JSON + LF, or nothing (exit 4) | `--allow-missing` | JSON |
-| `patch` | one document + `--patch` | JSON + LF, or nothing for root removal | none | JSONPatch |
+| `patch` | one document + `--patch` | JSON + LF, or nothing for root removal | `--merge` (2.1) | JSONPatch |
+| `diff` (2.1) | two documents | patch + LF, exit 1 for differences with `--check` | `--match-key`, `--merge` | JSONPatch |
 | `query` | `values` (default), `document`, `ndjson`, `-n`, `-s`, `-R` | JSON or raw text per result | jq-style output flags, `--number-style` | JSONFilterRuntime (Transform) |
 | `jsonpath` | one document | NDJSON `{path,value}` | none | JSONPath |
 | `stream check` | `values`, `document`, `ndjson` | `{completed,inputRecords}` | `--framing` | JSONStreaming |
@@ -247,7 +257,7 @@ always uses an exponent.
 4. **2.1, CLI01 (#160):** `capabilities --json` generated from the command table
    above instead of the hand-written `features` list, so it cannot drift.
 5. **2.1, CLI02 (#161):** `diff` over `JSONPatch.difference` (done with #167 and
-   #204); still open are `diff --check` and a named `merge-patch` command for RFC 7396.
+   #204), `diff --check` and `patch --merge` for RFC 7396 (done).
 6. **Candidates without an issue:** `canonicalize` (RFC 8785 JCS, in the library
    since 1.10) and `digest` (`JSONSHA256`, since 1.13), and RFC 7464 `json-seq`
    framing for `stream` and `query`. All three exist in the libraries and need

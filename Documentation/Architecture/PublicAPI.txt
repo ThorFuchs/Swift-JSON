@@ -1151,9 +1151,10 @@ JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
-JSONCommands	type.method	JSONCommand.diff(to:as:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch()) -> JSONCommand
+JSONCommands	type.method	JSONCommand.diff(to:as:check:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch(), check: Bool = false) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.jsonPath(_:)	static func jsonPath(_ query: String) -> JSONCommand
+JSONCommands	type.method	JSONCommand.mergePatch(_:)	static func mergePatch(_ patch: [UInt8]) -> JSONCommand
 JSONCommands	type.method	JSONCommand.parse(arguments:files:)	static func parse(arguments: [String], files: [String : [UInt8]] = [:]) throws(JSONCommandFailure) -> JSONCommand
 JSONCommands	type.method	JSONCommand.patch(_:)	static func patch(_ patch: [UInt8]) -> JSONCommand
 JSONCommands	type.method	JSONCommand.pointer(_:allowMissing:)	static func pointer(_ pointer: String, allowMissing: Bool = false) -> JSONCommand

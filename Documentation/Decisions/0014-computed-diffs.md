@@ -1,6 +1,6 @@
 # ADR 0014: Merge patch generation and key-matched array differences
 
-- Status: accepted for 2.1.0 (issues #167 and #204)
+- Status: accepted for 2.1.0 (issues #167, #204 and #161)
 
 ## Context
 
@@ -23,8 +23,11 @@ command for either.
 4. `JSONMergePatch.difference` fails with `JSONFailure.Code.unrepresentableNull` when
    the target needs a null member that the source lacks. RFC 7396 would delete it.
    The error has no path, because `JSONFailure` never retains input text.
-5. `swift-json diff` writes either format. Differences exit 0; an exit status that
-   reports inequality stays with `diff --check` (#161).
+5. `swift-json diff` writes either format. Differences exit 0. `diff --check` (#161)
+   exits 1 instead and still writes the patch, so a CI log shows the difference.
+   With `--merge` it compares the documents themselves, because the merge patch
+   between equal non-objects is not empty. `patch --merge` applies a merge patch: an
+   option rather than a command, matching `diff --merge`.
 6. The HTML difference view keeps comparing by position. Showing moves needs its own
    presentation.
 

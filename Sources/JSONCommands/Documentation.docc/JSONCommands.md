@@ -24,8 +24,8 @@ The library and the `swift-json` executable run the same engine, so
 ``JSONCommandResult/output``, ``JSONCommandResult/diagnostics`` and
 ``JSONCommandResult/exitStatus`` are byte for byte what the executable writes to
 stdout and stderr and returns. A non-zero status is a result, not an error:
-`validate` returns 1 for an invalid document and `pointer --allow-missing` 4 for
-no match. Only ``JSONCommandResult/failure`` describes a failed run;
+`validate` returns 1 for an invalid document, `diff --check` 1 for documents that
+differ and `pointer --allow-missing` 4 for no match. Only ``JSONCommandResult/failure`` describes a failed run;
 ``JSONCommandResult/get()`` throws it.
 
 The library performs no file or process I/O. The document is the command's

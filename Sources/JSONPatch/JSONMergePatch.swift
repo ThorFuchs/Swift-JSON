@@ -50,6 +50,11 @@ public struct JSONMergePatch: Sendable {
     ///   - options: The value configuration used by this facade or operation.
     package func applyingReport(to value: JSON, options: JSONPatchOptions = .init()) throws -> JSONOperationReport<JSON> {
         var meter = try JSONWorkMeter(limits: options.limits, domain: .patch)
+        let result = try applying(to: value, meter: &meter)
+        return .init(result: result, statistics: meter.statistics())
+    }
+    package func applying(to value: JSON, meter: inout JSONWorkMeter) throws -> JSON {
+        let retainedAtEntry = meter.used(.retainedBytes)
         try JSONAdmission.value(value, meter: &meter,owned: true)
         try meter.resetValueBounds(); try JSONAdmission.value(patch, meter: &meter)
         struct Frame {
@@ -60,14 +65,14 @@ public struct JSONMergePatch: Sendable {
         }
         guard case .object(let root) = patch else {
             try JSONPatch.checkStaged(patch, meter: &meter)
-            return .init(result: patch, statistics: meter.statistics())
+            return patch
         }
         try meter.retain(JSONLogicalWeights.frame)
         var stack = [Frame(target: value.objectValue == nil ? .object(JSONObject(empty: ())) : value, patch: root, returnKey: nil)]
         while !stack.isEmpty {
             // Retire replaced immutable targets and operation-local scratch. The active frames
             // still own their targets; re-admit those snapshots without refunding charged work.
-            try meter.release(meter.used(.retainedBytes))
+            try meter.release(meter.used(.retainedBytes) - retainedAtEntry)
             for frame in stack {
                 try meter.work(); try meter.retain(JSONLogicalWeights.frame)
                 try meter.resetValueBounds(); try JSONAdmission.value(frame.target,meter: &meter,owned: true)
@@ -82,9 +87,9 @@ public struct JSONMergePatch: Sendable {
                     try JSONPatch.checkStaged(stack[parent].target,meter: &meter)
                 } else {
                     try JSONPatch.checkStaged(completed.target, meter: &meter)
-                    try meter.release(meter.used(.retainedBytes)); try meter.resetValueBounds()
+                    try meter.release(meter.used(.retainedBytes) - retainedAtEntry); try meter.resetValueBounds()
                     try JSONAdmission.value(completed.target,meter: &meter,owned: true)
-                    return .init(result: completed.target, statistics: meter.statistics())
+                    return completed.target
                 }
                 continue
             }

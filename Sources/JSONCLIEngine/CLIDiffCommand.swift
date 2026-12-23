@@ -4,7 +4,7 @@ import JSONPatch
 import JSONFilterRuntime
 
 /// Writes the patch that turns one document into another. Both inputs, the comparison
-/// and the output share one ledger.
+/// and the output share one ledger. With `--check`, differing documents exit 1.
 package enum CLIDiffCommand {
     package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         guard arguments.positionals.count == 2 else { throw CLIError(.usage, "diffArity") }
@@ -15,15 +15,19 @@ package enum CLIDiffCommand {
         try context.meter.resetValueBounds()
         let after = try CLIInput(path: arguments.positionals[1], host: host).document(context: &context)
         try context.domain(.patch); try context.meter.resetValueBounds()
-        let patch: JSON
+        let patch: JSON, isEqual: Bool
         if arguments.options["merge"] != nil {
             patch = try JSONMergePatch.difference(from: before, to: after, meter: &context.meter).patch
+            // A merge patch does not tell: a target that is not an object is always its own patch.
+            isEqual = try arguments.options["check"] == nil || JSONComparison.equals(before, after, meter: &context.meter)
         } else {
             let matching = arguments.options["match-key"].map { JSONArrayMatching.key($0) } ?? .position
-            patch = try JSONPatch.difference(from: before, to: after, matching: matching, meter: &context.meter).json(meter: &context.meter)
+            let difference = try JSONPatch.difference(from: before, to: after, matching: matching, meter: &context.meter)
+            isEqual = difference.operations.isEmpty
+            patch = try difference.json(meter: &context.meter)
         }
         try CLIEngine.emit(patch, arguments: arguments, output: output, context: &context)
         try output.finish(inputs: inputs, context: &context)
-        return 0
+        return arguments.options["check"] != nil && !isEqual ? 1 : 0
     }
 }
