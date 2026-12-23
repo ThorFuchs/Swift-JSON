@@ -351,6 +351,17 @@ extension JSONCommand {
         return command
     }
 
+    /// The same command, refusing input outside RFC 7493 (`--i-json`): numbers that
+    /// binary64 changes, and noncharacters.
+    ///
+    /// `format`, `validate` and `stream` accept it; with other commands it is a usage failure.
+    public func requiringIJSON() -> JSONCommand {
+        var command = self
+        if let index = command.arguments.firstIndex(of: "--") { command.arguments.insert("--i-json", at: index) }
+        else { command.arguments.append("--i-json") }
+        return command
+    }
+
     private mutating func addResources(_ resources: [String: [UInt8]]) {
         for (index, resource) in resources.sorted(by: { $0.key < $1.key }).enumerated() {
             let name = "resource-\(index + 1).json"

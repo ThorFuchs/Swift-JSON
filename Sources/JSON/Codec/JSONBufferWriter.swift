@@ -30,6 +30,7 @@ package struct JSONBufferWriter: ~Copyable {
 
     package consuming func write(_ value: JSON, meter: inout JSONWorkMeter) throws -> [UInt8] {
         try meter.retain(JSONLogicalWeights.frame)
+        if value.isScalar { try options.interoperability.admitScalarRoot() }
         try writeValue(.json(value), meter: &meter)
         try flush(meter: &meter)
         try meter.release(JSONLogicalWeights.frame)
@@ -38,6 +39,7 @@ package struct JSONBufferWriter: ~Copyable {
     /// Writes a Codable encoder's tree as the `JSON` it would materialize into.
     package consuming func write(encoded box: JSONEncodingBox, meter: inout JSONWorkMeter) throws -> [UInt8] {
         try meter.retain(JSONLogicalWeights.frame)
+        if case .value(let value) = box.storage, value.isScalar { try options.interoperability.admitScalarRoot() }
         try writeValue(.slot(.box(box)), meter: &meter)
         try flush(meter: &meter)
         try meter.release(JSONLogicalWeights.frame)
@@ -250,6 +252,7 @@ package struct JSONBufferWriter: ~Copyable {
     private mutating func quoted(_ text: String, meter: inout JSONWorkMeter) throws {
         let utf8 = text.utf8
         try meter.work(UInt64(utf8.count))
+        try options.interoperability.admit(text: utf8, meter: &meter)
         bytes.append(34)
         // Copy the text as one run (a memcpy for native strings), then scan the copy:
         // indexing an array is cheaper per byte than iterating a String's UTF-8 view.
@@ -289,6 +292,7 @@ package struct JSONBufferWriter: ~Copyable {
             let text = try number.canonicalText(policy: policy, meter: &meter)
             try meter.work(UInt64(text.utf8.count)); bytes.append(contentsOf: text.utf8); return
         }
+        try options.interoperability.admit(number: number, meter: &meter)
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme {
             try meter.work(UInt64(lexeme.utf8.count)); bytes.append(contentsOf: lexeme.utf8); return
         }
@@ -303,7 +307,7 @@ package struct JSONBufferWriter: ~Copyable {
 extension JSON {
     /// Whether this is a null, Boolean, string or number value.
     @inline(__always)
-    fileprivate var isScalar: Bool {
+    var isScalar: Bool {
         switch self {
         case .array, .object: false
         default: true

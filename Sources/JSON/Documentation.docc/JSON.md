@@ -17,6 +17,8 @@ Configuration files written as JSONC (JSON with comments, as in VS Code settings
 `tsconfig.json`) parse with `JSONParsingOptions(syntax: .jsonc)`: `//` and `/* */`
 comments count as whitespace and one trailing comma may close an array or object.
 ``JSONSyntax`` is opt-in; strict RFC 8259 stays the default everywhere.
+``JSONInteroperability`` goes the other way: ``JSONInteroperability/iJSON`` refuses
+numbers and text that other software may misread. See <doc:NumericFidelity>.
 The writer supports compact/pretty output, insertion/scalar key order and
 preserved/normalized decimal spelling. Scalar sorting is deterministic JSON
 output, not a cryptographic canonicalization standard. For that, use
@@ -98,6 +100,7 @@ belongs exclusively to each invocation.
 ### Codec and native coding
 - ``JSONParser``
 - ``JSONSyntax``
+- ``JSONInteroperability``
 - ``JSONWriter``
 - ``JSONWritingOptions``
 - ``JSONCanonicalWriter``

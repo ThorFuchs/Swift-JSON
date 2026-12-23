@@ -276,3 +276,20 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
         #expect(failed.exitStatus == 2 && failed.failure?.code == code)
     }
 }
+
+@Test func iJSONOptionRefusesValidInputOutsideTheProfile() async throws {
+    let format = JSONCommand.format(.compact).requiringIJSON()
+    #expect(try await format.run(on: "[2.50, \"é\"]").get().outputText == "[2.50,\"é\"]\n")
+    for (input, code, offset) in [("[1, 9007199254740993]", "numberBeyondBinary64", UInt64(4)), ("{\"a\u{FFFE}\":1}", "noncharacter", 1)] {
+        for command in [format, JSONCommand(arguments: ["validate"]).requiringIJSON(), .stream(.check).requiringIJSON(), .stream(.cat, framing: .ndjson).requiringIJSON()] {
+            let refused = await command.run(on: input)
+            #expect(refused.exitStatus == 5 && refused.failure?.code == code && refused.failure?.byteOffset == offset && refused.output.isEmpty)
+        }
+        #expect(await JSONCommand(arguments: ["validate"]).run(on: input).exitStatus == 0)
+    }
+    // Only the instance is held to the profile, never the schema.
+    let schema = Array(#"{"maximum":9007199254740993}"#.utf8)
+    #expect(try await JSONCommand.validate(schema: schema).requiringIJSON().run(on: "1").get().exitStatus == 0)
+    #expect(await JSONCommand.pointer("/a").requiringIJSON().run(on: "{}").exitStatus == 2)
+    #expect(JSONCommand(arguments: ["format", "--", "-x.json"]).requiringIJSON().arguments == ["format", "--i-json", "--", "-x.json"])
+}

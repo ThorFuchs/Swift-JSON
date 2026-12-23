@@ -32,6 +32,13 @@ that needs an invocation quota. Direct cases and literals are trusted constructi
 bounded operations still admit them. Native String-dictionary decoding rejects a
 projection that would collapse scalar-distinct keys.
 
+## Interoperable messages
+
+`JSONInteroperability.iJSON` (RFC 7493) refuses numbers whose shortest binary64 spelling
+is a different decimal, and strings or member names with Unicode noncharacters. It is
+off by default and changes no accepted value. See
+[ADR 0016](../Decisions/0016-i-json-profile.md).
+
 ## Numeric conversion
 
 ```swift

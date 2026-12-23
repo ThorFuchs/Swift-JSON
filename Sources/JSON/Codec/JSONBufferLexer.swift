@@ -7,9 +7,12 @@
 package struct JSONBufferLexer {
     package let bytes: [UInt8]
     package let syntax: JSONSyntax
+    package let interoperability: JSONInteroperability
     package var index = 0
 
-    package init(_ bytes: [UInt8], syntax: JSONSyntax = .strict) { self.bytes = bytes; self.syntax = syntax }
+    package init(_ bytes: [UInt8], syntax: JSONSyntax = .strict, interoperability: JSONInteroperability = .unrestricted) {
+        self.bytes = bytes; self.syntax = syntax; self.interoperability = interoperability
+    }
 
     /// Skips whitespace (and comments when the syntax allows them); whether a byte follows.
     @inline(__always)
@@ -128,6 +131,7 @@ package struct JSONBufferLexer {
             throw JSONFailure(failure.category, code: failure.code, location: .init(byteOffset: UInt64(start)), resource: failure.resource)
         }
         try meter.release(length)
+        try interoperability.admit(number: JSONNumber(storage: storage, lexeme: nil), at: UInt64(start), meter: &meter)
         return (storage, start..<index)
     }
     @inline(__always) static func numberByte(_ byte: UInt8) -> Bool {
@@ -176,6 +180,12 @@ package struct JSONBufferLexer {
                 let length = charges.length
                 // The lexer's String copy is transient; the decoded bytes stay retained.
                 try meter.work(length); try meter.retain(length); try meter.release(length)
+                if !interoperability.allowsNoncharacters {
+                    // Located at the opening quote, the token's start.
+                    let quote = UInt64(start - 1)
+                    if let decoded { try interoperability.admit(text: decoded, at: quote, meter: &meter) }
+                    else { try interoperability.admit(text: bytes[text.range], at: quote, meter: &meter) }
+                }
                 return text
             }
             if byte == 92 {

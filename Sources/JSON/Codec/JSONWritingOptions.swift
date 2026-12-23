@@ -30,6 +30,9 @@ public struct JSONWritingOptions: Sendable {
     public var writesPlainConstructedIntegers: Bool = false
     /// Space or tab units; compact output ignores this choice.
     public var indentationUnit: JSONIndentationUnit
+    /// Requirements on the written values, such as ``JSONInteroperability/iJSON``; none by
+    /// default. A value the profile excludes fails instead of being changed.
+    public var interoperability: JSONInteroperability = .unrestricted
     /// Creates the legacy space-indented configuration, preserving its initializer function type.
     ///
     /// - Parameters:
@@ -55,5 +58,21 @@ public struct JSONWritingOptions: Sendable {
                 indentationUnit: JSONIndentationUnit) {
         self.limits = limits; self.indentation = indentation; self.keyOrder = keyOrder; self.numberStyle = numberStyle
         self.indentationUnit = indentationUnit
+    }
+    /// Creates the value configuration with requirements for interoperable output.
+    ///
+    /// - Parameters:
+    ///   - limits: Finite inclusive capacities and work quotas for this call.
+    ///   - indentation: Units per level, 0...8, or nil for compact output.
+    ///   - keyOrder: Insertion or scalar key order.
+    ///   - numberStyle: Normalized or preserved numeric spelling.
+    ///   - indentationUnit: Literal space or tab units.
+    ///   - interoperability: Requirements on the written values, such as ``JSONInteroperability/iJSON``.
+    public init(limits: JSONLimits = .balanced, indentation: Int? = nil,
+                keyOrder: KeyOrder = .insertion, numberStyle: JSONNumberTextStyle = .normalized,
+                indentationUnit: JSONIndentationUnit = .spaces, interoperability: JSONInteroperability) {
+        self.init(limits: limits, indentation: indentation, keyOrder: keyOrder,
+                  numberStyle: numberStyle, indentationUnit: indentationUnit)
+        self.interoperability = interoperability
     }
 }

@@ -78,7 +78,7 @@ final class JSONArrayStreamDriver<Upstream: AsyncIteratorProtocol> where Upstrea
     var began = false, closed = false, terminal = false, resetOnNext = false
     private var elementStart: UInt64?
     init(upstream: Upstream, options: JSONStreamingOptions) throws {
-        machine = JSONTokenMachine(topLevelArrayStreaming: true, syntax: options.syntax)
+        machine = JSONTokenMachine(topLevelArrayStreaming: true, syntax: options.syntax, interoperability: options.interoperability)
         input = try JSONStreamInput(upstream: upstream, limits: options.limits)
     }
     func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSONTopLevelArrayEvent? {

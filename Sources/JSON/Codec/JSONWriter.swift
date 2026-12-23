@@ -215,6 +215,7 @@ package struct JSONWritingCursor {
         }
     }
     private mutating func quoted(_ text: String, kind: JSONWritingTokenKind = .string, meter: inout JSONWorkMeter) throws {
+        try options.interoperability.admit(text: text.utf8, meter: &meter)
         try push(.byte(34, kind), meter: &meter); try push(.escaped(text.utf8.makeIterator(), kind), meter: &meter); try push(.byte(34, kind), meter: &meter)
     }
     private func scalarLess(_ a: JSONMember, _ b: JSONMember, meter: inout JSONWorkMeter) throws -> Bool {
@@ -276,7 +277,10 @@ package struct JSONWritingCursor {
         return result
     }
     package mutating func nextToken(meter: inout JSONWorkMeter) throws -> JSONWritingByte? {
-        if !initialized { try meter.retain(JSONLogicalWeights.frame); initialized = true }
+        if !initialized {
+            if case .value(let root, _)? = stack.last, root.isScalar { try options.interoperability.admitScalarRoot() }
+            try meter.retain(JSONLogicalWeights.frame); initialized = true
+        }
         while let step = stack.popLast() {
             try meter.release(JSONLogicalWeights.frame)
             try meter.work()
@@ -313,6 +317,7 @@ package struct JSONWritingCursor {
                 case .boolean(let boolean): try push(.text((boolean ? "true" : "false").utf8.makeIterator(), .boolean), meter: &meter)
                 case .string(let text): try quoted(text, meter: &meter)
                 case .number(let number):
+                    try options.interoperability.admit(number: number, meter: &meter)
                     if let policy = canonical {
                         let text = try number.canonicalText(policy: policy, meter: &meter)
                         try push(.text(text.utf8.makeIterator(), .number), meter: &meter)

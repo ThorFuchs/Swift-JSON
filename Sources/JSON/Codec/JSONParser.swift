@@ -154,13 +154,13 @@ public struct JSONParser: Sendable {
         return .init(result: value, statistics: meter.statistics())
     }
     package func parse(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws -> JSON {
-        try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONValueSink()).parse(meter: &meter)
+        try JSONBufferParser(bytes, syntax: options.syntax, interoperability: options.interoperability, sink: JSONValueSink()).parse(meter: &meter)
     }
     /// The byte-at-a-time grammar the streaming adapters use; the differential tests
     /// hold `JSONBufferParser` to its results and failures.
     package func parseWithTokenMachine(_ bytes: [UInt8], meter: inout JSONWorkMeter) throws -> JSON {
         try meter.require(.inputBytes, UInt64(bytes.count))
-        var machine = JSONTokenMachine(syntax: options.syntax), assembler = JSONValueAssembler(), index = 0
+        var machine = JSONTokenMachine(syntax: options.syntax, interoperability: options.interoperability), assembler = JSONValueAssembler(), index = 0
         var result: JSON?
         while index < bytes.count {
             if let event = try machine.next(in: bytes, index: &index, meter: &meter),

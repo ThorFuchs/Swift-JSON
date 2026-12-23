@@ -26,7 +26,7 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
     public func collectComplete(maximumCount: UInt64) async throws -> JSONOperationReport<[JSON]> {
         try JSONFailure.checkCancellation()
         guard maximumCount < UInt64(Int.max) else { throw JSONFailure(.configuration, code: .invalidLimits) }
-        let driver = try NDJSONDriver(upstream: source.makeAsyncIterator(), limits: options.limits)
+        let driver = try NDJSONDriver(upstream: source.makeAsyncIterator(), options: options)
         var values: [JSON] = []
         while let value = try await driver.next() {
             try driver.input.stageCollectedValue(count: values.count, maximumCount: maximumCount)
@@ -36,16 +36,16 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
         return .init(result: values, statistics: driver.input.meter.statistics())
     }
     /// Creates an independent iterator with exclusive mutable state and no prefetch task.
-    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), limits: options.limits) }
+    public func makeAsyncIterator() -> Iterator { .init(source: source.makeAsyncIterator(), options: options) }
     /// Exclusive pull iterator; never call next concurrently.
     ///
     /// Each iterator owns its budget and parsing state. Conditional Sendable of the
     /// sequence does not make this mutable iterator safe for concurrent access.
     public struct Iterator: AsyncIteratorProtocol {
         private var source: Source.AsyncIterator?
-        private let limits: JSONLimits
+        private let options: NDJSONOptions
         private var driver: NDJSONDriver<Source.AsyncIterator>?
-        fileprivate init(source: Source.AsyncIterator, limits: JSONLimits) { self.source = source; self.limits = limits }
+        fileprivate init(source: Source.AsyncIterator, options: NDJSONOptions) { self.source = source; self.options = options }
         /// Pulls at most one result through exclusively owned iterator state.
         ///
         /// Continue until the certified boundary or nil required by the sequence contract.
@@ -60,7 +60,7 @@ public struct NDJSONValueSequence<Source: AsyncSequence>: AsyncSequence where So
         /// - Returns: The next result, or nil after termination.
         /// - Throws: Source, syntax or resource errors, or cancellation.
         public mutating func next(isolation actor: isolated (any Actor)?) async throws -> JSON? {
-            if driver == nil { driver = try NDJSONDriver(upstream: source!, limits: limits); source = nil }
+            if driver == nil { driver = try NDJSONDriver(upstream: source!, options: options); source = nil }
             return try await driver!.next()
         }
     }
@@ -70,7 +70,11 @@ private final class NDJSONDriver<Upstream: AsyncIteratorProtocol> where Upstream
     let input: JSONStreamInput<Upstream>
     var terminal = false, resetOnNext = false
     var offset: UInt64 = 0, record: UInt64 = 1
-    init(upstream: Upstream, limits: JSONLimits) throws { input = try JSONStreamInput(upstream: upstream, limits: limits) }
+    let parser: JSONParser
+    init(upstream: Upstream, options: NDJSONOptions) throws {
+        input = try JSONStreamInput(upstream: upstream, limits: options.limits)
+        parser = JSONParser(options: .init(limits: options.limits, interoperability: options.interoperability))
+    }
     func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSON? {
         guard !terminal else { return nil }
         var line: [UInt8] = []
@@ -88,7 +92,7 @@ private final class NDJSONDriver<Upstream: AsyncIteratorProtocol> where Upstream
                 if byte == 10 { break }
                 try input.meter.require(.inputBytes, UInt64(line.count) + 1); try input.meter.retain(1); line.append(byte)
             }
-            let value = try JSONParser().parse(line, meter: &input.meter)
+            let value = try parser.parse(line, meter: &input.meter)
             try input.meter.charge(.totalRecords)
             record += 1; resetOnNext = !terminal
             return value

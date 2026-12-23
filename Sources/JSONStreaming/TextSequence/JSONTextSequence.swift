@@ -67,7 +67,9 @@ private final class JSONTextSequenceDriver<Upstream: AsyncIteratorProtocol> wher
     var terminal = false, resetOnNext = false, afterSeparator = false
     var offset: UInt64 = 0, texts: UInt64 = 0
     var skipped = 0
+    let parser: JSONParser
     init(upstream: Upstream, options: JSONTextSequenceOptions) throws {
+        parser = JSONParser(options: .init(limits: options.limits, interoperability: options.interoperability))
         input = try JSONStreamInput(upstream: upstream, limits: options.limits); skipMalformed = options.malformedTexts == .skip
     }
     func next(isolation: isolated (any Actor)? = #isolation) async throws -> JSON? {
@@ -113,7 +115,7 @@ private final class JSONTextSequenceDriver<Upstream: AsyncIteratorProtocol> wher
     /// Parses one text; a missing leading RS or a possibly truncated scalar is a syntax failure.
     private func parse(_ text: [UInt8], introduced: Bool) throws -> JSON {
         guard introduced else { throw JSONFailure(.syntax, code: .invalidSyntax, location: .init(byteOffset: 0, line: 1, column: 1)) }
-        let value = try JSONParser().parse(text, meter: &input.meter)
+        let value = try parser.parse(text, meter: &input.meter)
         switch value {
         case .object, .array, .string: return value
         default:

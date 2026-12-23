@@ -22,7 +22,7 @@ package enum CLIStreamCommand {
         }
         let inputs = files + [arguments.options["limits-file"]].compactMap { $0 }
         let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
-        var cursor = CLIInputCursor(files: files, framing: framing, syntax: context.syntax, host: host)
+        var cursor = CLIInputCursor(files: files, framing: framing, syntax: context.syntax, interoperability: arguments.interoperability, host: host)
         defer { try? cursor.close(context: &context) }
         while var value = try cursor.next(context: &context) {
             if mode != "check" { try CLIEngine.emit(value.value, arguments: arguments, output: output, compact: true, context: &context) }

@@ -52,7 +52,7 @@ extension JSONParser {
     ///   - bytes: The strict UTF-8 input bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: Limits (intersected with the facade's) and the unknown-member policy.
     public func decode<T: JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
-        try JSONReader.decode(type, from: [UInt8](bytes), syntax: options.syntax,
+        try JSONReader.decode(type, from: [UInt8](bytes), syntax: options.syntax, interoperability: options.interoperability,
                               limits: try options.limits.intersection(coding.limits),
                               coding: coding)
     }
@@ -66,7 +66,7 @@ extension JSONParser {
     ///   - bytes: The strict UTF-8 input bytes, such as `Data`, `[UInt8]` or an `ArraySlice`.
     ///   - coding: Limits (intersected with the facade's) and the unknown-member policy.
     public func decode<T: Decodable & JSONDecodable>(_ type: T.Type, from bytes: some Collection<UInt8>, coding: JSONCodingOptions = .init()) throws -> T {
-        try JSONReader.decode(type, from: [UInt8](bytes), syntax: options.syntax,
+        try JSONReader.decode(type, from: [UInt8](bytes), syntax: options.syntax, interoperability: options.interoperability,
                               limits: try options.limits.intersection(coding.limits),
                               coding: coding)
     }
