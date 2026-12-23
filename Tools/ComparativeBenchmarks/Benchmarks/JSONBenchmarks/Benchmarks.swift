@@ -97,7 +97,11 @@ private func registerDirect<T: Codable & Equatable & Sendable & JSONDecodable & 
     let encodeName = "encode.\(fixture).direct"
     if let encoded = try? swiftJSONWriter.encode(value, coding: swiftJSONCoding),
        (try? Foundation.JSONDecoder().decode(T.self, from: encoded)) == value {
-        Benchmark(encodeName) { benchmark in
+        // About 25 mallocs, and the same binary varies by one between launches: more than
+        // the relative threshold, so the gate allows exactly that one.
+        var configuration = Benchmark.defaultConfiguration
+        if configuration.thresholds != nil { configuration.thresholds = [.mallocCountTotal: .init(absolute: [.p90: 1])] }
+        Benchmark(encodeName, configuration: configuration) { benchmark in
             for _ in benchmark.scaledIterations { blackHole(try swiftJSONWriter.encode(value, coding: swiftJSONCoding)) }
         }
     } else {
