@@ -151,6 +151,11 @@ package enum CLIEngine {
             try context.meter.resetValueBounds()
             let patchJSON = try CLIInput(path: arguments.options["patch"]!, host: host).document(context: &context)
             try context.domain(.patch)
+            if arguments.options["merge"] != nil {
+                let updated = try JSONMergePatch(patchJSON).applying(to: value, meter: &context.meter)
+                try emit(updated, arguments: arguments, output: output, context: &context)
+                break
+            }
             let patch = try JSONPatch(json: patchJSON, meter: &context.meter)
             let result = try patch.applying(to: .document(value), meter: &context.meter)
             if case .document(let updated) = result { try emit(updated, arguments: arguments, output: output, context: &context) }

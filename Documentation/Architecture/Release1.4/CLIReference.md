@@ -22,7 +22,7 @@ archive; no Homebrew entry, PATH mutation, `jq` alias or binary publication is m
 | `format [INPUT]` | One strict document; two-space JSON+LF and preserved numbers by default |
 | `validate [INPUT] --schema PATH` | Offline instance verdict `{valid,issues,truncated}`; schema optional |
 | `pointer POINTER [INPUT]` | RFC6901 selection, explicit null preserved; allowed absence exits4 |
-| `patch [INPUT] --patch PATH` | Staged RFC6902; failed operation emits no candidate; root removal emits none |
+| `patch [INPUT] --patch PATH` | Staged RFC6902; failed operation emits no candidate; root removal emits none. Since 2.1 `--merge` applies an RFC7396 merge patch |
 | `query FILTER [INPUT...]` | Ordered pull filter outputs; native values framing by default |
 | `stream check\|cat\|array [INPUT...]` | Complete framing summary, compact records, or provisional root-array elements |
 | `schema check SCHEMA` | Compile an offline object/Boolean schema; completed metadata, no instance evaluation |

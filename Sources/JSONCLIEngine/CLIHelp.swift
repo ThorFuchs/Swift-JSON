@@ -44,7 +44,7 @@ package enum CLIHelp {
             format       Format one strict JSON document.
             validate     Validate strict JSON with an optional offline schema.
             pointer      Select an RFC 6901 Pointer; null differs from absence.
-            patch        Apply a staged RFC 6902 patch from --patch PATH.
+            patch        Apply a staged JSON Patch or merge patch from --patch PATH.
             diff         Write the patch that turns one document into another.
             query FILTER Pull exact filter results with complete input validation.
             jsonpath QUERY Select ordered RFC 9535 occurrences from one strict document.
@@ -75,15 +75,19 @@ package enum CLIHelp {
 
             """
         case "patch": body = """
-            Usage: swift-json patch [INPUT] --patch PATH
+            Usage: swift-json patch [INPUT] --patch PATH [--merge]
             Staged RFC 6902 operations emit only a successful candidate.
             Root removal emits no JSON value; it differs from JSON null.
+            --merge applies PATH as an RFC 7396 merge patch instead: null members
+            remove, objects merge, and every other value replaces.
 
             """
         case "diff": body = """
-            Usage: swift-json diff BEFORE AFTER [--match-key KEY | --merge]
+            Usage: swift-json diff BEFORE AFTER [--match-key KEY | --merge] [--check]
             Emits an RFC 6902 patch that turns BEFORE into AFTER; [] when equal.
-            Either document may be stdin (-). Differences still exit 0.
+            Either document may be stdin (-). Differences exit 0 without --check.
+            --check exits 1 when the documents differ, 0 when they are equal; the
+            patch is written either way. Number spelling and key order do not count.
             --match-key KEY matches array records by a unique string or number
             member such as id, so reordered records become move operations.
             Arrays without such a key on every element compare by position.

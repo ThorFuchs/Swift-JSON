@@ -146,6 +146,36 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     #expect(JSONCommand.diff(to: after, as: .patch(matchKey: "id")).shellCommand(file: "before.json") == "swift-json diff --match-key=id -- before.json after.json")
 }
 
+@Test func diffCheckReportsInequalityWithTheExitStatus() async throws {
+    let formats: [JSONCommand.DiffFormat] = [.patch(), .patch(matchKey: "id"), .mergePatch]
+    for format in formats {
+        // Spelling and key order do not count; equal scalars are equal although their merge patch is not empty.
+        for (before, after) in [(#"{"a":1.0,"b":[2]}"#, #"{"b":[2],"a":1}"#), ("[1]", "[1.0]"), ("null", "null")] {
+            let equal = try await JSONCommand.diff(to: Array(after.utf8), as: format, check: true).run(on: before).get()
+            #expect(equal.exitStatus == 0)
+        }
+        for (before, after) in [(#"{"a":1}"#, #"{"a":2}"#), (#"[{"id":1},{"id":2}]"#, #"[{"id":2},{"id":1}]"#), ("{}", "[]"), (#"{"é":1}"#, #"{"e\u0301":1}"#)] {
+            let different = try await JSONCommand.diff(to: Array(after.utf8), as: format, check: true).run(on: before).get()
+            let plain = try await JSONCommand.diff(to: Array(after.utf8), as: format).run(on: before).get()
+            #expect(different.exitStatus == 1 && different.failure == nil)
+            #expect(plain.exitStatus == 0 && plain.output == different.output)
+        }
+    }
+    let malformed = await JSONCommand.diff(to: Array("{".utf8), check: true).run(on: "{}")
+    #expect(malformed.exitStatus == 5)
+}
+
+@Test func mergePatchAppliesWhatDiffMergeWrites() async throws {
+    let before = #"{"title":"a","author":{"given":"x","family":"y"},"n":2.50}"#, after = #"{"title":"b","author":{"given":"x"},"n":2.50,"tags":[null]}"#
+    let patch = try await JSONCommand.diff(to: Array(after.utf8), as: .mergePatch).run(on: before).get()
+    let result = try await JSONCommand.mergePatch(patch.output).run(on: before).get()
+    #expect(try result.values() == [try JSONParser().parse(after)] && result.outputText.contains("2.50"))
+    // A null patch replaces the document; it does not remove the root.
+    #expect(try await JSONCommand.mergePatch(Array("null".utf8)).run(on: before).get().outputText == "null\n")
+    let missing = await JSONCommand(arguments: ["patch", "--merge"]).run(on: "{}")
+    #expect(missing.exitStatus == 2 && missing.failure?.code == "missingPatch")
+}
+
 @Test func diffMergeWritesMergePatchesAndRefusesNewNulls() async throws {
     let merge = JSONCommand.diff(to: Array(#"{"b":{"c":2},"d":[null]}"#.utf8), as: .mergePatch)
     #expect(try await merge.run(on: #"{"a":1,"b":{"c":1}}"#).get().values() == [try JSONParser().parse(#"{"a":null,"b":{"c":2},"d":[null]}"#)])
