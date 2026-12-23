@@ -184,6 +184,22 @@ Later 2.x releases may add members to version 1; removing or redefining one rais
 `JSONCommand.inspectStructure(at:maxDepth:maxNodes:)`. See
 [ADR 0015](Decisions/0015-inspect-reports.md).
 
+## Input for other JSON software (2.1)
+
+`format`, `validate` and `stream` accept `--i-json`. It refuses valid JSON outside
+RFC 7493 (I-JSON): numbers that change when read as binary64, as JavaScript does, and
+Unicode noncharacters such as U+FFFE.
+
+```sh
+printf '%s' '{"id":9007199254740993}' | swift-json validate --i-json --diagnostics json
+```
+
+The command exits 5 with the code `numberBeyondBinary64` or `noncharacter` and the byte
+offset of the value. With `--framing ndjson` the offset counts from the start of the
+line. Accepted input is written as without the option. The option applies to the input
+documents, not to a schema. In-process it is `JSONCommand.requiringIJSON()`. See
+[ADR 0016](Decisions/0016-i-json-profile.md).
+
 ## Provisional programmatic transformations
 
 The unpublished 1.7.0 candidate offers an optional public library over the
@@ -234,15 +250,15 @@ rather than later.
 
 | Command | Input framing | Output | Options that shape output | Library |
 | --- | --- | --- | --- | --- |
-| `format` | one document | JSON + LF | `--compact`, `--indent`, `--tab`, `--sort-keys`, `--number-style` | JSON |
-| `validate` | one document | `{valid,issues,truncated}` | `--schema`, `--resource`, `--max-issues` | JSONSchema |
+| `format` | one document, `--i-json` (2.1) | JSON + LF | `--compact`, `--indent`, `--tab`, `--sort-keys`, `--number-style` | JSON |
+| `validate` | one document, `--i-json` (2.1) | `{valid,issues,truncated}` | `--schema`, `--resource`, `--max-issues` | JSONSchema |
 | `pointer` | one document | JSON + LF, or nothing (exit 4) | `--allow-missing` | JSON |
 | `patch` | one document + `--patch` | JSON + LF, or nothing for root removal | `--merge` (2.1) | JSONPatch |
 | `diff` (2.1) | two documents | patch + LF, exit 1 for differences with `--check` | `--match-key`, `--merge` | JSONPatch |
 | `inspect shape` / `inspect structure` (2.1) | one document | version 1 report + LF | `--at`, `--max-rows` / `--max-depth`, `--max-nodes` | JSONInspection |
 | `query` | `values` (default), `document`, `ndjson`, `-n`, `-s`, `-R` | JSON or raw text per result | jq-style output flags, `--number-style` | JSONFilterRuntime (Transform) |
 | `jsonpath` | one document | NDJSON `{path,value}` | `--number-style` (2.1) | JSONPath |
-| `stream check` | `values`, `document`, `ndjson` | `{completed,inputRecords}` | `--framing` | JSONStreaming |
+| `stream check` | `values`, `document`, `ndjson`, `--i-json` (2.1) | `{completed,inputRecords}` | `--framing` | JSONStreaming |
 | `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing`, `--number-style` (2.1) | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |

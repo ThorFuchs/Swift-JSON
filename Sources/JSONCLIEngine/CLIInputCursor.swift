@@ -28,10 +28,13 @@ package struct CLIInputCursor: FilterInput {
     private var outerClosed = false
     private var failed = false
     private let syntax: JSONSyntax
+    private let interoperability: JSONInteroperability
     private let host: any CLIHost
-    package init(files: [String], framing: CLIInputFraming = .values, syntax: JSONSyntax = .strict, host: any CLIHost) {
+    package init(files: [String], framing: CLIInputFraming = .values, syntax: JSONSyntax = .strict,
+                 interoperability: JSONInteroperability = .unrestricted, host: any CLIHost) {
         self.host = host; self.files = files.isEmpty ? ["-"] : files; self.framing = framing; self.syntax = syntax
-        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax)
+        self.interoperability = interoperability
+        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax, interoperability: interoperability)
     }
     private static func whitespace(_ byte: UInt8) -> Bool { [9,10,13,32].contains(byte) }
     private mutating func peek(context: inout CLIJobContext) throws -> UInt8? {
@@ -60,7 +63,7 @@ package struct CLIInputCursor: FilterInput {
     }
     private mutating func finishFile() {
         source = nil; fileIndex += 1; eof = false; fileRecords = 0
-        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax); assembler = .init()
+        machine = .init(topLevelArrayStreaming: framing == .array, syntax: syntax, interoperability: interoperability); assembler = .init()
         outerStarted = false; outerClosed = false; outerBytes = 0
     }
     private mutating func yield(_ value: JSON, context: inout CLIJobContext) throws -> FilterYield {
@@ -151,7 +154,7 @@ package struct CLIInputCursor: FilterInput {
             }
             let value: JSON
             if framing == .ndjson {
-                value = try JSONParser().parse(bytes, meter: &context.meter)
+                value = try JSONParser(options: .init(interoperability: interoperability)).parse(bytes, meter: &context.meter)
             } else {
                 if framing == .rawLines && sawLF {
                     bytes.removeLast(); try context.meter.release(1)

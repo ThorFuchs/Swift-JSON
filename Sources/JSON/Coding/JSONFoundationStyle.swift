@@ -24,6 +24,8 @@ extension JSON {
         public var coding: JSONCodingOptions
         /// Strict RFC 8259 input, or JSON with comments.
         public var syntax: JSONSyntax
+        /// Requirements beyond the grammar, such as ``JSONInteroperability/iJSON``; none by default.
+        public var interoperability: JSONInteroperability = .unrestricted
         /// Creates a decoder.
         ///
         /// - Parameters:
@@ -67,7 +69,7 @@ extension JSON {
             get { coding.userInfo }
             set { coding.userInfo = newValue }
         }
-        private var parser: JSONParser { JSONParser(options: .init(limits: coding.limits, syntax: syntax)) }
+        private var parser: JSONParser { JSONParser(options: .init(limits: coding.limits, syntax: syntax, interoperability: interoperability)) }
         /// Decodes a Codable model.
         ///
         /// - Parameters:
@@ -149,6 +151,8 @@ extension JSON {
         public var coding: JSONCodingOptions
         /// Layout of the written text.
         public var outputFormatting: OutputFormatting
+        /// Requirements on the written values, such as ``JSONInteroperability/iJSON``; none by default.
+        public var interoperability: JSONInteroperability = .unrestricted
         /// Creates an encoder.
         ///
         /// - Parameters:
@@ -190,7 +194,8 @@ extension JSON {
         private var writer: JSONWriter {
             JSONWriter(options: .init(limits: coding.limits,
                                       indentation: outputFormatting.contains(.prettyPrinted) ? 2 : nil,
-                                      keyOrder: outputFormatting.contains(.sortedKeys) ? .scalar : .insertion))
+                                      keyOrder: outputFormatting.contains(.sortedKeys) ? .scalar : .insertion,
+                                      interoperability: interoperability))
         }
         /// Encodes a Codable model.
         ///

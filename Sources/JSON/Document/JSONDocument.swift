@@ -75,7 +75,7 @@ extension JSONParser {
         return try parseDocument([UInt8](data), source: source, meter: &meter)
     }
     package func parseDocument(_ bytes: [UInt8], source: String?, meter: inout JSONWorkMeter) throws -> JSONDocument {
-        let parsed = try JSONBufferParser(bytes, syntax: options.syntax, sink: JSONMappedValueSink()).parse(meter: &meter)
+        let parsed = try JSONBufferParser(bytes, syntax: options.syntax, interoperability: options.interoperability, sink: JSONMappedValueSink()).parse(meter: &meter)
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return .init(root: parsed.root, source: source, bytes: Data(bytes), map: parsed.map)
     }

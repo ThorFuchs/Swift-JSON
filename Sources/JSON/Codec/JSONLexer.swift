@@ -23,7 +23,10 @@ package struct JSONLexer {
     private var scalar: UInt32 = 0
     private var minimum: UInt32 = 0
     private let syntax: JSONSyntax
-    package init(syntax: JSONSyntax = .strict) { self.syntax = syntax }
+    private let interoperability: JSONInteroperability
+    package init(syntax: JSONSyntax = .strict, interoperability: JSONInteroperability = .unrestricted) {
+        self.syntax = syntax; self.interoperability = interoperability
+    }
     package var idle: Bool { if case .idle = mode { return true }; return false }
     /// No token or block comment is pending: EOF here needs no validation beyond the grammar's.
     /// A line comment ends at EOF; an open block comment or lone `/` does not.
@@ -119,7 +122,9 @@ package struct JSONLexer {
                 if byte == 34 {
                     try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
                     let text = String(decoding: bytes, as: UTF8.self)
-                    try meter.release(UInt64(bytes.count)); bytes = []; mode = .idle
+                    try meter.release(UInt64(bytes.count))
+                    try interoperability.admit(text: bytes, at: start, meter: &meter)
+                    bytes = []; mode = .idle
                     return (.init(kind: .string(text), start: start, end: offset + 1), true)
                 }
                 if byte == 92 { escape = .escaped; return (nil, true) }
@@ -196,6 +201,7 @@ package struct JSONLexer {
             throw JSONFailure(failure.category, code: failure.code, location: .init(byteOffset: start), resource: failure.resource)
         }
         try meter.release(UInt64(bytes.count)); bytes = []; mode = .idle
+        try interoperability.admit(number: number, at: start, meter: &meter)
         return .init(kind: .number(number), start: start, end: end)
     }
     package mutating func finish(offset: UInt64, meter: inout JSONWorkMeter) throws -> JSONToken? {

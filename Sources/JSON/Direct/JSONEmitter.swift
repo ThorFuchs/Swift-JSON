@@ -138,9 +138,10 @@ public struct JSONEmitter: ~Copyable {
         if units > 0 { bytes.append(contentsOf: repeatElement(options.indentationUnit == .spaces ? 32 : 9, count: units)) }
     }
     /// The separator, indentation and charges before a value.
-    @inline(__always) private mutating func beginValue() throws {
+    @inline(__always) private mutating func beginValue(container: Bool = false) throws {
         if frames.isEmpty {
             guard !rootWritten else { throw misuse("a second root value") }
+            if !container { try options.interoperability.admitScalarRoot() }
             rootWritten = true
         } else {
             let last = frames.count &- 1
@@ -164,7 +165,7 @@ public struct JSONEmitter: ~Copyable {
     /// Opens an array; write its elements with the `encode` methods.
     public mutating func beginArray() throws { try open(object: false) }
     private mutating func open(object: Bool) throws {
-        try beginValue()
+        try beginValue(container: true)
         try meter.retain(JSONLogicalWeights.frame)
         bytes.append(object ? 123 : 91)
         frames.append(JSONEmitterFrame(object: object))
@@ -215,6 +216,7 @@ public struct JSONEmitter: ~Copyable {
         let key = table.keys[field]
         try beginKey(raw: key)
         try meter.work(UInt64(key.count))
+        try options.interoperability.admit(text: key, meter: &meter)
         bytes.append(contentsOf: table.quotedKeys[field])
         endKey()
     }
@@ -267,6 +269,7 @@ public struct JSONEmitter: ~Copyable {
     private mutating func quoted(_ text: String) throws {
         let utf8 = text.utf8
         try meter.work(UInt64(utf8.count))
+        try options.interoperability.admit(text: utf8, meter: &meter)
         bytes.append(34)
         let start = bytes.count
         bytes.append(contentsOf: utf8)
@@ -290,6 +293,7 @@ public struct JSONEmitter: ~Copyable {
         try beginValue(); try number(value); try flushIfNeeded()
     }
     private mutating func number(_ number: JSONNumber) throws {
+        try options.interoperability.admit(number: number, meter: &meter)
         if options.numberStyle == .preserved, let lexeme = number.originalLexeme {
             try meter.work(UInt64(lexeme.utf8.count)); bytes.append(contentsOf: lexeme.utf8); return
         }

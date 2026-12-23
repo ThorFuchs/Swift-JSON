@@ -19,8 +19,8 @@ package struct CLIArguments: Sendable {
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [
-        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["merge", "jsonc"], "diff": ["check", "merge", "jsonc"], "inspect": ["jsonc"],
-        "stream": ["jsonc"], "schema": ["jsonc"], "render": ["full-values", "jsonc"],
+        "format": ["compact", "tab", "sort-keys", "jsonc", "i-json"], "validate": ["jsonc", "i-json"], "pointer": ["allow-missing", "jsonc"], "patch": ["merge", "jsonc"], "diff": ["check", "merge", "jsonc"], "inspect": ["jsonc"],
+        "stream": ["jsonc", "i-json"], "schema": ["jsonc"], "render": ["full-values", "jsonc"],
         "jsonpath": ["jsonc"],
         "query": ["jsonc", "null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]
     ]
@@ -111,6 +111,8 @@ package struct CLIArguments: Sendable {
         }
         if positionals.filter({ $0 == "-" }).count > 1 { throw CLIError(.usage, "repeatedStdin") }
     }
+    /// Requirements on the input documents, never on schema, limits or other side files.
+    package var interoperability: JSONInteroperability { options["i-json"] == nil ? .unrestricted : .iJSON }
     package var overwrite: Bool { options["overwrite"] != nil }
     package func writingOptions(limits: JSONLimits, tabs: Bool = false) -> JSONWritingOptions {
         let tab = tabs || options["tab"] != nil

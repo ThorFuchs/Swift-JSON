@@ -30,8 +30,8 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
     private var finished = false
     private var sink: Sink
 
-    package init(_ bytes: [UInt8], syntax: JSONSyntax = .strict, sink: Sink) {
-        lexer = JSONBufferLexer(bytes, syntax: syntax); self.sink = sink
+    package init(_ bytes: [UInt8], syntax: JSONSyntax = .strict, interoperability: JSONInteroperability = .unrestricted, sink: Sink) {
+        lexer = JSONBufferLexer(bytes, syntax: syntax, interoperability: interoperability); self.sink = sink
     }
 
     package consuming func parse(meter: inout JSONWorkMeter) throws -> Sink.Output {
@@ -80,7 +80,9 @@ package struct JSONBufferParser<Sink: JSONBufferSink>: ~Copyable {
         try meter.retain(parent.object ? JSONLogicalWeights.member : JSONLogicalWeights.arraySlot)
     }
     private mutating func scalar(_ start: UInt64, meter: inout JSONWorkMeter) throws {
-        try beginValue(start, meter: &meter); try meter.retain(JSONLogicalWeights.node)
+        try beginValue(start, meter: &meter)
+        if frames.isEmpty { try lexer.interoperability.admitScalarRoot(at: start) }
+        try meter.retain(JSONLogicalWeights.node)
         try place(meter: &meter)
     }
     private mutating func punctuation(_ byte: UInt8, start: UInt64, meter: inout JSONWorkMeter) throws {

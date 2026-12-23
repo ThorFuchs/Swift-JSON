@@ -20,7 +20,7 @@ package enum CLIHelp {
         #else
         let architecture = "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"inspect-shape\",\"inspect-structure\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
+        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"inspect-shape\",\"inspect-structure\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\",\"i-json\"],\"dialect\":\"swift-json-filter/1\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -59,12 +59,15 @@ package enum CLIHelp {
             Usage: swift-json format [INPUT] [OPTIONS]
             --compact | --indent 0...8 | --tab  (default two spaces)
             --sort-keys --number-style preserved|normalized (default preserved)
+            --i-json refuses input outside RFC 7493: numbers that binary64 changes,
+            and noncharacters. The document itself is never altered.
             Emits one complete document followed by LF.
 
             """
         case "validate": body = """
             Usage: swift-json validate [INPUT] [--schema PATH] [OPTIONS]
             --resource URI=PATH (repeatable) --max-issues N
+            --i-json also requires the instance to follow RFC 7493 (exits 5 if not).
             Emits {valid,issues,truncated}. Invalid instance exits 1;
             malformed input, invalid schema or missing offline resource exits 5.
 
@@ -115,6 +118,7 @@ package enum CLIHelp {
             check emits {completed,inputRecords} after all EOF boundaries.
             cat/array emit compact JSON+LF per admitted record/element;
             --number-style preserved|normalized (default normalized) spells numbers.
+            --i-json requires every record to follow RFC 7493 (exits 5 if not).
             array requires a root array; its closing syntax and EOF certify success.
             Stdout may contain an accepted prefix on a later failure.
 

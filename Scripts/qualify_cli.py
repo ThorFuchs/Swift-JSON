@@ -80,6 +80,8 @@ def main():
         run('inspect-foreign-option', ['inspect','structure','--max-rows','1'], b'[]', exit=2, expected=b'')
         run('stream-number-style', ['stream','array','--number-style','preserved'], b'[2.50,1E3,100]', expected=b'2.50\n1E3\n100\n')
         run('stream-number-default', ['stream','cat'], b'2.50 1E3 100', expected=b'2.5\n1000\n100\n')
+        run('i-json-accepts', ['format','--compact','--i-json'], b'[0.10,9007199254740991]', expected=b'[0.10,9007199254740991]\n')
+        run('i-json-refuses', ['validate','--i-json'], b'[9007199254740993]', exit=5, expected=b'', check=lambda p: b'numberBeyondBinary64' in p.stderr)
         run('html-invalid-title-is-usage', ['render','--title','\x01'], b'{}', exit=2, expected=b'')
         run('static-html', ['render'], b'{"x":"<script>"}', check=lambda p: b'<!doctype html>' in p.stdout and b'<script>' not in p.stdout and b'script-src \'none\'' in p.stdout)
         run('interactive-explicit', ['render','--presentation','interactive'], b'[1]', check=lambda p: b'<script' in p.stdout and b'<details' in p.stdout)

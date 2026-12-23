@@ -272,7 +272,7 @@ def check_result(command, code, log, events=None):
         passed = passed and check_swift_tests(command, events, log)
     if command[:3] == ['python3', '-B', 'Scripts/qualify_cli.py'] and passed:
         data = json.loads(log.strip().splitlines()[-1])
-        passed = data['observed'] == data['passed'] == 69 and data['failed'] == 0
+        passed = data['observed'] == data['passed'] == 71 and data['failed'] == 0
     if command[:3] == ['python3', '-B', 'Scripts/qualify_composition_scale.py'] and passed:
         data = json.loads(log.strip().splitlines()[-1])
         passed = data['status'] == 'passed' and (data['cells'], data['completed_imports'], data['operational_refusals']) == (8, 5, 3) and data['adoption_status'] == 'bounded_fixtures_only' and data['simple_strategy_capacity_status'] == 'blocked' and data['unmet_capacity_targets'] == ['balanced-128-128']

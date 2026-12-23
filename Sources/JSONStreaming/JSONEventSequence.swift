@@ -55,7 +55,7 @@ final class JSONEventDriver<Upstream: AsyncIteratorProtocol> where Upstream.Elem
     var resetOnNext = false
     var betweenRecords = false
     init(upstream: Upstream, options: JSONStreamingOptions) throws {
-        self.options = options; machine = JSONTokenMachine(syntax: options.syntax)
+        self.options = options; machine = JSONTokenMachine(syntax: options.syntax, interoperability: options.interoperability)
         input = try JSONStreamInput(upstream: upstream, limits: options.limits)
     }
     func summary() -> JSONStreamSummary { .init(records: input.meter.used(.totalRecords), statistics: input.meter.statistics()) }

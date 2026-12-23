@@ -31,6 +31,8 @@ public struct JSONFailure: Error, Sendable, Equatable {
         public static let configuration = Self(rawValue: "configuration")
         /// A finite capacity, work quota or checked counter was exhausted.
         public static let resource = Self(rawValue: "resource")
+        /// Valid JSON holds a value that the requested ``JSONInteroperability`` profile excludes.
+        public static let interoperability = Self(rawValue: "interoperability")
         /// The surrounding task was cancelled.
         public static let cancellation = Self(rawValue: "cancellation")
     }
@@ -81,6 +83,12 @@ public struct JSONFailure: Error, Sendable, Equatable {
         public static let invalidOperation = Self(rawValue: "invalidOperation")
         /// A Merge Patch cannot produce a null object member, because null removes members.
         public static let unrepresentableNull = Self(rawValue: "unrepresentableNull")
+        /// A number does not survive IEEE 754 binary64, or lies outside its range, as the profile requires.
+        public static let numberBeyondBinary64 = Self(rawValue: "numberBeyondBinary64")
+        /// A string or member name holds a Unicode noncharacter that the profile excludes.
+        public static let noncharacter = Self(rawValue: "noncharacter")
+        /// The document is neither an object nor an array, which the profile requires.
+        public static let scalarRoot = Self(rawValue: "scalarRoot")
         /// The surrounding task was cancelled before the operation finished.
         public static let cancelled = Self(rawValue: "cancelled")
     }

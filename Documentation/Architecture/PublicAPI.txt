@@ -108,6 +108,14 @@ JSON	conformsTo	JSONIndentationUnit	Swift.Equatable
 JSON	conformsTo	JSONIndentationUnit	Swift.Hashable
 JSON	conformsTo	JSONIndentationUnit	Swift.Sendable
 JSON	conformsTo	JSONIndentationUnit	Swift.SendableMetatype
+JSON	conformsTo	JSONInteroperability	Swift.Equatable
+JSON	conformsTo	JSONInteroperability	Swift.Hashable
+JSON	conformsTo	JSONInteroperability	Swift.Sendable
+JSON	conformsTo	JSONInteroperability	Swift.SendableMetatype
+JSON	conformsTo	JSONInteroperability.NumberRule	Swift.Equatable
+JSON	conformsTo	JSONInteroperability.NumberRule	Swift.Hashable
+JSON	conformsTo	JSONInteroperability.NumberRule	Swift.Sendable
+JSON	conformsTo	JSONInteroperability.NumberRule	Swift.SendableMetatype
 JSON	conformsTo	JSONKey	Swift.Copyable
 JSON	conformsTo	JSONKey	Swift.Decodable
 JSON	conformsTo	JSONKey	Swift.Encodable
@@ -274,6 +282,7 @@ JSON	enum	JSONComparison	enum JSONComparison
 JSON	enum	JSONDiagnostic.Kind	enum Kind
 JSON	enum	JSONEnvelopeFailure	enum JSONEnvelopeFailure
 JSON	enum	JSONIndentationUnit	enum JSONIndentationUnit
+JSON	enum	JSONInteroperability.NumberRule	enum NumberRule
 JSON	enum	JSONLocationComponent	enum JSONLocationComponent
 JSON	enum	JSONLogicalWeights	enum JSONLogicalWeights
 JSON	enum	JSONNumberConversionPolicy	enum JSONNumberConversionPolicy
@@ -317,6 +326,9 @@ JSON	enum.case	JSONEnvelopeFailure.invalidVersion	case invalidVersion
 JSON	enum.case	JSONEnvelopeFailure.unsupportedFormatVersion	case unsupportedFormatVersion
 JSON	enum.case	JSONIndentationUnit.spaces	case spaces
 JSON	enum.case	JSONIndentationUnit.tabs	case tabs
+JSON	enum.case	JSONInteroperability.NumberRule.binary64	case binary64
+JSON	enum.case	JSONInteroperability.NumberRule.binary64Range	case binary64Range
+JSON	enum.case	JSONInteroperability.NumberRule.unrestricted	case unrestricted
 JSON	enum.case	JSONLocationComponent.index(_:)	case index(Int)
 JSON	enum.case	JSONLocationComponent.key(_:)	case key(JSONKey)
 JSON	enum.case	JSONNumberConversionPolicy.exact	case exact
@@ -414,6 +426,7 @@ JSON	init	JSONFailure.Category.init(rawValue:)	init(rawValue: String)
 JSON	init	JSONFailure.Code.init(rawValue:)	init(rawValue: String)
 JSON	init	JSONFailure.init(_:code:location:resource:)	init(_ category: Category, code: Code, location: JSONSourceLocation? = nil, resource: JSONResourceViolation? = nil)
 JSON	init	JSONFieldTable.init(_:)	init(_ names: [String])
+JSON	init	JSONInteroperability.init(numbers:allowsNoncharacters:requiresContainerRoot:)	init(numbers: NumberRule = .unrestricted, allowsNoncharacters: Bool = true, requiresContainerRoot: Bool = false)
 JSON	init	JSONKey.init(_:)	init(_ string: String)
 JSON	init	JSONKey.init(from:)	init(from decoder: any Decoder) throws
 JSON	init	JSONKey.init(stringLiteral:)	init(stringLiteral value: String)
@@ -435,6 +448,7 @@ JSON	init	JSONOperationStatistics.init()	init()
 JSON	init	JSONParser.init(options:)	init(options: JSONParsingOptions = .init())
 JSON	init	JSONParsingOptions.init(limits:)	init(limits: JSONLimits = .balanced)
 JSON	init	JSONParsingOptions.init(limits:syntax:)	init(limits: JSONLimits = .balanced, syntax: JSONSyntax)
+JSON	init	JSONParsingOptions.init(limits:syntax:interoperability:)	init(limits: JSONLimits = .balanced, syntax: JSONSyntax = .strict, interoperability: JSONInteroperability)
 JSON	init	JSONPointer.init(parsing:limits:)	init(parsing text: String, limits: JSONLimits = .balanced) throws
 JSON	init	JSONPointer.init(stringLiteral:)	init(stringLiteral value: String)
 JSON	init	JSONPointer.init(tokens:limits:)	init(tokens: [String], limits: JSONLimits = .balanced) throws
@@ -449,6 +463,7 @@ JSON	init	JSONValueEncoder.init(options:)	init(options: JSONCodingOptions = .ini
 JSON	init	JSONWriter.init(options:)	init(options: JSONWritingOptions = .init())
 JSON	init	JSONWritingOptions.init(limits:indentation:keyOrder:numberStyle:)	init(limits: JSONLimits = .balanced, indentation: Int? = nil, keyOrder: KeyOrder = .insertion, numberStyle: JSONNumberTextStyle = .normalized)
 JSON	init	JSONWritingOptions.init(limits:indentation:keyOrder:numberStyle:indentationUnit:)	init(limits: JSONLimits = .balanced, indentation: Int? = nil, keyOrder: KeyOrder = .insertion, numberStyle: JSONNumberTextStyle = .normalized, indentationUnit: JSONIndentationUnit)
+JSON	init	JSONWritingOptions.init(limits:indentation:keyOrder:numberStyle:indentationUnit:interoperability:)	init(limits: JSONLimits = .balanced, indentation: Int? = nil, keyOrder: KeyOrder = .insertion, numberStyle: JSONNumberTextStyle = .normalized, indentationUnit: JSONIndentationUnit = .spaces, interoperability: JSONInteroperability)
 JSON	method	Array.encode(to:)	func encode(to emitter: inout JSONEmitter) throws
 JSON	method	Bool.encode(to:)	func encode(to emitter: inout JSONEmitter) throws
 JSON	method	Data.encode(to:)	func encode(to emitter: inout JSONEmitter) throws
@@ -673,6 +688,7 @@ JSON	method	URL.encode(to:)	func encode(to emitter: inout JSONEmitter) throws
 JSON	property	JSON.Decoder.coding	var coding: JSONCodingOptions
 JSON	property	JSON.Decoder.dataDecodingStrategy	var dataDecodingStrategy: JSONCodingOptions.DataStrategy { get set }
 JSON	property	JSON.Decoder.dateDecodingStrategy	var dateDecodingStrategy: JSONCodingOptions.DateStrategy { get set }
+JSON	property	JSON.Decoder.interoperability	var interoperability: JSONInteroperability
 JSON	property	JSON.Decoder.keyDecodingStrategy	var keyDecodingStrategy: JSONCodingOptions.KeyStrategy { get set }
 JSON	property	JSON.Decoder.limits	var limits: JSONLimits { get set }
 JSON	property	JSON.Decoder.nonConformingFloatDecodingStrategy	var nonConformingFloatDecodingStrategy: JSONCodingOptions.NonFiniteFloatStrategy { get set }
@@ -683,6 +699,7 @@ JSON	property	JSON.Encoder.OutputFormatting.rawValue	let rawValue: UInt
 JSON	property	JSON.Encoder.coding	var coding: JSONCodingOptions
 JSON	property	JSON.Encoder.dataEncodingStrategy	var dataEncodingStrategy: JSONCodingOptions.DataStrategy { get set }
 JSON	property	JSON.Encoder.dateEncodingStrategy	var dateEncodingStrategy: JSONCodingOptions.DateStrategy { get set }
+JSON	property	JSON.Encoder.interoperability	var interoperability: JSONInteroperability
 JSON	property	JSON.Encoder.keyEncodingStrategy	var keyEncodingStrategy: JSONCodingOptions.KeyStrategy { get set }
 JSON	property	JSON.Encoder.limits	var limits: JSONLimits { get set }
 JSON	property	JSON.Encoder.nonConformingFloatEncodingStrategy	var nonConformingFloatEncodingStrategy: JSONCodingOptions.NonFiniteFloatStrategy { get set }
@@ -732,6 +749,9 @@ JSON	property	JSONFailure.isCancellation	var isCancellation: Bool { get }
 JSON	property	JSONFailure.location	let location: JSONSourceLocation?
 JSON	property	JSONFailure.resource	let resource: JSONResourceViolation?
 JSON	property	JSONFieldTable.count	var count: Int { get }
+JSON	property	JSONInteroperability.allowsNoncharacters	var allowsNoncharacters: Bool
+JSON	property	JSONInteroperability.numbers	var numbers: NumberRule
+JSON	property	JSONInteroperability.requiresContainerRoot	var requiresContainerRoot: Bool
 JSON	property	JSONKey.string	let string: String
 JSON	property	JSONMember.key	let key: JSONKey
 JSON	property	JSONMember.value	let value: JSON
@@ -753,6 +773,7 @@ JSON	property	JSONOperationStatistics.accountingVersion	let accountingVersion: U
 JSON	property	JSONOperationStatistics.domain	let domain: JSONOperationDomain
 JSON	property	JSONOperationStatistics.peakLogicalRetainedBytes	let peakLogicalRetainedBytes: UInt64
 JSON	property	JSONParser.options	let options: JSONParsingOptions
+JSON	property	JSONParsingOptions.interoperability	var interoperability: JSONInteroperability
 JSON	property	JSONParsingOptions.limits	var limits: JSONLimits
 JSON	property	JSONParsingOptions.syntax	var syntax: JSONSyntax
 JSON	property	JSONPointer.description	var description: String { get }
@@ -805,6 +826,7 @@ JSON	property	JSONValueEncoder.options	let options: JSONCodingOptions
 JSON	property	JSONWriter.options	let options: JSONWritingOptions
 JSON	property	JSONWritingOptions.indentation	var indentation: Int?
 JSON	property	JSONWritingOptions.indentationUnit	var indentationUnit: JSONIndentationUnit
+JSON	property	JSONWritingOptions.interoperability	var interoperability: JSONInteroperability
 JSON	property	JSONWritingOptions.keyOrder	var keyOrder: KeyOrder
 JSON	property	JSONWritingOptions.limits	var limits: JSONLimits
 JSON	property	JSONWritingOptions.numberStyle	var numberStyle: JSONNumberTextStyle
@@ -829,6 +851,7 @@ JSON	struct	JSONEnvelopeOptions	struct JSONEnvelopeOptions
 JSON	struct	JSONFailure	struct JSONFailure
 JSON	struct	JSONFailure.Category	struct Category
 JSON	struct	JSONFailure.Code	struct Code
+JSON	struct	JSONInteroperability	struct JSONInteroperability
 JSON	struct	JSONKey	struct JSONKey
 JSON	struct	JSONLimits	struct JSONLimits
 JSON	struct	JSONMember	struct JSONMember
@@ -938,6 +961,7 @@ JSON	type.property	JSONEnvelope.versions	static let versions: ClosedRange<Int64>
 JSON	type.property	JSONFailure.Category.cancellation	static let cancellation: JSONFailure.Category
 JSON	type.property	JSONFailure.Category.configuration	static let configuration: JSONFailure.Category
 JSON	type.property	JSONFailure.Category.conversion	static let conversion: JSONFailure.Category
+JSON	type.property	JSONFailure.Category.interoperability	static let interoperability: JSONFailure.Category
 JSON	type.property	JSONFailure.Category.missingValue	static let missingValue: JSONFailure.Category
 JSON	type.property	JSONFailure.Category.patch	static let patch: JSONFailure.Category
 JSON	type.property	JSONFailure.Category.pointer	static let pointer: JSONFailure.Category
@@ -959,12 +983,17 @@ JSON	type.property	JSONFailure.Code.invalidUTF8	static let invalidUTF8: JSONFail
 JSON	type.property	JSONFailure.Code.limitExceeded	static let limitExceeded: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.missingMember	static let missingMember: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.missingTarget	static let missingTarget: JSONFailure.Code
+JSON	type.property	JSONFailure.Code.noncharacter	static let noncharacter: JSONFailure.Code
+JSON	type.property	JSONFailure.Code.numberBeyondBinary64	static let numberBeyondBinary64: JSONFailure.Code
+JSON	type.property	JSONFailure.Code.scalarRoot	static let scalarRoot: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.trailingData	static let trailingData: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.unexpectedEOF	static let unexpectedEOF: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.unrepresentableNull	static let unrepresentableNull: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.unterminatedComment	static let unterminatedComment: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.wrongKind	static let wrongKind: JSONFailure.Code
 JSON	type.property	JSONFailure.cancelled	static var cancelled: JSONFailure { get }
+JSON	type.property	JSONInteroperability.iJSON	static let iJSON: JSONInteroperability
+JSON	type.property	JSONInteroperability.unrestricted	static let unrestricted: JSONInteroperability
 JSON	type.property	JSONLimits.balanced	static let balanced: JSONLimits
 JSON	type.property	JSONLimits.conservative	static let conservative: JSONLimits
 JSON	type.property	JSONLimits.offline	static let offline: JSONLimits
@@ -1109,6 +1138,7 @@ JSONCommands	enum.case	JSONCommandLimits.offline	case offline
 JSONCommands	init	JSONCommand.QueryOptions.init()	init()
 JSONCommands	init	JSONCommand.init(arguments:files:)	init(arguments: [String], files: [String : [UInt8]] = [:])
 JSONCommands	method	JSONCommand.allowingComments()	func allowingComments() -> JSONCommand
+JSONCommands	method	JSONCommand.requiringIJSON()	func requiringIJSON() -> JSONCommand
 JSONCommands	method	JSONCommand.run(on:limits:)	@concurrent func run(on input: [UInt8], limits: JSONCommandLimits = .balanced) async -> JSONCommandResult
 JSONCommands	method	JSONCommand.run(on:limits:)	@concurrent func run(on text: String, limits: JSONCommandLimits = .balanced) async -> JSONCommandResult
 JSONCommands	method	JSONCommand.shellCommand(file:)	func shellCommand(file: String? = nil) -> String
@@ -3760,12 +3790,14 @@ JSONStreaming	init	JSONLocatedTopLevelArraySequence.init(_:options:)	init(_ sour
 JSONStreaming	init	JSONStreamSummary.init(records:statistics:)	init(records: UInt64, statistics: JSONOperationStatistics)
 JSONStreaming	init	JSONStreamingOptions.init(limits:framing:)	init(limits: JSONLimits = .balanced, framing: JSONFraming = .singleDocument)
 JSONStreaming	init	JSONStreamingOptions.init(limits:framing:syntax:)	init(limits: JSONLimits = .balanced, framing: JSONFraming = .singleDocument, syntax: JSONSyntax)
+JSONStreaming	init	JSONStreamingOptions.init(limits:framing:syntax:interoperability:)	init(limits: JSONLimits = .balanced, framing: JSONFraming = .singleDocument, syntax: JSONSyntax = .strict, interoperability: JSONInteroperability)
 JSONStreaming	init	JSONTextSequence.init(_:options:)	init(_ source: Source, options: JSONTextSequenceOptions = .init())
 JSONStreaming	init	JSONTextSequenceOptions.init(limits:malformedTexts:)	init(limits: JSONLimits = .balanced, malformedTexts: MalformedTexts = .fail)
 JSONStreaming	init	JSONTextSequenceWriter.init(options:chunkSize:)	init(options: JSONWritingOptions = .init(), chunkSize: Int = 16_384)
 JSONStreaming	init	JSONTopLevelArraySequence.init(_:options:)	init(_ source: Source, options: JSONStreamingOptions = .init())
 JSONStreaming	init	JSONValueSequence.init(_:options:)	init(_ source: Source, options: JSONStreamingOptions = .init())
 JSONStreaming	init	NDJSONOptions.init(limits:)	init(limits: JSONLimits = .balanced)
+JSONStreaming	init	NDJSONOptions.init(limits:interoperability:)	init(limits: JSONLimits = .balanced, interoperability: JSONInteroperability)
 JSONStreaming	init	NDJSONValueSequence.init(_:options:)	init(_ source: Source, options: NDJSONOptions = .init())
 JSONStreaming	method	AsyncSequence.decoded(as:coding:)	func decoded<Model>(as type: Model.Type, coding: JSONCodingOptions = .init()) -> JSONDecodedSequence<Self, Model> where Model : Decodable
 JSONStreaming	method	JSONAsyncWriter.chunks(of:)	func chunks(of value: JSON) -> JSONChunkSequence
@@ -3817,14 +3849,17 @@ JSONStreaming	property	JSONByteChunk.jsonBytes	var jsonBytes: [UInt8] { get }
 JSONStreaming	property	JSONStreamSummary.records	let records: UInt64
 JSONStreaming	property	JSONStreamSummary.statistics	let statistics: JSONOperationStatistics
 JSONStreaming	property	JSONStreamingOptions.framing	var framing: JSONFraming
+JSONStreaming	property	JSONStreamingOptions.interoperability	var interoperability: JSONInteroperability
 JSONStreaming	property	JSONStreamingOptions.limits	var limits: JSONLimits
 JSONStreaming	property	JSONStreamingOptions.syntax	var syntax: JSONSyntax
 JSONStreaming	property	JSONTextSequence.Iterator.skippedTexts	var skippedTexts: Int { get }
+JSONStreaming	property	JSONTextSequenceOptions.interoperability	var interoperability: JSONInteroperability
 JSONStreaming	property	JSONTextSequenceOptions.limits	var limits: JSONLimits
 JSONStreaming	property	JSONTextSequenceOptions.malformedTexts	var malformedTexts: MalformedTexts
 JSONStreaming	property	JSONTextSequenceWriter.chunkSize	let chunkSize: Int
 JSONStreaming	property	JSONTextSequenceWriter.options	let options: JSONWritingOptions
 JSONStreaming	property	JSONTopLevelArraySequence.elements	var elements: some AsyncSequence<JSON, any Error> { get }
+JSONStreaming	property	NDJSONOptions.interoperability	var interoperability: JSONInteroperability
 JSONStreaming	property	NDJSONOptions.limits	var limits: JSONLimits
 JSONStreaming	property	UInt8.jsonBytes	var jsonBytes: CollectionOfOne<UInt8> { get }
 JSONStreaming	protocol	JSONByteBlock	protocol JSONByteBlock

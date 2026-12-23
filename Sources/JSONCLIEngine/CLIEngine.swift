@@ -137,7 +137,7 @@ package enum CLIEngine {
         if arguments.command == "patch", arguments.options["patch"] == nil { throw CLIError(.usage, "missingPatch") }
         let output = try CLIOutput(destination: arguments.options["output"] ?? arguments.options["html"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
         let input = try CLIInput(path: inputPath, host: host)
-        let value = try input.document(context: &context)
+        let value = try input.document(interoperability: arguments.interoperability, context: &context)
         var exit: Int32 = 0
         switch arguments.command {
         case "format": try emit(value, arguments: arguments, output: output, context: &context)

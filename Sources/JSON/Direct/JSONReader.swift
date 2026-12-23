@@ -42,11 +42,12 @@ public struct JSONReader: ~Copyable {
     private var finished = false
     private var bytes: [UInt8] { lexer.bytes }
 
-    package init(_ bytes: [UInt8], syntax: JSONSyntax, limits: JSONLimits, coding: JSONCodingOptions = .init()) throws {
+    package init(_ bytes: [UInt8], syntax: JSONSyntax, interoperability: JSONInteroperability = .unrestricted,
+                 limits: JSONLimits, coding: JSONCodingOptions = .init()) throws {
         var meter = try JSONWorkMeter(limits: limits, domain: .coding)
         try Self.admit(bytes, meter: &meter)
         self.meter = meter
-        lexer = JSONBufferLexer(bytes, syntax: syntax)
+        lexer = JSONBufferLexer(bytes, syntax: syntax, interoperability: interoperability)
         self.limits = limits; self.coding = coding
     }
 
@@ -59,9 +60,10 @@ public struct JSONReader: ~Copyable {
 
     /// Decodes one complete document, then requires EOF after trailing whitespace.
     package static func decode<T: JSONDecodable>(_ type: T.Type, from bytes: [UInt8], syntax: JSONSyntax = .strict,
+                                                 interoperability: JSONInteroperability = .unrestricted,
                                                  limits: JSONLimits, coding: JSONCodingOptions = .init()) throws -> T {
         do {
-            var reader = try JSONReader(bytes, syntax: syntax, limits: limits, coding: coding)
+            var reader = try JSONReader(bytes, syntax: syntax, interoperability: interoperability, limits: limits, coding: coding)
             let value = try T.decode(from: &reader)
             try reader.finish()
             return value
@@ -70,7 +72,7 @@ public struct JSONReader: ~Copyable {
             // anywhere in the input wins over the model failure found first here.
             var meter = try JSONWorkMeter(limits: limits, domain: .coding)
             try admit(bytes, meter: &meter)
-            _ = try JSONBufferParser(bytes, syntax: syntax, sink: JSONTapeSink()).parse(meter: &meter)
+            _ = try JSONBufferParser(bytes, syntax: syntax, interoperability: interoperability, sink: JSONTapeSink()).parse(meter: &meter)
             throw error
         }
     }
@@ -163,6 +165,7 @@ public struct JSONReader: ~Copyable {
     /// A scalar's node and its slot, retained together (the parser retains them in turn).
     @inline(__always) private mutating func scalar() throws {
         let slot = try beginValue()
+        if frames.isEmpty { try lexer.interoperability.admitScalarRoot(at: UInt64(lexer.index)) }
         try meter.retain(JSONLogicalWeights.node &+ slot)
         if frames.isEmpty { finished = true }
     }

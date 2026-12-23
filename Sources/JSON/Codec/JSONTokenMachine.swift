@@ -15,14 +15,17 @@ package struct JSONTokenMachine {
     private var lexer: JSONLexer
     private let topLevelArrayStreaming: Bool
     package let syntax: JSONSyntax
-    package init(topLevelArrayStreaming: Bool = false, offset: UInt64 = 0, syntax: JSONSyntax = .strict) {
+    private let interoperability: JSONInteroperability
+    package init(topLevelArrayStreaming: Bool = false, offset: UInt64 = 0, syntax: JSONSyntax = .strict,
+                 interoperability: JSONInteroperability = .unrestricted) {
         self.topLevelArrayStreaming = topLevelArrayStreaming; self.offset = offset; self.syntax = syntax
-        lexer = JSONLexer(syntax: syntax)
+        self.interoperability = interoperability
+        lexer = JSONLexer(syntax: syntax, interoperability: interoperability)
     }
     /// A fresh grammar for the next whitespace-separated root at the same offset. The
     /// lexer carries over, so a comment that began at the record boundary continues.
     package func nextRecord() -> JSONTokenMachine {
-        var machine = JSONTokenMachine(offset: offset, syntax: syntax)
+        var machine = JSONTokenMachine(offset: offset, syntax: syntax, interoperability: interoperability)
         machine.lexer = lexer
         return machine
     }
@@ -118,6 +121,7 @@ package struct JSONTokenMachine {
             return .init(kind: object ? .startObject : .startArray, start: token.start, end: token.end)
         default:
             try beginValue(token, meter: &meter)
+            if frames.isEmpty { try interoperability.admitScalarRoot(at: token.start) }
             let value: JSON
             switch token.kind {
             case .string(let text): value = .string(text)

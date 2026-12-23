@@ -45,6 +45,21 @@ Each throwing initializer forwards one existing delegate and limits unchanged. I
 creates no cache or hidden multi-stage quota. Use the owning APIs for reports;
 logical retained bytes are distinct from RSS and caller work from owned work.
 
+## Numbers for receivers that use binary64
+
+JavaScript and most other JSON software read numbers as binary64. An identifier such
+as `9007199254740993` arrives there as `9007199254740992`, without an error. The
+I-JSON profile of RFC 7493 finds such values before they are sent, or on arrival. Pass
+`interoperability: .iJSON` to ``JSONWritingOptions`` or ``JSONParsingOptions``; an
+affected number then fails with ``JSONFailure/Code/numberBeyondBinary64``.
+
+A number passes when its binary64 value has the same shortest decimal spelling. Send
+other numbers as strings, or accept lost digits with
+``JSONInteroperability/NumberRule/binary64Range``. ``JSONInteroperability/iJSON`` also
+refuses Unicode noncharacters. ``JSON/JSON/Decoder``, ``JSON/JSON/Encoder``,
+``JSONParsingOptions`` and the streaming options have the same `interoperability`
+setting, and it is off by default.
+
 ## Integers and floating-point values
 
 ``JSONNumber/isFloatingPoint`` tells a floating-point value from an integer

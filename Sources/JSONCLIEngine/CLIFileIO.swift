@@ -24,7 +24,7 @@ package final class CLIInput {
         try context.meter.retain(count); try context.work(count)
         return chunk
     }
-    package func document(context: inout CLIJobContext) throws -> JSON {
+    package func document(interoperability: JSONInteroperability = .unrestricted, context: inout CLIJobContext) throws -> JSON {
         let retainedAtEntry = context.meter.used(.retainedBytes)
         var bytes: [UInt8] = []
         while let chunk = try next(context: &context) {
@@ -33,7 +33,7 @@ package final class CLIInput {
             bytes.append(contentsOf: chunk); try context.meter.release(UInt64(chunk.count))
         }
         try context.domain(.parsing)
-        let value = try JSONParser(options: .init(syntax: context.syntax)).parse(bytes, meter: &context.meter)
+        let value = try JSONParser(options: .init(syntax: context.syntax, interoperability: interoperability)).parse(bytes, meter: &context.meter)
         // Source bytes are dropped; parser-owned exact value state remains charged.
         try context.meter.release(UInt64(bytes.count))
         guard context.meter.used(.retainedBytes) >= retainedAtEntry else { throw CLIError(.usage, "invalidOwnership") }

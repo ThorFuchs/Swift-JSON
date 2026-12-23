@@ -15,6 +15,10 @@ public struct JSONTextSequenceOptions: Sendable {
     public var limits: JSONLimits
     /// The policy for texts that fail to parse or are possibly truncated.
     public var malformedTexts: MalformedTexts
+    /// Requirements on every text beyond the grammar, such as `JSONInteroperability.iJSON`;
+    /// none by default. A text that is valid JSON but refused by the profile always ends
+    /// the sequence, because ``MalformedTexts/skip`` covers malformed texts only.
+    public var interoperability: JSONInteroperability = .unrestricted
     /// Creates the configuration; finite limits are checked at operation entry.
     ///
     /// - Parameters:
