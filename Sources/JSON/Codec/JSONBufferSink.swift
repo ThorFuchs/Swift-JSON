@@ -23,6 +23,9 @@ enum JSONBufferHeadroom {
 /// index of each object.
 package protocol JSONBufferSink {
     associatedtype Output
+    /// The byte range of the token behind the next call. Only a sink that maps values to
+    /// their source needs it; the default does nothing.
+    mutating func token(_ range: Range<Int>)
     /// A key of the innermost object; false when the object already holds an exactly equal key.
     mutating func key(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws -> Bool
     mutating func open(object: Bool, meter: inout JSONWorkMeter) throws
@@ -33,6 +36,10 @@ package protocol JSONBufferSink {
     mutating func null(meter: inout JSONWorkMeter) throws
     /// The finished root; called once after the grammar accepted the whole input.
     mutating func finish(_ bytes: [UInt8]) -> Output
+}
+
+extension JSONBufferSink {
+    @inline(__always) package mutating func token(_ range: Range<Int>) {}
 }
 
 /// Builds `JSON` values. Each object's exact-key index serves duplicate detection
@@ -46,6 +53,8 @@ package struct JSONValueSink: JSONBufferSink {
     }
     private var frames: [Frame] = []
     private var result: JSON = .null
+    /// The key whose value comes next in the innermost object.
+    package var pendingKey: JSONKey? { frames.last?.key }
     package init() {}
 
     private mutating func add(_ value: JSON) {
@@ -79,4 +88,38 @@ package struct JSONValueSink: JSONBufferSink {
     package mutating func boolean(_ value: Bool, meter: inout JSONWorkMeter) throws { add(.boolean(value)) }
     package mutating func null(meter: inout JSONWorkMeter) throws { add(.null) }
     package mutating func finish(_ bytes: [UInt8]) -> JSON { result }
+}
+
+/// Builds `JSON` values together with the source span of every value and member key.
+package struct JSONMappedValueSink: JSONBufferSink {
+    private var values = JSONValueSink()
+    private var map = JSONSourceMapBuilder()
+    private var range = 0..<0
+    package init() {}
+
+    package mutating func token(_ range: Range<Int>) { self.range = range }
+    package mutating func key(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws -> Bool {
+        guard try values.key(text, in: bytes, meter: &meter) else { return false }
+        if let key = values.pendingKey { try map.key(key, at: range, meter: &meter) }
+        return true
+    }
+    package mutating func open(object: Bool, meter: inout JSONWorkMeter) throws {
+        try map.open(at: range, meter: &meter); try values.open(object: object, meter: &meter)
+    }
+    package mutating func close(object: Bool, meter: inout JSONWorkMeter) throws {
+        try map.close(at: range, meter: &meter); try values.close(object: object, meter: &meter)
+    }
+    package mutating func string(_ text: JSONBufferText, in bytes: [UInt8], meter: inout JSONWorkMeter) throws {
+        try map.scalar(at: range, meter: &meter); try values.string(text, in: bytes, meter: &meter)
+    }
+    package mutating func number(_ storage: JSONNumber.Storage, range: Range<Int>, in bytes: [UInt8], meter: inout JSONWorkMeter) throws {
+        try map.scalar(at: range, meter: &meter); try values.number(storage, range: range, in: bytes, meter: &meter)
+    }
+    package mutating func boolean(_ value: Bool, meter: inout JSONWorkMeter) throws {
+        try map.scalar(at: range, meter: &meter); try values.boolean(value, meter: &meter)
+    }
+    package mutating func null(meter: inout JSONWorkMeter) throws {
+        try map.scalar(at: range, meter: &meter); try values.null(meter: &meter)
+    }
+    package mutating func finish(_ bytes: [UInt8]) -> (root: JSON, map: JSONSourceMap) { (values.finish(bytes), map.finish()) }
 }
