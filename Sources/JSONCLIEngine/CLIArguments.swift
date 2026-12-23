@@ -13,13 +13,13 @@ package struct CLIArguments: Sendable {
     private static let commonValues: Set<String> = ["limits", "limits-file", "output", "diagnostics", "report"]
     private static let values: [String: Set<String>] = [
         "format": ["indent", "number-style"], "validate": ["schema", "resource", "max-issues"],
-        "pointer": [], "patch": ["patch"], "stream": ["framing"], "schema": ["resource", "name", "description"],
+        "pointer": [], "patch": ["patch"], "diff": ["match-key"], "stream": ["framing"], "schema": ["resource", "name", "description"],
         "render": ["format", "presentation", "theme", "title", "html", "layout", "string-preview", "inline-formatting", "value-previews"],
         "jsonpath": [],
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [
-        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["jsonc"],
+        "format": ["compact", "tab", "sort-keys", "jsonc"], "validate": ["jsonc"], "pointer": ["allow-missing", "jsonc"], "patch": ["jsonc"], "diff": ["merge", "jsonc"],
         "stream": ["jsonc"], "schema": ["jsonc"], "render": ["full-values", "jsonc"],
         "jsonpath": ["jsonc"],
         "query": ["jsonc", "null-input", "slurp", "raw-input", "compact", "tab", "sort-keys", "raw-output", "raw-output0", "join-output", "ascii-output", "exit-status", "unbuffered", "args", "jsonargs"]
@@ -84,6 +84,7 @@ package struct CLIArguments: Sendable {
         if options["compact"] != nil && (options["indent"] != nil || options["tab"] != nil) || options["indent"] != nil && options["tab"] != nil { throw CLIError(.usage, "conflictingIndentation") }
         if let indent = options["indent"], Int(indent).map({ (0...8).contains($0) }) != true { throw CLIError(.usage, "invalidIndentation") }
         if let style = options["number-style"], !["preserved", "normalized"].contains(style) { throw CLIError(.usage, "invalidNumberStyle") }
+        if options["merge"] != nil && options["match-key"] != nil { throw CLIError(.usage, "conflictingDiffOptions") }
         if command == "render" {
             if options["html"] != nil && (options["format"] != nil || options["output"] != nil) { throw CLIError(.usage, "conflictingHTMLOutput") }
             let format = options["format"] ?? "html"

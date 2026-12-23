@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `JSONMergePatch.difference(from:to:options:)`: computes the RFC 7396 merge patch between two values, the counterpart of `JSONPatch.difference`. A target with a new or changed `null` member cannot be expressed and fails with the new code `JSONFailure.Code.unrepresentableNull` instead of producing a wrong patch (#167).
+- New `JSONPatch.difference(from:to:matching:options:)` with `JSONArrayMatching.key("id")`: array records are matched by an identifying member, so reordered records become the fewest possible `move` operations instead of rewriting every element. Without `matching` the output is unchanged (#204).
+- New command `swift-json diff BEFORE AFTER` with `--match-key KEY` and `--merge`, also as `JSONCommand.diff(to:as:)` ([ADR 0014](Documentation/Decisions/0014-computed-diffs.md)).
 - The [documentation website](https://thorfuchs.github.io/Swift-JSON/) has a new landing page, a gallery of checked examples, a grouped module overview and a common header on every DocC page. It now documents the latest stable release instead of `main`, with source links to the tagged commit (#226, [ADR 0012](Documentation/Decisions/0012-stable-documentation-site.md)). Existing addresses keep working.
 - The website and README introduce the Swift JSON family: Macros, Vapor and Hummingbird, each with its own documentation website.
 

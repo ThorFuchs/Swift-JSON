@@ -21,11 +21,15 @@ operation, object members are removed, added or compared by exact key, arrays
 keep their equal prefix and suffix and compare the rest by position, and other
 changes are replaced. It never emits `move`, `copy` or `test`, and applying the
 result to the source always yields a value equal to the target.
+``JSONPatch/difference(from:to:matching:options:)`` can match array records by an
+identifying member instead, so reordered records become `move` operations.
 
 ``JSONMergePatch`` implements RFC 7396: null object members remove properties,
 object patches recurse with explicit frames, and other values replace the
 selected value. A root null replaces the document with JSON null. Arrays are
 replaced whole. Exact scalar key identity is preserved.
+``JSONMergePatch/difference(from:to:options:)`` computes the merge patch between
+two values and refuses a target that a merge patch cannot express.
 
 Input, payload and intermediate staged-value capacities are checked under
 ``JSONPatchOptions``. Replaced ownership is retired; input scanning, comparison,
@@ -47,6 +51,9 @@ earlier oversized stage. Reports expose logical accounting, not process RSS.
 - ``JSONPatch``
 - ``JSONPatch/difference(from:to:options:)``
 - ``JSONPatch/difference(from:to:options:statistics:)``
+- ``JSONPatch/difference(from:to:matching:options:)``
+- ``JSONPatch/difference(from:to:matching:options:statistics:)``
+- ``JSONArrayMatching``
 - ``JSONPatchOperation``
 - ``JSONPatchResult``
 - ``JSONPatchOptions``
@@ -54,3 +61,5 @@ earlier oversized stage. Reports expose logical accounting, not process RSS.
 ### Merge Patch
 
 - ``JSONMergePatch``
+- ``JSONMergePatch/difference(from:to:options:)``
+- ``JSONMergePatch/difference(from:to:options:statistics:)``

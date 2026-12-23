@@ -961,6 +961,7 @@ JSON	type.property	JSONFailure.Code.missingMember	static let missingMember: JSON
 JSON	type.property	JSONFailure.Code.missingTarget	static let missingTarget: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.trailingData	static let trailingData: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.unexpectedEOF	static let unexpectedEOF: JSONFailure.Code
+JSON	type.property	JSONFailure.Code.unrepresentableNull	static let unrepresentableNull: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.unterminatedComment	static let unterminatedComment: JSONFailure.Code
 JSON	type.property	JSONFailure.Code.wrongKind	static let wrongKind: JSONFailure.Code
 JSON	type.property	JSONFailure.cancelled	static var cancelled: JSONFailure { get }
@@ -997,6 +998,10 @@ JSONCommands	conformsTo	JSONCommand	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand	Swift.Sendable
 JSONCommands	conformsTo	JSONCommand	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.SendableMetatype
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.RawRepresentable
@@ -1060,6 +1065,7 @@ JSONCommands	conformsTo	JSONCommandResult	Swift.Equatable
 JSONCommands	conformsTo	JSONCommandResult	Swift.Hashable
 JSONCommands	conformsTo	JSONCommandResult	Swift.Sendable
 JSONCommands	conformsTo	JSONCommandResult	Swift.SendableMetatype
+JSONCommands	enum	JSONCommand.DiffFormat	enum DiffFormat
 JSONCommands	enum	JSONCommand.Framing	enum Framing
 JSONCommands	enum	JSONCommand.Layout	enum Layout
 JSONCommands	enum	JSONCommand.NumberStyle	enum NumberStyle
@@ -1069,6 +1075,8 @@ JSONCommands	enum	JSONCommand.StreamMode	enum StreamMode
 JSONCommands	enum	JSONCommand.Theme	enum Theme
 JSONCommands	enum	JSONCommandFailure.Category	enum Category
 JSONCommands	enum	JSONCommandLimits	enum JSONCommandLimits
+JSONCommands	enum.case	JSONCommand.DiffFormat.mergePatch	case mergePatch
+JSONCommands	enum.case	JSONCommand.DiffFormat.patch(matchKey:)	case patch(matchKey: String? = nil)
 JSONCommands	enum.case	JSONCommand.Framing.document	case document
 JSONCommands	enum.case	JSONCommand.Framing.ndjson	case ndjson
 JSONCommands	enum.case	JSONCommand.Framing.values	case values
@@ -1143,6 +1151,7 @@ JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
+JSONCommands	type.method	JSONCommand.diff(to:as:)	static func diff(to after: [UInt8], as format: JSONCommand.DiffFormat = .patch()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.jsonPath(_:)	static func jsonPath(_ query: String) -> JSONCommand
 JSONCommands	type.method	JSONCommand.parse(arguments:files:)	static func parse(arguments: [String], files: [String : [UInt8]] = [:]) throws(JSONCommandFailure) -> JSONCommand
@@ -1866,6 +1875,10 @@ JSONInspection	type.property	JSONStoreFailureCode.unknownCollection	static let u
 JSONInspection	type.property	JSONStoreFailureDomain.operation	static let operation: JSONStoreFailureDomain
 JSONInspection	type.property	JSONStoreFailureDomain.profile	static let profile: JSONStoreFailureDomain
 JSONInspection	type.property	JSONStoreFailureDomain.source	static let source: JSONStoreFailureDomain
+JSONPatch	conformsTo	JSONArrayMatching	Swift.Equatable
+JSONPatch	conformsTo	JSONArrayMatching	Swift.Hashable
+JSONPatch	conformsTo	JSONArrayMatching	Swift.Sendable
+JSONPatch	conformsTo	JSONArrayMatching	Swift.SendableMetatype
 JSONPatch	conformsTo	JSONMergePatch	Swift.Sendable
 JSONPatch	conformsTo	JSONMergePatch	Swift.SendableMetatype
 JSONPatch	conformsTo	JSONPatch	Swift.Sendable
@@ -1902,11 +1915,18 @@ JSONPatch	property	JSONMergePatch.patch	let patch: JSON
 JSONPatch	property	JSONPatch.operations	let operations: [JSONPatchOperation]
 JSONPatch	property	JSONPatchOperation.path	var path: JSONPointer { get }
 JSONPatch	property	JSONPatchOptions.limits	var limits: JSONLimits
+JSONPatch	struct	JSONArrayMatching	struct JSONArrayMatching
 JSONPatch	struct	JSONMergePatch	struct JSONMergePatch
 JSONPatch	struct	JSONPatch	struct JSONPatch
 JSONPatch	struct	JSONPatchOptions	struct JSONPatchOptions
+JSONPatch	type.method	JSONArrayMatching.key(_:)	static func key(_ name: String) -> JSONArrayMatching
+JSONPatch	type.method	JSONMergePatch.difference(from:to:options:)	static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws(JSONFailure) -> JSONMergePatch
+JSONPatch	type.method	JSONMergePatch.difference(from:to:options:statistics:)	static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONMergePatch
+JSONPatch	type.method	JSONPatch.difference(from:to:matching:options:)	static func difference(from source: JSON, to target: JSON, matching: JSONArrayMatching, options: JSONPatchOptions = .init()) throws(JSONFailure) -> JSONPatch
+JSONPatch	type.method	JSONPatch.difference(from:to:matching:options:statistics:)	static func difference(from source: JSON, to target: JSON, matching: JSONArrayMatching, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONPatch
 JSONPatch	type.method	JSONPatch.difference(from:to:options:)	static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init()) throws(JSONFailure) -> JSONPatch
 JSONPatch	type.method	JSONPatch.difference(from:to:options:statistics:)	static func difference(from source: JSON, to target: JSON, options: JSONPatchOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONPatch
+JSONPatch	type.property	JSONArrayMatching.position	static let position: JSONArrayMatching
 JSONPath	conformsTo	CompiledJSONPath	Swift.Sendable
 JSONPath	conformsTo	CompiledJSONPath	Swift.SendableMetatype
 JSONPath	conformsTo	JSONPathCompilationFailure	Swift.Equatable

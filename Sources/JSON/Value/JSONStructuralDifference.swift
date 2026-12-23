@@ -26,12 +26,18 @@ package enum JSONDifferenceEvent: Sendable {
     case element(source: Int?, target: Int?)
     /// A run of equal array elements, kept as one event.
     case sameElements(ArraySlice<JSON>, sourceStart: Int, targetStart: Int)
+    /// An element of a key-matched array changes position. Positions refer to the array
+    /// after its removals and the moves before this one; only a walker with a match key
+    /// yields this event.
+    case movedElement(from: Int, to: Int)
 }
 
 /// A neutral RFC 6902 operation produced from the shared difference.
 package struct JSONDifferenceOperation: Sendable {
-    package enum Kind: Sendable { case add, remove, replace }
+    package enum Kind: Sendable { case add, remove, replace, move }
     package let kind: Kind
+    /// The source of a move, otherwise nil.
+    package var from: [JSONKey]? = nil
     package let path: [JSONKey]
     package let value: JSON?
 }
@@ -42,17 +48,24 @@ package struct JSONDifferenceOperation: Sendable {
 /// members in target order. Arrays keep the longest equal prefix and suffix, compare
 /// the remaining elements by position, then list surplus source elements (removed)
 /// and surplus target elements (added) in ascending order.
+///
+/// With a match key, arrays of uniquely identified records follow a ``JSONArrayMatchPlan``
+/// instead: matched pairs in source order, removals, moves, then additions.
 package struct JSONDifferenceWalker {
     private enum Frame {
         case compare(JSON, JSON)
         case object(JSONObject, JSONObject, phase: Int, index: Int)
         case array([JSON], [JSON], prefix: Int, suffix: Int, step: Int)
+        case matched([JSON], [JSON], plan: JSONArrayMatchPlan, step: Int)
     }
+    private let matchKey: JSONKey?
     private var frames: [Frame]
     private var queued: [JSONDifferenceEvent] = []
     private var started = false
 
-    package init(source: JSON, target: JSON) { frames = [.compare(source, target)] }
+    package init(source: JSON, target: JSON, matchKey: JSONKey? = nil) {
+        frames = [.compare(source, target)]; self.matchKey = matchKey
+    }
 
     package mutating func next(meter: inout JSONWorkMeter) throws -> JSONDifferenceEvent? {
         if !started { try meter.retain(JSONLogicalWeights.frame); started = true }
@@ -68,6 +81,9 @@ package struct JSONDifferenceWalker {
                 case (.object(let x), .object(let y)):
                     try push(.object(x, y, phase: 0, index: 0), meter: &meter); return .beginObject
                 case (.array(let x), .array(let y)):
+                    if let matchKey, let plan = try JSONArrayMatchPlan.make(from: x, to: y, key: matchKey, meter: &meter) {
+                        try push(.matched(x, y, plan: plan, step: 0), meter: &meter); return .beginArray
+                    }
                     let shared = min(x.count, y.count)
                     var prefix = 0
                     while prefix < shared, try JSONComparison.equals(x[prefix], y[prefix], meter: &meter) { prefix += 1 }
@@ -136,6 +152,33 @@ package struct JSONDifferenceWalker {
                     return .sameElements(b[(b.count - suffix)...], sourceStart: a.count - suffix, targetStart: b.count - suffix)
                 }
                 return .endArray
+            case .matched(let a, let b, let plan, let step):
+                var index = step
+                if index < plan.pairs.count {
+                    let pair = plan.pairs[index]
+                    try push(.matched(a, b, plan: plan, step: step + 1), meter: &meter)
+                    try push(.compare(a[pair.source], b[pair.target]), meter: &meter)
+                    return .element(source: pair.source, target: pair.target)
+                }
+                index -= plan.pairs.count
+                if index < plan.removed.count {
+                    try push(.matched(a, b, plan: plan, step: step + 1), meter: &meter)
+                    queued.append(.removed(a[plan.removed[index]]))
+                    return .element(source: plan.removed[index], target: nil)
+                }
+                index -= plan.removed.count
+                if index < plan.moves.count {
+                    try push(.matched(a, b, plan: plan, step: step + 1), meter: &meter)
+                    return .movedElement(from: plan.moves[index].from, to: plan.moves[index].to)
+                }
+                index -= plan.moves.count
+                if index < plan.added.count {
+                    try push(.matched(a, b, plan: plan, step: step + 1), meter: &meter)
+                    queued.append(.added(b[plan.added[index]]))
+                    return .element(source: nil, target: plan.added[index])
+                }
+                try meter.release(plan.retainedBytes)
+                return .endArray
             }
         }
     }
@@ -145,10 +188,10 @@ package struct JSONDifferenceWalker {
 
     /// RFC 6902 operations for the same difference, in an order that applies cleanly:
     /// within an array, paired changes first, then removals from the highest index
-    /// down, then additions in ascending order.
-    package static func operations(from source: JSON, to target: JSON, meter: inout JSONWorkMeter) throws -> [JSONDifferenceOperation] {
-        struct Level { var removals: [JSONDifferenceOperation] = []; var additions: [JSONDifferenceOperation] = [] }
-        var walker = JSONDifferenceWalker(source: source, target: target)
+    /// down, then moves (only with a match key), then additions in ascending order.
+    package static func operations(from source: JSON, to target: JSON, matchKey: JSONKey? = nil, meter: inout JSONWorkMeter) throws -> [JSONDifferenceOperation] {
+        struct Level { var removals: [JSONDifferenceOperation] = []; var moves: [JSONDifferenceOperation] = []; var additions: [JSONDifferenceOperation] = [] }
+        var walker = JSONDifferenceWalker(source: source, target: target, matchKey: matchKey)
         var operations: [JSONDifferenceOperation] = []
         var path: [JSONKey] = [], levels: [Level?] = []
         var pendingKey: JSONKey? = nil, pendingElement = false
@@ -158,10 +201,13 @@ package struct JSONDifferenceWalker {
         }
         func childPath(meter: inout JSONWorkMeter) throws -> [JSONKey] {
             guard let pendingKey else { return path }
+            return try child(pendingKey, meter: &meter)
+        }
+        func child(_ key: JSONKey, meter: inout JSONWorkMeter) throws -> [JSONKey] {
             try meter.require(.pointerTokens, UInt64(path.count) + 1)
             try meter.work(UInt64(path.count))
             try meter.retain(16)
-            return path + [pendingKey]
+            return path + [key]
         }
         func deferred(_ operation: JSONDifferenceOperation, removal: Bool, meter: inout JSONWorkMeter) throws {
             guard pendingElement, let last = levels.indices.last, levels[last] != nil else { return try emit(operation, meter: &meter) }
@@ -183,6 +229,12 @@ package struct JSONDifferenceWalker {
             case .added(let value):
                 try deferred(.init(kind: .add, path: childPath(meter: &meter), value: value), removal: false, meter: &meter)
                 pendingKey = nil; pendingElement = false
+            case .movedElement(let from, let to):
+                let source = try child(JSONKey(String(from), meter: &meter), meter: &meter)
+                let destination = try child(JSONKey(String(to), meter: &meter), meter: &meter)
+                try meter.retain(JSONLogicalWeights.frame)
+                levels[levels.count - 1]?.moves.append(.init(kind: .move, from: source, path: destination, value: nil))
+                pendingKey = nil; pendingElement = false
             case .beginObject, .beginArray:
                 path = try childPath(meter: &meter); pendingKey = nil; pendingElement = false
                 try meter.retain(JSONLogicalWeights.frame)
@@ -190,6 +242,7 @@ package struct JSONDifferenceWalker {
             case .endObject, .endArray:
                 if let level = levels.removeLast() {
                     for operation in level.removals.reversed() { try emit(operation, meter: &meter) }
+                    for operation in level.moves { try emit(operation, meter: &meter) }
                     for operation in level.additions { try emit(operation, meter: &meter) }
                 }
                 try meter.release(JSONLogicalWeights.frame)

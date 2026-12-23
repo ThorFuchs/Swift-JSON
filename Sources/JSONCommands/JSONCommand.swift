@@ -203,6 +203,29 @@ extension JSONCommand {
         JSONCommand(arguments: ["patch", "--patch", "patch.json"], files: ["patch.json": patch])
     }
 
+    /// The patch format the `diff` command writes.
+    public enum DiffFormat: Sendable, Hashable {
+        /// An RFC 6902 JSON Patch. With `matchKey`, array records are matched by that
+        /// member (`--match-key`), so reordered records become `move` operations.
+        case patch(matchKey: String? = nil)
+        /// An RFC 7396 merge patch (`--merge`).
+        case mergePatch
+    }
+
+    /// `diff`: writes the patch that turns the document into `after`. Exit status 0
+    /// whether or not the documents differ; equal documents give an empty patch.
+    /// - Parameters:
+    ///   - after: The changed document's bytes.
+    ///   - format: The patch format and its options.
+    public static func diff(to after: [UInt8], as format: DiffFormat = .patch()) -> JSONCommand {
+        var arguments = ["diff"]
+        switch format {
+        case .patch(let matchKey): if let matchKey { arguments.append("--match-key=" + matchKey) }
+        case .mergePatch: arguments.append("--merge")
+        }
+        return JSONCommand(arguments: arguments + ["--", "-", "after.json"], files: ["after.json": after])
+    }
+
     /// `validate`: validates the document against a JSON Schema 2020-12 and
     /// writes `{"valid":…,"issues":[…],"truncated":…}`; exit status 1 when invalid.
     /// - Parameters:

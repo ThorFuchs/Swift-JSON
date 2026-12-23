@@ -61,8 +61,9 @@ Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
 1. CLI commands as a public library, product `JSONCommands` (#182); the executable
    becomes a thin wrapper. Later commands are added to this library.
 2. Merge patch generation (RFC 7396, #167) and ID-based array matching for
-   `JSONPatch.difference` (#204).
-3. Structural diff and patch commands (CLI02, #161) on top of them.
+   `JSONPatch.difference` (#204), with the `swift-json diff` command.
+3. The remaining diff and patch commands (CLI02, #161): `diff --check` and applying
+   merge patches.
 4. `inspect` commands (CLI03, #162).
 5. `--number-style` for `jsonpath` and `stream` (#203) and the I-JSON profile
    (RFC 7493, #168).

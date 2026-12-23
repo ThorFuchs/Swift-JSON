@@ -44,6 +44,38 @@ Merge Patch cannot use a null-valued object member to assign literal null to tha
 member. Use RFC 6902 add/replace for that distinction. Exact scalar keys remain
 independent throughout both standards.
 
+## Computing a patch
+
+Both formats can be computed from two documents. Applying the result to the first
+document always gives a value equal to the second:
+
+```swift
+let before = try JSONParser().parse(#"[{"id":1,"n":1},{"id":2},{"id":3}]"#)
+let after = try JSONParser().parse(#"[{"id":3},{"id":1,"n":2},{"id":2}]"#)
+
+let patch = try JSONPatch.difference(from: before, to: after, matching: .key("id"))
+// [{"op":"replace","path":"/0/n","value":2},{"op":"move","from":"/2","path":"/0"}]
+```
+
+Without `matching`, array elements are compared by position and a reordered list
+rewrites every element. With ``JSONArrayMatching/key(_:)``, an array is matched by
+the named member when every element on both sides is an object with a unique string
+or number there; other arrays are still compared by position.
+
+``JSONMergePatch/difference(from:to:options:)`` returns the smaller, object-shaped
+update that many HTTP APIs accept as `application/merge-patch+json`:
+
+```swift
+let update = try JSONMergePatch.difference(
+    from: JSONParser().parse(#"{"name":"Ada","tags":["a"],"draft":true}"#),
+    to: JSONParser().parse(#"{"name":"Ada","tags":["a","b"]}"#))
+// {"tags":["a","b"],"draft":null}
+```
+
+A merge patch cannot set a member to `null`. If the second document has a new or
+changed `null` member, the call throws `JSONFailure` with code `unrepresentableNull`;
+use ``JSONPatch/difference(from:to:options:)`` there.
+
 Both APIs offer successful reports and enforce finite input, staged-value,
 retention and work limits. Errors and cancellation produce no completed result.
 
@@ -53,3 +85,4 @@ retention and work limits. Errors and cancellation produce no completed result.
 - ``JSONPatchResult``
 - ``JSONMergePatch``
 - ``JSONPatchOptions``
+- ``JSONArrayMatching``

@@ -112,6 +112,29 @@ The library reads no files: the document is standard input, auxiliary files
 come from `JSONCommand.files`, and `--output` results are returned in
 `JSONCommandResult.files`. See [ADR 0013](Decisions/0013-cli-commands-library.md).
 
+## Computing patches (`diff`, 2.1)
+
+`swift-json diff BEFORE AFTER` writes the RFC 6902 patch that turns `BEFORE` into
+`AFTER`; `patch --patch` applies it again. One of the two may be `-` for stdin.
+
+```sh
+swift-json diff before.json after.json > changes.json
+swift-json patch --patch changes.json before.json   # equal to after.json
+swift-json diff --match-key id before.json after.json
+swift-json diff --merge before.json after.json       # RFC 7396 merge patch
+```
+
+- `--match-key KEY` matches array records by a unique string or number member, so a
+  reordered record is one `move`. Arrays without that member on every element are
+  compared by position, as without the option.
+- `--merge` writes a merge patch. A new or changed `null` member in `AFTER` cannot be
+  expressed; the command then writes nothing and exits 5 with `unrepresentableNull`.
+- The options exclude each other (exit 2). Equal documents give `[]` (or `{}` for
+  equal objects with `--merge`), and differences still exit 0.
+
+Both inputs, the comparison and the output share one ledger, and `--output` is
+installed atomically. In-process it is `JSONCommand.diff(to:as:)`.
+
 ## Provisional programmatic transformations
 
 The unpublished 1.7.0 candidate offers an optional public library over the
@@ -223,8 +246,8 @@ always uses an exponent.
 3. **In 2.0 (with #140):** `--jsonc` on input commands, output stays strict JSON.
 4. **2.1, CLI01 (#160):** `capabilities --json` generated from the command table
    above instead of the hand-written `features` list, so it cannot drift.
-5. **2.1, CLI02 (#161):** `diff` and `diff --check` over `JSONPatch.difference`;
-   a named `merge-patch` command for RFC 7396.
+5. **2.1, CLI02 (#161):** `diff` over `JSONPatch.difference` (done with #167 and
+   #204); still open are `diff --check` and a named `merge-patch` command for RFC 7396.
 6. **Candidates without an issue:** `canonicalize` (RFC 8785 JCS, in the library
    since 1.10) and `digest` (`JSONSHA256`, since 1.13), and RFC 7464 `json-seq`
    framing for `stream` and `query`. All three exist in the libraries and need

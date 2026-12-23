@@ -44,6 +44,20 @@ to the source to give a value equal to the target; it is not a minimal edit scri
 - No `move`, `copy` or `test` operation is generated. An insertion at the front of
   a long array therefore produces one operation per shifted element.
 
+### Matching records by a key
+
+`JSONPatch.difference(from:to:matching:options:)` (2.1) takes a `JSONArrayMatching`.
+`.position` is the behavior above. `.key("id")` applies to every array, at any depth,
+in which each element of both documents is an object whose `id` is a string or number
+that is unique on its side; every other array falls back to position. Strings compare
+by exact scalars, numbers by decimal value.
+
+For a matched array the operations run in this order: edits inside matched records at
+their source index, removals from the highest index down, moves, then additions in
+ascending order. Moves keep a longest increasing subsequence in place, so their number
+is minimal. Matching costs O(n log n) work on the same ledger. The HTML difference
+view still compares by position ([ADR 0014](../Decisions/0014-computed-diffs.md)).
+
 ## JSON Merge Patch
 
 JSONMergePatch implements RFC 7396 in the JSONPatch product. This offers an object-shaped partial-update use case beside RFC 6902 operations. The new type uses the exact JSON model and an explicitly bounded staged application.
@@ -51,6 +65,14 @@ JSONMergePatch implements RFC 7396 in the JSONPatch product. This offers an obje
 An object patch recursively updates members; a null-valued member removes that member. Arrays and other non-object patches replace the target wholesale. A null patch at the root produces the JSON value null, not document removal. Arrays are replaced rather than concatenated.
 
 JSONMergePatch.applying(to:options:) accepts JSON and returns JSON. Resource checks reuse core depth/nodes/text/growth limits and cumulative patch work. RFC 6902's operation-array count applies to that array format; Merge Patch member traversal is bounded by value/member/work ceilings rather than pretending every member is an RFC 6902 operation.
+
+`JSONMergePatch.difference(from:to:options:)` (2.1) computes the merge patch between
+two values: removed members are null, changed and added members carry the new value,
+two objects recurse, everything else is replaced whole. Equal objects give `{}`; a
+non-object target is itself the patch. A new or changed null member in the target
+cannot be expressed and fails with category `patch`, code `unrepresentableNull`.
+Null members that the source already has, and null inside arrays, are accepted.
+Members are visited once, so the work is linear in both documents.
 
 The implementation uses explicit frames and exact JSONKey identity. A null-valued
 object patch member cannot assign literal null to that member; use RFC 6902 for
