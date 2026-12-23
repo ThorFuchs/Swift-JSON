@@ -1151,7 +1151,7 @@ JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
-JSONCommands	type.method	JSONCommand.diff(to:as:)	static func diff(to after: [UInt8], as format: JSONCommand.DiffFormat = .patch()) -> JSONCommand
+JSONCommands	type.method	JSONCommand.diff(to:as:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.jsonPath(_:)	static func jsonPath(_ query: String) -> JSONCommand
 JSONCommands	type.method	JSONCommand.parse(arguments:files:)	static func parse(arguments: [String], files: [String : [UInt8]] = [:]) throws(JSONCommandFailure) -> JSONCommand
