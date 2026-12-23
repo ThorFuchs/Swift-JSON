@@ -174,6 +174,9 @@ Only that job receives `pages: write` and `id-token: write`; the `github-pages`
 environment restricts deployments to `main`. Pull requests build both sites and cannot
 deploy.
 
+A merge does not cancel a running `main` build. It waits for that build, and GitHub keeps
+only the newest waiting run, so several merges in a row lead to one more build.
+
 A new release does not start a build by itself, because a release event runs on a tag
 and the environment accepts only `main`. Run Native CI on `main` after publishing a
 release ([RELEASING.md](../RELEASING.md)). See

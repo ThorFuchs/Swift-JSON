@@ -10,7 +10,9 @@ permissions:
   contents: read
 concurrency:
   group: native-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A merge queues behind the running main build instead of cancelling it, so the
+  # documentation site still gets published. GitHub keeps only the newest waiting run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   preflight:
     name: Native / source preflight
