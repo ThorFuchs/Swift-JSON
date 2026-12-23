@@ -525,7 +525,8 @@ one complete result. A failure leaves the caller value unchanged. `test` uses ex
 value equality; `move` removes its source before resolving its destination.
 `JSONPatchResult.removed` means there is no root and differs from `.document(.null)`.
 RFC 7396 null object members remove properties, while a root null replaces the root
-with JSON null. See the [Patch contract](Documentation/Architecture/Patch.md).
+with JSON null. `JSONPatch.difference(from:to:)` and `JSONMergePatch.difference(from:to:)`
+compute the patch between two values. See the [Patch contract](Documentation/Architecture/Patch.md).
 
 ## Pull streams and await sinks
 

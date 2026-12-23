@@ -131,3 +131,30 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     #expect(JSONCommand.schemaCheck().shellCommand(file: "s.json") == "swift-json schema check s.json")
     #expect(JSONCommand.pointer("/a").allowingComments().arguments == ["pointer", "--jsonc", "--", "/a"])
 }
+
+@Test func diffWritesPatchesThatThePatchCommandApplies() async throws {
+    let before = #"[{"id":1,"n":1},{"id":2},{"id":3}]"#, after = Array(#"[{"id":3},{"id":1,"n":2.50},{"id":2}]"#.utf8)
+    let matched = try await JSONCommand.diff(to: after, as: .patch(matchKey: "id")).run(on: before).get()
+    #expect(try matched.values() == [try JSONParser().parse(#"[{"op":"replace","path":"/0/n","value":2.50},{"op":"move","from":"/2","path":"/0"}]"#)])
+    #expect(matched.outputText.contains("2.50"))
+    for command in [JSONCommand.diff(to: after), .diff(to: after, as: .patch(matchKey: "id"))] {
+        let patch = try await command.run(on: before).get()
+        #expect(patch.exitStatus == 0)
+        #expect(try await JSONCommand.patch(patch.output).run(on: before).get().values() == [try JSONParser().parse(after)])
+    }
+    #expect(try await JSONCommand.diff(to: Array("[ 1.0 ]".utf8)).run(on: "[1]").get().outputText == "[]\n")
+    #expect(JSONCommand.diff(to: after, as: .patch(matchKey: "id")).shellCommand(file: "before.json") == "swift-json diff --match-key=id -- before.json after.json")
+}
+
+@Test func diffMergeWritesMergePatchesAndRefusesNewNulls() async throws {
+    let merge = JSONCommand.diff(to: Array(#"{"b":{"c":2},"d":[null]}"#.utf8), as: .mergePatch)
+    #expect(try await merge.run(on: #"{"a":1,"b":{"c":1}}"#).get().values() == [try JSONParser().parse(#"{"a":null,"b":{"c":2},"d":[null]}"#)])
+    let refused = await JSONCommand.diff(to: Array(#"{"a":null}"#.utf8), as: .mergePatch).run(on: "{}")
+    #expect(refused.exitStatus == 5 && refused.output.isEmpty && refused.failure?.code == "unrepresentableNull")
+    let commented = try await JSONCommand.diff(to: Array("{} // same".utf8), as: .mergePatch).allowingComments().run(on: "{}").get()
+    #expect(commented.outputText == "{}\n")
+    for (arguments, code) in [(["diff", "-"], "diffArity"), (["diff", "-", "-"], "repeatedStdin"), (["diff", "--merge", "--match-key", "id", "-", "b"], "conflictingDiffOptions")] {
+        let failed = await JSONCommand(arguments: arguments).run(on: "{}")
+        #expect(failed.exitStatus == 2 && failed.failure?.code == code)
+    }
+}

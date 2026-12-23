@@ -107,7 +107,8 @@ extension JSONHTMLRenderer {
                 switch event {
                 case .member(let key): pending = .key(key)
                 case .element(let s, let t): pending = .index(t ?? s ?? 0)
-                case .same, .sameElements: pending = nil
+                // The view compares by position, so its walker yields no moves.
+                case .same, .sameElements, .movedElement: pending = nil
                 case .added: try record(.added, meter: &meter); pending = nil
                 case .removed: try record(.removed, meter: &meter); pending = nil
                 case .replaced: try record(.changed, meter: &meter); pending = nil
@@ -219,8 +220,11 @@ extension JSONHTMLRenderer {
         for operation in operations {
             try meter.work()
             let pointer = try JSONPointer.decodedTokens(operation.path, meter: &meter).encodedString(meter: &meter)
-            let name = switch operation.kind { case .add: "add"; case .remove: "remove"; case .replace: "replace" }
+            let name = switch operation.kind { case .add: "add"; case .remove: "remove"; case .replace: "replace"; case .move: "move" }
             var members = [JSONMember("op", value: .string(name)), JSONMember("path", value: .string(pointer))]
+            if let from = operation.from {
+                members.append(JSONMember("from", value: .string(try JSONPointer.decodedTokens(from, meter: &meter).encodedString(meter: &meter))))
+            }
             if let value = operation.value { members.append(JSONMember("value", value: value)) }
             try meter.retain(JSONLogicalWeights.frame)
             values.append(.object(try JSONObject.checked(members: members, meter: &meter)))
@@ -335,6 +339,7 @@ extension JSONHTMLRenderer {
                 try output.append("</del> <span class=\"diff-arrow\" aria-hidden=\"true\">→</span><span class=\"visually-hidden\"> to </span> <ins>", meter: &meter)
                 try value(b, output: &output, meter: &meter); try output.append("</ins>", meter: &meter)
                 try close(output: &output, meter: &meter)
+            case .movedElement: pending = nil // Never yielded without a match key.
             case .beginObject, .beginArray:
                 let array: Bool
                 if case .beginArray = event { array = true } else { array = false }

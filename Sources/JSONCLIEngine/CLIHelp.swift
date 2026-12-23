@@ -20,7 +20,7 @@ package enum CLIHelp {
         #else
         let architecture = "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
+        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\"],\"dialect\":\"swift-json-filter/1\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -45,6 +45,7 @@ package enum CLIHelp {
             validate     Validate strict JSON with an optional offline schema.
             pointer      Select an RFC 6901 Pointer; null differs from absence.
             patch        Apply a staged RFC 6902 patch from --patch PATH.
+            diff         Write the patch that turns one document into another.
             query FILTER Pull exact filter results with complete input validation.
             jsonpath QUERY Select ordered RFC 9535 occurrences from one strict document.
             stream       Check, copy records, or pull root-array elements.
@@ -77,6 +78,17 @@ package enum CLIHelp {
             Usage: swift-json patch [INPUT] --patch PATH
             Staged RFC 6902 operations emit only a successful candidate.
             Root removal emits no JSON value; it differs from JSON null.
+
+            """
+        case "diff": body = """
+            Usage: swift-json diff BEFORE AFTER [--match-key KEY | --merge]
+            Emits an RFC 6902 patch that turns BEFORE into AFTER; [] when equal.
+            Either document may be stdin (-). Differences still exit 0.
+            --match-key KEY matches array records by a unique string or number
+            member such as id, so reordered records become move operations.
+            Arrays without such a key on every element compare by position.
+            --merge emits an RFC 7396 merge patch instead; {} when equal objects.
+            A new null member cannot be expressed there and exits 5.
 
             """
         case "stream": body = """

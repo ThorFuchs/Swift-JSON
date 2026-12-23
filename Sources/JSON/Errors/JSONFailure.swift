@@ -79,6 +79,8 @@ public struct JSONFailure: Error, Sendable, Equatable {
         public static let failedTest = Self(rawValue: "failedTest")
         /// A Patch declaration or requested edit is invalid.
         public static let invalidOperation = Self(rawValue: "invalidOperation")
+        /// A Merge Patch cannot produce a null object member, because null removes members.
+        public static let unrepresentableNull = Self(rawValue: "unrepresentableNull")
         /// The surrounding task was cancelled before the operation finished.
         public static let cancelled = Self(rawValue: "cancelled")
     }
