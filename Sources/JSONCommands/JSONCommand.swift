@@ -8,7 +8,7 @@ import JSONFilterRuntime
 /// A command is its CLI spelling (``arguments``, without the program name) plus
 /// the named files it refers to (``files``: a schema, a patch, schema
 /// resources). Build one with the typed factories, such as
-/// ``jsonPath(_:)`` or ``validate(schema:resources:maxIssues:)``, or from the
+/// ``jsonPath(_:numberStyle:)`` or ``validate(schema:resources:maxIssues:)``, or from the
 /// CLI spelling with ``parse(arguments:files:)``. ``run(on:limits:)-([UInt8],_)`` returns
 /// exactly the bytes, diagnostics and exit status the `swift-json` executable
 /// produces for the same arguments, because both run the same engine.
@@ -110,6 +110,8 @@ extension JSONCommand {
         case preserved
         /// The canonical plain-decimal spelling.
         case normalized
+        /// `jsonpath` and `stream` default to `normalized`, unlike `format`.
+        var recordArguments: [String] { self == .normalized ? [] : ["--number-style", rawValue] }
     }
     /// How a stream of records is framed.
     public enum Framing: String, Sendable, Hashable {
@@ -143,9 +145,11 @@ extension JSONCommand {
 
     /// `jsonpath`: evaluates an RFC 9535 JSONPath query. Each match is one
     /// compact line `{"path":…,"value":…}` with its normalized path.
-    /// - Parameter query: The JSONPath query, such as `$.store.book[*]`.
-    public static func jsonPath(_ query: String) -> JSONCommand {
-        JSONCommand(arguments: ["jsonpath", "--", query])
+    /// - Parameters:
+    ///   - query: The JSONPath query, such as `$.store.book[*]`.
+    ///   - numberStyle: Spelling of written numbers (`--number-style`).
+    public static func jsonPath(_ query: String, numberStyle: NumberStyle = .normalized) -> JSONCommand {
+        JSONCommand(arguments: ["jsonpath"] + numberStyle.recordArguments + ["--", query])
     }
 
     /// Options of the `query` command, named after their CLI flags.
@@ -292,8 +296,10 @@ extension JSONCommand {
     /// - Parameters:
     ///   - mode: Check, copy or split the records.
     ///   - framing: How records are separated; `values` when `nil`.
-    public static func stream(_ mode: StreamMode, framing: Framing? = nil) -> JSONCommand {
-        JSONCommand(arguments: ["stream", mode.rawValue] + (framing.map { ["--framing", $0.rawValue] } ?? []))
+    ///   - numberStyle: Spelling of written numbers (`--number-style`). With
+    ///     ``StreamMode/check``, which writes none, `preserved` is a usage failure.
+    public static func stream(_ mode: StreamMode, framing: Framing? = nil, numberStyle: NumberStyle = .normalized) -> JSONCommand {
+        JSONCommand(arguments: ["stream", mode.rawValue] + (framing.map { ["--framing", $0.rawValue] } ?? []) + numberStyle.recordArguments)
     }
 
     /// Output of the `render` command.

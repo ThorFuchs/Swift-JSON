@@ -257,3 +257,22 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     #expect(small.exitStatus == 0)
     #expect(large.exitStatus == 6 && large.output.isEmpty && large.diagnosticsText.contains(#""category":"resource""#))
 }
+
+@Test func recordCommandsKeepTheSourceNumberSpellingOnRequest() async throws {
+    let source = "[2.50, 0.1, 1E3, -0, {\"n\":1.0e+2}]"
+    let preserved = "2.50\n0.1\n1E3\n-0\n{\"n\":1.0e+2}\n"
+    #expect(try await JSONCommand.stream(.array, numberStyle: .preserved).run(on: source).get().outputText == preserved)
+    #expect(try await JSONCommand.stream(.cat, numberStyle: .preserved).run(on: "2.50 0.1 1E3 -0 {\"n\":1.0e+2}").get().outputText == preserved)
+    #expect(try await JSONCommand.stream(.cat, framing: .ndjson, numberStyle: .preserved).run(on: preserved).get().outputText == preserved)
+    #expect(try await JSONCommand.jsonPath("$[0,2]", numberStyle: .preserved).run(on: source).get().outputText
+        == "{\"path\":\"$[0]\",\"value\":2.50}\n{\"path\":\"$[2]\",\"value\":1E3}\n")
+    // Without the option, and with the default spelled out, the output is the normalized one.
+    for command in [JSONCommand.stream(.array), JSONCommand(arguments: ["stream", "array", "--number-style", "normalized"])] {
+        #expect(try await command.run(on: "[2.50, 1E3, 100]").get().outputText == "2.5\n1000\n100\n")
+    }
+    #expect(JSONCommand.jsonPath("$", numberStyle: .preserved).allowingComments().arguments == ["jsonpath", "--number-style", "preserved", "--jsonc", "--", "$"])
+    for (arguments, code) in [(["stream", "check", "--number-style", "preserved"], "checkNumberStyleConflict"), (["jsonpath", "$", "--number-style", "short"], "invalidNumberStyle")] {
+        let failed = await JSONCommand(arguments: arguments).run(on: "1")
+        #expect(failed.exitStatus == 2 && failed.failure?.code == code)
+    }
+}

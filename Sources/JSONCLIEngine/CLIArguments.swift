@@ -13,9 +13,9 @@ package struct CLIArguments: Sendable {
     private static let commonValues: Set<String> = ["limits", "limits-file", "output", "diagnostics", "report"]
     private static let values: [String: Set<String>] = [
         "format": ["indent", "number-style"], "validate": ["schema", "resource", "max-issues"],
-        "pointer": [], "patch": ["patch"], "diff": ["match-key"], "inspect": ["at", "max-rows", "max-depth", "max-nodes"], "stream": ["framing"], "schema": ["resource", "name", "description"],
+        "pointer": [], "patch": ["patch"], "diff": ["match-key"], "inspect": ["at", "max-rows", "max-depth", "max-nodes"], "stream": ["framing", "number-style"], "schema": ["resource", "name", "description"],
         "render": ["format", "presentation", "theme", "title", "html", "layout", "string-preview", "inline-formatting", "value-previews"],
-        "jsonpath": [],
+        "jsonpath": ["number-style"],
         "query": ["filter-file", "input-framing", "indent", "number-style", "arg", "argjson", "rawfile", "slurpfile", "division-scale", "rounding"]
     ]
     private static let booleans: [String: Set<String>] = [

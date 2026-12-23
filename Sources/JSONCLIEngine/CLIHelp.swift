@@ -113,7 +113,8 @@ package enum CLIHelp {
             Usage: swift-json stream check|cat|array [INPUT...] [OPTIONS]
             check/cat: --framing document|values|ndjson (default values)
             check emits {completed,inputRecords} after all EOF boundaries.
-            cat/array emit compact JSON+LF per admitted record/element.
+            cat/array emit compact JSON+LF per admitted record/element;
+            --number-style preserved|normalized (default normalized) spells numbers.
             array requires a root array; its closing syntax and EOF certify success.
             Stdout may contain an accepted prefix on a later failure.
 
@@ -150,6 +151,7 @@ package enum CLIHelp {
             RFC 9535, not the Transform filter dialect. Exactly one strict JSON document;
             stdin by default. Compile before document input, evaluate after EOF.
             Emits compact JSON records {path,value}, LF-delimited, in occurrence order.
+            --number-style preserved|normalized (default normalized) spells numbers.
             Paths are RFC 9535 normalized paths. Repeated matches remain repeated.
             Empty selection succeeds with no output. JSON null is an ordinary match.
             --output PATH uses the existing atomic installation; stdout can contain a

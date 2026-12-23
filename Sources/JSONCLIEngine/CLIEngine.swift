@@ -241,7 +241,10 @@ package enum CLIEngine {
     }
     package static func emit(_ value: JSON, arguments: CLIArguments, output: CLIOutput, tabs: Bool = false, compact: Bool = false, context: inout CLIJobContext) throws {
         try context.domain(.writing); try context.meter.resetValueBounds()
-        let options = compact ? JSONWritingOptions(limits: context.meter.limits) : arguments.writingOptions(limits: context.meter.limits, tabs: tabs)
+        let options = compact
+            // Record commands default to the normalized spelling, unlike `format`.
+            ? JSONWritingOptions(limits: context.meter.limits, numberStyle: arguments.options["number-style"] == "preserved" ? .preserved : .normalized)
+            : arguments.writingOptions(limits: context.meter.limits, tabs: tabs)
         let writer = JSONWriter(options: options)
         var bytes = try writer.write(value, meter: &context.meter)
         try context.meter.charge(.outputBytes); try context.meter.retain(1); bytes.append(10)
