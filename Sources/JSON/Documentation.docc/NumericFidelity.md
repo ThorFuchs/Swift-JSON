@@ -49,14 +49,9 @@ logical retained bytes are distinct from RSS and caller work from owned work.
 
 JavaScript and most other JSON software read numbers as binary64. An identifier such
 as `9007199254740993` arrives there as `9007199254740992`, without an error. The
-I-JSON profile of RFC 7493 finds such values before they are sent, or on arrival:
-
-```swift
-let writer = JSONWriter(options: .init(interoperability: .iJSON))
-_ = try writer.write([0.1, 9_007_199_254_740_991])
-do { _ = try writer.write([9_007_199_254_740_993]) }
-catch let failure { precondition(failure.code == .numberBeyondBinary64) }
-```
+I-JSON profile of RFC 7493 finds such values before they are sent, or on arrival. Pass
+`interoperability: .iJSON` to ``JSONWritingOptions`` or ``JSONParsingOptions``; an
+affected number then fails with ``JSONFailure/Code/numberBeyondBinary64``.
 
 A number passes when its binary64 value has the same shortest decimal spelling. Send
 other numbers as strings, or accept lost digits with
