@@ -1,6 +1,6 @@
 # Release roadmap
 
-Updated 21 December 2026. The latest published release is
+Updated 22 December 2026. The latest published release is
 [2.0.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.1)
 ([release notes](ReleaseNotes/2.0.1.md), JSON Schema annotation fixes on top of
 [2.0.0](ReleaseNotes/2.0.0.md)); 1.x continues on `release/1.x` (1.14.0).
@@ -54,36 +54,50 @@ scanning (#202).
 Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
 (#12), Swift-JSON-Hummingbird and Swift-JSON-Macros adopted 2.0 at the beta tag.
 
-## 2.1.0 — CLI, tooling and generation on the 2.0 API
+## 2.1.0 — Command line and changes
 
 [Milestone 2.1.0](https://github.com/ThorFuchs/Swift-JSON/milestone/2), in this order:
 
 1. CLI commands as a public library, product `JSONCommands` (#182); the executable
-   becomes a thin wrapper.
-2. Structural diff and patch commands (CLI02, #161) with merge patch generation
-   (RFC 7396, #167) and ID-based array matching for `JSONPatch.difference` (#204).
-3. `inspect` command (CLI03, #162).
-4. Infer a JSON Schema from data (#183), then generate Swift (and TypeScript) types
-   from data or schema, product `JSONCodeGen` (#184).
-5. I-JSON profile (RFC 7493, #168).
-6. CLI distribution and discoverability (CLI01, #160) with `--number-style` (#203).
-7. Developer Kit for 2.0 (#157), after the 2.0.0 tag.
-8. `@JSONSchema` macro in Swift-JSON-Macros.
+   becomes a thin wrapper. Later commands are added to this library.
+2. Merge patch generation (RFC 7396, #167) and ID-based array matching for
+   `JSONPatch.difference` (#204).
+3. Structural diff and patch commands (CLI02, #161) on top of them.
+4. `inspect` commands (CLI03, #162).
+5. `--number-style` for `jsonpath` and `stream` (#203) and the I-JSON profile
+   (RFC 7493, #168).
+6. CLI distribution and discoverability (CLI01, #160), last, once the commands are
+   settled. It moves to a later release rather than delay 2.1.
 
-## 2.2.0 — First binary format
+The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1.
 
-[Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3).
+## 2.2.0 — Schema and models
 
-- `JSONCBOR` (#169): CBOR (RFC 8949) on the same value model, limits and errors,
-  with exact bignums and decimal fractions, deterministic encoding, a defined
-  CBOR/JSON mapping and Codable. Binary formats are products of this package
-  (maintainer decision, 16 December 2026); MessagePack can follow on demand.
+[Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3), in this order:
+
+1. Infer a JSON Schema from data (#183).
+2. Generate Swift (and optionally TypeScript) types from data or a schema, product
+   `JSONCodeGen` (#184).
+3. `@JSONSchema` macro in Swift-JSON-Macros, on the same type model.
+4. Verified schema examples (CLI04, #163).
+5. Provider schema profiles for Anthropic, Gemini and MCP (#230).
+6. Built-in RFC 3986 resolver for schema IDs (#158): compare with Foundation first,
+   then decide.
+7. Agent and CI qualification (CLI05, #164), which closes the CLI epic (#137).
+
+## 2.3.0 — First binary format
+
+[Milestone 2.3.0](https://github.com/ThorFuchs/Swift-JSON/milestone/4).
+
+- `JSONCBOR` (#169): CBOR (RFC 8949) on the same limits and errors, with exact
+  bignums and decimal fractions, deterministic encoding, a defined CBOR/JSON mapping
+  and Codable. `JSON` is a closed enum in 2.x, so the value model for byte strings,
+  tags and non-string keys is the first design question. Binary formats are products
+  of this package (maintainer decision, 16 December 2026); MessagePack can follow on
+  demand.
 
 ## Later
 
-- CLI04 verified schema examples (#163) and CLI05 agent and CI qualification
-  (#164), milestone 2.2.0.
-- Built-in RFC 3986 resolver for schema IDs (#158), milestone 2.2.0.
 - `RawSpan` input and output, once the deployment floor allows Span API.
 - A macOS 14 / iOS 17 floor (#80, closed) only when a consumer needs it.
 
