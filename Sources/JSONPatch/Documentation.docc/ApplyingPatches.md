@@ -74,7 +74,7 @@ let update = try JSONMergePatch.difference(
 
 A merge patch cannot set a member to `null`. If the second document has a new or
 changed `null` member, the call throws `JSONFailure` with code `unrepresentableNull`;
-use ``JSONPatch/difference(from:to:options:)`` there.
+use ``JSONPatch/JSONPatch/difference(from:to:options:)`` there.
 
 Both APIs offer successful reports and enforce finite input, staged-value,
 retention and work limits. Errors and cancellation produce no completed result.
