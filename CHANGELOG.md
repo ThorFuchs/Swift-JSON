@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `JSONParser.parseDocument` uses the buffer parser that `parse` has used since 2.0, so parsing with source positions is about five times as fast (a 2 MB document with 75,000 positions: 31 instead of 170 ms on Linux x86_64). Values, positions, their order and syntax errors are the same; the reported work units are lower, and input over the `inputBytes` limit now reports its full size as attempted usage, as `parse` does.
 - New `JSONMergePatch.difference(from:to:options:)`: computes the RFC 7396 merge patch between two values, the counterpart of `JSONPatch.difference`. A target with a new or changed `null` member cannot be expressed and fails with the new code `JSONFailure.Code.unrepresentableNull` instead of producing a wrong patch (#167).
 - New `JSONPatch.difference(from:to:matching:options:)` with `JSONArrayMatching.key("id")`: array records are matched by an identifying member, so reordered records become the fewest possible `move` operations instead of rewriting every element. Without `matching` the output is unchanged (#204).
 - New command `swift-json diff BEFORE AFTER` with `--match-key KEY` and `--merge`, also as `JSONCommand.diff(to:as:check:)` ([ADR 0014](Documentation/Decisions/0014-computed-diffs.md)). With `--check` it exits 1 when the documents differ and still writes the patch (#161).
