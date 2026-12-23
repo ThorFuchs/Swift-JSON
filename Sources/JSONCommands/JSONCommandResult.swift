@@ -57,7 +57,7 @@ public struct JSONCommandFailure: Error, Sendable, Hashable, CustomStringConvert
 /// and stderr, its exit status, and the failure behind a non-zero status.
 public struct JSONCommandResult: Sendable, Hashable {
     /// The process exit status the CLI returns: 0 for success; 1 for an invalid
-    /// document (`validate`), an incompatible schema (`schema provider`) or a
+    /// document (`validate`), differing documents (`diff --check`), an incompatible schema (`schema provider`) or a
     /// false last value (`query --exit-status`); 4 for no match
     /// (`pointer --allow-missing`, `query --exit-status`); 2 and above for failures.
     public let exitStatus: Int32

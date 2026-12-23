@@ -3,6 +3,7 @@ import JSON
 import JSONRendering
 import JSONSchema
 import JSONPath
+import JSONInspection
 import JSONFilterRuntime
 
 /// Failure diagnostics use prepaid, finite work and ownership. A terminal native
@@ -24,6 +25,10 @@ package struct CLIDiagnostics {
         if let failure = error as? FilterCompileFailure { return .init(.compile, failure.code, byteOffset: UInt64(failure.offset)) }
         if let failure = error as? FilterLanguageFailure { return .init(.language, failure.code) }
         if error.isJSONCancellation { return .init(.cancelled, "cancelled") }
+        if let failure = error as? JSONAccessFailure { return classify(failure.cause) }
+        if case .columnLimitExceeded(let limit)? = error as? JSONShapeInspectionFailure {
+            return .init(.resource, "columnLimitExceeded", metric: "columns", limit: UInt64(limit))
+        }
         if let error = error as? JSONFailure {
             let category: CLIError.Category = error.category == .resource ? .resource : (error.category == .configuration ? .usage : .input)
             return .init(category, error.code.rawValue, metric: error.resource?.metric.rawValue, limit: error.resource?.limit, attemptedUsage: error.resource?.attemptedUsage, overflow: error.resource?.overflow ?? (error.code == .counterOverflow), byteOffset: error.location?.byteOffset)

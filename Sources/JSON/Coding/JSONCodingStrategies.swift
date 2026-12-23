@@ -174,6 +174,9 @@ package final class JSONCodingState {
         self.options = options; unsafe self.ledgerMeter = meter
         plainKeys = options.usesDefaultKeys
     }
+    /// Trades this state's ledger for the caller's. A composed operation lends its
+    /// ledger to a scope this way and takes it back with a second call.
+    package func exchangeLedger(_ other: inout JSONWorkMeter) { swap(&meter, &other) }
     package func check() throws {
         if unsafe ready { try meter.checkpoint(); return }
         if let failure { throw failure }; try meter.checkpoint()

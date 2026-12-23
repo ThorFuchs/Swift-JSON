@@ -48,6 +48,13 @@ public struct JSONShapeInspector: Sendable {
         return try traversal.inspectOwned(scope: .subtree(at: at), options: .init(depthLimit: 1),
                                           reducer: &reducer)
     }
+    /// Inspects on the caller's ledger, which has already admitted the document.
+    package func inspectArray(at: [JSONLocationComponent], sampling: JSONShapeSampling,
+                              maximumColumns: Int = 100_000, meter: inout JSONWorkMeter) throws -> JSONShapeArrayEvidence {
+        var reducer = ArrayReducer(sampling: sampling, maximumColumns: maximumColumns, includeSourceSpan: false)
+        return try JSONTraversal(document: document, limits: limits)
+            .inspectOwned(scope: .subtree(at: at), options: .init(depthLimit: 1), reducer: &reducer, meter: &meter)
+    }
 }
 
 /// One fixed summary (256 logical bytes), 192 per column plus its key bytes,

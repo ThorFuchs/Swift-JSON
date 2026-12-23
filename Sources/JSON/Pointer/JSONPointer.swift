@@ -228,27 +228,31 @@ public struct JSONPointer: Sendable, Hashable {
         try JSONFailure.typed {
             var meter = try JSONWorkMeter(limits: limits, domain: .pointer)
             try JSONAdmission.value(value, meter: &meter)
-            let admitted = try Self.decodedTokens(tokens, meter: &meter)
-            var current = value, path: [JSONLocationComponent] = []
-            var admission = JSONTypedLocationAdmission()
-            for token in admitted.tokens {
-                try meter.work()
-                let part: JSONLocationComponent
-                switch current {
-                case .object(let object):
-                    guard let child = try object.lookup(token.string, meter: &meter) else { throw JSONFailure(.pointer, code: .missingTarget) }
-                    part = .key(token); current = child
-                case .array(let array):
-                    let index = try Self.arrayIndex(token.string, count: array.count, allowEnd: false, meter: &meter)
-                    part = .index(index); current = array[index]
-                default: throw JSONFailure(.typeMismatch, code: .wrongKind)
-                }
-                _ = try admission.admit(part, diagnostic: false, meter: &meter)
-                path.append(part)
-            }
-            try meter.checkpoint()
-            return path
+            return try typedLocation(in: value, meter: &meter)
         }
+    }
+    /// Resolves against a root that the caller's ledger has already admitted.
+    package func typedLocation(in value: JSON, meter: inout JSONWorkMeter) throws -> [JSONLocationComponent] {
+        let admitted = try Self.decodedTokens(tokens, meter: &meter)
+        var current = value, path: [JSONLocationComponent] = []
+        var admission = JSONTypedLocationAdmission()
+        for token in admitted.tokens {
+            try meter.work()
+            let part: JSONLocationComponent
+            switch current {
+            case .object(let object):
+                guard let child = try object.lookup(token.string, meter: &meter) else { throw JSONFailure(.pointer, code: .missingTarget) }
+                part = .key(token); current = child
+            case .array(let array):
+                let index = try Self.arrayIndex(token.string, count: array.count, allowEnd: false, meter: &meter)
+                part = .index(index); current = array[index]
+            default: throw JSONFailure(.typeMismatch, code: .wrongKind)
+            }
+            _ = try admission.admit(part, diagnostic: false, meter: &meter)
+            path.append(part)
+        }
+        try meter.checkpoint()
+        return path
     }
     /// Resolves exact object keys and strict runtime array indices.
     ///

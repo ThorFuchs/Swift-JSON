@@ -188,3 +188,72 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
         #expect(failed.exitStatus == 2 && failed.failure?.code == code)
     }
 }
+
+@Test func inspectShapeReportsRowsColumnsAndCoverage() async throws {
+    let document = #"{"items":[{"id":1,"n":null},{"id":"b","tag":[]},[1,2],[],7]}"#
+    let zero = #""object":0,"array":0,"string":0,"number":0,"boolean":0,"null":0"#
+    let all = try await JSONCommand.inspectShape(at: "/items").run(on: document).get()
+    #expect(try all.values() == [try JSONParser().parse("""
+        {"version":1,"inspection":"shape","at":"/items","coverage":{"complete":true,"examinedRows":5,"totalRows":5},
+         "rowKinds":{"object":2,"array":2,"string":0,"number":1,"boolean":0,"null":0},"arrayLengths":{"minimum":0,"maximum":2},
+         "columns":[
+          {"name":"id","firstRow":0,"present":2,"missing":0,"null":0,"kinds":{"object":0,"array":0,"string":1,"number":1,"boolean":0,"null":0}},
+          {"name":"n","firstRow":0,"present":1,"missing":1,"null":1,"kinds":{"object":0,"array":0,"string":0,"number":0,"boolean":0,"null":1}},
+          {"name":"tag","firstRow":1,"present":1,"missing":1,"null":0,"kinds":{"object":0,"array":1,"string":0,"number":0,"boolean":0,"null":0}}]}
+        """)])
+    let prefix = try await JSONCommand.inspectShape(at: "/items", maxRows: 1).run(on: document).get().values()[0].objectValue
+    #expect(try prefix?["coverage"] == JSONParser().parse(#"{"complete":false,"examinedRows":1,"totalRows":5}"#))
+    #expect(prefix?["columns"]?.arrayValue?.count == 2 && prefix?["arrayLengths"] == .null)
+    let empty = try await JSONCommand.inspectShape(maxRows: 0).run(on: "[1]").get().values()[0].objectValue
+    #expect(try empty?["rowKinds"] == JSONParser().parse("{\(zero)}") && empty?["columns"] == [])
+}
+
+@Test func inspectStructureListsNodesWithPointersThatResolve() async throws {
+    // The key "/\u{301}" is one grapheme; its slash still needs escaping.
+    let document = #"{"a/b":[1,{"~":null}],"/\u0301":true,"":"x"}"#
+    let report = try await JSONCommand.inspectStructure().run(on: document).get().values()[0].objectValue
+    let nodes = try #require(report?["nodes"]?.arrayValue).map { try #require($0.objectValue) }
+    #expect(nodes.map { $0["path"] } == ["", "/a~1b", "/a~1b/0", "/a~1b/1", "/a~1b/1/~0", "/~1\u{301}", "/"])
+    #expect(nodes.map { $0["kind"] } == ["object", "array", "number", "object", "null", "boolean", "string"])
+    #expect(nodes.map { $0["depth"] } == [0, 1, 2, 2, 3, 1, 1])
+    #expect(nodes.map { $0["children"] } == [3, 2, 0, 1, 0, 0, 0])
+    #expect(try report?["coverage"] == JSONParser().parse(#"{"complete":true,"examinedNodes":7,"unexpandedNodes":0,"stoppedAtMaximum":false}"#))
+    #expect(report?["maximumDepth"] == 3)
+    for node in nodes {
+        guard case .string(let path)? = node["path"] else { Issue.record("no path"); continue }
+        #expect(try await JSONCommand.pointer(path).run(on: document).get().exitStatus == 0)
+    }
+}
+
+@Test func inspectStructureStatesWhatItLeftOut() async throws {
+    func report(_ command: JSONCommand) async throws -> JSONObject? { try await command.run(on: #"{"x":{"a":[1,2],"b":{}},"y":0}"#).get().values()[0].objectValue }
+    let shallow = try await report(.inspectStructure(at: "/x", maxDepth: 1))
+    #expect(shallow?["at"] == "/x" && shallow?["nodes"]?.arrayValue?.map { $0.objectValue?["path"] } == ["/x", "/x/a", "/x/b"])
+    #expect(try shallow?["coverage"] == JSONParser().parse(#"{"complete":false,"examinedNodes":3,"unexpandedNodes":1,"stoppedAtMaximum":false}"#))
+    let stopped = try await report(.inspectStructure(maxNodes: 2))
+    #expect(try stopped?["coverage"] == JSONParser().parse(#"{"complete":false,"examinedNodes":2,"unexpandedNodes":0,"stoppedAtMaximum":true}"#))
+    // Exactly as many nodes as allowed is complete.
+    #expect(try await report(.inspectStructure(maxNodes: 7))?["coverage"]?.objectValue?["complete"] == true)
+}
+
+@Test func inspectFailsWithClassifiedErrors() async throws {
+    let usage: [([String], String)] = [
+        (["inspect"], "invalidInspectCommand"), (["inspect", "schema"], "invalidInspectCommand"), (["inspect", "shape", "-", "b"], "inputArity"),
+        (["inspect", "shape", "--max-depth", "1"], "invalidInspectOption"), (["inspect", "structure", "--max-rows", "1"], "invalidInspectOption"),
+        (["inspect", "shape", "--max-rows=-1"], "invalidInspectCount")]
+    for (arguments, code) in usage {
+        let failed = await JSONCommand(arguments: arguments).run(on: "[]")
+        #expect(failed.exitStatus == 2 && failed.failure?.code == code && failed.output.isEmpty)
+    }
+    let object = await JSONCommand.inspectShape().run(on: "{}")
+    #expect(object.exitStatus == 5 && object.failure?.code == "wrongKind")
+    let missing = await JSONCommand.inspectStructure(at: "/a").run(on: "{}")
+    #expect(missing.exitStatus == 5 && missing.failure?.code == "missingTarget")
+    // Inspection spends the invocation's one ledger, and its failure keeps the diagnostic.
+    var limited = JSONCommand.inspectStructure()
+    limited.arguments += ["--limits-file", "limits.json", "--diagnostics=json"]
+    limited.files["limits.json"] = Array(#"{"version":1,"json":{"retainedBytes":60000}}"#.utf8)
+    let small = await limited.run(on: "[1]"), large = await limited.run(on: "[" + Array(repeating: "1", count: 700).joined(separator: ",") + "]")
+    #expect(small.exitStatus == 0)
+    #expect(large.exitStatus == 6 && large.output.isEmpty && large.diagnosticsText.contains(#""category":"resource""#))
+}

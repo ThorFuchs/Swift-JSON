@@ -144,6 +144,46 @@ Both inputs, the comparison and the output share one ledger, and `--output` is
 installed atomically. In-process they are `JSONCommand.diff(to:as:check:)`,
 `JSONCommand.patch(_:)` and `JSONCommand.mergePatch(_:)`.
 
+## Inspecting a document (`inspect`, 2.1)
+
+`inspect shape` reports the rows of one array, `inspect structure` the nodes of a
+document or subtree. Both help with an unknown document before writing a query or a
+schema.
+
+```sh
+swift-json inspect shape --at /items data.json
+swift-json inspect shape --at /items --max-rows 100 data.json
+swift-json inspect structure --max-depth 2 data.json
+```
+
+Each command writes one object. Its first members are `version` (1), `inspection`
+(`shape` or `structure`), `at` (the selected JSON Pointer) and `coverage`.
+
+| Command | Member | Meaning |
+| --- | --- | --- |
+| `shape` | `coverage` | `complete`, `examinedRows`, `totalRows` |
+| | `rowKinds` | number of rows per kind |
+| | `arrayLengths` | `minimum` and `maximum` length of rows that are arrays, or `null` without any |
+| | `columns` | per member name of object rows, in order of first appearance: `name`, `firstRow`, `present`, `missing` (object rows without it), `null`, `kinds` |
+| `structure` | `coverage` | `complete`, `examinedNodes`, `unexpandedNodes` (nodes whose children `--max-depth` left out), `stoppedAtMaximum` (`--max-nodes` left out later nodes) |
+| | `kinds`, `maximumDepth` | counts and depth of the listed nodes |
+| | `nodes` | in document order: `path` (JSON Pointer, usable with `pointer`), `kind`, `depth`, `children` |
+
+- Kinds are `object`, `array`, `string`, `number`, `boolean` and `null`, always all six.
+- `--max-rows`, `--max-depth` and `--max-nodes` limit what is examined, from the
+  start of the document and never as a random sample. The whole input is still parsed
+  and checked. `coverage.complete` is then `false` if something was left out.
+- The counts describe this document only. They are not a schema and say nothing
+  about other documents.
+- `structure` never writes values, only member names (in `path`), kinds and counts.
+- `shape` on a value that is not an array exits 5 with `wrongKind`, a Pointer without
+  a target with `missingTarget`.
+
+Later 2.x releases may add members to version 1; removing or redefining one raises
+`version`. In-process the commands are `JSONCommand.inspectShape(at:maxRows:)` and
+`JSONCommand.inspectStructure(at:maxDepth:maxNodes:)`. See
+[ADR 0015](Decisions/0015-inspect-reports.md).
+
 ## Provisional programmatic transformations
 
 The unpublished 1.7.0 candidate offers an optional public library over the
@@ -199,6 +239,7 @@ rather than later.
 | `pointer` | one document | JSON + LF, or nothing (exit 4) | `--allow-missing` | JSON |
 | `patch` | one document + `--patch` | JSON + LF, or nothing for root removal | `--merge` (2.1) | JSONPatch |
 | `diff` (2.1) | two documents | patch + LF, exit 1 for differences with `--check` | `--match-key`, `--merge` | JSONPatch |
+| `inspect shape` / `inspect structure` (2.1) | one document | version 1 report + LF | `--at`, `--max-rows` / `--max-depth`, `--max-nodes` | JSONInspection |
 | `query` | `values` (default), `document`, `ndjson`, `-n`, `-s`, `-R` | JSON or raw text per result | jq-style output flags, `--number-style` | JSONFilterRuntime (Transform) |
 | `jsonpath` | one document | NDJSON `{path,value}` | none | JSONPath |
 | `stream check` | `values`, `document`, `ndjson` | `{completed,inputRecords}` | `--framing` | JSONStreaming |
@@ -220,6 +261,7 @@ table above and are unchanged by 2.0.
 | Report (`--report json`) | `version: 1` | Yes: `totalWorkUnits`, `remainingWorkUnits` and `peakLogicalRetainedBytes`. Record, result and byte counts and all resolved limits are stable |
 | Version (`--version --json`) | none | No |
 | Limits file | `version: 1` | Limits keep their meaning; the work cost behind a limit changes |
+| `inspect` reports | `version: 1` | No |
 | `validate` and `stream check` results | none | No |
 
 In 2.0 the work counters change with every optimization (decision D3). The report
