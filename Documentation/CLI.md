@@ -66,11 +66,13 @@ ln -s ~/.local/opt/$name/bin/swift-json ~/.local/bin/swift-json
   official meta-schemas from the files next to it and fail with `metaSchema` without them.
 - Linux: the Swift runtime is linked in. The program needs glibc 2.34 or newer and
   `libstdc++`: RHEL 9, Ubuntu 22.04, Debian 12 and later. Alpine (musl) is not supported.
-- macOS: macOS 15 or later. The program is not notarized, so macOS blocks a copy that a
-  browser downloaded; `curl` as above avoids that.
+- macOS: macOS 15 or later. The program is signed with a Developer ID and notarized
+  by Apple. macOS checks that online when a browser downloaded the archive, so the first
+  start then needs a network connection.
 - `share/` holds the completion scripts for bash, zsh and fish.
 - `gh attestation verify FILE --repo ThorFuchs/Swift-JSON` shows the workflow and commit
-  that built an archive.
+  that built a Linux archive. The macOS program is signed after that build; check it with
+  `codesign --verify --strict --verbose bin/swift-json`.
 
 `python3 Scripts/package_cli.py` builds the archive for the current machine and
 `sh Scripts/test_cli_program.sh ARCHIVE` installs and runs it in an empty directory. See

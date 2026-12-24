@@ -12,6 +12,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUNDLE = 'Swift-JSON_JSONSchema.bundle'
 COMPLETIONS = {'bash': 'share/bash-completion/completions/swift-json', 'zsh': 'share/zsh/site-functions/_swift-json',
                'fish': 'share/fish/vendor_completions.d/swift-json.fish'}
+# The program's name in its macOS code signature.
+IDENTIFIER = 'io.github.thorfuchs.swift-json'
 # The newest glibc symbol version the Linux programs may need (RHEL 9, Ubuntu 22.04, Debian 12).
 MAXIMUM_GLIBC = (2, 34)
 
@@ -43,8 +45,10 @@ def stage(system, products, directory):
     facts = {}
     if system == 'macos':
         # strip invalidates the linker's ad hoc signature, without which arm64 refuses to run it.
-        subprocess.run(['codesign', '--force', '--sign', '-', str(program)], check=True)
-        facts['signature'] = 'ad hoc, not notarized'
+        # The hardened runtime is what notarization requires, so the install test covers it.
+        subprocess.run(['codesign', '--force', '--sign', '-', '--identifier', IDENTIFIER,
+                        '--options', 'runtime', str(program)], check=True)
+        facts['signature'] = 'ad hoc; Scripts/notarize_cli.py signs it for a release'
     else:
         glibc = glibc_needed(program)
         if glibc > MAXIMUM_GLIBC:
