@@ -1,9 +1,8 @@
 # Release roadmap
 
 Updated 24 December 2026. The latest published release is
-[2.0.2](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.2)
-([release notes](ReleaseNotes/2.0.2.md), faster parsing with source positions, after
-the fixes in [2.0.1](ReleaseNotes/2.0.1.md)); 1.x continues on `release/1.x` (1.14.0).
+[2.1.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.1.0)
+([release notes](ReleaseNotes/2.1.0.md)); 1.x continues on `release/1.x` (1.14.0).
 `main` is the 2.x line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
 programme and its gates) is kept at
@@ -56,7 +55,8 @@ Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
 
 ## 2.1.0 — Command line and changes
 
-[Milestone 2.1.0](https://github.com/ThorFuchs/Swift-JSON/milestone/2), in this order:
+[Milestone 2.1.0](https://github.com/ThorFuchs/Swift-JSON/milestone/2), done on `main` in this order
+([release notes](ReleaseNotes/2.1.0.md)):
 
 1. CLI commands as a public library, product `JSONCommands` (#182); the executable
    becomes a thin wrapper. Later commands are added to this library.
@@ -67,8 +67,8 @@ Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
 4. `inspect shape` and `inspect structure` (CLI03, #162).
 5. `--number-style` for `jsonpath` and `stream` (#203) and the I-JSON profile
    (RFC 7493, #168).
-6. CLI distribution and discoverability (CLI01, #160), last, once the commands are
-   settled. It moves to a later release rather than delay 2.1.
+6. CLI distribution and discoverability (CLI01, #160): `capabilities`, shell
+   completions and prebuilt programs for macOS and Linux.
 
 The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1.
 

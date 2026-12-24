@@ -23,16 +23,23 @@ check their hashes. A copied binary without that bundle formats JSON but cannot 
 4. The workflow runs when packaging inputs change and when dispatched. A dispatch on
    `main` also signs build provenance. It never publishes; the maintainer attaches the
    archives to the release.
+5. The macOS program is signed with a Developer ID and notarized on the maintainer's Mac
+   (`Scripts/notarize_cli.py`), after the workflow built and tested it. The certificate
+   and the notary login stay in that Mac's keychain instead of becoming repository
+   secrets. The price: the released macOS archive differs from the one the workflow
+   attested, so its proof of origin is Apple's signature, not the provenance.
 
 ## Not decided here
 
-- **Homebrew** needs its own tap repository, and **notarization** needs an Apple
-  Developer ID. Both can use these archives without changing them.
+- **Homebrew** needs its own tap repository. It can use these archives without changing
+  them.
 - **Intel Macs and Alpine:** no archive until someone asks. Building from source works on
   Intel Macs; musl would need its own port of the I/O layer.
 
 ## Consequences
 
+- Apple's notary ticket cannot be attached to a program that is not an app. macOS looks it
+  up online the first time a copy downloaded by a browser starts.
 - An unpacked Linux program is about 64 MB, mostly Foundation's ICU data; the download
   is about 24 MB.
 - The bundle has to stay next to the program. The install test covers the link that

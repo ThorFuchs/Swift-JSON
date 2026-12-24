@@ -18,6 +18,10 @@ tags are protected and cannot be moved.
    `swift-json` archives for macOS and Linux, installs each on fresh systems and signs
    their provenance. Download them with
    `gh run download RUN --pattern 'cli-program-*' --dir Artifacts`.
+   On a Mac with the "Developer ID Application" certificate and a stored notary login
+   (`xcrun notarytool store-credentials swift-json-notary`), sign the macOS archive and
+   have Apple notarize it: `python3 Scripts/notarize_cli.py ARCHIVE --output DIRECTORY`.
+   Release the archive it writes; certificate and login never leave that Mac.
 4. **Tag and release.** After the maintainer's go, create an annotated tag at the
    exact commit, then a GitHub release with the notes, the source archive, the
    compiled DocC archive from the `docs` lane, the `swift-json` archives and SHA-256

@@ -698,6 +698,63 @@ let block = """
         owned.write_text('let version = "1.5.2"\n')
         self.assertNotEqual(rendered(self.root), first)
 
+    def test_notarized_program_needs_a_developer_id_signature_and_an_accepted_submission(self):
+        import tarfile
+        scripts = pathlib.Path(__file__).resolve().parent
+        signed = ('Authority=Developer ID Application: Example (ABCDE12345)\nflags=0x10000(runtime)\n'
+                  'Timestamp=24 Dec 2026 at 10:00:00\nTeamIdentifier=ABCDE12345\n')
+        name = 'swift-json-9.9.9-macos-arm64'
+        cases = {
+            'accepted': (signed, 'Accepted', None),
+            'refused by Apple': (signed, 'Invalid', 'did not notarize the program: Invalid'),
+            'ad hoc': ('Signature=adhoc\nTeamIdentifier=not set\n', 'Accepted', 'is not signed with'),
+            'no timestamp': (signed.replace('Timestamp', 'Signed Time'), 'Accepted', 'lacks a secure timestamp'),
+            'no hardened runtime': (signed.replace('(runtime)', '(none)'), 'Accepted', 'lacks a secure timestamp'),
+        }
+        for label, (details, status, failure) in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                program = root / name / 'bin/swift-json'
+                program.parent.mkdir(parents=True)
+                program.write_text('unsigned')
+                (root / name / 'LICENSE').write_text('license')
+                with tarfile.open(root / (name + '.tar.gz'), 'w:gz') as tar:
+                    tar.add(root / name, name)
+                tools = root / 'tools'
+                tools.mkdir()
+                (root / 'details').write_text(details)
+                scripted = {
+                    'codesign': 'case "$*" in *--display*) cat "$STATE/details" >&2;; *--sign*) for file; do :; done; '
+                                'echo "$*" >"$STATE/arguments"; printf signed >"$file";; esac',
+                    'ditto': 'for file; do :; done; echo zip >"$file"',
+                    'xcrun': 'echo "$*" >>"$STATE/xcrun"; case "$*" in *submit*) '
+                             'echo \'{"id":"submission-1","status":"%s"}\';; esac' % status,
+                }
+                for tool, script in scripted.items():
+                    (tools / tool).write_text('#!/bin/sh\n' + script + '\n')
+                    (tools / tool).chmod(0o755)
+                run = subprocess.run(
+                    ['python3', '-B', str(scripts / 'notarize_cli.py'), str(root / (name + '.tar.gz')), '--output', str(root / 'out')],
+                    env={**os.environ, 'PATH': str(tools) + os.pathsep + os.environ['PATH'], 'STATE': str(root)},
+                    capture_output=True, text=True)
+                result = root / 'out' / (name + '.tar.gz')
+                if failure:
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn(failure, run.stderr)
+                    self.assertFalse(result.exists())
+                    self.assertEqual('log submission-1' in (root / 'xcrun').read_text() if (root / 'xcrun').exists() else False,
+                                     status == 'Invalid')
+                    continue
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn('--options runtime --timestamp', (root / 'arguments').read_text())
+                self.assertIn('--keychain-profile swift-json-notary --wait', (root / 'xcrun').read_text())
+                with tarfile.open(result) as tar:
+                    self.assertEqual(tar.getnames(), [name + '/LICENSE', name + '/bin/swift-json'])
+                    self.assertEqual(tar.extractfile(name + '/bin/swift-json').read(), b'signed')
+                    self.assertEqual(tar.getmember(name + '/bin/swift-json').mode, 0o755)
+                self.assertTrue((root / 'out' / (name + '.tar.gz.sha256')).read_text().endswith('  ' + name + '.tar.gz\n'))
+
+
 if __name__ == '__main__':
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(HarnessTests))
     # Every test method in this file must run; a misnamed or shadowed method fails here.
