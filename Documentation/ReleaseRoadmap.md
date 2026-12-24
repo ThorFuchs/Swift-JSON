@@ -1,9 +1,9 @@
 # Release roadmap
 
-Updated 22 December 2026. The latest published release is
-[2.0.1](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.1)
-([release notes](ReleaseNotes/2.0.1.md), JSON Schema annotation fixes on top of
-[2.0.0](ReleaseNotes/2.0.0.md)); 1.x continues on `release/1.x` (1.14.0).
+Updated 24 December 2026. The latest published release is
+[2.0.2](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.2)
+([release notes](ReleaseNotes/2.0.2.md), faster parsing with source positions, after
+the fixes in [2.0.1](ReleaseNotes/2.0.1.md)); 1.x continues on `release/1.x` (1.14.0).
 `main` is the 2.x line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
 programme and its gates) is kept at
