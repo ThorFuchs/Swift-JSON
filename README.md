@@ -22,7 +22,7 @@
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. Swift-JSON 2.0: fourteen libraries and a CLI with no external root-package
+cancellation part of the operation contract. Swift-JSON 2: fourteen libraries and a CLI with no external root-package
 dependencies, Codable coding near Foundation's cost, direct model coding for
 `@JSONCodable` types at two to four times less, Foundation-style `JSON.Decoder`/`JSON.Encoder`,
 typed throws, opt-in JSONC and a Foundation Models bridge. For the current stable version, see the
@@ -32,6 +32,18 @@ what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 [Developer guide](Documentation/DeveloperGuide/README.md) · [Documentation](https://thorfuchs.github.io/Swift-JSON/) · [Quick start](#installation) · [Latest release](https://github.com/ThorFuchs/Swift-JSON/releases/latest) · [Developer kit](Documentation/AgentDeveloperKit.md) · [Macros, Vapor and Hummingbird](#the-swift-json-family)
 
 ## What's new
+
+Swift-JSON 2.1 ([release notes](Documentation/ReleaseNotes/2.1.0.md)) adds to 2.0 without changing its API:
+
+- **Differences.** `JSONMergePatch.difference` computes RFC 7396 merge patches, and
+  `JSONPatch.difference(from:to:matching: .key("id"))` recognizes records that moved.
+- **I-JSON.** `interoperability: .iJSON` refuses data that other JSON implementations
+  would change, such as `9007199254740993`.
+- **Command line.** `diff`, `patch --merge`, `inspect shape`, `inspect structure`,
+  `capabilities` and shell completions; the same commands as a library, JSONCommands;
+  and ready-made programs for macOS and Linux that
+  [run without Swift](Documentation/CLI.md#install-without-swift-21).
+- **Speed.** Parsing with source positions is about five times as fast.
 
 Swift-JSON 2.0:
 
@@ -167,9 +179,9 @@ Swift: [install it](Documentation/CLI.md#install-without-swift-21).
 
 Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
-`JSONSchemaDSL` or (2.0) `JSONFoundationModels` in the same way when needed. A local checkout can use
+`JSONSchemaDSL`, `JSONFoundationModels` or (2.1) `JSONCommands` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 2.x
-releases from 2.0.0; use `exact: "2.0.1"` when reproducing this release.
+releases from 2.0.0; require `from: "2.1.0"` when you use the 2.1 additions, and `exact: "2.1.0"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
@@ -673,17 +685,18 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONInspection](https://thorfuchs.github.io/Swift-JSON/JSONInspection/documentation/jsoninspection/),
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
-[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/) and
-[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/).
+[JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/),
+[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/) and
+[JSONCommands](https://thorfuchs.github.io/Swift-JSON/JSONCommands/documentation/jsoncommands/).
 The site documents the latest stable release and publishes only after the complete required Native CI matrix passes.
-For the exact 2.0.1 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.0.1/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.0.1/Swift-JSON-2.0.1-DocC.MANIFEST.sha256).
+For the exact 2.1.0 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.1.0/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.1.0/Swift-JSON-2.1.0-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.1.0/Swift-JSON-2.1.0-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 2.0.0 includes fourteen catalogs: thirteen library references and the
+Release 2.1.0 includes fifteen catalogs: fourteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -729,7 +742,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the thirteen libraries in 2.0.0. It provides strict
+`swift-json` accompanies the fourteen libraries in 2.1.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
@@ -750,7 +763,7 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 2.0.0 has thirteen libraries plus the executable, with no external root
+Release 2.1.0 has fourteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
 with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
@@ -773,7 +786,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. Release 2.0.1 reports `2.0.1`
+deterministic source digest. Release 2.1.0 reports `2.1.0`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 
