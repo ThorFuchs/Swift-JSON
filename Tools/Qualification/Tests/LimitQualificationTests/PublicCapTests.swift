@@ -21,6 +21,8 @@ private struct OneChunk: AsyncSequence {
 @Test func publicOperationsReachEveryActiveResourceCap() async throws {
     let raw = try JSONParser().parse(#"{"properties":{"a":{"pattern":"(a)"}}}"#)
     let plan = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(raw, statistics: &statistics) }.result
+    // Evaluated locations are recorded only for a schema that can read them.
+    let unevaluated = try JSONSchemaCompiler().compile(JSONSchemaDocument(JSONParser().parse(#"{"properties":{"a":true},"unevaluatedProperties":false}"#)))
     let instance = try JSONParser().parse(#"{"a":"a"}"#)
     let invalid = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler().compile(JSON.boolean(false), statistics: &statistics) }.result
     let patch = try JSONPatch(json: JSONParser().parse(#"[{"op":"add","path":"/a","value":1}]"#))
@@ -51,9 +53,11 @@ private struct OneChunk: AsyncSequence {
                  .compiledPlanBytes, .regexPatternBytes, .aggregateRegexPatternBytes, .regexProgramInstructions,
                  .regexCompileWorkUnits, .regexCaptureGroups:
                 _ = try JSONOperationReport.collecting { statistics in try JSONSchemaCompiler(options: .init(limits: limits)).compile(raw, statistics: &statistics) }
-            case .evaluationWorkUnits, .evaluationFrames, .annotationEntries, .annotationBytes,
+            case .evaluationWorkUnits, .evaluationFrames,
                  .regexSearchWorkUnits, .aggregateRegexWorkUnits, .regexRetainedBytes:
                 _ = try JSONSchemaValidator(options: .init(limits: limits)).validate(instance, against: plan)
+            case .annotationEntries, .annotationBytes:
+                _ = try JSONSchemaValidator(options: .init(limits: limits)).validate(instance, against: unevaluated)
             case .pointerBytes, .pointerTokens: _ = try JSONPointer(parsing: "/a", limits: limits)
             case .operations, .patchWorkUnits: _ = try patch.applying(to: .object(JSONObject()), options: .init(limits: limits))
             case .chunkBytes, .pendingEvents, .totalInputBytes, .totalWorkUnits, .totalScannedNodes:

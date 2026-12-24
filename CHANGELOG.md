@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- JSON Schema validation of records is about four times as fast (5,000 records with seven described properties each: 34 instead of 142 ms on Linux x86_64), and compiling a schema executes about 40% fewer instructions. Members and items whose schema only asserts are now decided without an evaluation frame, a node schedules only the keywords it declares, and evaluated locations are recorded only when the plan contains `unevaluatedProperties` or `unevaluatedItems`. Verdicts, issues, annotations and their order are the same; the reported work units, annotation entries and peak retention are lower.
 - New `JSONMergePatch.difference(from:to:options:)`: computes the RFC 7396 merge patch between two values, the counterpart of `JSONPatch.difference`. A target with a new or changed `null` member cannot be expressed and fails with the new code `JSONFailure.Code.unrepresentableNull` instead of producing a wrong patch (#167).
 - New `JSONPatch.difference(from:to:matching:options:)` with `JSONArrayMatching.key("id")`: array records are matched by an identifying member, so reordered records become the fewest possible `move` operations instead of rewriting every element. Without `matching` the output is unchanged (#204).
 - New command `swift-json diff BEFORE AFTER` with `--match-key KEY` and `--merge`, also as `JSONCommand.diff(to:as:check:)` ([ADR 0014](Documentation/Decisions/0014-computed-diffs.md)). With `--check` it exits 1 when the documents differ and still writes the patch (#161).

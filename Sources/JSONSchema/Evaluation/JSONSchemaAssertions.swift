@@ -5,7 +5,7 @@ import JSON
 package enum JSONSchemaAssertions {
     package typealias Keyword = JSONSchemaPlan.Keyword
     private static func type(_ text: String, instance: JSON, meter: inout JSONWorkMeter) throws -> Bool {
-        for _ in text.utf8 { try meter.work() }
+        try meter.work(UInt64(text.utf8.count))
         switch text {
         case "null": return instance.isNull
         case "boolean": return instance.booleanValue != nil
@@ -48,8 +48,13 @@ package enum JSONSchemaAssertions {
             return try number.isMultiple(of: declaration.numberValue!, meter: &meter)
         case .minLength, .maxLength:
             guard let text = instance.stringValue else { return true }
-            var length = 0
-            for _ in text.unicodeScalars { try meter.work(); length += 1 }
+            // Every scalar has exactly one byte that does not continue another; one unit each, charged in blocks.
+            var length = 0, charged = 0
+            for byte in text.utf8 where byte & 0xC0 != 0x80 {
+                length += 1
+                if length - charged == 256 { try meter.work(256); charged = length }
+            }
+            if length > charged { try meter.work(UInt64(length - charged)) }
             return try count(length, bound: declaration.numberValue!, minimum: keyword == .minLength, meter: &meter)
         case .minItems, .maxItems:
             guard let array = instance.arrayValue else { return true }
