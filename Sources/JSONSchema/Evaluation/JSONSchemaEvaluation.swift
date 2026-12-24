@@ -23,12 +23,11 @@ package struct JSONSchemaEvaluation {
     private func makeFrame(node: Int, instance: JSON, path: [JSONLocationComponent], trace: [JSONKey], scope: [Int],
                            returning: Frame.Return?, ancestors: [Frame], meter: inout JSONWorkMeter) throws -> Frame {
         try meter.require(.evaluationFrames, UInt64(ancestors.count)+1)
-        var nextScope: [Int] = [], found = false, bytes = JSONLogicalWeights.frame
-        for resource in scope {
-            try meter.work(); try meter.retain(8); bytes += 8; nextScope.append(resource)
-            if resource == plan.nodes[node].resource { found = true }
-        }
-        if !found { try meter.retain(8); bytes += 8; nextScope.append(plan.nodes[node].resource) }
+        // The scope only grows when evaluation enters another resource; otherwise the caller's array is shared.
+        var nextScope = scope, bytes = JSONLogicalWeights.frame + UInt64(scope.count)*8
+        let resource = plan.programs[node].resource
+        if !scope.isEmpty { try meter.work(UInt64(scope.count)); try meter.retain(UInt64(scope.count)*8) }
+        if !scope.contains(resource) { try meter.retain(8); bytes += 8; nextScope.append(resource) }
         for frame in ancestors {
             try meter.work(); guard frame.node == node else { continue }
             if try equalPath(frame.path,path,meter: &meter), frame.scope.count == nextScope.count {
@@ -39,8 +38,8 @@ package struct JSONSchemaEvaluation {
         }
         try meter.retain(JSONLogicalWeights.frame)
         // The frame owns its path and trace: charged per element, stored without copying.
-        for _ in path { try meter.work(); try meter.retain(16); bytes += 16 }
-        for _ in trace { try meter.work(); try meter.retain(16); bytes += 16 }
+        let coordinates = UInt64(path.count + trace.count)
+        if coordinates > 0 { try meter.work(coordinates); try meter.retain(coordinates*16); bytes += coordinates*16 }
         return .init(node: node, instance: instance, path: path, trace: trace, scope: nextScope, returning: returning, ownedBytes: bytes)
     }
     private func push(_ step: Frame.Step, frame: inout Frame, meter: inout JSONWorkMeter) throws {
@@ -404,59 +403,113 @@ package struct JSONSchemaEvaluation {
         parent.diagnosticsComplete = parent.diagnosticsComplete && child.diagnosticsComplete
         child.issues = []; child.annotations = []
     }
-    private func initialize(_ frame: inout Frame, meter: inout JSONWorkMeter) throws {
-        let node = plan.nodes[frame.node]
-        if let boolean = node.raw.booleanValue {
+    /// The first assertion at or after `start` that `instance` does not satisfy, or nil. Assertion keywords come
+    /// first, then `pattern`, then `format`: the order in which their issues are reported.
+    private func unsatisfied(_ program: JSONSchemaNodeProgram, _ instance: JSON, from start: Int, meter: inout JSONWorkMeter) throws -> Int? {
+        let assertions = program.assertions.count
+        var position = start
+        while position < assertions {
+            try meter.work()
+            let assertion = program.assertions[position]
+            if try !JSONSchemaAssertions.test(assertion.keyword,declaration: assertion.declaration,instance: instance,meter: &meter) { return position }
+            position += 1
+        }
+        guard !program.patterns.isEmpty || program.format != nil, case .string(let subject) = instance else { return nil }
+        let patterns = assertions + program.patterns.count
+        while position < patterns {
+            try meter.work()
+            if try !program.patterns[position-assertions].search(subject,meter: &meter) { return position }
+            position += 1
+        }
+        if position == patterns, options.formatAssertion || program.formatAssertion, let format = program.format,
+           let name = try JSONSchemaFormats.name(format,meter: &meter),
+           try !JSONSchemaFormats.test(subject,name: name,meter: &meter) { return position }
+        return nil
+    }
+    /// Decides a node that only asserts, without a frame. Returns the first unsatisfied assertion, from which
+    /// `initialize` continues in a frame that owns the issues; no assertion is evaluated twice.
+    private func unsatisfiedLeaf(_ program: JSONSchemaNodeProgram, _ instance: JSON, depth: Int, meter: inout JSONWorkMeter) throws -> Int? {
+        // The same depth admission as the frame this replaces.
+        try meter.require(.evaluationFrames,UInt64(depth)+1)
+        try meter.work()
+        if let boolean = program.boolean { return boolean ? nil : 0 }
+        return try unsatisfied(program,instance,from: 0,meter: &meter)
+    }
+    private func decidesInPlace(_ program: JSONSchemaNodeProgram, _ frame: Frame) -> Bool {
+        // Annotations and detailed output describe every application, so they need its frame.
+        program.isLeaf && !options.collectAnnotations && frame.detail == nil
+    }
+    private func initialize(_ frame: inout Frame, unsatisfied known: Int? = nil, meter: inout JSONWorkMeter) throws {
+        let program = plan.programs[frame.node]
+        if let boolean = program.boolean {
             if !boolean { try issue(nil,frame: &frame,meter: &meter) }
             try push(.finish,frame: &frame,meter: &meter); return
         }
-        for assertion in node.assertions {
-            try meter.work()
-            if try !JSONSchemaAssertions.test(assertion.keyword,declaration: assertion.declaration,instance: frame.instance,meter: &meter) {
-                try issue(assertion.keyword,frame: &frame,meter: &meter)
-            }
-        }
-        if let subject = frame.instance.stringValue {
-            for pattern in node.patterns {
-                try meter.work(); guard pattern.keyword == .pattern else { continue }; if try !pattern.program.search(subject,meter: &meter) { try issue(.pattern,frame: &frame,meter: &meter) }
-            }
-            if options.formatAssertion || node.formatAssertion, try node.raw.objectValue!.lookup("format",meter: &meter) != nil {
-                let declaration = try node.raw.objectValue!.lookup("format",meter: &meter)!.stringValue!
-                if let name = try JSONSchemaFormats.name(declaration,meter: &meter),
-                   try !JSONSchemaFormats.test(subject,name: name,meter: &meter) { try issue(.format,frame: &frame,meter: &meter) }
-            }
+        var failed = try known ?? unsatisfied(program,frame.instance,from: 0,meter: &meter)
+        while let position = failed {
+            let assertions = program.assertions
+            let keyword: Keyword = position < assertions.count ? assertions[position].keyword
+                : position < assertions.count + program.patterns.count ? .pattern : .format
+            try issue(keyword,frame: &frame,meter: &meter)
+            failed = try unsatisfied(program,frame.instance,from: position+1,meter: &meter)
         }
         if options.collectAnnotations, frame.instance.objectValue != nil {
+            let node = plan.nodes[frame.node]
             for keyword in [Keyword.properties,.patternProperties,.additionalProperties,.unevaluatedProperties] {
                 if node.vocabulary.applies(keyword), try node.raw.objectValue!.lookup(keyword.rawValue,meter: &meter) != nil { _ = try capture(keyword,frame: &frame,meter: &meter) }
             }
         }
         if options.collectAnnotations, frame.instance.arrayValue?.isEmpty == true,
-           node.vocabulary.applies(.prefixItems), try node.raw.objectValue!.lookup("prefixItems",meter: &meter) != nil { _ = try capture(.prefixItems,frame: &frame,meter: &meter) }
-        let steps: [Frame.Step] = [.references(0), .composition(.allOf,0,0), .composition(.anyOf,0,0), .composition(.oneOf,0,0),
-            .composition(.not,0,0), .condition, .properties(0,0,false), .patterns(0,0,false), .additionalProperties(0), .propertyNames(0),
-            .dependentSchemas(0), .prefixItems(0), .items(0), .contains(0,0), .unevaluatedProperties(0), .unevaluatedItems(0), .finish]
-        for step in steps.reversed() { try push(step,frame: &frame,meter: &meter) }
+           plan.nodes[frame.node].vocabulary.applies(.prefixItems), try plan.nodes[frame.node].raw.objectValue!.lookup("prefixItems",meter: &meter) != nil { _ = try capture(.prefixItems,frame: &frame,meter: &meter) }
+        // Only the steps this node declares and this kind of instance can take, last step first.
+        var steps = program.steps
+        switch frame.instance {
+        case .object: steps.subtract(.array)
+        case .array: steps.subtract(.object)
+        default: steps.subtract([.array,.object])
+        }
+        try push(.finish,frame: &frame,meter: &meter)
+        if steps.isEmpty { return }
+        if steps.contains(.unevaluatedItems) { try push(.unevaluatedItems(0),frame: &frame,meter: &meter) }
+        if steps.contains(.unevaluatedProperties) { try push(.unevaluatedProperties(0),frame: &frame,meter: &meter) }
+        if steps.contains(.contains) { try push(.contains(0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.items) { try push(.items(0),frame: &frame,meter: &meter) }
+        if steps.contains(.prefixItems) { try push(.prefixItems(0),frame: &frame,meter: &meter) }
+        if steps.contains(.dependentSchemas) { try push(.dependentSchemas(0),frame: &frame,meter: &meter) }
+        if steps.contains(.propertyNames) { try push(.propertyNames(0),frame: &frame,meter: &meter) }
+        if steps.contains(.additionalProperties) { try push(.additionalProperties(0),frame: &frame,meter: &meter) }
+        if steps.contains(.patterns) { try push(.patterns(0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.properties) { try push(.properties(0),frame: &frame,meter: &meter) }
+        if steps.contains(.condition) { try push(.condition,frame: &frame,meter: &meter) }
+        if steps.contains(.not) { try push(.composition(.not,0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.oneOf) { try push(.composition(.oneOf,0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.anyOf) { try push(.composition(.anyOf,0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.allOf) { try push(.composition(.allOf,0,0),frame: &frame,meter: &meter) }
+        if steps.contains(.references) { try push(.references(0),frame: &frame,meter: &meter) }
     }
     private func children(_ keyword: Keyword, node: Int, index: Int, meter: inout JSONWorkMeter) throws -> (Int,JSONSchemaPlan.Child)? {
-        let values = plan.nodes[node].children
+        let values = plan.programs[node].children
         if index >= values.count { return nil }
         for i in index..<values.count { try meter.work(); if values[i].keyword == keyword { return (i,values[i]) } }
         return nil
     }
-    private func ordinal(_ keyword: Keyword, node: Int, ordinal: Int, meter: inout JSONWorkMeter) throws -> JSONSchemaPlan.Child? {
-        var found = 0
-        for child in plan.nodes[node].children { try meter.work(); if child.keyword == keyword { if found == ordinal { return child }; found += 1 } }
-        return nil
-    }
     private func trace(_ frame: Frame, keyword: Keyword, token: JSONKey?, meter: inout JSONWorkMeter) throws -> [JSONKey] {
         var result = frame.trace
-        for _ in result { try meter.work(); try meter.retain(16) }
+        if !result.isEmpty { try meter.work(UInt64(result.count)); try meter.retain(UInt64(result.count)*16) }
         try meter.retain(16); result.append(try JSONKey(keyword.rawValue,meter: &meter))
         if let token { try meter.retain(16); result.append(token) }
         return result
     }
-    private struct Request { let child: JSONSchemaPlan.Child; let instance: JSON; let component: JSONLocationComponent?; let returning: Frame.Return }
+    private struct Request { let child: JSONSchemaPlan.Child; let instance: JSON; let component: JSONLocationComponent?; let returning: Frame.Return
+        /// The first unsatisfied assertion of a leaf that was already decided in place.
+        var unsatisfied: Int? = nil
+    }
+    private func evaluate(_ key: JSONKey, frame: inout Frame, meter: inout JSONWorkMeter) throws {
+        if plan.tracksEvaluated { try frame.outcome.evaluated.insert(key,meter: &meter) }
+    }
+    private func evaluate(_ index: Int, frame: inout Frame, meter: inout JSONWorkMeter) throws {
+        if plan.tracksEvaluated { try frame.outcome.evaluated.insert(index,meter: &meter) }
+    }
     private func accept(_ child: inout Frame.Outcome, returning: Frame.Return, frame: inout Frame, meter: inout JSONWorkMeter) throws {
         switch returning {
         case .reference, .dependency:
@@ -464,11 +517,11 @@ package struct JSONSchemaEvaluation {
             try merge(&child,into: &frame.outcome,evaluated: child.valid,meter: &meter)
         case .property(let keyword,let key):
             frame.outcome.valid = frame.outcome.valid && child.valid
-            if child.valid { try frame.outcome.evaluated.insert(key,meter: &meter); if options.collectAnnotations { let i = try capture(keyword,frame: &frame,meter: &meter); try frame.applicatorAnnotations[i].locations.insert(key,meter: &meter) } }
+            if child.valid { try evaluate(key,frame: &frame,meter: &meter); if options.collectAnnotations { let i = try capture(keyword,frame: &frame,meter: &meter); try frame.applicatorAnnotations[i].locations.insert(key,meter: &meter) } }
             try merge(&child,into: &frame.outcome,evaluated: false,meter: &meter)
         case .item(let keyword,let index):
             frame.outcome.valid = frame.outcome.valid && child.valid
-            if child.valid { try frame.outcome.evaluated.insert(index,meter: &meter); if options.collectAnnotations { let i = try capture(keyword,frame: &frame,meter: &meter); try frame.applicatorAnnotations[i].locations.insert(index,meter: &meter) } }
+            if child.valid { try evaluate(index,frame: &frame,meter: &meter); if options.collectAnnotations { let i = try capture(keyword,frame: &frame,meter: &meter); try frame.applicatorAnnotations[i].locations.insert(index,meter: &meter) } }
             try merge(&child,into: &frame.outcome,evaluated: false,meter: &meter)
         case .propertyName:
             // A property name is not a property value: keep the verdict and errors,
@@ -496,7 +549,7 @@ package struct JSONSchemaEvaluation {
         case .contains(let index):
             guard case .contains(let next,let count) = frame.steps.last else { throw JSONSchemaEvaluationFailure(.backend) }
             frame.steps[frame.steps.count-1] = .contains(next,count+(child.valid ? 1 : 0))
-            if child.valid { try frame.containsMatches.insert(index,meter: &meter); try merge(&child,into: &frame.branch,evaluated: false,meter: &meter) }
+            if child.valid { if plan.tracksEvaluated || options.collectAnnotations { try frame.containsMatches.insert(index,meter: &meter) }; try merge(&child,into: &frame.branch,evaluated: false,meter: &meter) }
         }
         try release(&child,meter: &meter)
     }
@@ -554,7 +607,7 @@ package struct JSONSchemaEvaluation {
                 while var capture = frame.applicatorAnnotations.popLast() {
                     try meter.work(); try capture.locations.release(meter: &meter); try meter.releaseAnnotationState(32); try meter.release(32); frame.ownedBytes -= 32
                 }
-                try frame.staticProperties.release(meter: &meter); try frame.containsMatches.release(meter: &meter)
+                try frame.containsMatches.release(meter: &meter)
                 try release(&frame.branch,meter: &meter)
                 if frame.detail != nil { try closeDetail(frame,meter: &meter) }
                 try meter.release(frame.ownedBytes)
@@ -572,11 +625,20 @@ package struct JSONSchemaEvaluation {
                 }
                 continue
             }
-            let request = try dispatch(step,frame: &frames[top],meter: &meter)
-            if let request {
+            if var request = try dispatch(step,frame: &frames[top],depth: frames.count,meter: &meter) {
+                if request.unsatisfied == nil {
+                    let program = plan.programs[request.child.target]
+                    if decidesInPlace(program,frames[top]) {
+                        request.unsatisfied = try unsatisfiedLeaf(program,request.instance,depth: frames.count,meter: &meter)
+                        if request.unsatisfied == nil {
+                            var satisfied = Frame.Outcome()
+                            try accept(&satisfied,returning: request.returning,frame: &frames[top],meter: &meter); continue
+                        }
+                    }
+                }
                 // Charged per component as an element-wise copy; the array itself is shared.
                 var path = frames[top].path
-                for _ in path { try meter.work(); try meter.retain(16) }
+                if !path.isEmpty { try meter.work(UInt64(path.count)); try meter.retain(UInt64(path.count)*16) }
                 if let component = request.component { try meter.retain(16); path.append(component) }
                 let trace = try trace(frames[top],keyword: request.child.keyword,token: request.child.token,meter: &meter)
                 var next = try makeFrame(node: request.child.target,instance: request.instance,path: path,trace: trace,scope: frames[top].scope,
@@ -589,17 +651,30 @@ package struct JSONSchemaEvaluation {
                     next.detailApplication = request.child.keyword
                     next.detailIndex = try arena.occurrence(at: location,owned: meter.used(.retainedBytes)-before,meter: &meter)
                 }
-                try initialize(&next,meter: &meter); frames.append(next)
+                try initialize(&next,unsatisfied: request.unsatisfied,meter: &meter); frames.append(next)
             }
         }
         throw JSONSchemaEvaluationFailure(.backend)
     }
-    private func dispatch(_ step: Frame.Step, frame: inout Frame, meter: inout JSONWorkMeter) throws -> Request? {
-        let node = plan.nodes[frame.node]
+    /// A request for one member or item. Nil when the child is a satisfied leaf: it was decided in place, so the
+    /// caller continues its loop without scheduling a step or a frame.
+    private func request(_ child: JSONSchemaPlan.Child, _ instance: JSON, _ component: JSONLocationComponent, returning: Frame.Return,
+                         frame: Frame, depth: Int, meter: inout JSONWorkMeter) throws -> Request? {
+        let program = plan.programs[child.target]
+        var unsatisfied: Int?
+        if decidesInPlace(program,frame) {
+            unsatisfied = try unsatisfiedLeaf(program,instance,depth: depth,meter: &meter)
+            if unsatisfied == nil { return nil }
+        }
+        return .init(child: child,instance: instance,component: component,returning: returning,unsatisfied: unsatisfied)
+    }
+    private func dispatch(_ step: Frame.Step, frame: inout Frame, depth: Int, meter: inout JSONWorkMeter) throws -> Request? {
+        let program = plan.programs[frame.node]
         switch step {
         case .references(let index):
-            guard index < node.references.count else { return nil }
-            let reference = node.references[index]
+            let references = plan.nodes[frame.node].references
+            guard index < references.count else { return nil }
+            let reference = references[index]
             var target = reference.target
             if let name = reference.dynamicAnchor {
                 outer: for resource in frame.scope {
@@ -642,23 +717,24 @@ package struct JSONSchemaEvaluation {
         case .condition:
             guard let (_,child) = try children(.if,node: frame.node,index: 0,meter: &meter) else { return nil }
             return .init(child: child,instance: frame.instance,component: nil,returning: .condition)
-        case .properties(let memberIndex,_,_):
-            guard let object = frame.instance.objectValue else { return nil }
-            for i in memberIndex..<object.count {
+        case .properties(let start):
+            guard let object = frame.instance.objectValue, let properties = program.properties else { return nil }
+            let marks = !program.steps.isDisjoint(with: .additionalProperties)
+            for i in start..<object.count {
                 let member = object[i]
-                for child in node.children {
-                    try meter.work()
-                    if child.keyword == .properties, let key = child.token,
-                       try JSONComparison.textEquals(key.string,member.key.string,meter: &meter) {
-                        try frame.staticProperties.insert(member.key,meter: &meter)
-                        try push(.properties(i+1,0,false),frame: &frame,meter: &meter)
-                        return .init(child: child,instance: member.value,component: .key(member.key),returning: .property(child.keyword,member.key))
-                    }
+                guard let position = try properties.exactIndex.find(member.key,meter: &meter) else { continue }
+                let child = program.children[program.propertyChildren.lowerBound+position]
+                if marks { frame.ownedBytes += try frame.staticProperties.insert(i,meter: &meter) }
+                guard let request = try request(child,member.value,.key(member.key),returning: .property(.properties,member.key),frame: frame,depth: depth,meter: &meter) else {
+                    try evaluate(member.key,frame: &frame,meter: &meter); continue
                 }
+                try push(.properties(i+1),frame: &frame,meter: &meter)
+                return request
             }
             return nil
-        case .patterns(let memberIndex,let patternIndex,_):
+        case .patterns(let memberIndex,let patternIndex):
             guard let object = frame.instance.objectValue else { return nil }
+            let node = plan.nodes[frame.node]
             for i in memberIndex..<object.count {
                 let member = object[i]
                 for p in (i == memberIndex ? patternIndex : 0)..<node.patterns.count {
@@ -666,12 +742,12 @@ package struct JSONSchemaEvaluation {
                     let pattern = node.patterns[p]
                     guard pattern.keyword == .patternProperties, let key = pattern.key else { continue }
                     if try pattern.program.search(member.key.string,meter: &meter) {
-                        try frame.staticProperties.insert(member.key,meter: &meter)
+                        frame.ownedBytes += try frame.staticProperties.insert(i,meter: &meter)
                         for child in node.children {
                             try meter.work()
                             if child.keyword == .patternProperties, let token = child.token,
                                try JSONComparison.textEquals(token.string,key.string,meter: &meter) {
-                                try push(.patterns(i,p+1,false),frame: &frame,meter: &meter)
+                                try push(.patterns(i,p+1),frame: &frame,meter: &meter)
                                 return .init(child: child,instance: member.value,component: .key(member.key),returning: .property(child.keyword,member.key))
                             }
                         }
@@ -681,19 +757,21 @@ package struct JSONSchemaEvaluation {
             }
             return nil
         case .additionalProperties(let start):
-            guard let object = frame.instance.objectValue,
-                  let (_,child) = try children(.additionalProperties,node: frame.node,index: 0,meter: &meter) else { return nil }
+            guard let object = frame.instance.objectValue, let child = program.child(.additionalProperties) else { return nil }
             for i in start..<object.count {
-                try meter.work(); let member = object[i]
-                if try !frame.staticProperties.contains(member.key,meter: &meter) {
-                    try push(.additionalProperties(i+1),frame: &frame,meter: &meter)
-                    return .init(child: child,instance: member.value,component: .key(member.key),returning: .property(child.keyword,member.key))
+                try meter.work()
+                if frame.staticProperties.contains(i) { continue }
+                let member = object[i]
+                guard let request = try request(child,member.value,.key(member.key),returning: .property(child.keyword,member.key),frame: frame,depth: depth,meter: &meter) else {
+                    try evaluate(member.key,frame: &frame,meter: &meter); continue
                 }
+                try push(.additionalProperties(i+1),frame: &frame,meter: &meter)
+                return request
             }
             return nil
         case .propertyNames(let index):
             guard let object = frame.instance.objectValue, index < object.count,
-                  let (_,child) = try children(.propertyNames,node: frame.node,index: 0,meter: &meter) else { return nil }
+                  let child = program.child(.propertyNames) else { return nil }
             let member = object[index]
             try push(.propertyNames(index+1),frame: &frame,meter: &meter)
             return .init(child: child,instance: .string(member.key.string),component: .key(member.key),returning: .propertyName)
@@ -709,28 +787,29 @@ package struct JSONSchemaEvaluation {
             }
             return nil
         case .prefixItems(let index):
-            guard let array = frame.instance.arrayValue, index < array.count,
-                  let child = try ordinal(.prefixItems,node: frame.node,ordinal: index,meter: &meter) else { return nil }
+            guard let array = frame.instance.arrayValue, index < array.count, index < program.prefixChildren.count else { return nil }
             try push(.prefixItems(index+1),frame: &frame,meter: &meter)
-            return .init(child: child,instance: array[index],component: .index(index),returning: .item(child.keyword,index))
+            return .init(child: program.children[program.prefixChildren.lowerBound+index],instance: array[index],component: .index(index),returning: .item(.prefixItems,index))
         case .items(let next):
-            guard let array = frame.instance.arrayValue,
-                  let (_,child) = try children(.items,node: frame.node,index: 0,meter: &meter) else { return nil }
-            var prefix = 0
-            for candidate in node.children { try meter.work(); if candidate.keyword == .prefixItems { prefix += 1 } }
-            let index = max(next,prefix)
-            guard index < array.count else { return nil }
-            try push(.items(index+1),frame: &frame,meter: &meter)
-            return .init(child: child,instance: array[index],component: .index(index),returning: .item(child.keyword,index))
+            guard let array = frame.instance.arrayValue, let child = program.child(.items) else { return nil }
+            var index = max(next,program.prefixChildren.count)
+            while index < array.count {
+                if let request = try request(child,array[index],.index(index),returning: .item(child.keyword,index),frame: frame,depth: depth,meter: &meter) {
+                    try push(.items(index+1),frame: &frame,meter: &meter)
+                    return request
+                }
+                try evaluate(index,frame: &frame,meter: &meter); index += 1
+            }
+            return nil
         case .contains(let index,let matches):
             guard let array = frame.instance.arrayValue,
-                  let (_,child) = try children(.contains,node: frame.node,index: 0,meter: &meter) else { return nil }
+                  let child = program.child(.contains) else { return nil }
             if index < array.count {
                 try push(.contains(index+1,matches),frame: &frame,meter: &meter)
                 return .init(child: child,instance: array[index],component: .index(index),returning: .contains(index))
             }
             try meter.work(20,subsystem: .numericWorkUnits)
-            let count = JSONNumber(integer: matches)
+            let count = JSONNumber(integer: matches), node = plan.nodes[frame.node]
             let minimum = node.vocabulary.contains(.validation) ? (try node.raw.objectValue!.lookup("minContains",meter: &meter)?.numberValue ?? JSONNumber(integer: 1)) : JSONNumber(integer: 1)
             let maximum = node.vocabulary.contains(.validation) ? (try node.raw.objectValue!.lookup("maxContains",meter: &meter)?.numberValue) : nil
             let tooFew = try count.compare(to: minimum,meter: &meter) == .orderedAscending
@@ -753,7 +832,7 @@ package struct JSONSchemaEvaluation {
             return nil
         case .unevaluatedProperties(let start):
             guard let object = frame.instance.objectValue,
-                  let (_,child) = try children(.unevaluatedProperties,node: frame.node,index: 0,meter: &meter) else { return nil }
+                  let child = program.child(.unevaluatedProperties) else { return nil }
             for i in start..<object.count {
                 try meter.work(); let member = object[i]
                 if try !frame.outcome.evaluated.contains(member.key,meter: &meter) {
@@ -764,7 +843,7 @@ package struct JSONSchemaEvaluation {
             return nil
         case .unevaluatedItems(let start):
             guard let array = frame.instance.arrayValue,
-                  let (_,child) = try children(.unevaluatedItems,node: frame.node,index: 0,meter: &meter) else { return nil }
+                  let child = program.child(.unevaluatedItems) else { return nil }
             for i in start..<array.count {
                 try meter.work()
                 if try !frame.outcome.evaluated.contains(i,meter: &meter) {

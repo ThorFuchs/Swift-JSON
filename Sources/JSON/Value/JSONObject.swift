@@ -93,12 +93,18 @@ public struct JSONObject: Sendable, Hashable, RandomAccessCollection {
     public func hash(into hasher: inout Hasher) { JSON.object(self).hash(into: &hasher) }
     package func lookup(_ key: String, meter: inout JSONWorkMeter) throws -> JSON? {
         // Preserve the qualified scalar tiny/early-hit path before hashing.
+        // A key of another length costs two units, the step and the comparison; they are charged
+        // together, before the next comparison of text or at the end.
+        let length = key.utf8.count
+        var skipped: UInt64 = 0
         for member in members.prefix(members.count < 32 ? members.count : 8) {
-            try meter.work()
+            guard member.key.string.utf8.count == length else { skipped &+= 2; continue }
+            try meter.work(skipped &+ 1); skipped = 0
             if try JSONComparison.textEquals(member.key.string, key, meter: &meter) {
                 return member.value
             }
         }
+        if skipped > 0 { try meter.work(skipped) }
         guard members.count >= 32 else { return nil }
         let query = try JSONKey(key, meter: &meter)
         return try exactIndex.find(query, meter: &meter).map { members[$0].value }

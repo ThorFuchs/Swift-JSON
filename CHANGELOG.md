@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.0.3 — Faster JSON Schema validation (2026-12-24)
+
+Patch release: no API changes. Release notes: [2.0.3](Documentation/ReleaseNotes/2.0.3.md).
+
+- JSON Schema validation of records is about four times as fast (5,000 records with seven described properties each: 34 instead of 142 ms on Linux x86_64), and compiling a schema executes about 40% fewer instructions. Members and items whose schema only asserts are now decided without an evaluation frame, a node schedules only the keywords it declares, and evaluated locations are recorded only when the plan contains `unevaluatedProperties` or `unevaluatedItems`. Verdicts, issues, annotations and their order are the same; the reported work units, annotation entries and peak retention are lower.
+
 ## 2.0.2 — Faster parsing with source positions (2026-12-23)
 
 Patch release: no API changes. Release notes: [2.0.2](Documentation/ReleaseNotes/2.0.2.md).
