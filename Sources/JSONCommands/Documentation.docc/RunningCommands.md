@@ -48,6 +48,16 @@ let shape = try await JSONCommand.inspectShape(at: "/book").run(on: store).get()
 print(shape.outputText)                   // {"version": 1, "inspection": "shape", …}
 ```
 
+### Build a menu from the commands
+
+``JSONCommand/capabilities()`` describes every command with its options, accepted
+values and defaults, written from the table the argument parser uses:
+
+```swift
+let report = try await JSONCommand.capabilities().run(on: []).get()
+print(report.outputText)                  // {"version": 1, "executable": {…}, …}
+```
+
 ### Files without a file system
 
 The library never reads or writes files. The document is standard input. A

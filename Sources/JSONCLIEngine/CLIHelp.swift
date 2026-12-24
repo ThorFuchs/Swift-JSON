@@ -3,24 +3,29 @@ import JSONFilterRuntime
 
 /// Help describes this compiled dialect, rather than a proposed compatibility set.
 package enum CLIHelp {
-    package static var versionJSON: String {
+    package static var platform: String {
         #if os(macOS)
-        let platform = "macOS"
+        "macOS"
         #elseif os(Linux)
-        let platform = "Linux-glibc"
+        "Linux-glibc"
         #else
-        let platform = "unqualified"
+        "unqualified"
         #endif
+    }
+    package static var architecture: String {
         #if arch(arm64)
-        let architecture = "arm64"
+        "arm64"
         #elseif arch(x86_64)
-        let architecture = "x86_64"
+        "x86_64"
         #elseif arch(wasm32)
-        let architecture = "wasm32"
+        "wasm32"
         #else
-        let architecture = "unknown"
+        "unknown"
         #endif
-        return "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\"format\",\"validate\",\"pointer\",\"patch\",\"diff\",\"inspect-shape\",\"inspect-structure\",\"query\",\"jsonpath\",\"stream\",\"schema-check\",\"openai-format\",\"openai-tool\",\"render-html\",\"render-markdown\",\"render-text\",\"jsonc\",\"i-json\"],\"dialect\":\"swift-json-filter/1\"}\n"
+    }
+    package static let dialect = "swift-json-filter/1"
+    package static var versionJSON: String {
+        "{\"version\":\"\(CLIReleaseVersion.value)\",\"revision\":\"\(CLIBuildIdentity.revision)\",\"revisionKind\":\"\(CLIBuildIdentity.kind)\",\"platform\":\"\(platform)\",\"architecture\":\"\(architecture)\",\"features\":[\(CLICommandTable.features.map { "\"\($0)\"" }.joined(separator: ","))],\"dialect\":\"\(dialect)\"}\n"
     }
     package static func text(for command: String?) throws -> String {
         let common = """
@@ -41,18 +46,8 @@ package enum CLIHelp {
             body = """
             Usage: swift-json COMMAND [OPTIONS] [INPUT]
 
-            format       Format one strict JSON document.
-            validate     Validate strict JSON with an optional offline schema.
-            pointer      Select an RFC 6901 Pointer; null differs from absence.
-            patch        Apply a staged JSON Patch or merge patch from --patch PATH.
-            diff         Write the patch that turns one document into another.
-            inspect      Report the observed shape of an array, or the node structure.
-            query FILTER Pull exact filter results with complete input validation.
-            jsonpath QUERY Select ordered RFC 9535 occurrences from one strict document.
-            stream       Check, copy records, or pull root-array elements.
-            schema check Compile an explicit offline Draft 2020-12 schema.
-            render       Produce static/interactive HTML, text or Markdown.
-            help COMMAND Show command options. --version [--json] shows this build.
+            \(commandList)
+            help COMMAND    Show command options. --version [--json] shows this build.
 
             """
         case "format": body = """
@@ -183,8 +178,31 @@ package enum CLIHelp {
             first/short-circuit stops its generator; the job still checks input tails.
 
             """
+        case "capabilities": body = """
+            Usage: swift-json capabilities [--json]
+            Lists what this build can do. Reads no input and changes nothing.
+            --json writes one version 1 object: every command with its forms, operands
+            and options (names, accepted values, defaults), exit statuses, limit
+            profiles and the metric names that --limits-file accepts.
+
+            """
+        case "completions": body = """
+            Usage: swift-json completions bash|zsh|fish
+            Writes a completion script for the commands and options of this build:
+              bash  eval "$(swift-json completions bash)"
+              zsh   swift-json completions zsh > "${fpath[1]}/_swift-json"
+              fish  swift-json completions fish > ~/.config/fish/completions/swift-json.fish
+            Run it again after an update.
+
+            """
         default: throw CLIError(.usage, "unknownHelpCommand")
         }
         return body + common
+    }
+    private static var commandList: String {
+        CLICommandTable.commands.map { command in
+            let name = command.usage.isEmpty ? command.name : command.name + " " + command.usage
+            return name + String(repeating: " ", count: max(1, 16 - name.count)) + command.summary
+        }.joined(separator: "\n")
     }
 }

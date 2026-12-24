@@ -343,6 +343,13 @@ extension JSONCommand {
         }
     }
 
+    /// `capabilities --json`: describes every command, option, accepted value and exit
+    /// status of this build as one version 1 JSON object. It reads no input.
+    ///
+    /// An app can build its command menu or option forms from it, and an agent can
+    /// check a spelling before it runs one.
+    public static func capabilities() -> JSONCommand { JSONCommand(arguments: ["capabilities", "--json"]) }
+
     /// The same command, reading its inputs as JSON with comments (`--jsonc`).
     public func allowingComments() -> JSONCommand {
         var command = self
