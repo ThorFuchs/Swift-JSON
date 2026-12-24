@@ -15,7 +15,8 @@ check their hashes. A copied binary without that bundle formats JSON but cannot 
    The same files always give the same archive bytes.
 2. Linux programs link the Swift runtime and Foundation statically and are built on
    RHEL 9 (UBI), whose glibc 2.34 is the oldest among the supported systems. The
-   packaging script refuses a program that needs a newer glibc.
+   packaging script refuses a program that needs a newer glibc. This needs Swift 6.4.1
+   or later: 6.4.0 leaves CoreFoundation and ICU out of the static link.
 3. Every archive is installed before it is offered: unpacked into an empty directory,
    started through a link with an empty environment. On Linux this happens in Ubuntu
    22.04, Debian 12 and AlmaLinux 9 images without Swift or network.

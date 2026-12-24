@@ -41,12 +41,13 @@ jobs:
       - name: Identify the source
         # Only release candidates carry the current identity; pull requests compute it.
         run: python3 -B Scripts/generate_cli_identity.py ${{ github.event_name != 'pull_request' && '--check' || '' }}
-      # Official Swift 6.4.0 RHEL UBI 9 multi-architecture index. Its glibc 2.34 is the
+      # Official Swift 6.4.2 RHEL UBI 9 multi-architecture index. Its glibc 2.34 is the
       # oldest of the supported images, and a program runs on that glibc and newer ones.
+      # Swift 6.4.0 cannot link Foundation statically: it omits CoreFoundation and ICU.
       - name: Build and pack
         run: >-
           docker run --rm -v "$PWD:/work" -w /work -e PYTHONDONTWRITEBYTECODE
-          swift@sha256:802a003f1eacbca9c20664a8ba79621d13f4538c3d329e745b7f8d53c70604a3
+          swift@sha256:5408ce10d07548a13a8ac8c7485d10ed3bd2f7740cc01f5e9c0fd3dd38f06705
           python3 -B Scripts/package_cli.py
       # Fresh images without Swift, the network or this checkout's build products.
       - name: Install on Ubuntu 22.04, Debian 12 and AlmaLinux 9
