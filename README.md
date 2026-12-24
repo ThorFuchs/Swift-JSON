@@ -162,6 +162,9 @@ Then add products to your target dependencies:
 .product(name: "JSONSchema", package: "swift-json")
 ```
 
+The `swift-json` command also comes ready to run for macOS and Linux from 2.1 on, without
+Swift: [install it](Documentation/CLI.md#install-without-swift-21).
+
 Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
 `JSONSchemaDSL` or (2.0) `JSONFoundationModels` in the same way when needed. A local checkout can use

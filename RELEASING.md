@@ -14,9 +14,14 @@ tags are protected and cannot be moved.
    green for the same commit.
 3. **Archive.** Build the source archive and verify it:
    `python3 Scripts/archive_candidate.py --output Artifacts/Swift-JSON-<version>.tar.gz`.
+   Dispatch the "CLI programs" workflow on `main` at the same commit. It builds the
+   `swift-json` archives for macOS and Linux, installs each on fresh systems and signs
+   their provenance. Download them with
+   `gh run download RUN --pattern 'cli-program-*' --dir Artifacts`.
 4. **Tag and release.** After the maintainer's go, create an annotated tag at the
    exact commit, then a GitHub release with the notes, the source archive, the
-   compiled DocC archive from the `docs` lane and SHA-256 checksums.
+   compiled DocC archive from the `docs` lane, the `swift-json` archives and SHA-256
+   checksums.
 5. **Verify.** Resolve the new tag from a separate SwiftPM consumer. The Developer
    Kit workflow's post-release job can be dispatched for the exact-tag check.
 6. **Website.** Run Native CI on `main` ("Run workflow"). It rebuilds

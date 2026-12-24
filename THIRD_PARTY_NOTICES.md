@@ -12,6 +12,7 @@ replace applicable licenses on adapted source, data or qualification fixtures.
 | JSONPath Compliance Test Suite, commit 9c3681e0822c4ac3c806c5c9b07c3737bc7d82be | Original cts.json, cts.schema.json, LICENSE and NOTICE retained byte-for-byte under Tests/Fixtures/External/jsonpath (BSD-2-Clause; Copyright 2020 VMware, Inc.). Qualification only. |
 | Official Draft 2020-12 meta-schemas | Nine byte-identical resources; BSD-3-Clause alternative selected, complete upstream BSD/AFL license retained. |
 | Frozen MCP schema and vectors | Qualification-only consumer, commit c518f7a927cff918bce35d3522fcdb046d264d7c. Full transition license, NOTICE and provenance in Tools/MCPReadiness resources; Apache-2.0/CC-BY-4.0/historical MIT terms are not uniformly relicensed. |
+| ICU 76, linked into the Linux `swift-json` program with Swift's Foundation | Not part of the source packages. Complete upstream license in Licenses/ICU.txt and in the Linux archives. |
 | Unicode 13 data | Regex, NFC/IDNA/UTS46 tables and normalization corpus; Unicode-3.0 notice retained. Input/generator/output hashes in UnicodeProvenance.json and IDNAProvenance.json. |
 
 Actual adaptations are recorded in Documentation/Architecture/ExtractionManifest.json.
