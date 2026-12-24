@@ -59,4 +59,14 @@ package struct JSONSchemaPlan: Sendable {
     package let nodes: [Node]
     package let resources: [Resource]
     package let root: Int
+    /// One program per node, at the same index.
+    let programs: [JSONSchemaNodeProgram]
+    /// Whether any node asks for unevaluated locations. Without one, evaluated locations have no reader.
+    let tracksEvaluated: Bool
+
+    init(documents: [JSONSchemaDocument], nodes: [Node], resources: [Resource], root: Int) {
+        self.documents = documents; self.nodes = nodes; self.resources = resources; self.root = root
+        programs = nodes.map(JSONSchemaNodeProgram.init)
+        tracksEvaluated = programs.contains { !$0.steps.isDisjoint(with: [.unevaluatedProperties, .unevaluatedItems]) }
+    }
 }
