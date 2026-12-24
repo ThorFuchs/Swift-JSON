@@ -43,7 +43,6 @@ Swift-JSON 2.1 ([release notes](Documentation/ReleaseNotes/2.1.0.md)) adds to 2.
   `capabilities` and shell completions; the same commands as a library, JSONCommands;
   and ready-made programs for macOS and Linux that
   [run without Swift](Documentation/CLI.md#install-without-swift-21).
-- **Speed.** Parsing with source positions is about five times as fast.
 
 Swift-JSON 2.0:
 
