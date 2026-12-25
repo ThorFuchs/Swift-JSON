@@ -10,6 +10,7 @@
       {"name": "JSONSchema", "entry": "JSONSchemaCompiler", "text": "Compile Draft 2020-12 schemas and validate offline, with the path of every violation."},
       {"name": "JSONSchemaDSL", "entry": "JSONObjectSchema", "text": "Write schemas in Swift, checked by the same compiler."},
       {"name": "JSONSchemaExamples", "entry": "JSONSchemaExampleGenerator", "text": "Generate repeatable example values that pass their schema."},
+      {"name": "JSONCodeGen", "entry": "JSONSwiftGenerator", "text": "Write Swift Codable types for a schema, or for data through an inferred schema."},
       {"name": "JSONFoundationModels", "entry": "JSONGenerationSchemaProfile", "text": "Use exact values and JSON Schema with Apple's Foundation Models framework."}
     ]},
     {"id": "queries", "title": "Queries and changes", "summary": "Find, inspect, change and transform parts of a document.", "modules": [

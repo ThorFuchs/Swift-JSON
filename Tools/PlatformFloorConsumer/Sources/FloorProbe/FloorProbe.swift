@@ -13,6 +13,7 @@ import JSONPath
 import JSONTransform
 import JSONValueDSL
 import JSONSchemaDSL
+import JSONCodeGen
 import JSONCommands
 
 private struct OneChunk: AsyncSequence, Sendable {

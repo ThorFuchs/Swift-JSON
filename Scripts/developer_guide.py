@@ -28,12 +28,14 @@ TASK_IDS = (
     'inspection-batch', 'inspection-shape', 'inspection-projection', 'inspection-graph',
     'inspection-store', 'render-static', 'bounded-errors', 'generation-schema',
     'run-commands',
+    'generate-swift-types',
 )
 DEPENDENCIES = {
     owner: ('JSON', owner) for owner in PRODUCTS if owner != 'JSON'
 }
 DEPENDENCIES.update(JSON=('JSON',), JSONSchemaExamples=('JSON', 'JSONSchema', 'JSONSchemaExamples'),
-                    JSONSchemaDSL=('JSON', 'JSONSchema', 'JSONSchemaDSL'))
+                    JSONSchemaDSL=('JSON', 'JSONSchema', 'JSONSchemaDSL'),
+                    JSONCodeGen=('JSON', 'JSONSchema', 'JSONCodeGen'))
 FIELDS = {'id', 'owner', 'tier', 'title', 'description', 'boundary', 'guide', 'target', 'imports', 'products', 'marker'}
 
 

@@ -320,6 +320,47 @@ extension JSONCommand {
         JSONCommand(arguments: ["schema", "infer"] + options.arguments)
     }
 
+    /// Options of `types`, named after their CLI flags.
+    public struct TypesOptions: Sendable, Hashable {
+        /// The Swift type of numbers with a fraction.
+        public enum Numbers: String, Sendable, Hashable {
+            /// Foundation's `Decimal`.
+            case decimal
+            /// `Double`, which rounds.
+            case double
+            /// Swift-JSON's `JSONNumber`.
+            case jsonNumber = "json-number"
+        }
+        /// Name of the type for the whole document (`--root-name`).
+        public var rootName = "Root"
+        /// Write public types with initializers (`--public`).
+        public var isPublic = false
+        /// The Swift type of numbers with a fraction (`--numbers`).
+        public var numbers: Numbers = .decimal
+        /// Creates default options.
+        public init() {}
+        var arguments: [String] {
+            (rootName == "Root" ? [] : ["--root-name=" + rootName]) + (isPublic ? ["--public"] : []) + (numbers == .decimal ? [] : ["--numbers", numbers.rawValue])
+        }
+    }
+
+    /// `types`: writes Swift `Codable` types that decode every record of the input.
+    /// - Parameters:
+    ///   - framing: How records are separated (`--framing`); `values` when `nil`.
+    ///   - enumLimit: Turn up to this many repeated strings into an enum (`--enum-limit`).
+    ///   - formats: Use `Date`, `UUID` and `URL` where all strings allow it (`--formats`).
+    ///   - options: Names, access and number type of the generated source.
+    public static func types(framing: Framing? = nil, enumLimit: Int = 0, formats: Bool = false, options: TypesOptions = .init()) -> JSONCommand {
+        JSONCommand(arguments: ["types"] + options.arguments + (framing.map { ["--framing", $0.rawValue] } ?? [])
+            + (enumLimit == 0 ? [] : ["--enum-limit=\(enumLimit)"]) + (formats ? ["--formats"] : []))
+    }
+
+    /// `types --from-schema`: writes Swift `Codable` types for the input, a JSON Schema.
+    /// - Parameter options: Names, access and number type of the generated source.
+    public static func typesFromSchema(options: TypesOptions = .init()) -> JSONCommand {
+        JSONCommand(arguments: ["types", "--from-schema"] + options.arguments)
+    }
+
     /// The mode of the `stream` command.
     public enum StreamMode: String, Sendable, Hashable {
         /// Check framing and write `{"completed":true,"inputRecords":n}`.

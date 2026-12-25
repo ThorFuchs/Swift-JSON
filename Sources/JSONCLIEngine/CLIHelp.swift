@@ -140,6 +140,21 @@ package enum CLIHelp {
             repeat, --bounds the smallest and largest numbers, --examples N values.
 
             """
+        case "types": body = """
+            Usage: swift-json types [INPUT...] [OPTIONS]
+            Writes Swift Codable types that decode every record of the inputs.
+            --from-schema reads one JSON Schema 2020-12 instead of data.
+            --root-name NAME names the type of the whole document (default Root).
+            --public writes public types with initializers.
+            --numbers decimal|double|json-number (default decimal); integers are Int.
+            For data: --framing document|values|ndjson (default values);
+            --enum-limit N turns up to N strings that repeat into an enum;
+            --formats uses Date, UUID and URL. Dates need an ISO 8601 coder.
+            Where Swift has no matching type the member is a JSON value, with a
+            comment that says why. For the elements of one array:
+            swift-json stream array FILE | swift-json types --root-name Element
+
+            """
         case "render": body = """
             Usage: swift-json render [INPUT] [OPTIONS]
             --format html|markdown|text (default html)

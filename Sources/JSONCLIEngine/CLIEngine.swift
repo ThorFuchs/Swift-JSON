@@ -134,6 +134,7 @@ package enum CLIEngine {
         if arguments.command == "stream" { return try CLIStreamCommand.run(arguments, host: host, context: &context) }
         if arguments.command == "diff" { return try CLIDiffCommand.run(arguments, host: host, context: &context) }
         if arguments.command == "inspect" { return try CLIInspectCommand.run(arguments, host: host, context: &context) }
+        if arguments.command == "types" { return try CLITypesCommand.run(arguments, host: host, context: &context) }
         if arguments.command == "schema" { return try CLISchemaCommand.run(arguments, host: host, context: &context) }
         let inputPath: String
         let pointerText: String?

@@ -494,6 +494,27 @@
         "JSONCommands"
       ],
       "marker": "DX-A run-commands PASS"
+    },
+    {
+      "id": "generate-swift-types",
+      "owner": "JSONCodeGen",
+      "tier": "Everyday",
+      "title": "Generate Swift types from data",
+      "description": "Infer a schema from sample records and write Codable types that decode them.",
+      "boundary": "The types express structure only: rules such as minimum or pattern need the schema. What Swift types cannot express becomes a JSON value with a comment.",
+      "guide": "GeneratingTypes",
+      "target": "GuideGenerateSwiftTypes",
+      "imports": [
+        "JSON",
+        "JSONSchema",
+        "JSONCodeGen"
+      ],
+      "products": [
+        "JSON",
+        "JSONSchema",
+        "JSONCodeGen"
+      ],
+      "marker": "DX-A generate-swift-types PASS"
     }
   ]
 }

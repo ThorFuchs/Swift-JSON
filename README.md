@@ -22,7 +22,7 @@
 
 Swift-JSON gives applications one consistent JSON model. It keeps decimal values
 exact, preserves Unicode scalar identity, and makes resource limits and
-cancellation part of the operation contract. Swift-JSON 2: fourteen libraries and a CLI with no external root-package
+cancellation part of the operation contract. Swift-JSON 2: fifteen libraries and a CLI with no external root-package
 dependencies, Codable coding near Foundation's cost, direct model coding for
 `@JSONCodable` types at two to four times less, Foundation-style `JSON.Decoder`/`JSON.Encoder`,
 typed throws, opt-in JSONC and a Foundation Models bridge. For the current stable version, see the
@@ -117,6 +117,7 @@ Choose the products your application needs:
 | **JSONRendering** | Exact HTML, PDF, Markdown and text exports; structured forms/cards and bounded previews (named JSONHTML before 2.0) |
 | **swift-json** | Bounded command-line JSON workflows (available since 1.5.0) |
 | **JSONCommands** | Since 2.1: the `swift-json` commands in-process, with the exact bytes, diagnostics and exit status the CLI produces |
+| **JSONCodeGen** | Since 2.2: Swift `Codable` types for a JSON Schema, or for data through an inferred schema |
 | **JSONBridges** | Foundation interop: `JSON(foundationObject:)` and `foundationObject()` for `JSONSerialization`-style `Any` graphs |
 | **JSONPath** | Since 1.11.0: immutable bounded RFC 9535 queries and ordered exact matches; see [bounded queries](Sources/JSONPath/Documentation.docc/BoundedQueries.md) |
 | **JSONInspection** | Exact many-node DFS traversal (formerly JSONNavigation), array evidence, source-attached snapshots, selected trees, sparse object-row tables, exact sets/numeric matrices and directed graphs with bounded BFS |

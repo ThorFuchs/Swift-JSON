@@ -58,6 +58,17 @@ let schema = try await JSONCommand.inferSchema().run(on: store).get()
 let check = JSONCommand.validate(schema: schema.output)
 ```
 
+### Write Swift types for data
+
+``JSONCommand/types(framing:enumLimit:formats:options:)`` writes `Codable` types that
+decode every record. ``JSONCommand/typesFromSchema(options:)`` takes a schema instead:
+
+```swift
+var options = JSONCommand.TypesOptions()
+options.rootName = "Store"
+let source = try await JSONCommand.types(options: options).run(on: store).get().outputText
+```
+
 ### Build a menu from the commands
 
 ``JSONCommand/capabilities()`` describes every command with its options, accepted

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New `JSONSchemaInference.infer(from:options:)`: derives a JSON Schema 2020-12 from one document or many records, also from an asynchronous sequence. Every sample is valid against the result. Options add closed objects, `format`, `enum`, bounds, examples and `prefixItems`. New command `swift-json schema infer`, also as `JSONCommand.inferSchema(options:)` ([ADR 0019](Documentation/Decisions/0019-schema-inference.md), #183).
+- New product `JSONCodeGen`: `JSONSwiftGenerator` writes Swift `Codable` types for a JSON Schema, with nested structs, optionals, string enums, `CodingKeys` in Swift style and `Date`, `UUID` and `URL` for formats. What Swift types cannot express becomes a `JSON` value with a comment. New command `swift-json types`, for data or with `--from-schema`, also as `JSONCommand.types(framing:enumLimit:formats:options:)` and `typesFromSchema(options:)` ([ADR 0020](Documentation/Decisions/0020-swift-type-generation.md), #184).
 
 ## 2.1.0 — Command line and changes (2026-12-25)
 

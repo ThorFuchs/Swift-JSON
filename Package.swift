@@ -20,6 +20,7 @@ let package = Package(
         .library(name: "JSONSchemaDSL", targets: ["JSONSchemaDSL"]),
         .library(name: "JSONFoundationModels", targets: ["JSONFoundationModels"]),
         .library(name: "JSONCommands", targets: ["JSONCommands"]),
+        .library(name: "JSONCodeGen", targets: ["JSONCodeGen"]),
         .executable(name: "swift-json", targets: ["JSONCLI"])
     ],
     targets: [
@@ -45,13 +46,16 @@ let package = Package(
         .target(name: "JSONSchema", dependencies: ["JSON", "JSONRegexRuntime"], resources: [.copy("Resources/Draft2020-12")]),
         .target(name: "JSONSchemaExamples", dependencies: ["JSON", "JSONSchema"]),
         .testTarget(name: "JSONSchemaExamplesTests", dependencies: ["JSONSchemaExamples", "JSON", "JSONSchema"]),
+        // Swift types from a schema (since 2.2).
+        .target(name: "JSONCodeGen", dependencies: ["JSON", "JSONSchema"]),
+        .testTarget(name: "JSONCodeGenTests", dependencies: ["JSONCodeGen", "JSON", "JSONSchema"]),
         .target(name: "JSONStreaming", dependencies: ["JSON"]),
         .target(name: "JSONPatch", dependencies: ["JSON"]),
         .target(name: "JSONRendering", dependencies: ["JSON"], exclude: ["Assets"]),
         .target(name: "JSONFilterRuntime", dependencies: ["JSON"]),
         .target(name: "JSONTransform", dependencies: ["JSON", "JSONFilterRuntime"]),
         .testTarget(name: "JSONTransformTests", dependencies: ["JSON", "JSONTransform", "JSONFilterRuntime"]),
-        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection"]),
+        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection", "JSONCodeGen"]),
         // Since 2.1, the CLI commands are the public JSONCommands library; the engine does
         // no I/O itself. JSONCLIHost holds the POSIX host only the executable uses.
         .target(name: "JSONCommands", dependencies: ["JSON", "JSONCLIEngine"]),
