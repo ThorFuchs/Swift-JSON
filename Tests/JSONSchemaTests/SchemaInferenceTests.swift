@@ -185,7 +185,8 @@ private let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent
     let syntax = try FileManager.default.contentsOfDirectory(at: fixtures.appendingPathComponent("syntax/test_parsing"), includingPropertiesForKeys: nil)
     let schema = try FileManager.default.contentsOfDirectory(at: fixtures.appendingPathComponent("schema/tests/draft2020-12"), includingPropertiesForKeys: nil)
     var accepted: [JSON] = []
-    for file in (syntax + schema).sorted(by: { $0.path < $1.path }) where file.pathExtension == "json" {
+    // Documents named n_ must not parse. One of them is empty, and reading an empty file leaks in Foundation on Linux.
+    for file in (syntax + schema).sorted(by: { $0.path < $1.path }) where file.pathExtension == "json" && !file.lastPathComponent.hasPrefix("n_") {
         guard let value = try? JSONParser().parse(Data(contentsOf: file)) else { continue }
         accepted.append(value)
     }
