@@ -298,6 +298,60 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     let report = try JSONParser().parse(try await JSONCommand.capabilities().run(on: []).get().outputText)
     let names = Set(try #require(try report.requiredMember("commands").arrayValue).compactMap { try $0.requiredMember("name").stringValue })
     let commands: [JSONCommand] = [.format(), .pointer(""), .jsonPath("$"), .query("."), .patch([]), .diff(to: []), .inspectShape(), .validate(schema: []),
-                                   .schemaCheck(), .stream(.cat), .render(), .capabilities()]
+                                   .schemaCheck(), .inferSchema(), .stream(.cat), .render(), .capabilities()]
     #expect(commands.allSatisfy { names.contains($0.name!) })
+}
+
+@Test func inferSchemaDescribesEveryRecord() async throws {
+    let records = "{\"id\":1,\"tag\":\"a\"}\n{\"id\":2,\"tag\":\"a\"}\n"
+    let schema = try await JSONCommand.inferSchema().run(on: records).get()
+    #expect(schema.outputText == """
+        {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "tag": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "tag"
+          ]
+        }
+
+        """)
+    var options = JSONCommand.InferenceOptions()
+    options.layout = .compact; options.framing = .ndjson; options.strict = true; options.enumLimit = 3
+    options.formats = true; options.bounds = true; options.examples = 1; options.tuples = 2
+    #expect(JSONCommand.inferSchema(options: options).shellCommand(file: "r.ndjson")
+        == "swift-json schema infer --compact --framing ndjson --strict --formats --bounds --enum-limit=3 --examples=1 --tuples=2 r.ndjson")
+    #expect(try await JSONCommand.inferSchema(options: options).run(on: records).get().outputText == """
+        {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"id":{"type":"integer","minimum":1,"maximum":2,"examples":[1]},"tag":{"type":"string","enum":["a"]}},"required":["id","tag"],"additionalProperties":false}
+
+        """)
+    // The schema is the input `validate` takes.
+    let verdict = try await JSONCommand.validate(schema: schema.output).run(on: #"{"id":3,"tag":"b"}"#).get()
+    #expect(verdict.exitStatus == 0)
+}
+
+@Test func inferSchemaReadsSeveralFilesAndRefusesForeignOptions() async throws {
+    let files: [String: [UInt8]] = ["a.json": Array(#"{"a":1}"#.utf8), "b.json": Array("// note\n{\"b\":2}".utf8)]
+    let merged = await JSONCommand(arguments: ["schema", "infer", "--jsonc", "-c", "a.json", "b.json"], files: files).run(on: [])
+    #expect(merged.outputText.contains(#""properties":{"a":{"type":"integer"},"b":{"type":"integer"}}}"#))
+    let usage: [([String], String)] = [
+        (["schema", "infer", "--enum-limit=-1"], "invalidInferenceCount"), (["schema", "infer", "--name", "x"], "invalidSchemaOption"),
+        (["schema", "infer", "--resource", "https://a.test/=b.json"], "invalidSchemaOption"), (["schema", "check", "--strict", "-"], "invalidSchemaOption"),
+        (["schema", "infer", "--framing", "array"], "invalidInputFraming"), (["schema", "infer", "-", "-"], "repeatedStdin"),
+        (["schema", "infer", "--compact", "--tab"], "conflictingIndentation")]
+    for (arguments, code) in usage {
+        let failed = await JSONCommand(arguments: arguments).run(on: "{}")
+        #expect(failed.exitStatus == 2 && failed.failure?.code == code && failed.output.isEmpty, "\(arguments)")
+    }
+    // A record that is not JSON fails without a schema for the records before it.
+    let broken = await JSONCommand.inferSchema().run(on: "{\"a\":1}\n{")
+    #expect(broken.exitStatus == 5 && broken.output.isEmpty)
 }

@@ -128,6 +128,16 @@ package enum CLIHelp {
             Success emits a native text.format fragment or flat function tool. Incompatible
             or unverified schemas emit bounded compatibility issues and exit 1.
             These local helpers make no API requests and do not guarantee service acceptance.
+            schema infer [INPUT...] [OPTIONS]
+            Writes a schema that every record of the inputs satisfies: kinds, members in
+            order of appearance, and required for members present in every object.
+            --framing document|values|ndjson (default values). For the elements of one
+            array: swift-json stream array FILE | swift-json schema infer
+            --strict adds additionalProperties false. --formats detects date-time, date,
+            uuid, uri and email. --tuples N describes arrays of one length up to N by
+            position. -c/--compact-output | --indent 0...8 | --tab
+            These copy data into the schema: --enum-limit N lists up to N strings that
+            repeat, --bounds the smallest and largest numbers, --examples N values.
 
             """
         case "render": body = """

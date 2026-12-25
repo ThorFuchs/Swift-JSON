@@ -282,6 +282,44 @@ extension JSONCommand {
         return command
     }
 
+    /// Options of `schema infer`, named after their CLI flags. `enumLimit`, `bounds` and
+    /// `examples` copy values from the data into the schema.
+    public struct InferenceOptions: Sendable, Hashable {
+        /// Layout of the written schema.
+        public var layout: Layout = .standard
+        /// How records are separated (`--framing`); `values` when `nil`.
+        public var framing: Framing?
+        /// Allow no members other than the ones seen (`--strict`).
+        public var strict = false
+        /// List up to this many repeated strings as `enum` (`--enum-limit`).
+        public var enumLimit = 0
+        /// Detect `date-time`, `date`, `uuid`, `uri` and `email` (`--formats`).
+        public var formats = false
+        /// Write the smallest and largest numbers seen (`--bounds`).
+        public var bounds = false
+        /// List up to this many different values as `examples` (`--examples`).
+        public var examples = 0
+        /// Describe arrays that all have one length, up to this, by position (`--tuples`).
+        public var tuples = 0
+        /// Creates default options.
+        public init() {}
+        var arguments: [String] {
+            var arguments = layout.arguments
+            if let framing { arguments += ["--framing", framing.rawValue] }
+            for (flag, name) in [(strict, "--strict"), (formats, "--formats"), (bounds, "--bounds")] where flag { arguments.append(name) }
+            // `=` keeps a negative number an option value, which the command then refuses.
+            for (count, name) in [(enumLimit, "--enum-limit"), (examples, "--examples"), (tuples, "--tuples")] where count != 0 { arguments.append("\(name)=\(count)") }
+            return arguments
+        }
+    }
+
+    /// `schema infer`: writes a JSON Schema 2020-12 that every record of the input
+    /// satisfies. It describes the data, not the intent behind it.
+    /// - Parameter options: Layout, framing and what to state beyond kinds and members.
+    public static func inferSchema(options: InferenceOptions = .init()) -> JSONCommand {
+        JSONCommand(arguments: ["schema", "infer"] + options.arguments)
+    }
+
     /// The mode of the `stream` command.
     public enum StreamMode: String, Sendable, Hashable {
         /// Check framing and write `{"completed":true,"inputRecords":n}`.
