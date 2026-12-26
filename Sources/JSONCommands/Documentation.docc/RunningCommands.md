@@ -58,6 +58,15 @@ let schema = try await JSONCommand.inferSchema().run(on: store).get()
 let check = JSONCommand.validate(schema: schema.output)
 ```
 
+### Write an example for a schema
+
+``JSONCommand/schemaExample(seed:resources:assertsFormats:provenance:layout:)`` writes a
+value that the validator accepted. A seed varies it:
+
+```swift
+let example = try await JSONCommand.schemaExample(seed: 7).run(on: schema.output).get()
+```
+
 ### Write Swift types for data
 
 ``JSONCommand/types(framing:enumLimit:formats:options:)`` writes `Codable` types that

@@ -298,7 +298,7 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     let report = try JSONParser().parse(try await JSONCommand.capabilities().run(on: []).get().outputText)
     let names = Set(try #require(try report.requiredMember("commands").arrayValue).compactMap { try $0.requiredMember("name").stringValue })
     let commands: [JSONCommand] = [.format(), .pointer(""), .jsonPath("$"), .query("."), .patch([]), .diff(to: []), .inspectShape(), .validate(schema: []),
-                                   .schemaCheck(), .inferSchema(), .types(), .typesFromSchema(), .stream(.cat), .render(), .capabilities()]
+                                   .schemaCheck(), .inferSchema(), .schemaExample(), .types(), .typesFromSchema(), .stream(.cat), .render(), .capabilities()]
     #expect(commands.allSatisfy { names.contains($0.name!) })
 }
 
@@ -354,6 +354,46 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     // A record that is not JSON fails without a schema for the records before it.
     let broken = await JSONCommand.inferSchema().run(on: "{\"a\":1}\n{")
     #expect(broken.exitStatus == 5 && broken.output.isEmpty)
+}
+
+@Test func schemaExampleWritesAnAcceptedValue() async throws {
+    let schema = Array(#"{"type":"object","properties":{"id":{"type":"integer","minimum":5},"mail":{"$ref":"https://a.test/mail"},"note":{"type":"string"}},"required":["id","mail"]}"#.utf8)
+    let resources = ["https://a.test/mail": Array(#"{"type":"string","format":"email","minLength":3}"#.utf8)]
+    let smallest = try await JSONCommand.schemaExample(resources: resources, layout: .compact).run(on: schema).get()
+    #expect(smallest.outputText == #"{"id":5,"mail":"aaa"}"# + "\n")
+    let command = JSONCommand.schemaExample(seed: .max, resources: resources, assertsFormats: true, provenance: true, layout: .compact)
+    let first = try await command.run(on: schema).get()
+    #expect(try await command.run(on: schema).get().output == first.output)
+    let report = try JSONParser().parse(first.outputText)
+    #expect(try report.requiredMember("valid").booleanValue == true && report.requiredMember("formatsAsserted").booleanValue == true)
+    let provenance = try report.requiredMember("provenance")
+    #expect(try provenance.requiredMember("seed").stringValue == "18446744073709551615")
+    #expect(try provenance.requiredMember("profile").stringValue == "demonstration")
+    let value = try report.requiredMember("value")
+    let mail = try #require(try value.requiredMember("mail").stringValue)
+    #expect(mail.contains("@"))
+    let verdict = try await JSONCommand.validate(schema: schema, resources: resources).run(on: JSONWriter().writeString(value)).get()
+    #expect(verdict.exitStatus == 0)
+}
+
+@Test func schemaExampleSaysWhyThereIsNoValue() async throws {
+    let cases: [([String], String, Int32, String)] = [
+        ([], "false", 5, "schemaExample.unsatisfiable"), ([], #"{"not":{}}"#, 5, "schemaExample.unsatisfiable"),
+        ([], ##"{"$dynamicRef":"#x","$dynamicAnchor":"x"}"##, 5, "schemaExample.unsupportedFeature"),
+        (["--max-attempts", "3"], #"{"type":"string","pattern":"^(a|b)+c$"}"#, 6, "schemaExample.searchExhausted"),
+        ([], #"{"type":3}"#, 5, "schemaCompilation.schemaSyntax"), ([], #"{"$ref":"https://a.test/x"}"#, 5, "schemaCompilation.missingResource"),
+        (["--seed", "-1"], "true", 2, "invalidSeed"), (["--seed", "18446744073709551616"], "true", 2, "invalidSeed"), (["--seed="], "true", 2, "invalidSeed"),
+        (["--max-attempts", "0"], "true", 2, "invalidMaxAttempts"), (["--strict"], "true", 2, "invalidSchemaOption"),
+        (["--name", "x"], "true", 2, "invalidSchemaOption"), (["a.json", "b.json"], "true", 2, "invalidSchemaCommand"),
+        (["--resource", "https://a.test/x=-"], "true", 2, "repeatedStdin")]
+    for (arguments, schema, status, code) in cases {
+        let failed = await JSONCommand(arguments: ["schema", "example"] + arguments).run(on: schema)
+        #expect(failed.exitStatus == status && failed.failure?.code == code && failed.output.isEmpty, "\(arguments) \(schema) \(failed.failure?.code ?? "")")
+    }
+    for form in ["check", "infer"] {
+        let failed = await JSONCommand(arguments: ["schema", form, "--seed", "1", "-"]).run(on: "{}")
+        #expect(failed.failure?.code == "invalidSchemaOption")
+    }
 }
 
 @Test func typesWritesSwiftForDataAndSchemas() async throws {

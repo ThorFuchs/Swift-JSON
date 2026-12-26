@@ -37,6 +37,15 @@ public struct JSONSchemaExampleGenerator: Sendable {
     public init(document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty,
                 options: JSONSchemaExampleOptions = .init()) throws {
         try JSONFailure.checkCancellation()
+        var meter = try JSONWorkMeter(limits: options.compilationOptions.limits, domain: .schemaCompilation)
+        try self.init(document: document, registry: registry, options: options, meter: &meter)
+    }
+
+    /// Prepares on the caller's compilation ledger; ``preparationStatistics`` then
+    /// includes what the caller had already used.
+    package init(document: JSONSchemaDocument, registry: JSONSchemaRegistry, options: JSONSchemaExampleOptions,
+                 meter: inout JSONWorkMeter) throws {
+        try JSONFailure.checkCancellation()
         guard options.maximumAttempts > 0, options.maximumAttempts < UInt64.max else {
             throw JSONSchemaExampleFailure.invalidConfiguration(.attemptLimit)
         }
@@ -44,7 +53,6 @@ public struct JSONSchemaExampleGenerator: Sendable {
             throw JSONSchemaExampleFailure.invalidConfiguration(.emptyCorpus)
         }
         try options.limits.validate(); try options.validationOptions.limits.validate()
-        var meter = try JSONWorkMeter(limits: options.compilationOptions.limits, domain: .schemaCompilation)
         let compiled = try JSONSchemaCompiler(options: options.compilationOptions)
             .compile(document, registry: registry, meter: &meter)
         let digest = try SchemaExampleDigests.snapshot(document: document, registry: registry, meter: &meter)
@@ -75,12 +83,12 @@ public struct JSONSchemaExampleGenerator: Sendable {
         return try generate(seed: seed, profile: profile, meter: &meter)
     }
 
-    // Internal qualification seam, also used by the public entry. The caller must
+    // Qualification seam, also used by the public entry and the command line. The caller must
     // supply the actual effective policy; no fresh meter or mutable callback is
     // introduced inside search. Successful statistics describe certification,
     // before ownership transfers to the caller and invocation reservations end.
-    func generate(seed: UInt64 = 0, profile: JSONSchemaExampleProfile = .minimal,
-                  meter: inout JSONWorkMeter) throws -> JSONSchemaExampleResult {
+    package func generate(seed: UInt64 = 0, profile: JSONSchemaExampleProfile = .minimal,
+                          meter: inout JSONWorkMeter) throws -> JSONSchemaExampleResult {
         try meter.checkpoint()
         let retained = meter.used(.retainedBytes), annotations = meter.used(.annotationBytes)
         let regex = meter.used(.regexRetainedBytes)

@@ -2,6 +2,7 @@
 import JSON
 import JSONRendering
 import JSONSchema
+import JSONSchemaExamples
 import JSONPath
 import JSONInspection
 import JSONFilterRuntime
@@ -51,6 +52,15 @@ package struct CLIDiagnostics {
         }
         if let failure = error as? JSONSchemaCompilationFailure { return .init(.input, "schemaCompilation." + failure.category.rawValue) }
         if let failure = error as? JSONSchemaEvaluationFailure { return .init(.input, "schemaEvaluation." + failure.category.rawValue) }
+        if let failure = error as? JSONSchemaExampleFailure {
+            switch failure {
+            case .provenUnsatisfiable: return .init(.input, "schemaExample.unsatisfiable")
+            case .unsupportedFeature: return .init(.input, "schemaExample.unsupportedFeature")
+            // More attempts may find a value, so this is a limit and not a verdict.
+            case .searchExhausted(let attempts): return .init(.resource, "schemaExample.searchExhausted", metric: "attempts", attemptedUsage: attempts)
+            case .invalidConfiguration: return .init(.usage, "invalidExampleConfiguration")
+            }
+        }
         // Schema errors remain operational; no unknown error becomes validation false.
         return .init(.input, "operationFailed")
     }

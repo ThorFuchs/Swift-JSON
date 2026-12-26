@@ -320,6 +320,24 @@ extension JSONCommand {
         JSONCommand(arguments: ["schema", "infer"] + options.arguments)
     }
 
+    /// `schema example`: writes a value for the schema in the input. The value is written
+    /// only after the validator accepted it. Without one, ``JSONCommandFailure`` says
+    /// whether the schema accepts nothing, needs an unsupported construction, or no
+    /// candidate fitted within the attempts.
+    /// - Parameters:
+    ///   - seed: Varies the value (`--seed`); the smallest candidate when `nil`.
+    ///   - resources: Offline schema resources by retrieval URI.
+    ///   - assertsFormats: Check known formats such as `email`, too (`--assert-formats`).
+    ///   - provenance: Write the verdict, seed and digests with the value (`--provenance`).
+    ///   - layout: Layout of the written value.
+    public static func schemaExample(seed: UInt64? = nil, resources: [String: [UInt8]] = [:], assertsFormats: Bool = false,
+                                     provenance: Bool = false, layout: Layout = .standard) -> JSONCommand {
+        var command = JSONCommand(arguments: ["schema", "example"] + layout.arguments + (seed.map { ["--seed", String($0)] } ?? [])
+            + (assertsFormats ? ["--assert-formats"] : []) + (provenance ? ["--provenance"] : []))
+        command.addResources(resources)
+        return command
+    }
+
     /// Options of `types`, named after their CLI flags.
     public struct TypesOptions: Sendable, Hashable {
         /// The Swift type of numbers with a fraction.

@@ -55,7 +55,7 @@ let package = Package(
         .target(name: "JSONFilterRuntime", dependencies: ["JSON"]),
         .target(name: "JSONTransform", dependencies: ["JSON", "JSONFilterRuntime"]),
         .testTarget(name: "JSONTransformTests", dependencies: ["JSON", "JSONTransform", "JSONFilterRuntime"]),
-        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection", "JSONCodeGen"]),
+        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection", "JSONCodeGen", "JSONSchemaExamples"]),
         // Since 2.1, the CLI commands are the public JSONCommands library; the engine does
         // no I/O itself. JSONCLIHost holds the POSIX host only the executable uses.
         .target(name: "JSONCommands", dependencies: ["JSON", "JSONCLIEngine"]),
