@@ -214,14 +214,43 @@ private let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent
 }
 
 @Test func inferenceDoesNotUseTheCallStackForDepth() throws {
-    var value = JSON.number(1)
-    // Swift itself releases nested values recursively, which bounds the depth tested here.
-    for _ in 0..<2_000 { value = .array([value]) }
-    var options = JSONSchemaInferenceOptions(limits: .offline)
-    options.limits[.maxDepth] = 5_000; options.tupleLimit = 1
-    let raw = try JSONSchemaInference.infer(from: [value], options: options).raw
-    #expect(raw.objectValue?["prefixItems"] != nil)
+    #if !os(WASI)
+    let depth = 5_000
+    // Swift itself releases nested values recursively, so they live on a thread with a
+    // large stack. Only the inference runs on a small one.
+    let hasPositions = try onThread(stackSize: 256 << 20) {
+        var value = JSON.number(1)
+        for _ in 0..<depth { value = .array([value]) }
+        // Emptied here, so the small thread never holds the last reference.
+        let sample = ThreadResult<JSON>()
+        sample.result = .success(value)
+        defer { _ = try? sample.take() }
+        let raw = try onThread(stackSize: 128 << 10) {
+            var options = JSONSchemaInferenceOptions(limits: .offline)
+            options.limits[.maxDepth] = 15_000; options.tupleLimit = 1
+            return try JSONSchemaInference.infer(from: [sample.result!.get()], options: options).raw
+        }
+        return raw.objectValue?["prefixItems"] != nil
+    }
+    #expect(hasPositions)
+    #endif
 }
+#if !os(WASI)
+private final class ThreadResult<Value: Sendable>: @unchecked Sendable {
+    let finished = DispatchSemaphore(value: 0)
+    var result: Result<Value, any Error>?
+    func take() throws -> Value { defer { result = nil }; return try result!.get() }
+}
+/// Runs `body` on a thread of its own and waits for it.
+private func onThread<Value: Sendable>(stackSize: Int, _ body: @escaping @Sendable () throws -> Value) throws -> Value {
+    let shared = ThreadResult<Value>()
+    let thread = Thread { shared.result = Result { try body() }; shared.finished.signal() }
+    thread.stackSize = stackSize
+    thread.start()
+    shared.finished.wait()
+    return try shared.take()
+}
+#endif
 
 @Test func inferenceReadsAsyncSamples() async throws {
     let samples = try [json(#"{"a":1}"#), json(#"{"b":2}"#)]
