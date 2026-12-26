@@ -185,6 +185,7 @@ private struct JSONSchemaCompilation {
         try reserve(bytes, meter: &meter); nodeIndexBytes += bytes
         nodeIndex[NodeKey(document: document, tokens: pointer.tokens)] = nodes.count
         nodes.append(.init(raw: raw, document: document, pointer: pointer, base: base, resource: resource, formatAssertion: options.formatAssertion))
+        if options.compatibility.contains(.legacyDependencies) { nodes[nodes.count-1].vocabulary.insert(.dependencies) }
         return nodes.count-1
     }
     func location(_ pointer: JSONPointer, _ tokens: [JSONKey], meter: inout JSONWorkMeter) throws -> JSONPointer {
@@ -253,6 +254,10 @@ private struct JSONSchemaCompilation {
                 nodes[id].resource = try resource(nodes[id].base, root: id, meter: &meter)
             }
             try dialect(id, meter: &meter)
+            if nodes[id].vocabulary.isHistoric {
+                try historic(id, object: object, meter: &meter)
+                if nodes[id].referenceOnly { continue }
+            }
             for member in object {
                 try meter.work()
                 guard let keyword = try Plan.Keyword.classify(member.key, meter: &meter), nodes[id].vocabulary.applies(keyword) else { continue }
@@ -338,6 +343,19 @@ private struct JSONSchemaCompilation {
         do { uri = try parseURI(text, relativeTo: nil, meter: &meter) }
         catch is JSONSchemaCompilationFailure { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
         let base = try uri.withoutFragment(meter: &meter)
+        if let profile = try historicProfile(uri, meter: &meter) {
+            if atResourceRoot {
+                // No meta-schema node: the resource is checked against the Draft 2020-12 meta-schema.
+                nodes[id].metaSchema = nil
+                nodes[id].vocabulary = JSONSchemaVocabulary.standard.union(profile)
+                if profile.contains(.draft7) || options.compatibility.contains(.legacyDependencies) { nodes[id].vocabulary.insert(.dependencies) }
+                nodes[id].formatAssertion = options.formatAssertion
+            } else if !nodes[id].vocabulary.contains(profile) {
+                // A nested "$schema" may only repeat the dialect in effect.
+                throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer)
+            }
+            return
+        }
         guard let index = try findResource(base, meter: &meter) else { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
         var root = resources[index].root
         let fragment = try JSONPointer.fragmentText("#" + (uri.fragment ?? ""),meter: &meter)
@@ -363,6 +381,7 @@ private struct JSONSchemaCompilation {
             }
         }
         guard atResourceRoot else {
+            guard !nodes[id].vocabulary.isHistoric else { throw JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer) }
             // Draft 2020-12 section 8.1.1 says "$schema" MUST NOT appear below a resource root.
             // Accept it only when it repeats the dialect already in effect, so it cannot change
             // vocabularies; any other dialect stays a compilation failure.
@@ -379,7 +398,7 @@ private struct JSONSchemaCompilation {
         nodes[id].metaSchema = root
         if let declaration = try nodes[root].raw.objectValue?.lookup("$vocabulary", meter: &meter) {
             guard let vocabulary = declaration.objectValue else { throw JSONSchemaCompilationFailure(.vocabulary, location: nodes[root].pointer) }
-            var active: JSONSchemaVocabulary = .core
+            var active: JSONSchemaVocabulary = options.compatibility.contains(.legacyDependencies) ? [.core, .dependencies] : .core
             let supported: [(String,JSONSchemaVocabulary)] = [("core",.core),("applicator",.applicator),("validation",.validation),("unevaluated",.unevaluated),("meta-data",.metadata),("format-annotation",.formatAnnotation),("format-assertion",.formatAssertion),("content",.content)]
             for member in vocabulary {
                 try meter.work()
@@ -395,6 +414,31 @@ private struct JSONSchemaCompilation {
             }
             nodes[id].vocabulary = active
             nodes[id].formatAssertion = options.formatAssertion || active.contains(.formatAssertion)
+        }
+    }
+    /// The profile of a Draft 7 or Draft 2019-09 `$schema`, when ``JSONSchemaCompatibility/historicDialects`` is on.
+    ///
+    /// Only the official meta-schema identifiers are recognized, with or without an empty fragment.
+    func historicProfile(_ uri: JSONSchemaURI, meter: inout JSONWorkMeter) throws -> JSONSchemaVocabulary? {
+        guard options.compatibility.contains(.historicDialects), uri.fragment?.isEmpty ?? true else { return nil }
+        let base = try uri.withoutFragment(meter: &meter)
+        if try JSONComparison.textEquals(base.string, "http://json-schema.org/draft-07/schema", meter: &meter) { return .draft7 }
+        if try JSONComparison.textEquals(base.string, "https://json-schema.org/draft/2019-09/schema", meter: &meter) { return .draft2019 }
+        return nil
+    }
+    /// Rejects what a historic draft means differently from what this library implements, and marks
+    /// a Draft 7 `$ref` whose siblings that draft ignores.
+    mutating func historic(_ id: Int, object: JSONObject, meter: inout JSONWorkMeter) throws {
+        let fail = JSONSchemaCompilationFailure(.dialect, location: nodes[id].pointer)
+        if try object.lookup("items", meter: &meter)?.arrayValue != nil { throw fail }
+        if nodes[id].vocabulary.contains(.draft2019) {
+            for name in ["$recursiveRef", "$recursiveAnchor"] { if try object.lookup(name, meter: &meter) != nil { throw fail } }
+        }
+        if nodes[id].vocabulary.contains(.draft7), try object.lookup("$ref", meter: &meter) != nil {
+            // Draft 7 section 8.3: all other properties in a "$ref" object are ignored. An "$id"
+            // there would already have started a resource, so it fails instead of being ignored.
+            if try object.lookup("$id", meter: &meter) != nil { throw fail }
+            nodes[id].referenceOnly = true
         }
     }
     /// Discover a meta-schema anchor before the ordinary processing queue reaches its document.
@@ -484,9 +528,10 @@ private struct JSONSchemaCompilation {
         while current < nodes.count {
             let id = current; current += 1; try meter.work()
             guard let object = nodes[id].raw.objectValue else { continue }
-            for member in object {
+            for member in object where !nodes[id].referenceOnly {
                 try meter.work()
-                guard let keyword = try Plan.Keyword.classify(member.key, meter: &meter), keyword.isAssertion,
+                guard let keyword = try Plan.Keyword.classify(member.key, meter: &meter),
+                      keyword.isAssertion || (keyword == .dependencies && nodes[id].vocabulary.contains(.dependencies)),
                       nodes[id].vocabulary.applies(keyword) else { continue }
                 try reserve(24, meter: &meter)
                 nodes[id].assertions.append(.init(keyword: keyword, declaration: member.value))
