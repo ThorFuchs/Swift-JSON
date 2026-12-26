@@ -1,4 +1,4 @@
-# ADR 0022: Opt-in behavior from earlier drafts
+# ADR 0024: Opt-in behavior from earlier drafts
 
 - Status: accepted for 2.2.0
 
