@@ -342,8 +342,12 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'", native['publish'])
         self.assertIn('needs: [qualification, required]', native['publish'])
         # A later merge must not cancel the main run that publishes the site.
-        text, _ = self.workflow_jobs('native.yml')
-        self.assertIn("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}", text)
+        for filename in ['native.yml', 'linux.yml']:
+            text, _ = self.workflow_jobs(filename)
+            self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", text)
+            self.assertIn("group: ${{ github.workflow }}-${{ github.event_name }}-"
+                          "${{ (github.event_name == 'push' || github.event_name == 'pull_request') "
+                          "&& github.ref || github.run_id }}", text)
         # Only the stable build is packaged for Pages, and it is rechecked before deployment.
         self.assertLess(native['publish'].index('documentation_release.py --recheck'), native['publish'].index('actions/deploy-pages@'))
         self.assertIn('path: .build/handoff/pages/stable/site\n', native['qualification'])
