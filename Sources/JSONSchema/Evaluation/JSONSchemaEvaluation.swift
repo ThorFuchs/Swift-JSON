@@ -245,7 +245,8 @@ package struct JSONSchemaEvaluation {
     }
 
     private func annotations(_ frame: inout Frame, meter: inout JSONWorkMeter) throws {
-        guard frame.outcome.valid, options.collectAnnotations, let object = plan.nodes[frame.node].raw.objectValue else { return }
+        guard frame.outcome.valid, options.collectAnnotations, !plan.nodes[frame.node].referenceOnly,
+              let object = plan.nodes[frame.node].raw.objectValue else { return }
         let node = plan.nodes[frame.node]
         for member in object {
             try meter.work()
@@ -453,13 +454,13 @@ package struct JSONSchemaEvaluation {
             try issue(keyword,frame: &frame,meter: &meter)
             failed = try unsatisfied(program,frame.instance,from: position+1,meter: &meter)
         }
-        if options.collectAnnotations, frame.instance.objectValue != nil {
+        if options.collectAnnotations, frame.instance.objectValue != nil, !plan.nodes[frame.node].referenceOnly {
             let node = plan.nodes[frame.node]
             for keyword in [Keyword.properties,.patternProperties,.additionalProperties,.unevaluatedProperties] {
                 if node.vocabulary.applies(keyword), try node.raw.objectValue!.lookup(keyword.rawValue,meter: &meter) != nil { _ = try capture(keyword,frame: &frame,meter: &meter) }
             }
         }
-        if options.collectAnnotations, frame.instance.arrayValue?.isEmpty == true,
+        if options.collectAnnotations, frame.instance.arrayValue?.isEmpty == true, !plan.nodes[frame.node].referenceOnly,
            plan.nodes[frame.node].vocabulary.applies(.prefixItems), try plan.nodes[frame.node].raw.objectValue!.lookup("prefixItems",meter: &meter) != nil { _ = try capture(.prefixItems,frame: &frame,meter: &meter) }
         // Only the steps this node declares and this kind of instance can take, last step first.
         var steps = program.steps
@@ -491,6 +492,16 @@ package struct JSONSchemaEvaluation {
         let values = plan.programs[node].children
         if index >= values.count { return nil }
         for i in index..<values.count { try meter.work(); if values[i].keyword == keyword { return (i,values[i]) } }
+        return nil
+    }
+    /// The next `dependentSchemas` child, or a schema entry of `dependencies` when that keyword applies.
+    private func dependentChild(node: Int, index: Int, meter: inout JSONWorkMeter) throws -> (Int,JSONSchemaPlan.Child)? {
+        let program = plan.programs[node], values = program.children
+        if index >= values.count { return nil }
+        for i in index..<values.count {
+            try meter.work()
+            if values[i].keyword == .dependentSchemas || (values[i].keyword == .dependencies && program.appliesDependencies) { return (i,values[i]) }
+        }
         return nil
     }
     private func trace(_ frame: Frame, keyword: Keyword, token: JSONKey?, meter: inout JSONWorkMeter) throws -> [JSONKey] {
@@ -778,7 +789,7 @@ package struct JSONSchemaEvaluation {
         case .dependentSchemas(let cursor):
             guard let object = frame.instance.objectValue else { return nil }
             var next = cursor
-            while let (index,child) = try children(.dependentSchemas,node: frame.node,index: next,meter: &meter) {
+            while let (index,child) = try dependentChild(node: frame.node,index: next,meter: &meter) {
                 next = index+1
                 if let key = child.token, try object.lookup(key.string,meter: &meter) != nil {
                     try push(.dependentSchemas(next),frame: &frame,meter: &meter)
@@ -810,8 +821,8 @@ package struct JSONSchemaEvaluation {
             }
             try meter.work(20,subsystem: .numericWorkUnits)
             let count = JSONNumber(integer: matches), node = plan.nodes[frame.node]
-            let minimum = node.vocabulary.contains(.validation) ? (try node.raw.objectValue!.lookup("minContains",meter: &meter)?.numberValue ?? JSONNumber(integer: 1)) : JSONNumber(integer: 1)
-            let maximum = node.vocabulary.contains(.validation) ? (try node.raw.objectValue!.lookup("maxContains",meter: &meter)?.numberValue) : nil
+            let minimum = node.vocabulary.applies(.minContains) ? (try node.raw.objectValue!.lookup("minContains",meter: &meter)?.numberValue ?? JSONNumber(integer: 1)) : JSONNumber(integer: 1)
+            let maximum = node.vocabulary.applies(.maxContains) ? (try node.raw.objectValue!.lookup("maxContains",meter: &meter)?.numberValue) : nil
             let tooFew = try count.compare(to: minimum,meter: &meter) == .orderedAscending
             var tooMany = false
             if let maximum { tooMany = try count.compare(to: maximum,meter: &meter) == .orderedDescending }

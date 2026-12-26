@@ -52,6 +52,8 @@ package struct JSONSchemaPlan: Sendable {
         var vocabulary: JSONSchemaVocabulary = .standard
         var metaSchema: Int?
         var formatAssertion: Bool = false
+        /// A Draft 7 `$ref` object: its other members are ignored.
+        var referenceOnly: Bool = false
         /// Filled once the vocabularies are final, so evaluation never reclassifies keys.
         var assertions: [Assertion] = []
     }
