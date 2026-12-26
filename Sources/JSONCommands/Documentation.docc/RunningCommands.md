@@ -48,6 +48,16 @@ let shape = try await JSONCommand.inspectShape(at: "/book").run(on: store).get()
 print(shape.outputText)                   // {"version": 1, "inspection": "shape", …}
 ```
 
+### Derive a schema from data
+
+``JSONCommand/inferSchema(options:)`` writes a JSON Schema that every record of the
+input satisfies, ready for ``JSONCommand/validate(schema:resources:maxIssues:)``:
+
+```swift
+let schema = try await JSONCommand.inferSchema().run(on: store).get()
+let check = JSONCommand.validate(schema: schema.output)
+```
+
 ### Build a menu from the commands
 
 ``JSONCommand/capabilities()`` describes every command with its options, accepted

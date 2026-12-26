@@ -103,6 +103,7 @@ An ordinary invalid verdict is a completed evaluation, not a thrown operational 
 ### Guides
 
 - <doc:OfflineValidation>
+- <doc:InferringSchemas>
 - <doc:ProviderSchemas>
 - <doc:CompiledPlanConvenience>
 
@@ -114,6 +115,10 @@ An ordinary invalid verdict is a completed evaluation, not a thrown operational 
 - ``JSONSchemaCompiler``
 - ``CompiledJSONSchema``
 - ``JSONSchemaCompilationFailure``
+
+### Schemas from data
+- ``JSONSchemaInference``
+- ``JSONSchemaInferenceOptions``
 
 ### Evaluation and output
 - ``JSONSchemaValidator``

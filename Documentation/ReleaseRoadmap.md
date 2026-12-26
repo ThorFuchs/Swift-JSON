@@ -76,7 +76,7 @@ The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1
 
 [Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3), in this order:
 
-1. Infer a JSON Schema from data (#183).
+1. Infer a JSON Schema from data (#183): `JSONSchemaInference` and `swift-json schema infer`.
 2. Generate Swift (and optionally TypeScript) types from data or a schema, product
    `JSONCodeGen` (#184).
 3. `@JSONSchema` macro in Swift-JSON-Macros, on the same type model.

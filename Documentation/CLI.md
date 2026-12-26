@@ -253,6 +253,40 @@ Later 2.x releases may add members to version 1; removing or redefining one rais
 `JSONCommand.inspectStructure(at:maxDepth:maxNodes:)`. See
 [ADR 0015](Decisions/0015-inspect-reports.md).
 
+## Inferring a schema (`schema infer`, 2.2)
+
+`schema infer` writes a JSON Schema 2020-12 for data that has none. Every record of the
+inputs is valid against it.
+
+```sh
+swift-json schema infer data.json
+swift-json schema infer --formats --strict records.ndjson more.ndjson
+swift-json stream array list.json | swift-json schema infer
+```
+
+By default a file may hold one document or many records (`--framing values`); each is one
+sample. The third form describes the elements of an array instead of the array.
+
+| Option | Effect |
+| --- | --- |
+| `--strict` | `additionalProperties: false` on every object |
+| `--formats` | `format` where every string is a `date-time`, `date`, `uuid`, `uri` (with `://`) or `email` |
+| `--enum-limit N` | `enum` for up to N different strings that repeat, at least twice on average |
+| `--bounds` | `minimum` and `maximum` from the numbers seen |
+| `--examples N` | up to N different strings and numbers per place as `examples` |
+| `--tuples N` | `prefixItems` where all arrays have the same length, at most N |
+| `--compact`, `--indent`, `--tab` | layout, as for `format` |
+
+- `required` lists the members present in every object at that place. `integer` needs
+  numbers written without fraction and exponent; `1.0` gives `number`.
+- `--enum-limit`, `--bounds` and `--examples` copy values from the data into the schema.
+  Without them it holds only names and kinds.
+- The schema describes the data that was read. Check it before you rely on it.
+- Without any record the schema accepts everything.
+
+In-process it is `JSONCommand.inferSchema(options:)`, and `JSONSchemaInference` in
+JSONSchema. See [ADR 0019](Decisions/0019-schema-inference.md).
+
 ## Input for other JSON software (2.1)
 
 `format`, `validate` and `stream` accept `--i-json`. It refuses valid JSON outside
@@ -330,6 +364,7 @@ rather than later.
 | `stream check` | `values`, `document`, `ndjson`, `--i-json` (2.1) | `{completed,inputRecords}` | `--framing` | JSONStreaming |
 | `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing`, `--number-style` (2.1) | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
+| `schema infer` (2.2) | `values` (default), `document`, `ndjson` | JSON Schema + LF | `--strict`, `--formats`, `--enum-limit`, `--bounds`, `--examples`, `--tuples`, layout options | JSONSchema |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
 | `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
 

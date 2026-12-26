@@ -111,7 +111,7 @@ Choose the products your application needs:
 | Product | Use it for |
 | --- | --- |
 | **JSON** | Exact values, strict parsing/writing, native Codable, Pointer, presence, checked construction, source documents and diagnostics |
-| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection and opt-in Detailed diagnostics since 1.11.0 |
+| **JSONSchema** | Draft 2020-12 compilation/evaluation, offline registries, bounded regex, annotations, raw declaration inspection, opt-in Detailed diagnostics since 1.11.0 and schemas inferred from data since 2.2 |
 | **JSONSchemaExamples** | Opt-in deterministic exact candidates, conservative typed construction and native schema certification, introduced in 1.6.0 |
 | **JSONStreaming** | Pull syntax events and values, strict NDJSON, RFC 7464 text sequences, root-array elements and awaited output chunks |
 | **JSONRendering** | Exact HTML, PDF, Markdown and text exports; structured forms/cards and bounded previews (named JSONHTML before 2.0) |

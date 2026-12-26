@@ -1036,6 +1036,10 @@ JSONCommands	conformsTo	JSONCommand.Framing	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.RawRepresentable
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.Sendable
 JSONCommands	conformsTo	JSONCommand.Framing	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.InferenceOptions	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.InferenceOptions	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.InferenceOptions	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.InferenceOptions	Swift.SendableMetatype
 JSONCommands	conformsTo	JSONCommand.Layout	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand.Layout	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand.Layout	Swift.Sendable
@@ -1135,6 +1139,7 @@ JSONCommands	enum.case	JSONCommandFailure.Category.usage	case usage
 JSONCommands	enum.case	JSONCommandLimits.balanced	case balanced
 JSONCommands	enum.case	JSONCommandLimits.conservative	case conservative
 JSONCommands	enum.case	JSONCommandLimits.offline	case offline
+JSONCommands	init	JSONCommand.InferenceOptions.init()	init()
 JSONCommands	init	JSONCommand.QueryOptions.init()	init()
 JSONCommands	init	JSONCommand.init(arguments:files:)	init(arguments: [String], files: [String : [UInt8]] = [:])
 JSONCommands	method	JSONCommand.allowingComments()	func allowingComments() -> JSONCommand
@@ -1145,6 +1150,14 @@ JSONCommands	method	JSONCommand.shellCommand(file:)	func shellCommand(file: Stri
 JSONCommands	method	JSONCommandResult.get()	@discardableResult func get() throws(JSONCommandFailure) -> JSONCommandResult
 JSONCommands	method	JSONCommandResult.jsonPathMatches()	func jsonPathMatches() throws -> [JSONCommandMatch]
 JSONCommands	method	JSONCommandResult.values()	func values() throws -> [JSON]
+JSONCommands	property	JSONCommand.InferenceOptions.bounds	var bounds: Bool
+JSONCommands	property	JSONCommand.InferenceOptions.enumLimit	var enumLimit: Int
+JSONCommands	property	JSONCommand.InferenceOptions.examples	var examples: Int
+JSONCommands	property	JSONCommand.InferenceOptions.formats	var formats: Bool
+JSONCommands	property	JSONCommand.InferenceOptions.framing	var framing: Framing?
+JSONCommands	property	JSONCommand.InferenceOptions.layout	var layout: Layout
+JSONCommands	property	JSONCommand.InferenceOptions.strict	var strict: Bool
+JSONCommands	property	JSONCommand.InferenceOptions.tuples	var tuples: Int
 JSONCommands	property	JSONCommand.QueryOptions.asciiOutput	var asciiOutput: Bool
 JSONCommands	property	JSONCommand.QueryOptions.exitStatus	var exitStatus: Bool
 JSONCommands	property	JSONCommand.QueryOptions.inputFraming	var inputFraming: Framing?
@@ -1177,6 +1190,7 @@ JSONCommands	property	JSONCommandResult.files	let files: [String : [UInt8]]
 JSONCommands	property	JSONCommandResult.output	let output: [UInt8]
 JSONCommands	property	JSONCommandResult.outputText	var outputText: String { get }
 JSONCommands	struct	JSONCommand	struct JSONCommand
+JSONCommands	struct	JSONCommand.InferenceOptions	struct InferenceOptions
 JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
@@ -1184,6 +1198,7 @@ JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
 JSONCommands	type.method	JSONCommand.capabilities()	static func capabilities() -> JSONCommand
 JSONCommands	type.method	JSONCommand.diff(to:as:check:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch(), check: Bool = false) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
+JSONCommands	type.method	JSONCommand.inferSchema(options:)	static func inferSchema(options: InferenceOptions = .init()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inspectShape(at:maxRows:)	static func inspectShape(at pointer: String = "", maxRows: Int? = nil) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inspectStructure(at:maxDepth:maxNodes:)	static func inspectStructure(at pointer: String = "", maxDepth: Int? = nil, maxNodes: Int? = nil) -> JSONCommand
 JSONCommands	type.method	JSONCommand.jsonPath(_:numberStyle:)	static func jsonPath(_ query: String, numberStyle: NumberStyle = .normalized) -> JSONCommand
@@ -2520,6 +2535,8 @@ JSONSchema	conformsTo	JSONSchemaEvaluationFailure.Category	Swift.Hashable
 JSONSchema	conformsTo	JSONSchemaEvaluationFailure.Category	Swift.RawRepresentable
 JSONSchema	conformsTo	JSONSchemaEvaluationFailure.Category	Swift.Sendable
 JSONSchema	conformsTo	JSONSchemaEvaluationFailure.Category	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONSchemaInferenceOptions	Swift.Sendable
+JSONSchema	conformsTo	JSONSchemaInferenceOptions	Swift.SendableMetatype
 JSONSchema	conformsTo	JSONSchemaNodeView	Swift.Sendable
 JSONSchema	conformsTo	JSONSchemaNodeView	Swift.SendableMetatype
 JSONSchema	conformsTo	JSONSchemaOptions	Swift.Sendable
@@ -2575,6 +2592,7 @@ JSONSchema	conformsTo	JSONValidationResult	Swift.SendableMetatype
 JSONSchema	enum	JSONSchemaBuilder	enum JSONSchemaBuilder
 JSONSchema	enum	JSONSchemaCompilationFailure.Category	enum Category
 JSONSchema	enum	JSONSchemaEvaluationFailure.Category	enum Category
+JSONSchema	enum	JSONSchemaInference	enum JSONSchemaInference
 JSONSchema	enum	JSONSchemaProviderFailure	enum JSONSchemaProviderFailure
 JSONSchema	enum	JSONSchemaProviderMetric	enum JSONSchemaProviderMetric
 JSONSchema	enum	JSONValidationDiagnosticPolicy	enum JSONValidationDiagnosticPolicy
@@ -2612,6 +2630,7 @@ JSONSchema	init	JSONSchemaCompiler.init(options:)	init(options: JSONSchemaOption
 JSONSchema	init	JSONSchemaDocument.init(_:retrievalURI:limits:)	init(_ document: JSONDocument, retrievalURI: JSONSchemaURI? = nil, limits: JSONLimits = .balanced) throws
 JSONSchema	init	JSONSchemaDocument.init(_:retrievalURI:sourceMap:limits:)	init(_ raw: JSON, retrievalURI: JSONSchemaURI? = nil, sourceMap: JSONSourceMap? = nil, limits: JSONLimits = .balanced) throws
 JSONSchema	init	JSONSchemaEvaluationFailure.init(_:)	init(_ category: Category)
+JSONSchema	init	JSONSchemaInferenceOptions.init(limits:)	init(limits: JSONLimits = .balanced)
 JSONSchema	init	JSONSchemaOptions.init(limits:formatAssertion:output:diagnosticPolicy:collectAnnotations:)	init(limits: JSONLimits = .balanced, formatAssertion: Bool = false, output: JSONValidationOutput = .basic, diagnosticPolicy: JSONValidationDiagnosticPolicy = .complete, collectAnnotations: Bool = false)
 JSONSchema	init	JSONSchemaProviderIssueCode.init(rawValue:)	init(rawValue: String)
 JSONSchema	init	JSONSchemaProviderLimits.init(json:schemaNodes:referenceEdges:declarations:metadataBytes:)	init(json: JSONLimits = .balanced, schemaNodes: UInt64 = 10_000, referenceEdges: UInt64 = 20_000, declarations: UInt64 = 100_000, metadataBytes: UInt64 = 262_144)
@@ -2674,6 +2693,13 @@ JSONSchema	property	JSONSchemaDocument.raw	let raw: JSON
 JSONSchema	property	JSONSchemaDocument.retrievalURI	let retrievalURI: JSONSchemaURI?
 JSONSchema	property	JSONSchemaDocument.sourceMap	let sourceMap: JSONSourceMap?
 JSONSchema	property	JSONSchemaEvaluationFailure.category	let category: Category
+JSONSchema	property	JSONSchemaInferenceOptions.closesObjects	var closesObjects: Bool
+JSONSchema	property	JSONSchemaInferenceOptions.detectsFormats	var detectsFormats: Bool
+JSONSchema	property	JSONSchemaInferenceOptions.enumLimit	var enumLimit: Int
+JSONSchema	property	JSONSchemaInferenceOptions.exampleLimit	var exampleLimit: Int
+JSONSchema	property	JSONSchemaInferenceOptions.includesBounds	var includesBounds: Bool
+JSONSchema	property	JSONSchemaInferenceOptions.limits	var limits: JSONLimits
+JSONSchema	property	JSONSchemaInferenceOptions.tupleLimit	var tupleLimit: Int
 JSONSchema	property	JSONSchemaNodeView.declaredAnnotations	let declaredAnnotations: JSONDeclaredAnnotations
 JSONSchema	property	JSONSchemaNodeView.declaredConstraints	let declaredConstraints: JSONObject
 JSONSchema	property	JSONSchemaNodeView.declaredKeywords	let declaredKeywords: [JSONKey]
@@ -2738,6 +2764,7 @@ JSONSchema	struct	JSONSchemaCompilationFailure	struct JSONSchemaCompilationFailu
 JSONSchema	struct	JSONSchemaCompiler	struct JSONSchemaCompiler
 JSONSchema	struct	JSONSchemaDocument	struct JSONSchemaDocument
 JSONSchema	struct	JSONSchemaEvaluationFailure	struct JSONSchemaEvaluationFailure
+JSONSchema	struct	JSONSchemaInferenceOptions	struct JSONSchemaInferenceOptions
 JSONSchema	struct	JSONSchemaNodeView	struct JSONSchemaNodeView
 JSONSchema	struct	JSONSchemaOptions	struct JSONSchemaOptions
 JSONSchema	struct	JSONSchemaProviderCompatibility	struct JSONSchemaProviderCompatibility
@@ -2753,6 +2780,9 @@ JSONSchema	struct	JSONValidationIssue	struct JSONValidationIssue
 JSONSchema	struct	JSONValidationResult	struct JSONValidationResult
 JSONSchema	type.method	JSONSchemaBuilder.boolean(_:limits:)	static func boolean(_ value: Bool, limits: JSONLimits = .balanced) throws -> JSONSchemaDocument
 JSONSchema	type.method	JSONSchemaBuilder.object(limits:_:)	static func object(limits: JSONLimits = .balanced, _ body: (inout JSONObjectAccumulator) throws -> Void) throws -> JSONSchemaDocument
+JSONSchema	type.method	JSONSchemaInference.infer(from:options:)	static func infer(from samples: some Sequence<JSON>, options: JSONSchemaInferenceOptions = .init()) throws(JSONFailure) -> JSONSchemaDocument
+JSONSchema	type.method	JSONSchemaInference.infer(from:options:isolation:)	static func infer<Samples>(from samples: Samples, options: JSONSchemaInferenceOptions = .init(), isolation: isolated (any Actor)? = #isolation) async throws -> JSONSchemaDocument where Samples : AsyncSequence, Samples.Element == JSON
+JSONSchema	type.method	JSONSchemaInference.infer(from:options:statistics:)	static func infer(from samples: some Sequence<JSON>, options: JSONSchemaInferenceOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONSchemaDocument
 JSONSchema	type.method	JSONSchemaRegistry.draft2020_12(limits:)	static func draft2020_12(limits: JSONLimits = .balanced) throws -> JSONSchemaRegistry
 JSONSchema	type.property	JSONSchemaProviderIssueCode.allPropertiesRequired	static let allPropertiesRequired: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.booleanSchema	static let booleanSchema: JSONSchemaProviderIssueCode

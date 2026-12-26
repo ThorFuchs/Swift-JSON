@@ -5,6 +5,8 @@ import JSONFilterRuntime
 
 package enum CLISchemaCommand {
     package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
+        if arguments.positionals.first == "infer" { return try infer(arguments, host: host, context: &context) }
+        guard !inferenceOptions.contains(where: { arguments.options[$0] != nil }) else { throw CLIError(.usage, "invalidSchemaOption") }
         let provider = arguments.positionals.first == "provider"
         var purpose: JSONSchemaProviderProfile?
         let schemaPath: String
@@ -72,6 +74,43 @@ package enum CLISchemaCommand {
         try CLIEngine.emit(value, arguments: arguments, output: output, compact: true, context: &context)
         try output.finish(inputs: inputs, context: &context)
         return 0
+    }
+    private static let inferenceOptions = ["framing", "strict", "enum-limit", "formats", "bounds", "examples", "tuples", "compact", "indent", "tab"]
+
+    /// Describes the records of all inputs in one schema. Records are read one at a time
+    /// and released, so memory grows with the schema.
+    private static func infer(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
+        guard arguments.repeated.isEmpty, arguments.options["name"] == nil, arguments.options["description"] == nil else { throw CLIError(.usage, "invalidSchemaOption") }
+        guard let framing = CLIInputFraming(rawValue: arguments.options["framing"] ?? "values"),
+              [.document, .values, .ndjson].contains(framing) else { throw CLIError(.usage, "invalidInputFraming") }
+        var options = JSONSchemaInferenceOptions(limits: context.meter.limits)
+        options.closesObjects = arguments.options["strict"] != nil
+        options.detectsFormats = arguments.options["formats"] != nil
+        options.includesBounds = arguments.options["bounds"] != nil
+        options.enumLimit = try count("enum-limit", arguments)
+        options.exampleLimit = try count("examples", arguments)
+        options.tupleLimit = try count("tuples", arguments)
+        let paths = Array(arguments.positionals.dropFirst()), files = paths.isEmpty ? ["-"] : paths
+        let inputs = files + [arguments.options["limits-file"]].compactMap { $0 }
+        guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
+        var evidence = try JSONSchemaEvidence(options: options, meter: &context.meter)
+        var cursor = CLIInputCursor(files: files, framing: framing, syntax: context.syntax, host: host)
+        defer { try? cursor.close(context: &context) }
+        while var record = try cursor.next(context: &context) {
+            try evidence.observe(record.value, meter: &context.meter)
+            try record.release(context: &context)
+        }
+        try context.domain(.core)
+        let schema = try evidence.document(meter: &context.meter)
+        try CLIEngine.emit(schema.raw, arguments: arguments, output: output, context: &context)
+        try output.finish(inputs: inputs, context: &context)
+        return 0
+    }
+    private static func count(_ name: String, _ arguments: CLIArguments) throws -> Int {
+        guard let text = arguments.options[name] else { return 0 }
+        guard !text.isEmpty, text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { throw CLIError(.usage, "invalidInferenceCount") }
+        return value
     }
     private static func compatibilityJSON(_ report: JSONSchemaProviderCompatibility, context: inout CLIJobContext) throws -> JSON {
         var issues: [JSON] = []

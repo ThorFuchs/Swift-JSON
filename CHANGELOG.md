@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `JSONSchemaInference.infer(from:options:)`: derives a JSON Schema 2020-12 from one document or many records, also from an asynchronous sequence. Every sample is valid against the result. Options add closed objects, `format`, `enum`, bounds, examples and `prefixItems`. New command `swift-json schema infer`, also as `JSONCommand.inferSchema(options:)` ([ADR 0019](Documentation/Decisions/0019-schema-inference.md), #183).
+
 ## 2.1.0 — Command line and changes (2026-12-25)
 
 Minor release: additions only, the 2.0 API is unchanged. Release notes: [2.1.0](Documentation/ReleaseNotes/2.1.0.md).
