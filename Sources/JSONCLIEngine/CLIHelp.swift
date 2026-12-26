@@ -138,6 +138,13 @@ package enum CLIHelp {
             position. -c/--compact-output | --indent 0...8 | --tab
             These copy data into the schema: --enum-limit N lists up to N strings that
             repeat, --bounds the smallest and largest numbers, --examples N values.
+            schema example [SCHEMA] [OPTIONS]
+            Writes a value that the validator accepted for the schema. --seed N varies it.
+            --assert-formats checks known formats, too. --max-attempts N (default 16).
+            --provenance writes the verdict, seed and digests with the value.
+            Optional --resource URI=PATH and the layout options of schema infer.
+            No value is written when the schema accepts nothing (exit 5, unsatisfiable),
+            needs an unsupported construction (exit 5) or no candidate fits (exit 6).
 
             """
         case "types": body = """

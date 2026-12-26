@@ -1260,6 +1260,7 @@ JSONCommands	type.method	JSONCommand.pointer(_:allowMissing:)	static func pointe
 JSONCommands	type.method	JSONCommand.query(_:options:)	static func query(_ filter: String, options: QueryOptions = .init()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.render(_:)	static func render(_ format: RenderFormat = .html()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.schemaCheck(resources:)	static func schemaCheck(resources: [String : [UInt8]] = [:]) -> JSONCommand
+JSONCommands	type.method	JSONCommand.schemaExample(seed:resources:assertsFormats:provenance:layout:)	static func schemaExample(seed: UInt64? = nil, resources: [String : [UInt8]] = [:], assertsFormats: Bool = false, provenance: Bool = false, layout: Layout = .standard) -> JSONCommand
 JSONCommands	type.method	JSONCommand.stream(_:framing:numberStyle:)	static func stream(_ mode: StreamMode, framing: Framing? = nil, numberStyle: NumberStyle = .normalized) -> JSONCommand
 JSONCommands	type.method	JSONCommand.types(framing:enumLimit:formats:options:)	static func types(framing: Framing? = nil, enumLimit: Int = 0, formats: Bool = false, options: TypesOptions = .init()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.typesFromSchema(options:)	static func typesFromSchema(options: TypesOptions = .init()) -> JSONCommand

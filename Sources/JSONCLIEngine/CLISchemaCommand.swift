@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 import JSON
 import JSONSchema
+import JSONSchemaExamples
 import JSONFilterRuntime
 
 package enum CLISchemaCommand {
     package static func run(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
-        if arguments.positionals.first == "infer" { return try infer(arguments, host: host, context: &context) }
-        guard !inferenceOptions.contains(where: { arguments.options[$0] != nil }) else { throw CLIError(.usage, "invalidSchemaOption") }
+        let form = arguments.positionals.first ?? ""
+        let command = CLICommandTable.command("schema")
+        for name in Array(arguments.options.keys) + arguments.repeated.map(\.0) {
+            if let forms = command?.option(name)?.forms, !forms.contains(form) { throw CLIError(.usage, "invalidSchemaOption") }
+        }
+        if form == "infer" { return try infer(arguments, host: host, context: &context) }
+        if form == "example" { return try example(arguments, host: host, context: &context) }
         let provider = arguments.positionals.first == "provider"
         var purpose: JSONSchemaProviderProfile?
         let schemaPath: String
@@ -28,30 +34,12 @@ package enum CLISchemaCommand {
             schemaPath = arguments.positionals[2]
         } else {
             guard arguments.positionals.count == 2, arguments.positionals[0] == "check" else { throw CLIError(.usage, "invalidSchemaCommand") }
-            guard arguments.options["name"] == nil && arguments.options["description"] == nil else { throw CLIError(.usage, "invalidSchemaOption") }
             schemaPath = arguments.positionals[1]
         }
-        let resourcePaths = try arguments.repeated.map { pair -> String in
-            let parts = pair.1.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            guard pair.0 == "resource", parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { throw CLIError(.usage, "invalidResource") }
-            try context.work(UInt64(pair.1.utf8.count)); return String(parts[1])
-        }
-        let inputs = [schemaPath] + resourcePaths + [arguments.options["limits-file"]].compactMap { $0 }
-        guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
+        let inputs = try inputPaths(schemaPath, arguments, context: &context)
         let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
         let raw = try CLIInput(path: schemaPath, host: host).document(context: &context)
-        try context.domain(.schemaCompilation)
-        var documents: [JSONSchemaDocument] = []
-        for pair in arguments.repeated {
-            let parts = pair.1.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            try context.meter.resetValueBounds()
-            let resource = try CLIInput(path: String(parts[1]), host: host).document(context: &context)
-            try context.domain(.schemaCompilation)
-            let uri = try JSONSchemaURI.parse(String(parts[0]), relativeTo: nil, meter: &context.meter)
-            try context.meter.retain(32)
-            documents.append(try JSONSchemaDocument(resource, retrievalURI: uri, meter: &context.meter))
-        }
-        let registry = try JSONSchemaRegistry.checked(documents, meter: &context.meter)
+        let registry = try registry(arguments, host: host, context: &context)
         if let purpose {
             var limits: JSONSchemaProviderLimits = context.limits.profileName == "conservative" ? .conservative : context.limits.profileName == "offline" ? .offline : .balanced
             limits.json = context.meter.limits
@@ -75,12 +63,84 @@ package enum CLISchemaCommand {
         try output.finish(inputs: inputs, context: &context)
         return 0
     }
-    private static let inferenceOptions = ["framing", "strict", "enum-limit", "formats", "bounds", "examples", "tuples", "compact", "indent", "tab"]
+    /// The schema, its resources and the limits file; at most one of them is standard input.
+    private static func inputPaths(_ schemaPath: String, _ arguments: CLIArguments, context: inout CLIJobContext) throws -> [String] {
+        let resourcePaths = try arguments.repeated.map { pair -> String in
+            let parts = pair.1.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard pair.0 == "resource", parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { throw CLIError(.usage, "invalidResource") }
+            try context.work(UInt64(pair.1.utf8.count)); return String(parts[1])
+        }
+        let inputs = [schemaPath] + resourcePaths + [arguments.options["limits-file"]].compactMap { $0 }
+        guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
+        return inputs
+    }
+    /// Reads the `--resource` documents that ``inputPaths(_:_:context:)`` has checked.
+    private static func registry(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> JSONSchemaRegistry {
+        try context.domain(.schemaCompilation)
+        var documents: [JSONSchemaDocument] = []
+        for pair in arguments.repeated {
+            let parts = pair.1.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            try context.meter.resetValueBounds()
+            let resource = try CLIInput(path: String(parts[1]), host: host).document(context: &context)
+            try context.domain(.schemaCompilation)
+            let uri = try JSONSchemaURI.parse(String(parts[0]), relativeTo: nil, meter: &context.meter)
+            try context.meter.retain(32)
+            documents.append(try JSONSchemaDocument(resource, retrievalURI: uri, meter: &context.meter))
+        }
+        return try JSONSchemaRegistry.checked(documents, meter: &context.meter)
+    }
+
+    /// Writes a value only after the validator has accepted it. Every way to end without
+    /// one is a failure with its own code, see ``CLIDiagnostics``.
+    private static func example(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
+        guard arguments.positionals.count <= 2 else { throw CLIError(.usage, "invalidSchemaCommand") }
+        var seed: UInt64?
+        if let text = arguments.options["seed"] {
+            guard text.utf8.allSatisfy({ (48...57).contains($0) }), let value = UInt64(text) else { throw CLIError(.usage, "invalidSeed") }
+            seed = value
+        }
+        let schemaPath = arguments.positionals.count == 2 ? arguments.positionals[1] : "-"
+        let inputs = try inputPaths(schemaPath, arguments, context: &context)
+        let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
+        let raw = try CLIInput(path: schemaPath, host: host).document(context: &context)
+        let registry = try registry(arguments, host: host, context: &context)
+        let schema = JSONSchemaOptions(limits: context.meter.limits, formatAssertion: arguments.options["assert-formats"] != nil)
+        var options = JSONSchemaExampleOptions(limits: context.meter.limits, compilationOptions: schema, validationOptions: schema)
+        if let text = arguments.options["max-attempts"] {
+            guard text.utf8.allSatisfy({ (48...57).contains($0) }), let value = UInt64(text), value > 0, value < .max else { throw CLIError(.usage, "invalidMaxAttempts") }
+            options.maximumAttempts = value
+        }
+        try context.meter.resetValueBounds()
+        let document = try JSONSchemaDocument(raw, meter: &context.meter)
+        let generator = try JSONSchemaExampleGenerator(document: document, registry: registry, options: options, meter: &context.meter)
+        try context.domain(.core); try context.meter.resetValueBounds()
+        // Without a seed the smallest candidates in a fixed order; a seed varies the choice.
+        let result = try generator.generate(seed: seed ?? 0, profile: seed == nil ? .minimal : .demonstration, meter: &context.meter)
+        var value = result.value
+        if arguments.options["provenance"] != nil {
+            let provenance = try CLIEngine.object([
+                ("generator", .string(result.generatorVersion)), ("profile", .string(seed == nil ? "minimal" : "demonstration")),
+                // Text, because a seed can exceed what other JSON software reads exactly.
+                ("seed", .string(String(result.seed))), ("attempts", .number(JSONNumber(integer: result.attempts))),
+                ("schemaDigest", try digest(result.schemaDigestAlgorithm, result.sourceSnapshotDigest, context: &context)),
+                ("corpusDigest", try digest(result.corpusDigestAlgorithm, result.corpusDigest, context: &context)),
+                ("policyDigest", try digest(result.policyDigestAlgorithm, result.policyDigest, context: &context)),
+                ("traceDigest", try digest(result.traceDigestAlgorithm, result.traceDigest, context: &context))], context: &context)
+            value = try CLIEngine.object([
+                ("value", result.value), ("valid", .boolean(result.validation.isValid)),
+                ("formatsAsserted", .boolean(result.validationOptions.formatAssertion)), ("provenance", provenance)], context: &context)
+        }
+        try CLIEngine.emit(value, arguments: arguments, output: output, context: &context)
+        try output.finish(inputs: inputs, context: &context)
+        return 0
+    }
+    private static func digest(_ algorithm: String, _ value: String, context: inout CLIJobContext) throws -> JSON {
+        try CLIEngine.object([("algorithm", .string(algorithm)), ("value", .string(value))], context: &context)
+    }
 
     /// Describes the records of all inputs in one schema. Records are read one at a time
     /// and released, so memory grows with the schema.
     private static func infer(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
-        guard arguments.repeated.isEmpty, arguments.options["name"] == nil, arguments.options["description"] == nil else { throw CLIError(.usage, "invalidSchemaOption") }
         var options = JSONSchemaInferenceOptions(limits: context.meter.limits)
         options.closesObjects = arguments.options["strict"] != nil
         options.detectsFormats = arguments.options["formats"] != nil

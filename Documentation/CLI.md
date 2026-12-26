@@ -287,6 +287,40 @@ sample. The third form describes the elements of an array instead of the array.
 In-process it is `JSONCommand.inferSchema(options:)`, and `JSONSchemaInference` in
 JSONSchema. See [ADR 0019](Decisions/0019-schema-inference.md).
 
+## Writing an example for a schema (`schema example`, 2.2)
+
+`schema example` writes a value for a schema, for a test, a request or a form. The value
+is written only after the validator accepted it.
+
+```sh
+swift-json schema example order.schema.json
+swift-json schema example --seed 7 --compact order.schema.json
+swift-json schema example --provenance order.schema.json --output example.json
+```
+
+| Option | Effect |
+| --- | --- |
+| `--seed N` | vary the value, 0 through 2^64 - 1. The same version, schema, options and seed give the same value; two seeds may give the same one. Without a seed: small values in a fixed order |
+| `--assert-formats` | check known formats, too. Values are constructed for `email` only |
+| `--max-attempts N` | give up after validating N candidates, default 16 |
+| `--provenance` | write `value`, `valid`, `formatsAsserted` and `provenance` (generator version, seed, attempts, digests) |
+| `--resource URI=PATH` | offline schema resource, as for `schema check` |
+| `--compact`, `--indent`, `--tab` | layout, as for `format` |
+
+Without a value nothing is written, and the code says why:
+
+| Code | Exit | Meaning |
+| --- | --- | --- |
+| `schemaExample.unsatisfiable` | 5 | the schema accepts no value at all, such as `false` |
+| `schemaExample.unsupportedFeature` | 5 | the generator cannot construct for this schema, for example with `$dynamicRef` |
+| `schemaExample.searchExhausted` | 6 | no candidate was valid. This says nothing about whether a valid value exists |
+| `limitExceeded` and other resource codes | 6 | the work limits stopped the search |
+
+Optional members are usually left out, and `format` is not checked unless asked, as in
+`validate`. In-process it is `JSONCommand.schemaExample(...)`, and
+`JSONSchemaExampleGenerator` in JSONSchemaExamples. See
+[ADR 0021](Decisions/0021-schema-example-command.md).
+
 ## Generating Swift types (`types`, 2.2)
 
 `types` writes one Swift file with `Codable` types. By default it reads data, infers a
@@ -397,6 +431,7 @@ rather than later.
 | `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing`, `--number-style` (2.1) | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
 | `schema infer` (2.2) | `values` (default), `document`, `ndjson` | JSON Schema + LF | `--strict`, `--formats`, `--enum-limit`, `--bounds`, `--examples`, `--tuples`, layout options | JSONSchema |
+| `schema example` (2.2) | schema file | JSON value + LF | `--seed`, `--assert-formats`, `--max-attempts`, `--provenance`, `--resource`, layout options | JSONSchemaExamples |
 | `types` (2.2) | `values` (default), `document`, `ndjson`; one schema with `--from-schema` | Swift source | `--from-schema`, `--root-name`, `--public`, `--numbers`, `--enum-limit`, `--formats` | JSONCodeGen |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
 | `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
