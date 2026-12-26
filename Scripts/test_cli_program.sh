@@ -41,6 +41,14 @@ check schema-valid 0 '{
   "truncated": false
 }' validate --schema schema.json valid.json
 env -i "PATH=$work/path" swift-json validate --schema schema.json invalid.json >/dev/null 2>&1 && { echo "FAILED schema-invalid"; exit 1; }
+check schema-infer 0 '{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"id":{"type":"string"}},"required":["id"]}' schema infer --compact valid.json
+env -i "PATH=$work/path" swift-json schema example schema.json >example.json
+check schema-example 0 '{
+  "valid": true,
+  "issues": [],
+  "truncated": false
+}' validate --schema schema.json example.json
+env -i "PATH=$work/path" swift-json types valid.json | grep -q 'struct Root' || { echo "FAILED types"; exit 1; }
 echo '{"b":[1,2]}' >input.json
 check query 0 '3' query '.b | add' <input.json
 check jsonpath 0 '{"path":"$['"'b'"'][1]","value":2}' jsonpath '$.b[1]' <input.json
