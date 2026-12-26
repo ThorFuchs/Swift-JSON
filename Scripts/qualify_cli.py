@@ -39,7 +39,7 @@ def main():
         t swift-json stream --limits offline ''; t swift-json schema provider ''; t swift-json validate --schema ''"""
         completed = subprocess.run(['bash', '--noprofile', '--norc', '-c', probe], capture_output=True, timeout=30, cwd=temp)
         rows.append({'id': 'completions-bash-answers', 'command': ['bash', '-c', 'source complete.bash; …'], 'exit_code': completed.returncode, 'expected_exit': 0,
-                     'status': 'passed' if completed.stdout == b'stream\n--theme\ndark\n--slurpfile\ncheck cat array\nopenai-format openai-tool\n\n' and not completed.stderr else 'failed'})
+                     'status': 'passed' if completed.stdout == b'stream\n--theme\ndark\n--slurpfile\ncheck cat array\nopenai-format openai-tool anthropic-format anthropic-tool gemini-format mcp-tool\n\n' and not completed.stderr else 'failed'})
         if rows[-1]['status'] == 'failed': print('completions-bash-answers', completed, flush=True)
         run('missing-command', [], exit=2, expected=b'')
         run('unknown-option', ['format','--unknown'], exit=2, expected=b'')
@@ -99,6 +99,8 @@ def main():
         run('schema-example', ['schema','example','-c'], b'{"type":"object","properties":{"id":{"type":"integer","minimum":5}},"required":["id"]}', expected=b'{"id":5}\n')
         run('schema-example-unsatisfiable', ['schema','example'], b'false', exit=5, expected=b'', check=lambda p: b'schemaExample.unsatisfiable' in p.stderr)
         run('schema-example-exhausted', ['schema','example','--max-attempts','3'], b'{"type":"string","pattern":"^(a|b)+c$"}', exit=6, expected=b'', check=lambda p: b'schemaExample.searchExhausted' in p.stderr)
+        run('schema-provider-anthropic', ['schema','provider','anthropic-format','-'], b'{"type":"object","additionalProperties":false}', expected=b'{"type":"json_schema","schema":{"type":"object","additionalProperties":false}}\n')
+        run('schema-provider-unenforced', ['schema','provider','gemini-format','-'], b'{"type":"string","minLength":1}', exit=1, check=lambda p: [i['code'] for i in json.loads(p.stdout)['issues']] == ['unenforcedKeyword'])
         run('types-from-data', ['types','--root-name','User'], b'{"id":1}\n{"id":2,"first_name":"a"}', check=lambda p: b'struct User: Codable' in p.stdout and b'case firstName = "first_name"' in p.stdout)
         run('types-from-schema', ['types','--from-schema','--public'], b'{"type":"array","items":{"type":"integer"}}', check=lambda p: p.stdout.endswith(b'public typealias Root = [Int]\n'))
         run('types-invalid-name', ['types','--root-name','class'], b'{}', exit=2, expected=b'')

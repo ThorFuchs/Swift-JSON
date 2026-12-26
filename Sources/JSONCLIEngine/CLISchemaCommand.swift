@@ -21,16 +21,20 @@ package enum CLISchemaCommand {
             switch arguments.positionals[1] {
             case "openai-format": purpose = .openAIResponsesFormatV1
             case "openai-tool": purpose = .openAIResponsesFunctionV1
+            case "anthropic-format": purpose = .anthropicMessagesFormatV1
+            case "anthropic-tool": purpose = .anthropicMessagesToolV1
+            case "gemini-format": purpose = .geminiInteractionsFormatV1
+            case "mcp-tool": purpose = .mcpToolV1
             case "apple-check": throw CLIError(.usage, "capabilityUnavailable")
             default: throw CLIError(.usage, "unknownSchemaCommand")
             }
-            guard let name = arguments.options["name"], !name.isEmpty else { throw CLIError(.usage, "providerNameRequired") }
-            var count: UInt64 = 0
-            for byte in name.utf8 {
-                try context.work(); count += 1
-                guard (65...90).contains(byte) || (97...122).contains(byte) || (48...57).contains(byte) || byte == 95 || byte == 45 else { throw CLIError(.usage, "invalidProviderName") }
+            if purpose!.isNamed {
+                guard let name = arguments.options["name"], !name.isEmpty else { throw CLIError(.usage, "providerNameRequired") }
+                try context.work(UInt64(name.utf8.count))
+                guard purpose!.accepts(name: name) else { throw CLIError(.usage, "invalidProviderName") }
+            } else if arguments.options["name"] != nil || arguments.options["description"] != nil {
+                throw CLIError(.usage, "providerNameUnused")
             }
-            guard count <= 64 else { throw CLIError(.usage, "invalidProviderName") }
             schemaPath = arguments.positionals[2]
         } else {
             guard arguments.positionals.count == 2, arguments.positionals[0] == "check" else { throw CLIError(.usage, "invalidSchemaCommand") }
@@ -46,7 +50,7 @@ package enum CLISchemaCommand {
             let bridge = JSONProviderSchema(profile: purpose, limits: limits)
             let value: JSON, status: Int32
             do {
-                value = try bridge.prepare(raw, name: arguments.options["name"]!, description: arguments.options["description"], registry: registry, meter: &context.meter)
+                value = try bridge.prepare(raw, name: arguments.options["name"], description: arguments.options["description"], registry: registry, meter: &context.meter)
                 status = 0
             } catch JSONSchemaProviderFailure.incompatible(let compatibility) {
                 value = try compatibilityJSON(compatibility, context: &context); status = 1

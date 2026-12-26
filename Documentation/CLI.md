@@ -40,7 +40,7 @@ Reports retain cumulative work and remaining allowances. Logical retained bytes 
 not cap RSS or caller/SDK instructions. Exact division needs an explicit finite
 scale and rounding policy when the mathematical result repeats.
 
-Offline `schema provider openai-format|openai-tool` commands check frozen local
+Offline `schema provider` commands check frozen local
 profiles and construct request fragments. They make no API request or remote
 acceptance guarantee. Apple model/schema helpers and full CLI/WASI execution remain
 outside the qualified CLI scope. Apple/Linux acceptance receipts identify actual
@@ -321,6 +321,35 @@ Optional members are usually left out, and `format` is not checked unless asked,
 `JSONSchemaExampleGenerator` in JSONSchemaExamples. See
 [ADR 0021](Decisions/0021-schema-example-command.md).
 
+## Checking a schema for an AI provider (`schema provider`, more profiles in 2.2)
+
+`schema provider` checks a schema against the documented rules of one provider and writes
+the fragment for the request. It makes no request and changes nothing in the schema.
+
+```sh
+swift-json schema provider anthropic-format order.schema.json
+swift-json schema provider mcp-tool --name create_order order.schema.json
+```
+
+| Profile | Writes | Rules read |
+| --- | --- | --- |
+| `openai-format`, `openai-tool` | Responses `text.format`, one function tool | 2026-10-15 |
+| `anthropic-format`, `anthropic-tool` | Messages `output_config.format`, one tool with `strict: true` | 2026-12-26 |
+| `gemini-format` | Interactions `response_format` | 2026-12-26 |
+| `mcp-tool` | one tool of a `tools/list` result | specification 2026-07-28 |
+
+- `--name` is required, except for `anthropic-format` and `gemini-format`. Their requests
+  have no place for a name, so it is refused there.
+- Exit 1 comes with a list of issues. `unsupportedKeyword` is refused by the service
+  according to its documentation. `unenforcedKeyword` is accepted without effect, such as
+  `minLength`. `unverified: true` marks what the documentation does not mention.
+- `$schema` is one of those for all profiles but `mcp-tool`. Remove it from an inferred
+  schema first: `swift-json query 'del(.["$schema"])' schema.json`.
+- Exit 0 is no promise that the service accepts the schema. Size and complexity limits
+  are not checked.
+
+See [ADR 0022](Decisions/0022-provider-profiles.md).
+
 ## Generating Swift types (`types`, 2.2)
 
 `types` writes one Swift file with `Codable` types. By default it reads data, infers a
@@ -434,6 +463,8 @@ rather than later.
 | `schema example` (2.2) | schema file | JSON value + LF | `--seed`, `--assert-formats`, `--max-attempts`, `--provenance`, `--resource`, layout options | JSONSchemaExamples |
 | `types` (2.2) | `values` (default), `document`, `ndjson`; one schema with `--from-schema` | Swift source | `--from-schema`, `--root-name`, `--public`, `--numbers`, `--enum-limit`, `--formats` | JSONCodeGen |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
+| `schema provider anthropic-format` / `gemini-format` (2.2) | schema file | request fragment | `--resource` | JSONSchema |
+| `schema provider anthropic-tool` / `mcp-tool` (2.2) | schema file | tool definition | `--name`, `--description`, `--resource` | JSONSchema |
 | `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
 
 All commands share `--limits`, `--limits-file`, `--output`/`--overwrite`,

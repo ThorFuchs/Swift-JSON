@@ -19,16 +19,58 @@ public struct JSONSchemaProviderProfile: RawRepresentable, Hashable, Sendable, C
     public static let openAIResponsesFormatV1 = Self(rawValue: "openai.responses.text-format.v1")
     /// One OpenAI Responses function tool, using the documented base-model subset.
     public static let openAIResponsesFunctionV1 = Self(rawValue: "openai.responses.function.v1")
+    /// Contents of Anthropic Messages `output_config.format`, using the documented subset.
+    public static let anthropicMessagesFormatV1 = Self(rawValue: "anthropic.messages.output-format.v1")
+    /// One Anthropic Messages tool with `strict: true`, using the documented subset.
+    public static let anthropicMessagesToolV1 = Self(rawValue: "anthropic.messages.strict-tool.v1")
+    /// Contents of Gemini Interactions `response_format`, using the documented subset.
+    public static let geminiInteractionsFormatV1 = Self(rawValue: "gemini.interactions.response-format.v1")
+    /// One Model Context Protocol tool definition with its `inputSchema`.
+    public static let mcpToolV1 = Self(rawValue: "mcp.tools.definition.v1")
     /// The profiles this release implements.
-    public static var supported: [Self] { [.openAIResponsesFormatV1, .openAIResponsesFunctionV1] }
+    public static var supported: [Self] {
+        [.openAIResponsesFormatV1, .openAIResponsesFunctionV1, .anthropicMessagesFormatV1, .anthropicMessagesToolV1,
+         .geminiInteractionsFormatV1, .mcpToolV1]
+    }
     /// Whether this release implements the profile's rules.
     public var isSupported: Bool { Self.supported.contains(self) }
     /// The policy revision; changing provider documentation never changes a profile at runtime.
-    public var revision: String { isSupported ? "2026-10-15.v1" : "unknown" }
+    ///
+    /// It starts with the date on which the documentation was read; for the Model Context
+    /// Protocol it is the version of the specification.
+    public var revision: String {
+        switch self {
+        case .openAIResponsesFormatV1, .openAIResponsesFunctionV1: "2026-10-15.v1"
+        case .anthropicMessagesFormatV1, .anthropicMessagesToolV1, .geminiInteractionsFormatV1: "2026-12-26.v1"
+        case .mcpToolV1: "2026-07-28.v1"
+        default: "unknown"
+        }
+    }
     /// The provider described by these local rules: the spelling's first component.
     public var provider: String { String(rawValue.prefix { $0 != "." }) }
     /// Qualified capability category; fine-tuned and unspecified model behavior is not inferred.
-    public var capabilityCategory: String { isSupported ? "documented-base-model-subset" : "unknown" }
+    public var capabilityCategory: String {
+        switch self {
+        case .openAIResponsesFormatV1, .openAIResponsesFunctionV1: "documented-base-model-subset"
+        case .anthropicMessagesFormatV1, .anthropicMessagesToolV1, .geminiInteractionsFormatV1: "documented-subset"
+        case .mcpToolV1: "protocol-specification"
+        default: "unknown"
+        }
+    }
+    /// Whether the fragment carries a name and an optional description.
+    ///
+    /// Formats of Anthropic and Gemini have no place for them; use
+    /// ``JSONProviderSchema/fragment(_:registry:)`` there.
+    public var isNamed: Bool { self != .anthropicMessagesFormatV1 && self != .geminiInteractionsFormatV1 }
+    /// The documented name rules. Model Context Protocol only recommends its rule, which
+    /// this local check applies.
+    package func accepts(name: String) -> Bool {
+        let isOpenAI = self == .openAIResponsesFormatV1 || self == .openAIResponsesFunctionV1
+        return (1...(isOpenAI ? 64 : 128)).contains(name.utf8.count) && name.utf8.allSatisfy {
+            (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 95 || $0 == 45 || $0 == 46 && self == .mcpToolV1
+        }
+    }
+    var requiresObjectRoot: Bool { self == .anthropicMessagesToolV1 || self == .mcpToolV1 }
 }
 
 /// Additional finite admission capacities; existing JSON limits also apply cumulatively.
@@ -91,7 +133,7 @@ public struct JSONSchemaProviderIssueCode: RawRepresentable, Hashable, Sendable,
     public init(rawValue: String) { self.rawValue = rawValue }
     /// The stable spelling.
     public var description: String { rawValue }
-    /// A strict Responses schema must declare an object root without a root union.
+    /// The profile needs an object root; a strict Responses schema also allows no root union.
     public static let objectRootRequired = Self(rawValue: "objectRootRequired")
     /// An object must explicitly forbid additional properties.
     public static let closedObjectRequired = Self(rawValue: "closedObjectRequired")
@@ -111,6 +153,14 @@ public struct JSONSchemaProviderIssueCode: RawRepresentable, Hashable, Sendable,
     public static let profileCapacity = Self(rawValue: "profileCapacity")
     /// A Boolean schema is outside the strict subset, except object closure declarations.
     public static let booleanSchema = Self(rawValue: "booleanSchema")
+    /// The service accepts the keyword but does not hold the model to it.
+    public static let unenforcedKeyword = Self(rawValue: "unenforcedKeyword")
+    /// Keywords that are supported alone are not supported together.
+    public static let unsupportedCombination = Self(rawValue: "unsupportedCombination")
+    /// A pattern uses regular expression syntax outside the documented subset.
+    public static let unsupportedPattern = Self(rawValue: "unsupportedPattern")
+    /// The schema refers back to itself in a way the profile does not support.
+    public static let recursiveReference = Self(rawValue: "recursiveReference")
 }
 
 /// One exact typed schema location and fixed explanation, with no rejected value payload.
@@ -124,7 +174,7 @@ public struct JSONSchemaProviderIssue: Sendable {
     /// Fixed explanation independent of caller-controlled text.
     public var explanation: String {
         switch code {
-        case .objectRootRequired: "A strict Responses root must explicitly declare object type without a root union or reference."
+        case .objectRootRequired: "The root must explicitly declare object type; a strict Responses root also allows no union or reference."
         case .closedObjectRequired: "Every object declaration must explicitly set additionalProperties to false."
         case .allPropertiesRequired: "Every declared property must be required; omitted and nullable have different meanings."
         case .unsupportedKeyword: "This keyword is outside the selected strict subset."
@@ -134,6 +184,10 @@ public struct JSONSchemaProviderIssue: Sendable {
         case .nonProductiveReference: "A reference/combinator cycle has no qualified productive declaration."
         case .profileCapacity: "A frozen ceiling or conservative UTF-8/declaration-depth rule was exceeded."
         case .booleanSchema: "Boolean schemas are outside this strict subset."
+        case .unenforcedKeyword: "The service accepts this keyword without enforcing it; check the value in the application."
+        case .unsupportedCombination: "These keywords are not supported together in one schema object."
+        case .unsupportedPattern: "Backreferences, look-around and word boundaries are outside the supported pattern syntax."
+        case .recursiveReference: "This reference leads back to an enclosing schema in a way the profile does not support."
         default: "This declaration is outside the selected provider profile."
         }
     }

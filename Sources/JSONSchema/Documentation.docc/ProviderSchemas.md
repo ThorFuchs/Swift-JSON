@@ -33,8 +33,35 @@ for compilation, profile checking, metadata, envelope and any owned output copie
 one finite operation. Separate public calls have separate budgets; carry remaining
 work explicitly, and end the application operation if a stage throws.
 
-Optional means absent; nullable means a present null. The strict profile requires all
-properties to be required and objects to declare a properties map and be closed. It rejects incompatible schemas
+## Profiles of other providers
+
+| Profile | Fragment | Source |
+|---|---|---|
+| ``JSONSchemaProviderProfile/anthropicMessagesFormatV1`` | Messages `output_config.format` | [Schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), read 2026-12-26 |
+| ``JSONSchemaProviderProfile/anthropicMessagesToolV1`` | One Messages tool with `strict: true` | The same rules |
+| ``JSONSchemaProviderProfile/geminiInteractionsFormatV1`` | Interactions `response_format` | [Structured output](https://aistudio.google.com/docs/structured-output), read 2026-12-26 |
+| ``JSONSchemaProviderProfile/mcpToolV1`` | One tool of a `tools/list` result | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), version 2026-07-28 |
+
+The formats of Anthropic and Gemini have no name, so they use another call:
+
+```swift
+let format = try JSONProviderSchema(profile: .anthropicMessagesFormatV1).fragment(document)
+let tool = try JSONProviderSchema(profile: .mcpToolV1).fragment(document, name: "create_order")
+```
+
+An issue says how the service treats a declaration. ``JSONSchemaProviderIssueCode/unsupportedKeyword``
+is documented as refused. ``JSONSchemaProviderIssueCode/unenforcedKeyword`` is accepted, but the
+model is not held to it, so the application has to check the value. An issue with
+``JSONSchemaProviderIssue/unverified`` is about something the documentation does not mention,
+such as `$schema`. All of them make the schema incompatible.
+
+Not checked are limits on size and complexity, additional limits of older models, and
+conflicts between the branches of `allOf` beyond their types.
+
+## The strict OpenAI profiles
+
+Optional means absent; nullable means a present null. These profiles require all
+properties to be required and objects to declare a properties map and be closed. They reject incompatible schemas
 instead of adding required/default/null or dropping constraints. Native compilation,
 profile compatibility and remote service acceptance are different outcomes.
 ``JSONSchemaProviderCompatibility`` retains bounded typed paths and an explicit
