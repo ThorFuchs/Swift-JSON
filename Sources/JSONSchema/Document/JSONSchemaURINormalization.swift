@@ -73,6 +73,10 @@ package enum JSONSchemaURINormalization {
         var output: [UInt8] = []
         func emit(_ byte: UInt8, meter: inout JSONWorkMeter) throws { try meter.work(); try meter.retain(1); output.append(byte) }
         for i in 0..<pathStart { try emit(bytes[i], meter: &meter) }
+        // Without an authority, a path that starts with // would read as one.
+        if normalizedAuthority == nil && parts.count > 2 && parts[0].isEmpty && parts[1].isEmpty {
+            try emit(47, meter: &meter); try emit(46, meter: &meter)
+        }
         for (i, range) in parts.enumerated() {
             if i > 0 { try emit(47, meter: &meter) }
             for index in range { try emit(bytes[index], meter: &meter) }
