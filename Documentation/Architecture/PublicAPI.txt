@@ -1023,6 +1023,39 @@ JSON	typealias	JSONObject.Element	typealias Element = JSONMember
 JSON	typealias	JSONObject.Index	typealias Index = Int
 JSONBridges	init	JSON.init(foundationObject:limits:)	init(foundationObject: Any, limits: JSONLimits = .balanced) throws
 JSONBridges	method	JSON.foundationObject(limits:)	func foundationObject(limits: JSONLimits = .balanced) throws -> Any
+JSONCodeGen	conformsTo	JSONSwiftGenerator	Swift.Sendable
+JSONCodeGen	conformsTo	JSONSwiftGenerator	Swift.SendableMetatype
+JSONCodeGen	conformsTo	JSONSwiftOptions	Swift.Sendable
+JSONCodeGen	conformsTo	JSONSwiftOptions	Swift.SendableMetatype
+JSONCodeGen	conformsTo	JSONSwiftOptions.Access	Swift.Equatable
+JSONCodeGen	conformsTo	JSONSwiftOptions.Access	Swift.Hashable
+JSONCodeGen	conformsTo	JSONSwiftOptions.Access	Swift.RawRepresentable
+JSONCodeGen	conformsTo	JSONSwiftOptions.Access	Swift.Sendable
+JSONCodeGen	conformsTo	JSONSwiftOptions.Access	Swift.SendableMetatype
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.CaseIterable
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.Equatable
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.Hashable
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.RawRepresentable
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.Sendable
+JSONCodeGen	conformsTo	JSONSwiftOptions.NumberType	Swift.SendableMetatype
+JSONCodeGen	enum	JSONSwiftOptions.Access	enum Access
+JSONCodeGen	enum	JSONSwiftOptions.NumberType	enum NumberType
+JSONCodeGen	enum.case	JSONSwiftOptions.Access.internal	case `internal`
+JSONCodeGen	enum.case	JSONSwiftOptions.Access.public	case `public`
+JSONCodeGen	enum.case	JSONSwiftOptions.NumberType.decimal	case decimal
+JSONCodeGen	enum.case	JSONSwiftOptions.NumberType.double	case double
+JSONCodeGen	enum.case	JSONSwiftOptions.NumberType.jsonNumber	case jsonNumber
+JSONCodeGen	init	JSONSwiftGenerator.init(options:)	init(options: JSONSwiftOptions = .init())
+JSONCodeGen	init	JSONSwiftOptions.init(rootName:limits:)	init(rootName: String = "Root", limits: JSONLimits = .balanced)
+JSONCodeGen	method	JSONSwiftGenerator.source(for:)	func source(for schema: JSONSchemaDocument) throws -> String
+JSONCodeGen	property	JSONSwiftGenerator.options	var options: JSONSwiftOptions
+JSONCodeGen	property	JSONSwiftOptions.access	var access: Access
+JSONCodeGen	property	JSONSwiftOptions.limits	var limits: JSONLimits
+JSONCodeGen	property	JSONSwiftOptions.numbers	var numbers: NumberType
+JSONCodeGen	property	JSONSwiftOptions.rootName	var rootName: String
+JSONCodeGen	property	JSONSwiftOptions.usesFormatTypes	var usesFormatTypes: Bool
+JSONCodeGen	struct	JSONSwiftGenerator	struct JSONSwiftGenerator
+JSONCodeGen	struct	JSONSwiftOptions	struct JSONSwiftOptions
 JSONCommands	conformsTo	JSONCommand	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand	Swift.Sendable
@@ -1072,6 +1105,15 @@ JSONCommands	conformsTo	JSONCommand.Theme	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand.Theme	Swift.RawRepresentable
 JSONCommands	conformsTo	JSONCommand.Theme	Swift.Sendable
 JSONCommands	conformsTo	JSONCommand.Theme	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.TypesOptions	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.TypesOptions	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.TypesOptions	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.TypesOptions	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.TypesOptions.Numbers	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.TypesOptions.Numbers	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.TypesOptions.Numbers	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.TypesOptions.Numbers	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.TypesOptions.Numbers	Swift.SendableMetatype
 JSONCommands	conformsTo	JSONCommandFailure	Swift.CustomStringConvertible
 JSONCommands	conformsTo	JSONCommandFailure	Swift.Equatable
 JSONCommands	conformsTo	JSONCommandFailure	Swift.Error
@@ -1106,6 +1148,7 @@ JSONCommands	enum	JSONCommand.Presentation	enum Presentation
 JSONCommands	enum	JSONCommand.RenderFormat	enum RenderFormat
 JSONCommands	enum	JSONCommand.StreamMode	enum StreamMode
 JSONCommands	enum	JSONCommand.Theme	enum Theme
+JSONCommands	enum	JSONCommand.TypesOptions.Numbers	enum Numbers
 JSONCommands	enum	JSONCommandFailure.Category	enum Category
 JSONCommands	enum	JSONCommandLimits	enum JSONCommandLimits
 JSONCommands	enum.case	JSONCommand.DiffFormat.mergePatch	case mergePatch
@@ -1129,6 +1172,9 @@ JSONCommands	enum.case	JSONCommand.StreamMode.check	case check
 JSONCommands	enum.case	JSONCommand.Theme.dark	case dark
 JSONCommands	enum.case	JSONCommand.Theme.light	case light
 JSONCommands	enum.case	JSONCommand.Theme.system	case system
+JSONCommands	enum.case	JSONCommand.TypesOptions.Numbers.decimal	case decimal
+JSONCommands	enum.case	JSONCommand.TypesOptions.Numbers.double	case double
+JSONCommands	enum.case	JSONCommand.TypesOptions.Numbers.jsonNumber	case jsonNumber
 JSONCommands	enum.case	JSONCommandFailure.Category.cancelled	case cancelled
 JSONCommands	enum.case	JSONCommandFailure.Category.compile	case compile
 JSONCommands	enum.case	JSONCommandFailure.Category.input	case input
@@ -1141,6 +1187,7 @@ JSONCommands	enum.case	JSONCommandLimits.conservative	case conservative
 JSONCommands	enum.case	JSONCommandLimits.offline	case offline
 JSONCommands	init	JSONCommand.InferenceOptions.init()	init()
 JSONCommands	init	JSONCommand.QueryOptions.init()	init()
+JSONCommands	init	JSONCommand.TypesOptions.init()	init()
 JSONCommands	init	JSONCommand.init(arguments:files:)	init(arguments: [String], files: [String : [UInt8]] = [:])
 JSONCommands	method	JSONCommand.allowingComments()	func allowingComments() -> JSONCommand
 JSONCommands	method	JSONCommand.requiringIJSON()	func requiringIJSON() -> JSONCommand
@@ -1170,6 +1217,9 @@ JSONCommands	property	JSONCommand.QueryOptions.rawOutput	var rawOutput: Bool
 JSONCommands	property	JSONCommand.QueryOptions.slurp	var slurp: Bool
 JSONCommands	property	JSONCommand.QueryOptions.sortKeys	var sortKeys: Bool
 JSONCommands	property	JSONCommand.QueryOptions.variables	var variables: [String : String]
+JSONCommands	property	JSONCommand.TypesOptions.isPublic	var isPublic: Bool
+JSONCommands	property	JSONCommand.TypesOptions.numbers	var numbers: Numbers
+JSONCommands	property	JSONCommand.TypesOptions.rootName	var rootName: String
 JSONCommands	property	JSONCommand.arguments	var arguments: [String]
 JSONCommands	property	JSONCommand.files	var files: [String : [UInt8]]
 JSONCommands	property	JSONCommand.name	var name: String? { get }
@@ -1192,6 +1242,7 @@ JSONCommands	property	JSONCommandResult.outputText	var outputText: String { get 
 JSONCommands	struct	JSONCommand	struct JSONCommand
 JSONCommands	struct	JSONCommand.InferenceOptions	struct InferenceOptions
 JSONCommands	struct	JSONCommand.QueryOptions	struct QueryOptions
+JSONCommands	struct	JSONCommand.TypesOptions	struct TypesOptions
 JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
@@ -1210,6 +1261,8 @@ JSONCommands	type.method	JSONCommand.query(_:options:)	static func query(_ filte
 JSONCommands	type.method	JSONCommand.render(_:)	static func render(_ format: RenderFormat = .html()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.schemaCheck(resources:)	static func schemaCheck(resources: [String : [UInt8]] = [:]) -> JSONCommand
 JSONCommands	type.method	JSONCommand.stream(_:framing:numberStyle:)	static func stream(_ mode: StreamMode, framing: Framing? = nil, numberStyle: NumberStyle = .normalized) -> JSONCommand
+JSONCommands	type.method	JSONCommand.types(framing:enumLimit:formats:options:)	static func types(framing: Framing? = nil, enumLimit: Int = 0, formats: Bool = false, options: TypesOptions = .init()) -> JSONCommand
+JSONCommands	type.method	JSONCommand.typesFromSchema(options:)	static func typesFromSchema(options: TypesOptions = .init()) -> JSONCommand
 JSONCommands	type.method	JSONCommand.validate(schema:resources:maxIssues:)	static func validate(schema: [UInt8], resources: [String : [UInt8]] = [:], maxIssues: Int? = nil) -> JSONCommand
 JSONCommands	type.property	JSONCommand.Layout.standard	static let standard: JSONCommand.Layout
 JSONDSLCore	conformsTo	JSONContentChoice	JSONSchemaNodesContent

@@ -426,7 +426,7 @@ class HarnessTests(unittest.TestCase):
                     graph.write_text(json.dumps(dict(module=dict(name='JSONInspection'), symbols=[symbol])))
                     with self.assertRaisesRegex(ValueError, 'Non-public symbol'):
                         documentation_catalog.public_symbols(graphs)
-            self.assertEqual(len(documentation_catalog.CATALOGS), 15)
+            self.assertEqual(len(documentation_catalog.CATALOGS), 16)
 
     def test_store_requires_exact_engine_vectors_runtime_and_compiler_primary_diagnostics(self):
         log = store_markers()

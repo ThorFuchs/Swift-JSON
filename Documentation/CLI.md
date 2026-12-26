@@ -287,6 +287,38 @@ sample. The third form describes the elements of an array instead of the array.
 In-process it is `JSONCommand.inferSchema(options:)`, and `JSONSchemaInference` in
 JSONSchema. See [ADR 0019](Decisions/0019-schema-inference.md).
 
+## Generating Swift types (`types`, 2.2)
+
+`types` writes one Swift file with `Codable` types. By default it reads data, infers a
+schema and generates from that, so the types decode every record it read. With
+`--from-schema` the input is a JSON Schema 2020-12.
+
+```sh
+swift-json types --root-name User users.ndjson
+swift-json types --from-schema --public schema.json --output Models.swift
+swift-json stream array list.json | swift-json types --root-name Element
+```
+
+| Option | Effect |
+| --- | --- |
+| `--from-schema` | read one schema instead of data |
+| `--root-name NAME` | name of the type for the whole document, default `Root` |
+| `--public` | `public` types, structs with a public initializer |
+| `--numbers decimal`, `double`, `json-number` | type of numbers with a fraction, default `Decimal`; integers are `Int` |
+| `--framing`, `--enum-limit N` | for data, as for `schema infer` |
+| `--formats` | for data: `Date`, `UUID` and `URL` where every string allows it. A schema's own formats always count |
+
+- `first_name` becomes `firstName` with a `CodingKeys` entry. Elements of `addresses`
+  are an `Address`, nested in the type that uses them. Targets of `$ref` are top-level types.
+- Where Swift has no matching type, such as a string or a number, the member is a `JSON`
+  value with a comment that says why.
+- `Date` needs a coder with the date strategy `.iso8601`.
+- `--enum-limit` copies values from the data into the source.
+
+In-process it is `JSONCommand.types(...)` and `JSONCommand.typesFromSchema(options:)`; the
+generator is `JSONSwiftGenerator` in JSONCodeGen. See
+[ADR 0020](Decisions/0020-swift-type-generation.md).
+
 ## Input for other JSON software (2.1)
 
 `format`, `validate` and `stream` accept `--i-json`. It refuses valid JSON outside
@@ -365,6 +397,7 @@ rather than later.
 | `stream cat` / `stream array` | as above / root array | compact JSON + LF per record | `--framing`, `--number-style` (2.1) | JSONStreaming |
 | `schema check` | schema file | compile metadata | `--resource` | JSONSchema |
 | `schema infer` (2.2) | `values` (default), `document`, `ndjson` | JSON Schema + LF | `--strict`, `--formats`, `--enum-limit`, `--bounds`, `--examples`, `--tuples`, layout options | JSONSchema |
+| `types` (2.2) | `values` (default), `document`, `ndjson`; one schema with `--from-schema` | Swift source | `--from-schema`, `--root-name`, `--public`, `--numbers`, `--enum-limit`, `--formats` | JSONCodeGen |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
 | `render` | one document | HTML, text or Markdown | `--format`, `--presentation`, `--theme`, `--layout`, preview options | JSONRendering |
 

@@ -37,6 +37,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Everyday | [Render standalone inspection HTML](../../Sources/JSONRendering/Documentation.docc/DeveloperTasks.md) | JSON, JSONRendering |
 | Everyday | [Author a typed JSON value](../../Sources/JSONValueDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONValueDSL |
 | Everyday | [Run a swift-json command in your app](../../Sources/JSONCommands/Documentation.docc/DeveloperTasks.md) | JSON, JSONCommands |
+| Everyday | [Generate Swift types from data](../../Sources/JSONCodeGen/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONCodeGen |
 | Control | [Traverse one typed subtree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Transform values into ordered output](../../Sources/JSONTransform/Documentation.docc/DeveloperTasks.md) | JSON, JSONTransform |
 | Control | [Compare Basic and Detailed diagnostics](../../Sources/JSONSchema/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema |
@@ -391,6 +392,33 @@ print("DX-A run-commands PASS")
 **Boundary.** Commands read only the document and the files they carry; nothing touches the file system or the process. Failures are results with a category, code and exit status, and get() throws them.
 
 [Product guide: JSONCommands](../../Sources/JSONCommands/Documentation.docc/RunningCommands.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideRunCommands/main.swift)
+
+### Generate Swift types from data
+
+Products: `JSON`, `JSONSchema`, `JSONCodeGen`. Imports: `JSON`, `JSONSchema`, `JSONCodeGen`.
+
+Infer a schema from sample records and write Codable types that decode them.
+
+```swift
+// SPDX-License-Identifier: Apache-2.0
+import JSON
+import JSONSchema
+import JSONCodeGen
+
+struct WitnessFailure: Error {}
+func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
+let records = try JSONParser().parse(#"[{"id":1,"first_name":"Ada"},{"id":2,"first_name":null,"tags":["x"]}]"#).arrayValue ?? []
+let schema = try JSONSchemaInference.infer(from: records)
+let source = try JSONSwiftGenerator(options: .init(rootName: "User")).source(for: schema)
+try expect(source.contains("struct User: Codable, Hashable, Sendable {"))
+try expect(source.contains("var id: Int\n") && source.contains("var firstName: String?\n") && source.contains("var tags: [String]?\n"))
+try expect(source.contains(#"case firstName = "first_name""#))
+print("DX-A generate-swift-types PASS")
+```
+
+**Boundary.** The types express structure only: rules such as minimum or pattern need the schema. What Swift types cannot express becomes a JSON value with a comment.
+
+[Product guide: JSONCodeGen](../../Sources/JSONCodeGen/Documentation.docc/GeneratingTypes.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideGenerateSwiftTypes/main.swift)
 
 ## Control
 

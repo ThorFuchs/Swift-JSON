@@ -24,6 +24,7 @@ let package = Package(
             .product(name: "JSONValueDSL", package: "Swift-JSON"),
             .product(name: "JSONSchemaDSL", package: "Swift-JSON"),
             .product(name: "JSONCommands", package: "Swift-JSON"),
+            .product(name: "JSONCodeGen", package: "Swift-JSON"),
         ]),
         .executableTarget(name: "PlatformFloorConsumer", dependencies: ["FloorProbe"]),
     ],

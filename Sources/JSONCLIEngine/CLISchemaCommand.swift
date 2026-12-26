@@ -81,8 +81,6 @@ package enum CLISchemaCommand {
     /// and released, so memory grows with the schema.
     private static func infer(_ arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> Int32 {
         guard arguments.repeated.isEmpty, arguments.options["name"] == nil, arguments.options["description"] == nil else { throw CLIError(.usage, "invalidSchemaOption") }
-        guard let framing = CLIInputFraming(rawValue: arguments.options["framing"] ?? "values"),
-              [.document, .values, .ndjson].contains(framing) else { throw CLIError(.usage, "invalidInputFraming") }
         var options = JSONSchemaInferenceOptions(limits: context.meter.limits)
         options.closesObjects = arguments.options["strict"] != nil
         options.detectsFormats = arguments.options["formats"] != nil
@@ -94,6 +92,15 @@ package enum CLISchemaCommand {
         let inputs = files + [arguments.options["limits-file"]].compactMap { $0 }
         guard inputs.filter({ $0 == "-" }).count <= 1 else { throw CLIError(.usage, "repeatedStdin") }
         let output = try CLIOutput(destination: arguments.options["output"], overwrite: arguments.overwrite, inputs: inputs, host: host, context: &context)
+        let schema = try inferredSchema(of: files, options: options, arguments: arguments, host: host, context: &context)
+        try CLIEngine.emit(schema.raw, arguments: arguments, output: output, context: &context)
+        try output.finish(inputs: inputs, context: &context)
+        return 0
+    }
+    /// Reads every record of the files and describes them together. Shared with `types`.
+    static func inferredSchema(of files: [String], options: JSONSchemaInferenceOptions, arguments: CLIArguments, host: any CLIHost, context: inout CLIJobContext) throws -> JSONSchemaDocument {
+        guard let framing = CLIInputFraming(rawValue: arguments.options["framing"] ?? "values"),
+              [.document, .values, .ndjson].contains(framing) else { throw CLIError(.usage, "invalidInputFraming") }
         var evidence = try JSONSchemaEvidence(options: options, meter: &context.meter)
         var cursor = CLIInputCursor(files: files, framing: framing, syntax: context.syntax, host: host)
         defer { try? cursor.close(context: &context) }
@@ -102,12 +109,9 @@ package enum CLISchemaCommand {
             try record.release(context: &context)
         }
         try context.domain(.core)
-        let schema = try evidence.document(meter: &context.meter)
-        try CLIEngine.emit(schema.raw, arguments: arguments, output: output, context: &context)
-        try output.finish(inputs: inputs, context: &context)
-        return 0
+        return try evidence.document(meter: &context.meter)
     }
-    private static func count(_ name: String, _ arguments: CLIArguments) throws -> Int {
+    static func count(_ name: String, _ arguments: CLIArguments) throws -> Int {
         guard let text = arguments.options[name] else { return 0 }
         guard !text.isEmpty, text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { throw CLIError(.usage, "invalidInferenceCount") }
         return value
