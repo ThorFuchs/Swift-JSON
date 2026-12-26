@@ -2708,8 +2708,10 @@ JSONSchema	method	JSONProviderSchema.check(_:registry:)	func check(_ schema: JSO
 JSONSchema	method	JSONProviderSchema.check(_:registry:statistics:)	func check(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> JSONSchemaProviderCompatibility
 JSONSchema	method	JSONProviderSchema.fragment(_:name:description:registry:)	func fragment(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> JSON
 JSONSchema	method	JSONProviderSchema.fragment(_:name:description:registry:statistics:)	func fragment(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> JSON
+JSONSchema	method	JSONProviderSchema.fragment(_:registry:)	func fragment(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> JSON
 JSONSchema	method	JSONProviderSchema.fragmentBytes(_:name:description:registry:)	func fragmentBytes(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty) throws -> [UInt8]
 JSONSchema	method	JSONProviderSchema.fragmentBytes(_:name:description:registry:statistics:)	func fragmentBytes(_ schema: JSONSchemaDocument, name: String, description: String? = nil, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> [UInt8]
+JSONSchema	method	JSONProviderSchema.fragmentBytes(_:registry:)	func fragmentBytes(_ schema: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> [UInt8]
 JSONSchema	method	JSONSchemaCompilationFailure.structuredDiagnostic(includeLocation:limits:)	func structuredDiagnostic(includeLocation: Bool = false, limits: JSONLimits = .balanced) throws -> JSONStructuredDiagnostic
 JSONSchema	method	JSONSchemaCompiler.compile(_:registry:)	func compile(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty) throws -> CompiledJSONSchema
 JSONSchema	method	JSONSchemaCompiler.compile(_:registry:statistics:)	func compile(_ document: JSONSchemaDocument, registry: JSONSchemaRegistry = .empty, statistics: inout JSONOperationStatistics) throws -> CompiledJSONSchema
@@ -2788,6 +2790,7 @@ JSONSchema	property	JSONSchemaProviderLimits.referenceEdges	var referenceEdges: 
 JSONSchema	property	JSONSchemaProviderLimits.schemaNodes	var schemaNodes: UInt64
 JSONSchema	property	JSONSchemaProviderProfile.capabilityCategory	var capabilityCategory: String { get }
 JSONSchema	property	JSONSchemaProviderProfile.description	var description: String { get }
+JSONSchema	property	JSONSchemaProviderProfile.isNamed	var isNamed: Bool { get }
 JSONSchema	property	JSONSchemaProviderProfile.isSupported	var isSupported: Bool { get }
 JSONSchema	property	JSONSchemaProviderProfile.provider	var provider: String { get }
 JSONSchema	property	JSONSchemaProviderProfile.rawValue	let rawValue: String
@@ -2845,12 +2848,20 @@ JSONSchema	type.property	JSONSchemaProviderIssueCode.externalReference	static le
 JSONSchema	type.property	JSONSchemaProviderIssueCode.nonProductiveReference	static let nonProductiveReference: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.objectRootRequired	static let objectRootRequired: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.profileCapacity	static let profileCapacity: JSONSchemaProviderIssueCode
+JSONSchema	type.property	JSONSchemaProviderIssueCode.recursiveReference	static let recursiveReference: JSONSchemaProviderIssueCode
+JSONSchema	type.property	JSONSchemaProviderIssueCode.unenforcedKeyword	static let unenforcedKeyword: JSONSchemaProviderIssueCode
+JSONSchema	type.property	JSONSchemaProviderIssueCode.unsupportedCombination	static let unsupportedCombination: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.unsupportedFormat	static let unsupportedFormat: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.unsupportedKeyword	static let unsupportedKeyword: JSONSchemaProviderIssueCode
+JSONSchema	type.property	JSONSchemaProviderIssueCode.unsupportedPattern	static let unsupportedPattern: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.unverifiedDeclaration	static let unverifiedDeclaration: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderLimits.balanced	static var balanced: `Self` { get }
 JSONSchema	type.property	JSONSchemaProviderLimits.conservative	static var conservative: `Self` { get }
 JSONSchema	type.property	JSONSchemaProviderLimits.offline	static var offline: `Self` { get }
+JSONSchema	type.property	JSONSchemaProviderProfile.anthropicMessagesFormatV1	static let anthropicMessagesFormatV1: JSONSchemaProviderProfile
+JSONSchema	type.property	JSONSchemaProviderProfile.anthropicMessagesToolV1	static let anthropicMessagesToolV1: JSONSchemaProviderProfile
+JSONSchema	type.property	JSONSchemaProviderProfile.geminiInteractionsFormatV1	static let geminiInteractionsFormatV1: JSONSchemaProviderProfile
+JSONSchema	type.property	JSONSchemaProviderProfile.mcpToolV1	static let mcpToolV1: JSONSchemaProviderProfile
 JSONSchema	type.property	JSONSchemaProviderProfile.openAIResponsesFormatV1	static let openAIResponsesFormatV1: JSONSchemaProviderProfile
 JSONSchema	type.property	JSONSchemaProviderProfile.openAIResponsesFunctionV1	static let openAIResponsesFunctionV1: JSONSchemaProviderProfile
 JSONSchema	type.property	JSONSchemaProviderProfile.supported	static var supported: [`Self`] { get }
