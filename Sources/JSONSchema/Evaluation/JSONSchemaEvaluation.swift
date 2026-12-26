@@ -28,11 +28,12 @@ package struct JSONSchemaEvaluation {
         let resource = plan.programs[node].resource
         if !scope.isEmpty { try meter.work(UInt64(scope.count)); try meter.retain(UInt64(scope.count)*8) }
         if !scope.contains(resource) { try meter.retain(8); bytes += 8; nextScope.append(resource) }
-        for frame in ancestors {
-            try meter.work(); guard frame.node == node else { continue }
-            if try equalPath(frame.path,path,meter: &meter), frame.scope.count == nextScope.count {
+        // Visit ancestors by index: iterating the array by value would copy every frame.
+        for index in ancestors.indices {
+            try meter.work(); guard ancestors[index].node == node else { continue }
+            if try equalPath(ancestors[index].path,path,meter: &meter), ancestors[index].scope.count == nextScope.count {
                 var equal = true
-                for i in nextScope.indices { try meter.work(); if frame.scope[i] != nextScope[i] { equal = false; break } }
+                for i in nextScope.indices { try meter.work(); if ancestors[index].scope[i] != nextScope[i] { equal = false; break } }
                 if equal { throw JSONSchemaEvaluationFailure(.nonproductiveReference) }
             }
         }
@@ -436,7 +437,7 @@ package struct JSONSchemaEvaluation {
         if let boolean = program.boolean { return boolean ? nil : 0 }
         return try unsatisfied(program,instance,from: 0,meter: &meter)
     }
-    private func decidesInPlace(_ program: JSONSchemaNodeProgram, _ frame: Frame) -> Bool {
+    private func decidesInPlace(_ program: JSONSchemaNodeProgram, _ frame: borrowing Frame) -> Bool {
         // Annotations and detailed output describe every application, so they need its frame.
         program.isLeaf && !options.collectAnnotations && frame.detail == nil
     }
@@ -504,8 +505,8 @@ package struct JSONSchemaEvaluation {
         }
         return nil
     }
-    private func trace(_ frame: Frame, keyword: Keyword, token: JSONKey?, meter: inout JSONWorkMeter) throws -> [JSONKey] {
-        var result = frame.trace
+    private func trace(_ parent: [JSONKey], keyword: Keyword, token: JSONKey?, meter: inout JSONWorkMeter) throws -> [JSONKey] {
+        var result = parent
         if !result.isEmpty { try meter.work(UInt64(result.count)); try meter.retain(UInt64(result.count)*16) }
         try meter.retain(16); result.append(try JSONKey(keyword.rawValue,meter: &meter))
         if let token { try meter.retain(16); result.append(token) }
@@ -639,7 +640,7 @@ package struct JSONSchemaEvaluation {
             if var request = try dispatch(step,frame: &frames[top],depth: frames.count,meter: &meter) {
                 if request.unsatisfied == nil {
                     let program = plan.programs[request.child.target]
-                    if decidesInPlace(program,frames[top]) {
+                    if program.isLeaf && !options.collectAnnotations && frames[top].detail == nil {
                         request.unsatisfied = try unsatisfiedLeaf(program,request.instance,depth: frames.count,meter: &meter)
                         if request.unsatisfied == nil {
                             var satisfied = Frame.Outcome()
@@ -651,7 +652,7 @@ package struct JSONSchemaEvaluation {
                 var path = frames[top].path
                 if !path.isEmpty { try meter.work(UInt64(path.count)); try meter.retain(UInt64(path.count)*16) }
                 if let component = request.component { try meter.retain(16); path.append(component) }
-                let trace = try trace(frames[top],keyword: request.child.keyword,token: request.child.token,meter: &meter)
+                let trace = try trace(frames[top].trace,keyword: request.child.keyword,token: request.child.token,meter: &meter)
                 var next = try makeFrame(node: request.child.target,instance: request.instance,path: path,trace: trace,scope: frames[top].scope,
                                          returning: request.returning,ancestors: frames,meter: &meter)
                 try meter.release(UInt64(trace.count + path.count)*16)
@@ -670,7 +671,7 @@ package struct JSONSchemaEvaluation {
     /// A request for one member or item. Nil when the child is a satisfied leaf: it was decided in place, so the
     /// caller continues its loop without scheduling a step or a frame.
     private func request(_ child: JSONSchemaPlan.Child, _ instance: JSON, _ component: JSONLocationComponent, returning: Frame.Return,
-                         frame: Frame, depth: Int, meter: inout JSONWorkMeter) throws -> Request? {
+                         frame: borrowing Frame, depth: Int, meter: inout JSONWorkMeter) throws -> Request? {
         let program = plan.programs[child.target]
         var unsatisfied: Int?
         if decidesInPlace(program,frame) {

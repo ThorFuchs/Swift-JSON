@@ -19,6 +19,7 @@ package struct JSONSchemaPlan: Sendable {
         case definitions, dependencies
         /// One hash lookup instead of the synthesized raw-value search over every case.
         private static let byName = Dictionary(uniqueKeysWithValues: allCases.map { ($0.rawValue, $0) })
+        private static let longestName = allCases.reduce(0) { Swift.max($0, $1.rawValue.utf8.count) }
         /// Keywords that `JSONSchemaAssertions.test` decides; every other keyword passes it.
         package var isAssertion: Bool {
             switch self {
@@ -29,7 +30,12 @@ package struct JSONSchemaPlan: Sendable {
             }
         }
         package static func classify(_ key: JSONKey, meter: inout JSONWorkMeter) throws -> Self? {
-            for byte in key.string.utf8 { try meter.work(); if byte > 127 { return nil } }
+            // One bulk charge per key instead of one per byte. Longer keys and non-ASCII keys are
+            // never keywords (the ASCII check keeps canonical equivalents such as U+212A out).
+            let utf8 = key.string.utf8
+            if !utf8.isEmpty { try meter.work(UInt64(utf8.count)) }
+            guard utf8.count <= longestName else { return nil }
+            for byte in utf8 where byte > 127 { return nil }
             return byName[key.string]
         }
     }
