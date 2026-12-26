@@ -81,7 +81,7 @@ The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1
    `swift-json types` (#184). TypeScript may follow.
 3. `@JSONSchema` macro in Swift-JSON-Macros, on the same type model.
 4. Verified schema examples: `swift-json schema example` (CLI04, #163).
-5. Provider schema profiles for Anthropic, Gemini and MCP (#230).
+5. Provider schema profiles for Anthropic, Gemini and MCP tools (#230).
 6. Built-in RFC 3986 resolver for schema IDs (#158): compare with Foundation first,
    then decide.
 7. Agent and CI qualification (CLI05, #164), which closes the CLI epic (#137).

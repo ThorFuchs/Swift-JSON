@@ -794,8 +794,8 @@ Versioned release assets identify the exact qualified platform and source scope.
 ### Offline provider fragments (available since 1.5.0)
 
 The released CLI supports `swift-json schema provider openai-format schema.json --name summary`
-and `openai-tool`. The public JSONSchema facade `JSONProviderSchema` (named `OpenAIJSONSchemaBridge`
-before 2.0) checks a frozen provider profile, today the strict OpenAI Responses base-model subset,
+and `openai-tool`; since 2.2 also `anthropic-format`, `anthropic-tool`, `gemini-format` and `mcp-tool`. The public JSONSchema facade `JSONProviderSchema` (named `OpenAIJSONSchemaBridge`
+before 2.0) checks a frozen provider profile, the documented schema rules of one API on one date,
 and returns native request fragments, with exact values and finite cumulative statistics. It makes no requests and never rewrites optional properties, keys or numbers.
 Incompatibility exits1; operational errors remain errors. Apple schema/model bridges are separate.
 See the [provider contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and

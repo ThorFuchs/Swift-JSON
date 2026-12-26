@@ -76,6 +76,7 @@ package struct JSONSchemaProviderInspection {
     private func lookup(_ object: JSONObject, _ key: String, meter: inout JSONWorkMeter) throws -> JSON? { try object.lookup(key, meter: &meter) }
 
     mutating func inspect(_ compiled: CompiledJSONSchema, meter: inout JSONWorkMeter) throws -> JSONSchemaProviderCompatibility {
+        guard profile == .openAIResponsesFormatV1 || profile == .openAIResponsesFunctionV1 else { return try inspectRules(compiled, meter: &meter) }
         let plan = compiled.plan, rootDocument = plan.nodes[plan.root].document
         struct Frame { let node: Int; let path: [JSONLocationComponent]; let depth: UInt64 }
         try meter.retain(64)
@@ -263,7 +264,7 @@ package struct JSONSchemaProviderInspection {
             }
         }
     }
-    private func typedPath(_ pointer: JSONPointer, raw: JSON, meter: inout JSONWorkMeter) throws -> [JSONLocationComponent] {
+    func typedPath(_ pointer: JSONPointer, raw: JSON, meter: inout JSONWorkMeter) throws -> [JSONLocationComponent] {
         var current = raw, path: [JSONLocationComponent] = []
         for token in pointer.tokens {
             try meter.work(); try meter.retain(32)

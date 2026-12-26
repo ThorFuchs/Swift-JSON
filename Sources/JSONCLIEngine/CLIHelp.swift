@@ -122,10 +122,11 @@ package enum CLIHelp {
             Usage: swift-json schema check SCHEMA [--resource URI=PATH] [OPTIONS]
             Compiles one offline Draft 2020-12 object/Boolean schema and emits
             completed metadata. This command does not validate an instance or fetch.
-            schema provider openai-format|openai-tool SCHEMA --name NAME
-            Optional --description TEXT and explicit --resource URI=PATH.
-            Frozen strict Responses base-model profiles preserve declarations unchanged.
-            Success emits a native text.format fragment or flat function tool. Incompatible
+            schema provider openai-format|openai-tool|anthropic-tool|mcp-tool SCHEMA --name NAME
+            schema provider anthropic-format|gemini-format SCHEMA
+            Optional --description TEXT (with --name) and explicit --resource URI=PATH.
+            Frozen profiles of the documented rules preserve declarations unchanged.
+            Success emits the fragment for the request, or one MCP tool definition. Incompatible
             or unverified schemas emit bounded compatibility issues and exit 1.
             These local helpers make no API requests and do not guarantee service acceptance.
             schema infer [INPUT...] [OPTIONS]
