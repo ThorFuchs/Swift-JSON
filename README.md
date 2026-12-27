@@ -33,6 +33,16 @@ what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 
 ## What's new
 
+Swift-JSON 2.2 ([release notes](Documentation/ReleaseNotes/2.2.0.md)):
+
+- **Schemas from data.** `JSONSchemaInference.infer(from:)` and `swift-json schema infer`
+  derive a JSON Schema that every sample satisfies.
+- **Swift types.** The new product JSONCodeGen and `swift-json types` write `Codable` types
+  for a schema or for data.
+- **Examples and AI providers.** `swift-json schema example` writes a value that passes the
+  schema, and `schema provider` checks schemas for Anthropic, Gemini and MCP tools, too.
+- **Speed.** Compiling a schema is up to twice as fast.
+
 Swift-JSON 2.1 ([release notes](Documentation/ReleaseNotes/2.1.0.md)) adds to 2.0 without changing its API:
 
 - **Differences.** `JSONMergePatch.difference` computes RFC 7396 merge patches, and
@@ -180,9 +190,9 @@ Swift: [install it](Documentation/CLI.md#install-without-swift-21).
 
 Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
-`JSONSchemaDSL`, `JSONFoundationModels` or (2.1) `JSONCommands` in the same way when needed. A local checkout can use
+`JSONSchemaDSL`, `JSONFoundationModels`, `JSONCommands` or (2.2) `JSONCodeGen` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 2.x
-releases from 2.0.0; require `from: "2.1.0"` when you use the 2.1 additions, and `exact: "2.1.0"` when reproducing this release.
+releases from 2.0.0; require `from: "2.2.0"` when you use the 2.2 additions, and `exact: "2.2.0"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
@@ -687,17 +697,18 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONTransform](https://thorfuchs.github.io/Swift-JSON/JSONTransform/documentation/jsontransform/),
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/),
-[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/) and
-[JSONCommands](https://thorfuchs.github.io/Swift-JSON/JSONCommands/documentation/jsoncommands/).
+[JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/),
+[JSONCommands](https://thorfuchs.github.io/Swift-JSON/JSONCommands/documentation/jsoncommands/) and
+[JSONCodeGen](https://thorfuchs.github.io/Swift-JSON/JSONCodeGen/documentation/jsoncodegen/).
 The site documents the latest stable release and publishes only after the complete required Native CI matrix passes.
-For the exact 2.1.0 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.1.0/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.1.0/Swift-JSON-2.1.0-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.1.0/Swift-JSON-2.1.0-DocC.MANIFEST.sha256).
+For the exact 2.2.0 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.2.0/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.2.0/Swift-JSON-2.2.0-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.2.0/Swift-JSON-2.2.0-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 2.1.0 includes fifteen catalogs: fourteen library references and the
+Release 2.2.0 includes sixteen catalogs: fifteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -743,7 +754,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the fourteen libraries in 2.1.0. It provides strict
+`swift-json` accompanies the fifteen libraries in 2.2.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
@@ -764,7 +775,7 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 2.1.0 has fourteen libraries plus the executable, with no external root
+Release 2.2.0 has fifteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
 with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
@@ -787,7 +798,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. Release 2.1.0 reports `2.1.0`
+deterministic source digest. Release 2.2.0 reports `2.2.0`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 
