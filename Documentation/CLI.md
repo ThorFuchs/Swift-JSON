@@ -162,6 +162,30 @@ The scripts are static text: completing never starts `swift-json`. Write them ag
 an update. The argument parser, `help`, `capabilities` and the completions share one
 command table ([ADR 0017](Decisions/0017-cli-command-table.md)).
 
+## In scripts, CI jobs and agents
+
+CI runs the program as a script would (`Scripts/qualify_cli_workflows.py`) and holds it to
+these rules. The checks read the commands and options from `capabilities --json`, so they
+cover new ones too.
+
+- A command that fails on its arguments, or on an input that is missing or malformed from
+  the start, writes nothing to standard output. With `--diagnostics=json`, standard error
+  is one JSON object with `category` and `code`. The exit status is one of the declared.
+- Commands that write record by record keep what they wrote before a later failure. Use
+  `--output` to get all or nothing.
+- In a pipe, use `set -o pipefail`. Otherwise the shell reports only the last command.
+- A reader that closes the pipe early ends the command with status 7, an interrupt with
+  130. A file named by `--output` then keeps its old content.
+
+```sh
+set -eo pipefail
+swift-json schema infer --framing ndjson --strict records.ndjson --output record.schema.json
+swift-json validate --schema record.schema.json new-record.json
+swift-json diff --check expected.json actual.json
+```
+
+The same script compares the results of 14 filters with `jq` where it is installed.
+
 ## Commands as a library (JSONCommands, 2.1)
 
 Every command is also available in-process through the `JSONCommands` product,
