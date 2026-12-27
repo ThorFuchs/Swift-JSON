@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A schema that is an identical copy of a built-in Draft 2020-12 meta-schema, with its official `$id`, now compiles and stands in for the built-in copy, as in Bowtie's meta-schema benchmark. Before, it failed with an identifier conflict. A different document under an official identifier still fails.
+
 ## 2.2.0 — Schemas and Swift types from data (2026-12-27)
 
 Minor release: additions only, the 2.0 API is unchanged. Release notes: [2.2.0](Documentation/ReleaseNotes/2.2.0.md).
