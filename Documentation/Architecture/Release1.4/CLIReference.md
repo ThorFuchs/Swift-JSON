@@ -11,10 +11,10 @@ swift build -c release --product swift-json
 .build/release/swift-json --version --json
 ```
 
-Install the executable with its complete `Swift-JSON_JSONSchema.bundle` sibling,
-including all nine pinned Draft2020-12 files. Copying only the binary does not
-constitute a qualified schema installation. Preserve LICENSE, NOTICE and third
-party notices when redistributing. Initial distribution is a reproducible source
+Since 2.3 the executable is self-contained: the nine pinned Draft 2020-12
+meta-schemas are compiled in ([ADR 0025](../../Decisions/0025-embedded-meta-schemas.md));
+earlier releases needed the `Swift-JSON_JSONSchema.bundle` sibling. Preserve LICENSE,
+NOTICE and third party notices when redistributing. Initial distribution is a reproducible source
 archive; no Homebrew entry, PATH mutation, `jq` alias or binary publication is made.
 
 | Command | Completed behavior |

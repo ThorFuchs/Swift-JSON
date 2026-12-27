@@ -81,14 +81,11 @@ checked arithmetic. Counter exemptions add no narrowing conversions.
 
 ## Deploying schema resources
 
-Ship the copied `Swift-JSON_JSONSchema.bundle` directory beside the WASI command.
-Pass an absolute guest command path as argv[0] and preopen its containing directory
-at that guest path. Preserve all nine pinned Draft2020-12 files and notices.
-The package resolves this documented sibling directly on WASI, avoiding SDK
-Bundle.main discovery, which can trap without a preopen. Missing resources,
-permissions or an invalid command path throw schemaCompilation/metaSchema;
-resource exhaustion and cancellation keep their distinct operational errors.
-Apple and Linux continue to use their existing SwiftPM bundle discovery.
+Since 2.3 the nine pinned Draft 2020-12 meta-schemas are compiled into the
+`JSONSchema` module ([ADR 0025](../Decisions/0025-embedded-meta-schemas.md)). A WASI
+command needs no resource directory, preopen or particular argv[0] for them, and
+Bundle discovery is never called. Preserve the notices in `Licenses/` when
+redistributing. Resource exhaustion and cancellation keep their operational errors.
 
 The runnable [public consumer](../../Tools/WasmAudit/README.md) includes a Node
 host and WasmKit commands. Its `--repo` host option is qualification-only access

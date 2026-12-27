@@ -41,9 +41,9 @@
       "original_path": "schema.json",
       "blob_sha": "d5e2d31c3c88e61f4c204cb6616887bba7e105dd",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/schema.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -52,9 +52,9 @@
       "original_path": "meta/applicator.json",
       "blob_sha": "ca69923096f3a2e4fe5eb8152a92d87d146cf021",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/applicator.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -63,9 +63,9 @@
       "original_path": "meta/content.json",
       "blob_sha": "2f6e056a9ac2399582eaf05985a26acf9161f213",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/content.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -74,9 +74,9 @@
       "original_path": "meta/core.json",
       "blob_sha": "dfc092d9646e1ea89e4d771bfcf2a4ca87eeac75",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/core.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -85,9 +85,9 @@
       "original_path": "meta/format-annotation.json",
       "blob_sha": "51ef7ea118c34e8ac3da66c973bae02b9e8325d8",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/format-annotation.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -96,9 +96,9 @@
       "original_path": "meta/format-assertion.json",
       "blob_sha": "5e73fd7571e504990f7a055da960056f07dcdb19",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/format-assertion.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -107,9 +107,9 @@
       "original_path": "meta/meta-data.json",
       "blob_sha": "05cbc22afde5ebe6ba84957ca412277bde1e4b08",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/meta-data.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -118,9 +118,9 @@
       "original_path": "meta/unevaluated.json",
       "blob_sha": "5f62a3ffa20be07dc813d6b8a154fa8451d0dc61",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/unevaluated.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {
@@ -129,9 +129,9 @@
       "original_path": "meta/validation.json",
       "blob_sha": "606b87ba2ec213d63b9e2035a6acc4edcb4b8357",
       "destination": "Sources/JSONSchema/Resources/Draft2020-12/meta/validation.json",
-      "disposition": "Official meta-schema resource copied byte-for-byte; staged native bootstrap and pinned suite qualification completed.",
+      "disposition": "Official meta-schema resource copied byte-for-byte; embedded verbatim in Sources/JSONSchema/Document/JSONSchemaBuiltinMetaSchemas.swift by Scripts/generate_builtin_metaschemas.py (ADR 0025).",
       "attribution": "BSD-3-Clause alternative; full upstream dual BSD/AFL text retained",
-      "validation": "Tests/JSONSchemaTests/DocumentTests.swift",
+      "validation": "Tests/JSONSchemaTests/BuiltinMetaSchemaTests.swift",
       "evidence": "Scripts/ci.py: current native, safety and documentation receipts"
     },
     {

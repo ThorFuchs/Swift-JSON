@@ -34,7 +34,7 @@ JSONSchemaCompiler/JSONSchemaValidator remain the semantic authorities.
 
 A document containing only `$defs` does not select an instance schema. Root the
 requested definition explicitly. Retrieval URIs identify resources; they never
-cause network access. Compilation uses only packaged meta-schemas and your registry.
+cause network access. Compilation uses only the built-in meta-schemas and your registry.
 
 ```swift
 let parser = JSONParser()
