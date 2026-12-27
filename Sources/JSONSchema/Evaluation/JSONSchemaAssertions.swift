@@ -79,6 +79,19 @@ package enum JSONSchemaAssertions {
                 }
             }
             return true
+        case .dependencies:
+            // Only collected when `dependencies` applies; schema entries are applicators.
+            guard let object = instance.objectValue else { return true }
+            for member in declaration.objectValue! {
+                try meter.work()
+                guard let names = member.value.arrayValue else { continue }
+                if try object.lookup(member.key.string, meter: &meter) != nil {
+                    for name in names {
+                        try meter.work(); if try object.lookup(name.stringValue!, meter: &meter) == nil { return false }
+                    }
+                }
+            }
+            return true
         case .uniqueItems:
             guard declaration.booleanValue == true, let array = instance.arrayValue else { return true }
             for i in array.indices {

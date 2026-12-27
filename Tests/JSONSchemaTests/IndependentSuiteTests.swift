@@ -8,7 +8,9 @@ private let schemaSuiteRoot = URL(fileURLWithPath: #filePath).deletingLastPathCo
 private func suiteValue(_ path: URL) throws -> JSON { try JSONParser().parse(Data(contentsOf: path)) }
 @Test func pinnedDraft202012RequiredSuite() throws { try runSchemaSuite(optional: false) }
 @Test func pinnedDraft202012OptionalSemanticSuite() throws { try runSchemaSuite(optional: true) }
-private func runSchemaSuite(optional: Bool) throws {
+/// The two optional files that need behavior from earlier drafts, with that behavior enabled.
+@Test func pinnedDraft202012OptionalCompatibilitySuite() throws { try runSchemaSuite(optional: true, compatibility: true) }
+private func runSchemaSuite(optional: Bool, compatibility: Bool = false) throws {
     let selectionURL = schemaSuiteRoot.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Schema/ResourceSelection.json")
     let selections = try suiteValue(selectionURL).objectValue!["groups"]!.arrayValue!
     var observed = 0, failed = 0, compiled = 0
@@ -17,7 +19,7 @@ private func runSchemaSuite(optional: Bool) throws {
         let fields = selection.objectValue!, file = fields["file"]!.stringValue!
         if file.contains("/optional/") != optional { continue }
         if file.contains("/optional/format/") { continue }
-        if file.hasSuffix("/dependencies-compatibility.json") || file.hasSuffix("/cross-draft.json") { continue }
+        if (file.hasSuffix("/dependencies-compatibility.json") || file.hasSuffix("/cross-draft.json")) != compatibility { continue }
         if file != cachedFile { cachedGroups = try suiteValue(schemaSuiteRoot.appendingPathComponent(file)).arrayValue!; cachedFile = file }
         let group = cachedGroups[try fields["group"]!.numberValue!.integer(as: Int.self)] .objectValue!
         let description = group["description"]!.stringValue!, cases = group["tests"]!.arrayValue!
@@ -27,7 +29,9 @@ private func runSchemaSuite(optional: Bool) throws {
             documents.append(try JSONSchemaDocument(suiteValue(schemaSuiteRoot.appendingPathComponent(path)),retrievalURI: JSONSchemaURI("http://localhost:1234/" + path.dropFirst("remotes/".count))))
         }
         do {
-            let plan = try JSONSchemaCompiler().compile(JSONSchemaDocument(group["schema"]!),registry: JSONSchemaRegistry(documents: documents))
+            var options = JSONSchemaOptions()
+            if compatibility { options.compatibility = [.legacyDependencies, .historicDialects] }
+            let plan = try JSONSchemaCompiler(options: options).compile(JSONSchemaDocument(group["schema"]!),registry: JSONSchemaRegistry(documents: documents))
             compiled += 1
             for item in cases {
                 let test = item.objectValue!; observed += 1
@@ -47,8 +51,8 @@ private func runSchemaSuite(optional: Bool) throws {
             Issue.record("SUITE compilation error \(file): \(description): \(error)")
         }
     }
-    print("SCHEMA_RECEIPT optional=\(optional) observed=\(observed) failures=\(failed) compiled_groups=\(compiled)")
-    #expect(observed == (optional ? 125 : 1301))
+    print("SCHEMA_RECEIPT optional=\(optional) compatibility=\(compatibility) observed=\(observed) failures=\(failed) compiled_groups=\(compiled)")
+    #expect(observed == (compatibility ? 37 : optional ? 125 : 1301))
     #expect(failed == 0)
 }
 
