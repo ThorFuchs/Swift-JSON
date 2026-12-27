@@ -1,8 +1,8 @@
 # Release roadmap
 
-Updated 24 December 2026. The latest published release is
-[2.1.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.1.0)
-([release notes](ReleaseNotes/2.1.0.md)); 1.x continues on `release/1.x` (1.14.0).
+Updated 27 December 2026. The latest published release is
+[2.2.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.2.0)
+([release notes](ReleaseNotes/2.2.0.md)); 1.x continues on `release/1.x` (1.14.0).
 `main` is the 2.x line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
 programme and its gates) is kept at
@@ -74,16 +74,18 @@ The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1
 
 ## 2.2.0 — Schema and models
 
-[Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3), in this order:
+[Milestone 2.2.0](https://github.com/ThorFuchs/Swift-JSON/milestone/3), done on `main` in this order
+([release notes](ReleaseNotes/2.2.0.md)):
 
 1. Infer a JSON Schema from data (#183): `JSONSchemaInference` and `swift-json schema infer`.
 2. Generate Swift types from data or a schema, product `JSONCodeGen` with
    `swift-json types` (#184). TypeScript may follow.
-3. `@JSONSchema` macro in Swift-JSON-Macros, on the same type model.
+3. `@JSONSchema` macro in Swift-JSON-Macros, released there separately.
 4. Verified schema examples: `swift-json schema example` (CLI04, #163).
 5. Provider schema profiles for Anthropic, Gemini and MCP tools (#230).
-6. Built-in RFC 3986 resolver for schema IDs (#158): compare with Foundation first,
-   then decide.
+6. Built-in RFC 3986 resolver for schema IDs (#158), adopted after a comparison with
+   Foundation. Faster schema compilation (PR #252) and opt-in behavior of earlier drafts
+   (PR #250) came in as well.
 7. Agent and CI qualification (CLI05, #164), which closes the CLI epic (#137).
 
 ## 2.3.0 — First binary format
