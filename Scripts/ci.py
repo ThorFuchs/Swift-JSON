@@ -146,6 +146,7 @@ def commands(lane, output):
             ['python3', '-B', 'Scripts/qualify_jsonpath_public.py', '--output', str(output / 'jsonpath-public')],
             ['python3', '-B', 'Scripts/qualify_cli.py', '--binary', '.build/release/swift-json', '--output', str(output / 'subprocess.json')], ['python3', '-B', 'Scripts/qualify_jsonpath_cli.py', '--binary', '.build/release/swift-json', '--output', str(output / 'jsonpath-cli')],
             ['python3', '-B', 'Scripts/qualify_cli_integration.py', '--binary', '.build/release/swift-json', '--output', str(output / 'integration-subprocess.json')], ['python3', '-B', 'Scripts/qualify_cli_limits.py', '--binary', '.build/release/swift-json', '--output', str(output / 'cli-limits.json')],
+            ['python3', '-B', 'Scripts/qualify_cli_workflows.py', '--binary', '.build/release/swift-json', '--output', str(output / 'cli-workflows.json')],
             ['swift', 'build', '-c', 'release', '--package-path', 'Tools/CLIQualification', '--product', 'CLIExactCompare'],
             ['python3', '-B', 'Scripts/qualify_cli_cases.py', '--binary', '.build/release/swift-json', '--comparator', 'Tools/CLIQualification/.build/release/CLIExactCompare', '--gate', 'C1', '--output', str(output / 'foundation-vectors.json')], ['python3', '-B', 'Scripts/qualify_cli_cases.py', '--binary', '.build/release/swift-json', '--comparator', 'Tools/CLIQualification/.build/release/CLIExactCompare', '--gate', 'C2', '--output', str(output / 'vectors.json')],
             ['python3', '-B', 'Scripts/qualify_cli_cases.py', '--binary', '.build/release/swift-json', '--comparator', 'Tools/CLIQualification/.build/release/CLIExactCompare', '--gate', 'C3', '--output', str(output / 'arithmetic-vectors.json')],
@@ -282,6 +283,10 @@ def check_result(command, code, log, events=None):
     if command[:3] == ['python3', '-B', 'Scripts/qualify_cli_limits.py'] and passed:
         data = json.loads(log.strip().splitlines()[-1])
         passed = data['observed'] == data['passed'] == 33 and data['failed'] == 0 and data['metrics'] == 16
+    if command[:3] == ['python3', '-B', 'Scripts/qualify_cli_workflows.py'] and passed:
+        # The cases follow the declared commands and options, so their number may only grow.
+        data = json.loads(log.strip().splitlines()[-1])
+        passed = data['status'] == 'passed' and data['failed'] == 0 and data['observed'] >= 147 and data['skipped'] in (0, 14)
     if command[:3] == ['python3', '-B', 'Scripts/qualify_schema_providers.py'] and passed:
         data = json.loads(log.strip().splitlines()[-1])
         passed = data['status'] == 'passed' and (data['observed'], data['passed'], data['failed']) == (37, 37, 0) and data['input_unchanged'] and data['static_no_network_client_or_model_session'] and len(data['frozen_inputs']) == 6
