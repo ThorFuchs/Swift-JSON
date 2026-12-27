@@ -27,6 +27,14 @@ recognizers use fixed Unicode 13.0.0 nontransitional STD3 UTS46 mapping, NFC and
 IDNA2008/contextual/bidi checks. Content keywords remain metadata and do not
 automatically decode or parse instance content.
 
+Only Draft 2020-12 is processed by default; another `$schema` fails compilation.
+``JSONSchemaOptions/compatibility`` opts into behavior of earlier drafts:
+``JSONSchemaCompatibility/legacyDependencies`` evaluates the Draft 7 `dependencies`
+keyword, and ``JSONSchemaCompatibility/historicDialects`` processes resources that
+declare Draft 7 or Draft 2019-09 under that draft's keywords. What this library would
+read differently from such a draft (an array-form `items`, `$recursiveRef`) still fails
+compilation.
+
 The package-private regex VM targets ECMA-262 11th edition (2020), with fixed
 case-sensitive Unicode u-equivalent behavior and unanchored scalar searches.
 It supports classes/properties, captures/backreferences, counted/greedy/lazy
@@ -123,6 +131,7 @@ An ordinary invalid verdict is a completed evaluation, not a thrown operational 
 ### Evaluation and output
 - ``JSONSchemaValidator``
 - ``JSONSchemaOptions``
+- ``JSONSchemaCompatibility``
 - ``JSONValidationResult``
 - ``JSONDetailedValidationResult``
 - ``JSONValidationIssue``

@@ -2567,6 +2567,14 @@ JSONSchema	conformsTo	JSONEvaluationAnnotation	Swift.Sendable
 JSONSchema	conformsTo	JSONEvaluationAnnotation	Swift.SendableMetatype
 JSONSchema	conformsTo	JSONProviderSchema	Swift.Sendable
 JSONSchema	conformsTo	JSONProviderSchema	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.Equatable
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.ExpressibleByArrayLiteral
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.Hashable
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.OptionSet
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.RawRepresentable
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.Sendable
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONSchemaCompatibility	Swift.SetAlgebra
 JSONSchema	conformsTo	JSONSchemaCompilationFailure	Swift.Equatable
 JSONSchema	conformsTo	JSONSchemaCompilationFailure	Swift.Error
 JSONSchema	conformsTo	JSONSchemaCompilationFailure	Swift.Sendable
@@ -2679,6 +2687,7 @@ JSONSchema	enum.case	JSONValidationOutput.flag	case flag
 JSONSchema	func.op	JSONSchemaURI.==(_:_:)	static func == (a: `Self`, b: `Self`) -> Bool
 JSONSchema	init	JSONEvaluationAnnotation.init(instanceLocation:keywordLocation:absoluteKeywordLocation:keyword:value:)	init(instanceLocation: JSONPointer, keywordLocation: JSONPointer, absoluteKeywordLocation: JSONSchemaURI?, keyword: JSONKey, value: JSON)
 JSONSchema	init	JSONProviderSchema.init(profile:limits:)	init(profile: JSONSchemaProviderProfile, limits: JSONSchemaProviderLimits = .balanced)
+JSONSchema	init	JSONSchemaCompatibility.init(rawValue:)	init(rawValue: UInt8)
 JSONSchema	init	JSONSchemaCompilationFailure.init(_:location:)	init(_ category: Category, location: JSONPointer? = nil)
 JSONSchema	init	JSONSchemaCompiler.init(options:)	init(options: JSONSchemaOptions = .init())
 JSONSchema	init	JSONSchemaDocument.init(_:retrievalURI:limits:)	init(_ document: JSONDocument, retrievalURI: JSONSchemaURI? = nil, limits: JSONLimits = .balanced) throws
@@ -2742,6 +2751,7 @@ JSONSchema	property	JSONEvaluationAnnotation.keywordLocation	let keywordLocation
 JSONSchema	property	JSONEvaluationAnnotation.value	let value: JSON
 JSONSchema	property	JSONProviderSchema.limits	let limits: JSONSchemaProviderLimits
 JSONSchema	property	JSONProviderSchema.profile	let profile: JSONSchemaProviderProfile
+JSONSchema	property	JSONSchemaCompatibility.rawValue	let rawValue: UInt8
 JSONSchema	property	JSONSchemaCompilationFailure.category	let category: Category
 JSONSchema	property	JSONSchemaCompilationFailure.location	let location: JSONPointer?
 JSONSchema	property	JSONSchemaCompiler.options	let options: JSONSchemaOptions
@@ -2766,6 +2776,7 @@ JSONSchema	property	JSONSchemaNodeView.resourcePointer	let resourcePointer: JSON
 JSONSchema	property	JSONSchemaNodeView.resourceURI	let resourceURI: JSONSchemaURI?
 JSONSchema	property	JSONSchemaNodeView.retrievalURI	let retrievalURI: JSONSchemaURI?
 JSONSchema	property	JSONSchemaOptions.collectAnnotations	var collectAnnotations: Bool
+JSONSchema	property	JSONSchemaOptions.compatibility	var compatibility: JSONSchemaCompatibility
 JSONSchema	property	JSONSchemaOptions.diagnosticPolicy	var diagnosticPolicy: JSONValidationDiagnosticPolicy
 JSONSchema	property	JSONSchemaOptions.formatAssertion	var formatAssertion: Bool
 JSONSchema	property	JSONSchemaOptions.limits	var limits: JSONLimits
@@ -2817,6 +2828,7 @@ JSONSchema	struct	JSONDeclaredAnnotations	struct JSONDeclaredAnnotations
 JSONSchema	struct	JSONDetailedValidationResult	struct JSONDetailedValidationResult
 JSONSchema	struct	JSONEvaluationAnnotation	struct JSONEvaluationAnnotation
 JSONSchema	struct	JSONProviderSchema	struct JSONProviderSchema
+JSONSchema	struct	JSONSchemaCompatibility	struct JSONSchemaCompatibility
 JSONSchema	struct	JSONSchemaCompilationFailure	struct JSONSchemaCompilationFailure
 JSONSchema	struct	JSONSchemaCompiler	struct JSONSchemaCompiler
 JSONSchema	struct	JSONSchemaDocument	struct JSONSchemaDocument
@@ -2841,6 +2853,8 @@ JSONSchema	type.method	JSONSchemaInference.infer(from:options:)	static func infe
 JSONSchema	type.method	JSONSchemaInference.infer(from:options:isolation:)	static func infer<Samples>(from samples: Samples, options: JSONSchemaInferenceOptions = .init(), isolation: isolated (any Actor)? = #isolation) async throws -> JSONSchemaDocument where Samples : AsyncSequence, Samples.Element == JSON
 JSONSchema	type.method	JSONSchemaInference.infer(from:options:statistics:)	static func infer(from samples: some Sequence<JSON>, options: JSONSchemaInferenceOptions = .init(), statistics: inout JSONOperationStatistics) throws(JSONFailure) -> JSONSchemaDocument
 JSONSchema	type.method	JSONSchemaRegistry.draft2020_12(limits:)	static func draft2020_12(limits: JSONLimits = .balanced) throws -> JSONSchemaRegistry
+JSONSchema	type.property	JSONSchemaCompatibility.historicDialects	static let historicDialects: JSONSchemaCompatibility
+JSONSchema	type.property	JSONSchemaCompatibility.legacyDependencies	static let legacyDependencies: JSONSchemaCompatibility
 JSONSchema	type.property	JSONSchemaProviderIssueCode.allPropertiesRequired	static let allPropertiesRequired: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.booleanSchema	static let booleanSchema: JSONSchemaProviderIssueCode
 JSONSchema	type.property	JSONSchemaProviderIssueCode.closedObjectRequired	static let closedObjectRequired: JSONSchemaProviderIssueCode
