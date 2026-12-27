@@ -12,8 +12,28 @@ package struct JSONSchemaVocabulary: OptionSet, Sendable {
     package static let formatAnnotation = Self(rawValue: 1 << 5)
     package static let formatAssertion = Self(rawValue: 1 << 6)
     package static let content = Self(rawValue: 1 << 7)
+    /// The resource declares Draft 7 (only with ``JSONSchemaCompatibility/historicDialects``).
+    package static let draft7 = Self(rawValue: 1 << 8)
+    /// The resource declares Draft 2019-09 (only with ``JSONSchemaCompatibility/historicDialects``).
+    package static let draft2019 = Self(rawValue: 1 << 9)
+    /// `dependencies` asserts and applies: Draft 7, or ``JSONSchemaCompatibility/legacyDependencies``.
+    package static let dependencies = Self(rawValue: 1 << 10)
     package static let standard: Self = [.core,.applicator,.validation,.unevaluated,.metadata,.formatAnnotation,.content]
+    /// Whether the resource is processed under a draft before 2020-12.
+    package var isHistoric: Bool { !isDisjoint(with: [.draft7, .draft2019]) }
     package func applies(_ keyword: JSONSchemaPlan.Keyword) -> Bool {
+        if contains(.draft7) {
+            switch keyword {
+            case .anchor,.dynamicAnchor,.dynamicRef,.vocabulary,.defs,.prefixItems,.dependentSchemas,.dependentRequired,
+                 .unevaluatedProperties,.unevaluatedItems,.minContains,.maxContains,.deprecated,.contentSchema: return false
+            default: break
+            }
+        } else if contains(.draft2019) {
+            switch keyword {
+            case .dynamicAnchor,.dynamicRef,.prefixItems: return false
+            default: break
+            }
+        }
         switch keyword {
         case .id,.schema,.ref,.dynamicRef,.anchor,.dynamicAnchor,.vocabulary,.defs,.comment,.definitions,.dependencies: return contains(.core)
         case .allOf,.anyOf,.oneOf,.not,.if,.then,.else,.prefixItems,.items,.contains,.properties,.patternProperties,.additionalProperties,.propertyNames,.dependentSchemas: return contains(.applicator)

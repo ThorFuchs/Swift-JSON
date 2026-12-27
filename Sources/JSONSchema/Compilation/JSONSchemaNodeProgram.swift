@@ -44,6 +44,8 @@ package final class JSONSchemaNodeProgram: Sendable {
     let properties: JSONObject?
     let propertyChildren: Range<Int>
     let prefixChildren: Range<Int>
+    /// Whether the schema entries of `dependencies` apply like `dependentSchemas`.
+    let appliesDependencies: Bool
 
     /// A node that only asserts: nothing it references, contains or applies needs an evaluation frame.
     var isLeaf: Bool { steps.isEmpty }
@@ -52,7 +54,7 @@ package final class JSONSchemaNodeProgram: Sendable {
         resource = node.resource; boolean = node.raw.booleanValue; assertions = node.assertions; children = node.children
         patterns = node.patterns.filter { $0.keyword == .pattern }.map(\.program)
         let raw = node.raw.objectValue
-        format = raw?["format"]?.stringValue
+        format = node.referenceOnly ? nil : raw?["format"]?.stringValue
         formatAssertion = node.formatAssertion
         // The members of one keyword are compiled together, so its children are contiguous.
         func range(_ keyword: JSONSchemaPlan.Keyword) -> Range<Int> {
@@ -61,6 +63,7 @@ package final class JSONSchemaNodeProgram: Sendable {
             return first..<(last + 1)
         }
         propertyChildren = range(.properties); prefixChildren = range(.prefixItems)
+        appliesDependencies = node.vocabulary.contains(.dependencies) && !node.referenceOnly
         properties = propertyChildren.isEmpty ? nil : raw?["properties"]?.objectValue
         var steps: Steps = node.references.isEmpty ? [] : .references
         for child in node.children {
@@ -75,6 +78,7 @@ package final class JSONSchemaNodeProgram: Sendable {
             case .additionalProperties: steps.insert(.additionalProperties)
             case .propertyNames: steps.insert(.propertyNames)
             case .dependentSchemas: steps.insert(.dependentSchemas)
+            case .dependencies: if appliesDependencies { steps.insert(.dependentSchemas) }
             case .prefixItems: steps.insert(.prefixItems)
             case .items: steps.insert(.items)
             case .contains: steps.insert(.contains)
