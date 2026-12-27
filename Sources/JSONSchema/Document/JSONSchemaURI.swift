@@ -49,7 +49,12 @@ public struct JSONSchemaURI: Sendable, Hashable {
     }
     private init(admitted text: String, meter: inout JSONWorkMeter) throws { string = text; identity = try JSONKey(text, meter: &meter) }
     /// The encoded fragment text after #, or nil when absent.
-    public var fragment: String? { string.firstIndex(of: "#").map { String(string[string.index(after: $0)...]) } }
+    public var fragment: String? {
+        // Scan UTF-8 for "#": RFC 3986 delimiters are ASCII bytes, and a Character search is slow.
+        let utf8 = string.utf8
+        guard let mark = utf8.firstIndex(of: 35) else { return nil }
+        return String(string[utf8.index(after: mark)...])
+    }
     /// Returns the normalized resource URI without its fragment.
     ///
     /// - Throws: URI admission or resource failure, or cancellation.

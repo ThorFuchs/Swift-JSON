@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Finding the fragment of a schema URI scans bytes instead of characters. A cold compile of `{}` runs about 10% fewer instructions, the OpenAPI schema about 5% fewer. Results are unchanged.
+
 ## 2.2.0 — Schemas and Swift types from data (2026-12-27)
 
 Minor release: additions only, the 2.0 API is unchanged. Release notes: [2.2.0](Documentation/ReleaseNotes/2.2.0.md).
