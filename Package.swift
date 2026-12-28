@@ -43,7 +43,7 @@ let package = Package(
         .target(name: "JSONPath", dependencies: ["JSON", "JSONRegexRuntime"]),
         .testTarget(name: "JSONPathTests", dependencies: ["JSONPath", "JSON"]),
         .target(name: "JSONRegexRuntime", dependencies: ["JSON"]),
-        .target(name: "JSONSchema", dependencies: ["JSON", "JSONRegexRuntime"], resources: [.copy("Resources/Draft2020-12")]),
+        .target(name: "JSONSchema", dependencies: ["JSON", "JSONRegexRuntime"], exclude: ["Resources/Draft2020-12"]),
         .target(name: "JSONSchemaExamples", dependencies: ["JSON", "JSONSchema"]),
         .testTarget(name: "JSONSchemaExamplesTests", dependencies: ["JSONSchemaExamples", "JSON", "JSONSchema"]),
         // Swift types from a schema (since 2.2).
