@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A schema that is an identical copy of a built-in Draft 2020-12 meta-schema, with its official `$id`, now compiles and stands in for the built-in copy, as in Bowtie's meta-schema benchmark. Before, it failed with an identifier conflict. A different document under an official identifier still fails.
 - Finding the fragment of a schema URI scans bytes instead of characters. A cold compile of `{}` runs about 10% fewer instructions, the OpenAPI schema about 5% fewer. Results are unchanged.
 
 ## 2.2.0 — Schemas and Swift types from data (2026-12-27)
