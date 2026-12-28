@@ -20,7 +20,7 @@ def main():
     source = extracted / 'Swift-JSON'
     commands = [
         ['swift', 'build', '-c', 'release'],
-        ['swift', 'test', '-c', 'release', '--disable-xctest', '--filter', 'sha256|builtinIntegrity|pinnedOfficialMetaSchemasLoadAsImmutableResources'],
+        ['swift', 'test', '-c', 'release', '--disable-xctest', '--filter', 'sha256|embeddedMetaSchemas|embeddedBuiltins|pinnedOfficialMetaSchemasLoadAsImmutableResources'],
         ['swift', 'run', '-c', 'release', '--package-path', 'Examples/Consumer', 'Consumer']]
     receipt = {'status': 'running', 'archive_sha256': hashlib.sha256(first.read_bytes()).hexdigest(),
         'archive_bytes': first.stat().st_size, 'archive_entries': entries, 'byte_equal_rebuild': True,
@@ -33,7 +33,7 @@ def main():
         log.write_text(text)
         counts = [int(n) for n in re.findall(r'Test run with (\d+) tests? in[^\n]*passed', text)]
         passed = code == 0
-        if command[:2] == ['swift', 'test']: passed &= sorted(counts) == [2, 5]
+        if command[:2] == ['swift', 'test']: passed &= sorted(counts) == [3, 5]
         if 'Consumer' in command: passed &= 'Consumer passed:' in text and text.splitlines().count('DXB_PUBLIC_CONSUMER passed additions=11 legacy_references=3') == 1
         receipt['commands'].append({'command': command, 'exit_code': code, 'passed': passed,
             'swift_testing_function_counts': counts, 'log': log.relative_to(ROOT).as_posix(),

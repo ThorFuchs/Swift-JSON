@@ -216,6 +216,7 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(commands('source-preflight', output), [
             ['python3', '-B', 'Scripts/public_check.py'],
             ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/generate_builtin_metaschemas.py', '--check'],
             ['python3', '-B', 'Scripts/test_qualification_harness.py'],
             ['python3', '-B', 'Scripts/verify_testing_events.py'],
             ['python3', '-B', 'Scripts/verify_html_assets.py'],
