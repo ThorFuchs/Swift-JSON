@@ -9,7 +9,6 @@ program should run on, because it needs at least that system's glibc.
 import argparse, gzip, hashlib, io, json, pathlib, platform, re, shutil, subprocess, tarfile, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BUNDLE = 'Swift-JSON_JSONSchema.bundle'
 COMPLETIONS = {'bash': 'share/bash-completion/completions/swift-json', 'zsh': 'share/zsh/site-functions/_swift-json',
                'fish': 'share/fish/vendor_completions.d/swift-json.fish'}
 # The program's name in its macOS code signature.
@@ -56,7 +55,6 @@ def stage(system, products, directory):
         facts['glibc'] = '%d.%d' % glibc
     if str(ROOT).encode() in program.read_bytes():
         raise SystemExit('The program contains the path of this checkout')
-    shutil.copytree(products / BUNDLE, program.parent / BUNDLE)
     for shell, name in COMPLETIONS.items():
         path = directory / name
         path.parent.mkdir(parents=True)

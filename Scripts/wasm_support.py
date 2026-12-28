@@ -150,7 +150,7 @@ def main():
         run('strict-memory', [swift,'build','--swift-sdk',SDK,'--scratch-path','.build/wasm-strict','-Xswiftc','-strict-memory-safety','-Xswiftc','-warnings-as-errors'])
         path = modules['release','WasmAudit']
         for engine in ['node','wasmkit']:
-            run(engine + '-missing-resources', invoke(engine,path,'missing-resources',repo=False,resources=False), lambda c,t:c == 0 and 'MISSING_RESOURCES structured_metaSchema' in t)
+            run(engine + '-without-preopen', invoke(engine,path,'without-preopen',repo=False,resources=False), lambda c,t:c == 0 and 'WITHOUT_PREOPEN nine_pinned_resources' in t)
         run('abi', invoke('node',path,'imports',repo=False))
         if args.skip_host_measurements:
             result['measurements'] = []

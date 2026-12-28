@@ -6,14 +6,11 @@ import JSONSchema
     static func main() async throws {
         let mode = CommandLine.arguments.dropFirst().first ?? "core"
         switch mode {
-        case "missing-resources":
-            do {
-                _ = try JSONSchemaRegistry.draft2020_12()
-                throw ProbeFailure.assertion("Missing resources were accepted")
-            } catch let failure as JSONSchemaCompilationFailure {
-                guard failure.category == .metaSchema else { throw failure }
-                print("MISSING_RESOURCES structured_metaSchema")
-            }
+        case "without-preopen":
+            // The meta-schemas are compiled in (ADR 0025): no directory grant is needed.
+            let registry = try JSONSchemaRegistry.draft2020_12()
+            guard registry.documents.count == 9 else { throw ProbeFailure.assertion("Missing built-in meta-schemas") }
+            print("WITHOUT_PREOPEN nine_pinned_resources")
         case "benchmark": try await Probes.benchmark()
         case "profiles": try Probes.profiles(); try Probes.payloadObservation()
         case "core":

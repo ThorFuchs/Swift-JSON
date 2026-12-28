@@ -79,6 +79,7 @@ def commands(lane, output):
         return [
             ['python3', '-B', 'Scripts/public_check.py'],
             ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/generate_builtin_metaschemas.py', '--check'],
             ['python3', '-B', 'Scripts/test_qualification_harness.py'],
             ['python3', '-B', 'Scripts/verify_testing_events.py'],
             ['python3', '-B', 'Scripts/verify_html_assets.py'],
@@ -137,6 +138,7 @@ def commands(lane, output):
         return [
             ['python3', '-B', 'Scripts/public_check.py'],
             ['python3', '-B', 'Scripts/generate_cli_identity.py', '--check'],
+            ['python3', '-B', 'Scripts/generate_builtin_metaschemas.py', '--check'],
             ['python3', '-B', 'Scripts/test_qualification_harness.py'],
             ['swift', 'package', 'dump-package'],
             ['swift', 'package', 'show-dependencies', '--format', 'json'],
@@ -279,7 +281,7 @@ def check_result(command, code, log, events=None):
         passed = data['status'] == 'passed' and (data['cells'], data['completed_imports'], data['operational_refusals']) == (8, 5, 3) and data['adoption_status'] == 'bounded_fixtures_only' and data['simple_strategy_capacity_status'] == 'blocked' and data['unmet_capacity_targets'] == ['balanced-128-128']
     if command[:3] == ['python3', '-B', 'Scripts/qualify_cli_integration.py'] and passed:
         d = json.loads(log.strip().splitlines()[-1])
-        passed = d['status'] == 'passed' and (d['observed'], d['passed'], d['failed']) == (37, 37, 0)
+        passed = d['status'] == 'passed' and (d['observed'], d['passed'], d['failed']) == (35, 35, 0)
     if command[:3] == ['python3', '-B', 'Scripts/qualify_cli_limits.py'] and passed:
         data = json.loads(log.strip().splitlines()[-1])
         passed = data['observed'] == data['passed'] == 33 and data['failed'] == 0 and data['metrics'] == 16
