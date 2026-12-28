@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A schema that is an identical copy of a built-in Draft 2020-12 meta-schema, with its official `$id`, now compiles and stands in for the built-in copy, as in Bowtie's meta-schema benchmark. Before, it failed with an identifier conflict. A different document under an official identifier still fails.
 - The nine Draft 2020-12 meta-schemas are compiled into `JSONSchema` instead of shipped as a resource bundle. A cold compile runs about 20% fewer instructions (`{}`: 34.4 to 27.6 million on Linux x86_64), programs and the `swift-json` archive no longer need the `Swift-JSON_JSONSchema` bundle next to the binary, and WASI needs no preopen for them. The vendored files and their SHA-256 pins stay; a test checks the compiled copy against both. No public API change ([ADR 0025](Documentation/Decisions/0025-embedded-meta-schemas.md)).
 
 ## 2.2.0 — Schemas and Swift types from data (2026-12-27)

@@ -494,11 +494,26 @@ private struct JSONSchemaCompilation {
         try admit(document, meter: &meter)
         for entry in registry.documents { try meter.work(); try admit(entry, meter: &meter) }
         let builtin = try JSONSchemaRegistry.loadBuiltins(meter: &meter)
+        // A caller or registry document identifies itself by its retrieval URI or, without one, by
+        // the `$id` of its root. An identical copy of a built-in meta-schema stands in for it;
+        // a different document under the same identifier still fails.
+        var identities: [JSONSchemaURI?] = []
+        for existing in documents {
+            try meter.work()
+            var identity = existing.retrievalURI
+            if identity == nil, let text = try existing.raw.objectValue?.lookup("$id", meter: &meter)?.stringValue {
+                let root = try parseURI("urn:swift-json:root", relativeTo: nil, meter: &meter)
+                // A malformed `$id` is reported where the root is registered; it identifies nothing here.
+                do { identity = try parseURI(text, relativeTo: root, meter: &meter).withoutFragment(meter: &meter) }
+                catch is JSONSchemaCompilationFailure { identity = nil }
+            }
+            try reserve(8, meter: &meter); identities.append(identity)
+        }
         for entry in builtin {
             var duplicate = false
-            for existing in documents {
+            for (index, existing) in documents.enumerated() where index < identities.count {
                 try meter.work()
-                if let a = existing.retrievalURI, let b = entry.retrievalURI,
+                if let a = identities[index], let b = entry.retrievalURI,
                    try JSONComparison.textEquals(a.string, b.string, meter: &meter) {
                     guard try JSONComparison.equals(existing.raw, entry.raw, meter: &meter) else { throw JSONSchemaCompilationFailure(.identifier) }
                     duplicate = true; break
@@ -508,6 +523,7 @@ private struct JSONSchemaCompilation {
                 try reserve(16, meter: &meter); documents.append(entry)
             }
         }
+        try meter.release(UInt64(identities.count) * 8); identities = []
         for (index, entry) in documents.enumerated() {
             try meter.work()
             let base = try entry.retrievalURI ?? parseURI("urn:swift-json:root", relativeTo: nil, meter: &meter)
