@@ -406,6 +406,32 @@ In-process it is `JSONCommand.types(...)` and `JSONCommand.typesFromSchema(optio
 generator is `JSONSwiftGenerator` in JSONCodeGen. See
 [ADR 0020](Decisions/0020-swift-type-generation.md).
 
+## JSON and CBOR (`cbor`, 2.3)
+
+`cbor encode` writes one JSON document as CBOR (RFC 8949), `cbor decode` one CBOR item as JSON.
+
+```sh
+swift-json cbor encode order.json --output order.cbor
+swift-json cbor decode order.cbor
+swift-json cbor decode --notation key.cbor      # {1: 2, 3: -7, -2: h'65ed'}
+swift-json cbor decode --substitute key.cbor    # {"1": 2, "3": -7, "-2": "Ze0"}
+```
+
+| Option | Effect |
+| --- | --- |
+| `--deterministic` | `encode`: shortest form with sorted keys (section 4.2.1); `decode`: refuse any other form |
+| `--numbers exact`, `refusing`, `rounded` | `encode`: for numbers that neither a CBOR integer nor a floating-point value holds, use the tags 2 to 4 (default), fail, or take the nearest floating-point value |
+| `--substitute` | `decode`: base64url text for bytes, the content of a tag, digits for integer keys, `null` for `undefined`, NaN and infinities |
+| `--notation` | `decode`: diagnostic notation (section 8) instead of JSON |
+
+- `encode` writes the bytes alone, without a line end, also to standard output.
+- Without `--substitute`, `decode` fails with exit status 5 and a code such as
+  `unrepresentableBytes` for an item that JSON cannot hold.
+- Encoding and decoding gives the same values; the spelling of numbers is not kept.
+
+In-process they are `JSONCommand.cborEncode(...)`, `cborDecode(...)` and `cborNotation()`; the
+library is JSONCBOR. See [ADR 0026](Decisions/0026-cbor.md).
+
 ## Input for other JSON software (2.1)
 
 `format`, `validate` and `stream` accept `--i-json`. It refuses valid JSON outside
@@ -486,6 +512,8 @@ rather than later.
 | `schema infer` (2.2) | `values` (default), `document`, `ndjson` | JSON Schema + LF | `--strict`, `--formats`, `--enum-limit`, `--bounds`, `--examples`, `--tuples`, layout options | JSONSchema |
 | `schema example` (2.2) | schema file | JSON value + LF | `--seed`, `--assert-formats`, `--max-attempts`, `--provenance`, `--resource`, layout options | JSONSchemaExamples |
 | `types` (2.2) | `values` (default), `document`, `ndjson`; one schema with `--from-schema` | Swift source | `--from-schema`, `--root-name`, `--public`, `--numbers`, `--enum-limit`, `--formats` | JSONCodeGen |
+| `cbor encode` (2.3) | one document | CBOR bytes | `--deterministic`, `--numbers` | JSONCBOR |
+| `cbor decode` (2.3) | one CBOR item | JSON + LF, or diagnostic notation | `--deterministic`, `--substitute`, `--notation`, layout options | JSONCBOR |
 | `schema provider openai-format` / `openai-tool` | schema file | request fragment | `--name`, `--description`, `--resource` | JSONSchema |
 | `schema provider anthropic-format` / `gemini-format` (2.2) | schema file | request fragment | `--resource` | JSONSchema |
 | `schema provider anthropic-tool` / `mcp-tool` (2.2) | schema file | tool definition | `--name`, `--description`, `--resource` | JSONSchema |

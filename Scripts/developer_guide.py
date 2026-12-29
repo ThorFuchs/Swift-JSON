@@ -29,6 +29,7 @@ TASK_IDS = (
     'inspection-store', 'render-static', 'bounded-errors', 'generation-schema',
     'run-commands',
     'generate-swift-types',
+    'read-cbor',
 )
 DEPENDENCIES = {
     owner: ('JSON', owner) for owner in PRODUCTS if owner != 'JSON'

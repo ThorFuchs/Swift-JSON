@@ -7,7 +7,7 @@ import re
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PRODUCTS = ('JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONRendering', 'JSONBridges', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONFoundationModels', 'JSONCommands', 'JSONCodeGen')
+PRODUCTS = ('JSON', 'JSONSchema', 'JSONSchemaExamples', 'JSONStreaming', 'JSONPatch', 'JSONRendering', 'JSONBridges', 'JSONPath', 'JSONInspection', 'JSONTransform', 'JSONValueDSL', 'JSONSchemaDSL', 'JSONFoundationModels', 'JSONCommands', 'JSONCodeGen', 'JSONCBOR')
 
 SUPPORT_MODULES = ('JSONDSLCore',)
 CATALOGS = PRODUCTS + SUPPORT_MODULES

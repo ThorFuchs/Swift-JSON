@@ -4,7 +4,8 @@
     {"id": "values", "title": "Values and coding", "summary": "Read, build and write exact JSON.", "modules": [
       {"name": "JSON", "entry": "JSON", "text": "Exact values, strict parsing and writing, Codable, JSON Pointer, limits and diagnostics. Start here."},
       {"name": "JSONValueDSL", "entry": "JSONField", "text": "Write objects and arrays in Swift with a result builder."},
-      {"name": "JSONBridges", "text": "Convert to and from the Any values that JSONSerialization uses."}
+      {"name": "JSONBridges", "text": "Convert to and from the Any values that JSONSerialization uses."},
+      {"name": "JSONCBOR", "entry": "CBOR", "text": "Read, write and convert CBOR (RFC 8949) with exact numbers, and code Codable models."}
     ]},
     {"id": "schemas", "title": "Schemas", "summary": "Describe data, check it and explain what is wrong.", "modules": [
       {"name": "JSONSchema", "entry": "JSONSchemaCompiler", "text": "Compile Draft 2020-12 schemas and validate offline, with the path of every violation."},

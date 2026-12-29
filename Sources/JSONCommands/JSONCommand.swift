@@ -379,6 +379,39 @@ extension JSONCommand {
         JSONCommand(arguments: ["types", "--from-schema"] + options.arguments)
     }
 
+    /// What `cbor encode` does with a number that neither a CBOR integer nor a
+    /// floating-point value holds (`--numbers`).
+    public enum CBORNumbers: String, Sendable, Hashable {
+        /// Keep it exact with the tags for big integers and decimal fractions.
+        case exact
+        /// Fail.
+        case refusing
+        /// Take the nearest floating-point value.
+        case rounded
+    }
+
+    /// `cbor encode`: writes the input, one JSON document, as CBOR bytes.
+    /// - Parameters:
+    ///   - deterministic: Write the shortest form with sorted keys (`--deterministic`).
+    ///   - numbers: Numbers that need a tag to stay exact (`--numbers`).
+    public static func cborEncode(deterministic: Bool = false, numbers: CBORNumbers = .exact) -> JSONCommand {
+        JSONCommand(arguments: ["cbor", "encode"] + (deterministic ? ["--deterministic"] : []) + (numbers == .exact ? [] : ["--numbers", numbers.rawValue]))
+    }
+
+    /// `cbor decode`: writes the input, one CBOR data item, as JSON.
+    /// - Parameters:
+    ///   - deterministic: Refuse any encoding but the deterministic one (`--deterministic`).
+    ///   - substitutes: Replace what JSON cannot hold, such as bytes by base64url text,
+    ///     instead of failing (`--substitute`).
+    ///   - layout: Layout of the written document.
+    public static func cborDecode(deterministic: Bool = false, substitutes: Bool = false, layout: Layout = .standard) -> JSONCommand {
+        JSONCommand(arguments: ["cbor", "decode"] + layout.arguments + (deterministic ? ["--deterministic"] : []) + (substitutes ? ["--substitute"] : []))
+    }
+
+    /// `cbor decode --notation`: writes the diagnostic notation of the input, one CBOR
+    /// data item, which shows bytes, tags and keys of any kind.
+    public static func cborNotation() -> JSONCommand { JSONCommand(arguments: ["cbor", "decode", "--notation"]) }
+
     /// The mode of the `stream` command.
     public enum StreamMode: String, Sendable, Hashable {
         /// Check framing and write `{"completed":true,"inputRecords":n}`.

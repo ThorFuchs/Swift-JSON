@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "JSONFoundationModels", targets: ["JSONFoundationModels"]),
         .library(name: "JSONCommands", targets: ["JSONCommands"]),
         .library(name: "JSONCodeGen", targets: ["JSONCodeGen"]),
+        .library(name: "JSONCBOR", targets: ["JSONCBOR"]),
         .executable(name: "swift-json", targets: ["JSONCLI"])
     ],
     targets: [
@@ -49,13 +50,16 @@ let package = Package(
         // Swift types from a schema (since 2.2).
         .target(name: "JSONCodeGen", dependencies: ["JSON", "JSONSchema"]),
         .testTarget(name: "JSONCodeGenTests", dependencies: ["JSONCodeGen", "JSON", "JSONSchema"]),
+        // CBOR, RFC 8949 (since 2.3).
+        .target(name: "JSONCBOR", dependencies: ["JSON"]),
+        .testTarget(name: "JSONCBORTests", dependencies: ["JSONCBOR", "JSON"]),
         .target(name: "JSONStreaming", dependencies: ["JSON"]),
         .target(name: "JSONPatch", dependencies: ["JSON"]),
         .target(name: "JSONRendering", dependencies: ["JSON"], exclude: ["Assets"]),
         .target(name: "JSONFilterRuntime", dependencies: ["JSON"]),
         .target(name: "JSONTransform", dependencies: ["JSON", "JSONFilterRuntime"]),
         .testTarget(name: "JSONTransformTests", dependencies: ["JSON", "JSONTransform", "JSONFilterRuntime"]),
-        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection", "JSONCodeGen", "JSONSchemaExamples"]),
+        .target(name: "JSONCLIEngine", dependencies: ["JSON", "JSONSchema", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONFilterRuntime", "JSONTransform", "JSONPath", "JSONInspection", "JSONCodeGen", "JSONSchemaExamples", "JSONCBOR"]),
         // Since 2.1, the CLI commands are the public JSONCommands library; the engine does
         // no I/O itself. JSONCLIHost holds the POSIX host only the executable uses.
         .target(name: "JSONCommands", dependencies: ["JSON", "JSONCLIEngine"]),

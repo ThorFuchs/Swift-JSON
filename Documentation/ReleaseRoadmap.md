@@ -93,11 +93,12 @@ The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1
 [Milestone 2.3.0](https://github.com/ThorFuchs/Swift-JSON/milestone/4).
 
 - `JSONCBOR` (#169): CBOR (RFC 8949) on the same limits and errors, with exact
-  bignums and decimal fractions, deterministic encoding, a defined CBOR/JSON mapping
-  and Codable. `JSON` is a closed enum in 2.x, so the value model for byte strings,
-  tags and non-string keys is the first design question. Binary formats are products
-  of this package (maintainer decision, 16 December 2026); MessagePack can follow on
-  demand.
+  bignums and decimal fractions, deterministic encoding, a defined CBOR/JSON mapping,
+  Codable and `swift-json cbor`. The value is a type of its own close to the wire format
+  ([ADR 0026](Decisions/0026-cbor.md)). Binary formats are products of this package
+  (maintainer decision, 16 December 2026); MessagePack can follow on demand.
+- Official meta-schemas as a caller's resource, meta-schemas compiled into the library
+  ([ADR 0025](Decisions/0025-embedded-meta-schemas.md)) and faster cold compiles.
 
 ## Later
 
