@@ -112,8 +112,8 @@ public struct JSONEmitter: ~Copyable {
     /// The decoded text of the quoted key written at `offset`.
     private func keyText(at offset: Int) -> String {
         var lexer = JSONBufferLexer(Array(bytes[(offset + 1)...]))
-        guard var scratch = try? JSONWorkMeter(limits: .offline, domain: .coding),
-              let text = try? lexer.string(key: true, meter: &scratch) else { return "" }
+        var scratch = JSONWorkMeter(convenience: .coding)
+        guard let text = try? lexer.string(key: true, meter: &scratch) else { return "" }
         return text.string(in: lexer.bytes)
     }
     private func misuse(_ message: String) -> EncodingError {
