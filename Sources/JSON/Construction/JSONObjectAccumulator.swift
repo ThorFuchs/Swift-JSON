@@ -46,7 +46,7 @@ public struct JSONObjectAccumulator: ~Copyable {
     package var continuation: JSONWorkMeter.Continuation { meter.continuation }
     /// Continues an owned composition without copying or restarting its ledger.
     package consuming func finish<Result>(continuation: JSONWorkMeter.Continuation, _ body: (JSONObject, inout JSONWorkMeter) throws -> Result) throws -> Result {
-        try continuation.check(meter)
+        try continuation.check(&meter)
         let object = JSONObject(admitted: members, index: index)
         return try body(object, &meter)
     }

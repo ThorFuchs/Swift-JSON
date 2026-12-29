@@ -10,7 +10,7 @@ import JSONPath
     let root = try JSONParser().parse(Array("[null,1]".utf8), meter: &meter)
     let nodes = meter.used(.nodes), work = meter.used(.workUnits)
     let matches = try JSONPathEvaluator.evaluateAccounted(root, using: plan, meter: &meter)
-    try authority.check(meter)
+    try authority.check(&meter)
     #expect(meter.used(.nodes) == nodes)
     #expect(meter.used(.workUnits) > work)
     let expected = try JSONPathCompiler().compile("$[1,0,1]").evaluate(root)

@@ -35,14 +35,17 @@ package final class JSONTape: Sendable {
     package let smalls: [SmallDecimal]
     package let numbers: [JSONNumber]
     package let strings: [String]
+    /// Whether any object key has a byte outside ASCII.
+    package let hasNonASCIIKeys: Bool
 
-    package init(bytes: [UInt8], entries: [Entry], smalls: [SmallDecimal], numbers: [JSONNumber], strings: [String]) {
+    package init(bytes: [UInt8], entries: [Entry], smalls: [SmallDecimal], numbers: [JSONNumber], strings: [String], hasNonASCIIKeys: Bool) {
+        self.hasNonASCIIKeys = hasNonASCIIKeys
         self.bytes = bytes; self.entries = entries; self.smalls = smalls; self.numbers = numbers; self.strings = strings
     }
 
     /// A tape over an existing value, for decoders that start from `JSON`.
     package convenience init(value: JSON) {
-        var entries: [Entry] = [], numbers: [JSONNumber] = [], strings: [String] = []
+        var entries: [Entry] = [], numbers: [JSONNumber] = [], strings: [String] = [], wide = false
         func string(_ text: String) {
             entries.append(Entry(kind: .string, length: 0, offset: 0, side: strings.count)); strings.append(text)
         }
@@ -64,6 +67,7 @@ package final class JSONTape: Sendable {
                 for member in object {
                     let key = member.key.string
                     string(key)
+                    if !wide { wide = key.utf8.contains { $0 >= 128 } }
                     entries[entries.count - 1].length = UInt32(truncatingIfNeeded: JSONTape.keyHash(key))
                     add(member.value)
                 }
@@ -71,7 +75,7 @@ package final class JSONTape: Sendable {
             }
         }
         add(value)
-        self.init(bytes: [], entries: entries, smalls: [], numbers: numbers, strings: strings)
+        self.init(bytes: [], entries: entries, smalls: [], numbers: numbers, strings: strings, hasNonASCIIKeys: wide)
     }
 
     @inline(__always) package func kind(_ index: Int) -> Kind { entries[index].kind }
@@ -116,6 +120,13 @@ package final class JSONTape: Sendable {
         guard entry.length == key.hash else { return false }
         if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.text.utf8) }
         return Self.equals(bytes, entry.offset, entry.side, key.text)
+    }
+    /// `matches` without a hash, for the one entry a lookup expects to find.
+    @inline(__always)
+    package func spells(_ index: Int, _ key: String) -> Bool {
+        let entry = entries[index]
+        if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.utf8) }
+        return Self.equals(bytes, entry.offset, entry.side, key)
     }
     /// Whether `length` bytes at `offset` spell `key`: lengths first, then the bytes.
     @inline(__always)
@@ -236,6 +247,8 @@ package struct JSONTapeSink: JSONBufferSink {
     /// duplicate checks compare bytes only when the hashes agree.
     private var keys: [Int] = []
     private var keyHashes: [UInt64] = []
+    /// Every byte of every key, combined with "or".
+    private var keyBits: UInt8 = 0
     package init(capacity: Int = 0) { entries.reserveCapacity(capacity) }
 
     private mutating func text(_ text: JSONBufferText) {
@@ -299,14 +312,15 @@ package struct JSONTapeSink: JSONBufferSink {
         case (false, true): return JSONTape.equals(bytes, x.offset, x.side, strings[y.side])
         }
     }
-    private func hash(_ index: Int, _ bytes: [UInt8]) -> UInt64 {
-        var hash: UInt64 = 14695981039346656037
+    private mutating func hash(_ index: Int, _ bytes: [UInt8]) -> UInt64 {
+        var hash: UInt64 = 14695981039346656037, bits: UInt8 = 0
         let entry = entries[index]
         if entry.kind == .string {
-            for byte in strings[entry.side].utf8 { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+            for byte in strings[entry.side].utf8 { bits |= byte; hash = (hash ^ UInt64(byte)) &* 1099511628211 }
         } else {
-            for byte in bytes[entry.offset..<(entry.offset + entry.side)] { hash = (hash ^ UInt64(byte)) &* 1099511628211 }
+            for byte in bytes[entry.offset..<(entry.offset + entry.side)] { bits |= byte; hash = (hash ^ UInt64(byte)) &* 1099511628211 }
         }
+        keyBits |= bits
         return hash
     }
     package mutating func open(object: Bool, meter: inout JSONWorkMeter) throws {
@@ -346,7 +360,7 @@ package struct JSONTapeSink: JSONBufferSink {
     }
     package mutating func null(meter: inout JSONWorkMeter) throws { entries.append(.init(kind: .null, length: 0, offset: 0, side: 0)) }
     package mutating func finish(_ bytes: [UInt8]) -> JSONTape {
-        JSONTape(bytes: bytes, entries: entries, smalls: smalls, numbers: numbers, strings: strings)
+        JSONTape(bytes: bytes, entries: entries, smalls: smalls, numbers: numbers, strings: strings, hasNonASCIIKeys: keyBits >= 128)
     }
 }
 

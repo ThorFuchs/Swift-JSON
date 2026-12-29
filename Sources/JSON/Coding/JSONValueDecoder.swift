@@ -61,12 +61,15 @@ public struct JSONValueDecoder: Sendable {
 /// into a tape; decoding from a `JSON` value first lays the value out as one.
 package final class JSONNativeDecoder: Decoder {
     package let tape: JSONTape
-    package let node: Int
+    /// Changes only when an unkeyed container reuses this decoder for its next element.
+    @exclusivity(unchecked) private var storedNode: Int
+    package var node: Int { @inline(__always) get { unsafe storedNode } }
     package let state: JSONCodingState
     /// The coding path is a parent chain (after an optional root prefix), built into
     /// an array only when read.
     private let parent: JSONNativeDecoder?
-    private let pathKey: JSONEncodingPathKey
+    @exclusivity(unchecked) private var storedPathKey: JSONEncodingPathKey
+    private var pathKey: JSONEncodingPathKey { _read { yield unsafe storedPathKey } }
     private let rootPath: [any CodingKey]
     package let depth: Int
     /// Where the keyed container's next member search starts (see `find`). The decoder
@@ -89,10 +92,10 @@ package final class JSONNativeDecoder: Decoder {
         self.init(tape: JSONTape(value: value), state: state, codingPath: codingPath)
     }
     package init(tape: JSONTape, state: JSONCodingState, codingPath: [any CodingKey]) {
-        self.tape = tape; node = 0; self.state = state; parent = nil; pathKey = .root; rootPath = codingPath; depth = codingPath.count
+        self.tape = tape; unsafe storedNode = 0; self.state = state; parent = nil; unsafe storedPathKey = .root; rootPath = codingPath; depth = codingPath.count
     }
     private init(node: Int, parent: JSONNativeDecoder, key: JSONEncodingPathKey) {
-        tape = parent.tape; self.node = node; state = parent.state; self.parent = parent; pathKey = key; rootPath = []; depth = parent.depth + 1
+        tape = parent.tape; unsafe storedNode = node; state = parent.state; self.parent = parent; unsafe storedPathKey = key; rootPath = []; depth = parent.depth + 1
     }
     /// The `JSON` value of this decoder's subtree.
     package func value() throws -> JSON {
@@ -135,26 +138,30 @@ package final class JSONNativeDecoder: Decoder {
         if !checked { try state.check() }
         try state.meter.require(.maxDepth, UInt64(depth) + 1)
     }
-    /// A child decoder; `admitted` when the caller already ran `admitChild` for it.
-    package func child(_ node: Int, key: JSONEncodingPathKey, admitted: Bool = false) throws -> JSONNativeDecoder {
-        if !admitted { try admitChild() }
-        return .init(node: node, parent: self, key: key)
+    /// A child decoder, after the caller ran `admitChild` for it.
+    package func child(_ node: Int, key: JSONEncodingPathKey) -> JSONNativeDecoder {
+        .init(node: node, parent: self, key: key)
+    }
+    /// Moves a finished decoder that nothing else references to a sibling entry.
+    private func reuse(node: Int, key: JSONEncodingPathKey) {
+        unsafe storedNode = node; unsafe storedPathKey = key
+        memberHint = 0; memberIndex = nil
     }
     /// Decodes this decoder's value; `checked` when the container call that created
     /// this decoder already checked the state (one check per Codable call).
     package func decode<T: Decodable>(_ type: T.Type, checked: Bool = false) throws -> T {
         if !checked { try state.check() }
-        if type == JSON.self { return try value() as! T }
+        if type == JSON.self { return JSONSameType.cast(try value()) }
         if type == JSONNumber.self {
-            guard tape.isNumber(node) else { throw mismatch(type) }; return tape.number(node) as! T
+            guard tape.isNumber(node) else { throw mismatch(type) }; return JSONSameType.cast(tape.number(node))
         }
-        if type == Data.self, let data = try decodeData() { return data as! T }
-        if type == Date.self, let date = try decodeDate() { return date as! T }
+        if type == Data.self, let data = try decodeData() { return JSONSameType.cast(data) }
+        if type == Date.self, let date = try decodeDate() { return JSONSameType.cast(date) }
         // Foundation's JSON coders treat Decimal as a JSON number and URL as its
         // absolute string; the types' own Codable forms are structural (#165).
         if type == Decimal.self {
             guard tape.isNumber(node) else { throw mismatch(type) }
-            do { return try tape.number(node).decimalValue(policy: .rounded, meter: &state.meter) as! T }
+            do { return JSONSameType.cast(try tape.number(node).decimalValue(policy: .rounded, meter: &state.meter)) }
             catch let error as JSONFailure where error.category == .conversion {
                 throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Decimal cannot represent JSON number", underlyingError: error))
             }
@@ -164,7 +171,7 @@ package final class JSONNativeDecoder: Decoder {
             let string = tape.string(node)
             try state.meter.work(UInt64(string.utf8.count))
             guard let url = URL(string: string) else { throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Invalid URL string")) }
-            return url as! T
+            return JSONSameType.cast(url)
         }
         let result: T
         if !state.plainKeys, let verbatim = T.self as? any JSONVerbatimKeyedDecodable.Type {
@@ -175,7 +182,8 @@ package final class JSONNativeDecoder: Decoder {
         // Dictionary's String equality normalizes canonically equivalent keys.
         // Its standard Decodable implementation is caller projection work; never
         // return a successfully decoded value after that projection lost members.
-        if tape.kind(node) == .object, let projection = result as? any JSONStringDictionaryProjection,
+        // Only keys outside ASCII can be canonically equivalent to another key.
+        if tape.hasNonASCIIKeys, tape.kind(node) == .object, let projection = result as? any JSONStringDictionaryProjection,
            let count = projection.stringKeyCount, count != tape.count(node) {
             throw DecodingError.dataCorrupted(.init(codingPath: codingPath,
                 debugDescription: "String dictionary cannot preserve scalar-distinct JSON keys"))
@@ -252,34 +260,82 @@ package final class JSONNativeDecoder: Decoder {
         try state.meter.checkpoint()
         return result == 0 && tape.hasMinusSign(index) ? -result.magnitude : result
     }
-    /// Decodes the scalar types that need no decoder of their own; nil for any other type.
-    /// Type identity is compared first, so other types pay no cast.
-    package static func scalar<T: Decodable>(_ type: T.Type, at index: Int, tape: JSONTape, state: JSONCodingState, path: () -> [any CodingKey]) throws -> T? {
-        let id = ObjectIdentifier(type)
-        if id == ObjectIdentifier(Double.self) { return try floating(Double.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(String.self) {
-            guard tape.isString(index) else { throw mismatch(type, path: path()) }
-            return tape.string(index) as? T
+    package static func string(at index: Int, tape: JSONTape, path: () -> [any CodingKey]) throws -> String {
+        guard tape.isString(index) else { throw mismatch(String.self, path: path()) }
+        return tape.string(index)
+    }
+    package static func boolean(at index: Int, tape: JSONTape, path: () -> [any CodingKey]) throws -> Bool {
+        switch tape.kind(index) {
+        case .true: return true
+        case .false: return false
+        default: throw mismatch(Bool.self, path: path())
         }
-        if id == ObjectIdentifier(Int.self) { return try integer(Int.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(Bool.self) {
-            switch tape.kind(index) {
-            case .true: return true as? T
-            case .false: return false as? T
-            default: throw mismatch(type, path: path())
-            }
+    }
+    /// The value of the child entry `index`, after the caller ran `admitChild`. Scalars and
+    /// arrays of the common scalars need no decoder of their own; any other type gets one,
+    /// reused through `spare` where the caller decodes sibling elements.
+    ///
+    /// Type identity selects the branch and `JSONSameType` hands the result over, so no
+    /// branch pays a dynamic cast or instantiates metadata such as `Optional<T>`.
+    package func childValue<T: Decodable>(_ type: T.Type, at index: Int, key: JSONEncodingPathKey, spare: inout JSONNativeDecoder?) throws -> T {
+        func path() -> [any CodingKey] { self.path(appending: key) }
+        if T.self == String.self { return JSONSameType.cast(try Self.string(at: index, tape: tape, path: path)) }
+        if T.self == Int.self { return JSONSameType.cast(try Self.integer(Int.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Double.self { return JSONSameType.cast(try Self.floating(Double.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Bool.self { return JSONSameType.cast(try Self.boolean(at: index, tape: tape, path: path)) }
+        if T.self == Int64.self { return JSONSameType.cast(try Self.integer(Int64.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == UInt64.self { return JSONSameType.cast(try Self.integer(UInt64.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Int32.self { return JSONSameType.cast(try Self.integer(Int32.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == UInt32.self { return JSONSameType.cast(try Self.integer(UInt32.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == UInt.self { return JSONSameType.cast(try Self.integer(UInt.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == UInt8.self { return JSONSameType.cast(try Self.integer(UInt8.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == UInt16.self { return JSONSameType.cast(try Self.integer(UInt16.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Int16.self { return JSONSameType.cast(try Self.integer(Int16.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Int8.self { return JSONSameType.cast(try Self.integer(Int8.self, at: index, tape: tape, state: state, path: path)) }
+        if T.self == Float.self { return JSONSameType.cast(try Self.floating(Float.self, at: index, tape: tape, state: state, path: path)) }
+        if tape.kind(index) == .array {
+            if T.self == [String].self { return JSONSameType.cast(try elements(of: index) { try Self.string(at: $0, tape: tape, path: { [position = $1] in path() + [JSONCodingKey(index: position)] }) }) }
+            if T.self == [Int].self { return JSONSameType.cast(try elements(of: index) { try Self.integer(Int.self, at: $0, tape: tape, state: state, path: { [position = $1] in path() + [JSONCodingKey(index: position)] }) }) }
+            if T.self == [Double].self { return JSONSameType.cast(try elements(of: index) { try Self.floating(Double.self, at: $0, tape: tape, state: state, path: { [position = $1] in path() + [JSONCodingKey(index: position)] }) }) }
         }
-        if id == ObjectIdentifier(Float.self) { return try floating(Float.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(Int64.self) { return try integer(Int64.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(UInt64.self) { return try integer(UInt64.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(Int32.self) { return try integer(Int32.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(UInt32.self) { return try integer(UInt32.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(UInt.self) { return try integer(UInt.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(UInt8.self) { return try integer(UInt8.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(UInt16.self) { return try integer(UInt16.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(Int16.self) { return try integer(Int16.self, at: index, tape: tape, state: state, path: path) as? T }
-        if id == ObjectIdentifier(Int8.self) { return try integer(Int8.self, at: index, tape: tape, state: state, path: path) as? T }
-        return nil
+        if spare != nil, isKnownUniquelyReferenced(&spare), let decoder = spare {
+            decoder.reuse(node: index, key: key)
+            return try decoder.decode(type, checked: true)
+        }
+        let decoder = child(index, key: key)
+        let result = try decoder.decode(type, checked: true)
+        spare = decoder
+        return result
+    }
+    /// `childValue` without a sibling to share a decoder with.
+    package func childValue<T: Decodable>(_ type: T.Type, at index: Int, key: JSONEncodingPathKey) throws -> T {
+        var spare: JSONNativeDecoder?
+        return try childValue(type, at: index, key: key, spare: &spare)
+    }
+    /// The elements of the array entry `index`, a child of this decoder: the checks and
+    /// failures of element-wise decoding, without a container, a decoder or per-element dispatch.
+    @inline(__always)
+    private func elements<Element>(of index: Int, _ element: (Int, Int) throws -> Element) throws -> [Element] {
+        let count = tape.count(index)
+        var result: [Element] = []
+        result.reserveCapacity(count)
+        if count > 0 { try state.meter.require(.maxDepth, UInt64(depth) + 2) }
+        var entry = index + 1
+        for position in 0..<count {
+            try state.check()
+            result.append(try element(entry, position))
+            entry = tape.end(entry)
+        }
+        return result
+    }
+}
+/// Hands a value over between two spellings of one type. In generic code `T` and a
+/// concrete type can be the same without the compiler knowing it, and `as!` pays a
+/// dynamic cast there.
+@safe package enum JSONSameType {
+    @inline(__always) package static func cast<Source, Target>(_ value: Source) -> Target {
+        precondition(Source.self == Target.self)
+        return unsafe unsafeBitCast(value, to: Target.self)
     }
 }
 

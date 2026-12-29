@@ -225,12 +225,13 @@ public struct JSONLimits: Sendable, Equatable {
     /// and pending event/value capacities must be at most one. Zero forbids quota usage.
     /// - Throws: `JSONFailure` with invalidLimits for unsupported configurations.
     public func validate() throws {
-        for metric in JSONResourceMetric.allCases {
-            let maximum = self[metric]
+        for index in maxima.indices {
+            let maximum = maxima[index]
             // Ordinary capacities take the original single-read fast path.
             // Only wider UInt64 quotas need classification; UInt64.max still fails.
+            // `allCases` lists the metrics in `index` order (JSONLimitsOrderTests).
             guard maximum < UInt64(Int.max) ||
-                  (!metric.requiresIntCapacity && maximum < UInt64.max) else {
+                  (!JSONResourceMetric.allCases[index].requiresIntCapacity && maximum < UInt64.max) else {
                 throw JSONFailure(.configuration, code: .invalidLimits)
             }
         }
@@ -267,9 +268,14 @@ public enum JSONLogicalWeights {
 
 extension JSONLimits {
     package func intersection(_ other: Self) throws -> Self {
-        try validate(); try other.validate()
+        try validate()
+        // Usually both sides are the same profile, which shares one array.
+        if self == other { return self }
+        try other.validate()
         var result = self
-        for metric in JSONResourceMetric.allCases { result[metric] = min(self[metric], other[metric]) }
+        for index in result.maxima.indices { result.maxima[index] = min(maxima[index], other.maxima[index]) }
         return result
     }
+    /// The maxima in `JSONResourceMetric.index` order.
+    package var orderedMaxima: [UInt64] { maxima }
 }

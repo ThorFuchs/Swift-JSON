@@ -8,9 +8,11 @@
 /// release builds skip the bounds check (8-10 % of codec instructions); debug
 /// builds and every test run still check it.
 @safe private struct JSONLedger {
+    /// `JSONResourceMetric.allCases.count`, which would build its array on every use.
+    private static let metricCount = JSONResourceMetric.allCases.count
     private let base: UnsafeMutablePointer<UInt64>
     private let count: Int
-    init(count: Int = JSONResourceMetric.allCases.count) {
+    init(count: Int = JSONLedger.metricCount) {
         unsafe base = .allocate(capacity: count)
         unsafe base.initialize(repeating: 0, count: count)
         self.count = count
@@ -43,7 +45,7 @@ package struct JSONWorkMeter: ~Copyable {
     package struct Continuation {
         private let health: JSONMeterHealth
         fileprivate init(health: JSONMeterHealth) { self.health = health }
-        package func check(_ meter: borrowing JSONWorkMeter) throws {
+        package func check(_ meter: inout JSONWorkMeter) throws {
             if let failure = health.failure { throw failure }
             guard health === meter.health else { throw JSONFailure(.configuration, code: .invalidOperation) }
             try meter.checkpoint()
@@ -96,13 +98,14 @@ package struct JSONWorkMeter: ~Copyable {
         counters.deallocate(); retired.deallocate(); ceilings.deallocate()
     }
     private func refreshLimitCache() {
-        for metric in JSONResourceMetric.allCases { ceilings[metric.index] = limits[metric] }
+        var index = 0
+        for maximum in limits.orderedMaxima { ceilings[index] = maximum; index += 1 }
     }
     /// Latch an owned subsystem failure before cleaning up its scratch.
     package func recordFailure(_ error: any Error) {
         if health.failure == nil { health.failure = error }
     }
-    package func checkpoint() throws {
+    package mutating func checkpoint() throws {
         if let failure = health.failure { throw failure }
         do {
             checkpointObserver?(used(.workUnits))
@@ -111,7 +114,7 @@ package struct JSONWorkMeter: ~Copyable {
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }
     @inline(__always)
-    package func require(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
+    package mutating func require(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
         if attempted <= ceilings[metric.index], !health.hasFailed {
             if trackAcceptedCapacities && metric.isAcceptedCapacity {
                 let observed = health.observed
@@ -122,7 +125,7 @@ package struct JSONWorkMeter: ~Copyable {
         try requireSlow(metric, attempted)
     }
     @inline(never)
-    private func requireSlow(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
+    private mutating func requireSlow(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
         if let failure = health.failure { throw failure }
         guard attempted <= ceilings[metric.index] else {
             let failure = violation(metric, attempted); health.failure = failure; throw failure
@@ -140,14 +143,14 @@ package struct JSONWorkMeter: ~Copyable {
             }
         }
     }
-    private func violation(_ metric: JSONResourceMetric, _ attempted: UInt64?, overflow: Bool = false) -> JSONFailure {
+    private mutating func violation(_ metric: JSONResourceMetric, _ attempted: UInt64?, overflow: Bool = false) -> JSONFailure {
         let failure = JSONFailure(.resource, code: overflow ? .counterOverflow : .limitExceeded,
                     resource: .init(domain: domain, metric: metric, limit: limits[metric],
                                     attemptedUsage: attempted, overflow: overflow))
         if health.failure == nil { health.failure = failure }
         return failure
     }
-    package func adding(_ metric: JSONResourceMetric, _ current: UInt64, _ amount: UInt64) throws -> UInt64 {
+    package mutating func adding(_ metric: JSONResourceMetric, _ current: UInt64, _ amount: UInt64) throws -> UInt64 {
         let (next, overflow) = current.addingReportingOverflow(amount)
         guard !overflow else {
             let failure = violation(metric, nil, overflow: true); health.failure = failure; throw failure
@@ -238,7 +241,7 @@ package struct JSONWorkMeter: ~Copyable {
         if let metric = subsystem, let next = subsystemNext { counters[metric.index] = next }
         if let next = stagedEvaluation { counters[JSONResourceMetric.evaluationWorkUnits.index] = next }
     }
-    private func requireReportSum(_ metric: JSONResourceMetric, _ next: UInt64) throws {
+    private mutating func requireReportSum(_ metric: JSONResourceMetric, _ next: UInt64) throws {
         let (_, overflow) = retired[metric.index].addingReportingOverflow(next)
         guard !overflow else { throw violation(metric, nil, overflow: true) }
     }

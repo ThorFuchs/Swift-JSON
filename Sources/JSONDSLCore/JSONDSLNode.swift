@@ -91,7 +91,7 @@ public struct JSONDSLNode: Sendable {
         meter.checkpointObserver = checkpointObserver
         var frames: [Frame] = []
         var root: JSON?
-        func requireSlot(_ frames: [Frame], meter: borrowing JSONWorkMeter) throws {
+        func requireSlot(_ frames: [Frame], meter: inout JSONWorkMeter) throws {
             if let parent = frames.last, !parent.object {
                 try meter.require(.arrayItems, UInt64(parent.values.count) + 1)
             }
@@ -127,11 +127,11 @@ public struct JSONDSLNode: Sendable {
             try meter.work()
             switch token {
             case .literal(let value):
-                try requireSlot(frames, meter: meter)
+                try requireSlot(frames, meter: &meter)
                 try JSONAdmission.value(value, meter: &meter, owned: true, depth: UInt64(frames.count))
                 try append(value, frames: &frames, root: &root, meter: &meter)
             case .object, .array:
-                try requireSlot(frames, meter: meter)
+                try requireSlot(frames, meter: &meter)
                 try meter.require(.maxDepth, UInt64(frames.count) + 1)
                 try meter.charge(.nodes)
                 try meter.retain(JSONLogicalWeights.node)
