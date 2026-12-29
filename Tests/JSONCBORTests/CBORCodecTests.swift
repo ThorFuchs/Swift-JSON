@@ -160,10 +160,14 @@ import JSONCBOR
                     guard item == again, item.hashValue == again.hashValue, item.description == again.description else { box.failure = "changed"; return }
                     let coded = try CBOR.Encoder(limits: .offline).encode(item)
                     guard try CBOR.Decoder(limits: .offline).decode(CBOR.self, from: coded) == item else { box.failure = "coded"; return }
-                    if opening == [0x81] {
-                        let json = try JSON(item, options: .init(limits: .offline))
-                        guard try CBOR(json, options: .init(limits: .offline)) == item else { box.failure = "json"; return }
-                    }
+                }
+                // Arrays, maps with a text key and a tag that JSON may drop.
+                for opening in [[0x81], [0xA1, 0x61, 0x61], [0xD9, 0xD9, 0xF7]] as [[UInt8]] {
+                    let input = [UInt8]((0..<256).flatMap { _ in opening }) + [1]
+                    let item = try CBOR.parse(input, options: .init(limits: .offline))
+                    let json = try JSON(item, options: .init(limits: .offline))
+                    let again = try CBOR(json, options: .init(limits: .offline))
+                    guard opening.count == 3 && opening[0] == 0xD9 ? again == 1 : again == item else { box.failure = "json"; return }
                 }
             } catch { box.failure = "\(error)" }
         }

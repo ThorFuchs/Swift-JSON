@@ -29,12 +29,18 @@ extension CBOR {
     package static func item(_ json: JSON, numbers: CBORFromJSONOptions.NumberPolicy, meter: inout JSONWorkMeter) throws -> CBOR {
         try meter.work(); try meter.retain(JSONLogicalWeights.node)
         switch json {
+        case .array(let values): return try array(values, numbers: numbers, meter: &meter)
+        case .object(let object): return try map(object, numbers: numbers, meter: &meter)
+        default: return try leaf(json, numbers: numbers, meter: &meter)
+        }
+    }
+    private static func leaf(_ json: JSON, numbers: CBORFromJSONOptions.NumberPolicy, meter: inout JSONWorkMeter) throws -> CBOR {
+        switch json {
         case .null: return .null
         case .boolean(let value): return .boolean(value)
         case .string(let value): return .text(value)
         case .number(let value): return try item(value, policy: numbers, meter: &meter)
-        case .array(let values): return try array(values, numbers: numbers, meter: &meter)
-        case .object(let object): return try map(object, numbers: numbers, meter: &meter)
+        case .array, .object: preconditionFailure("Containers are not leaves")
         }
     }
     // Apart from each other and from the simple cases to keep the recursion's frames small.
@@ -47,10 +53,18 @@ extension CBOR {
     private static func map(_ object: JSONObject, numbers: CBORFromJSONOptions.NumberPolicy, meter: inout JSONWorkMeter) throws -> CBOR {
         var entries: [CBORMap.Entry] = []
         entries.reserveCapacity(object.count)
-        for member in object {
-            try meter.work(UInt64(member.key.string.utf8.count))
-            entries.append(.init(key: .text(member.key.string), value: try item(member.value, numbers: numbers, meter: &meter)))
+        for index in object.indices {
+            let name = try key(object[index].key, meter: &meter)
+            append(name, try item(object[index].value, numbers: numbers, meter: &meter), to: &entries)
         }
+        return try map(entries)
+    }
+    private static func key(_ key: JSONKey, meter: inout JSONWorkMeter) throws -> CBOR {
+        try meter.work(UInt64(key.string.utf8.count))
+        return .text(key.string)
+    }
+    private static func append(_ key: CBOR, _ value: CBOR, to entries: inout [CBORMap.Entry]) { entries.append(.init(key: key, value: value)) }
+    private static func map(_ entries: [CBORMap.Entry]) throws -> CBOR {
         guard let map = CBORMap(unique: entries) else { throw JSONFailure(.syntax, code: .duplicateKey) }
         return .map(map)
     }
@@ -94,17 +108,19 @@ package struct CBORToJSON {
     private func refuse(_ code: JSONFailure.Code) -> JSONFailure { .init(.conversion, code: code) }
 
     /// `path` keeps the position of a failure; `hint` is the innermost of the tags 21 to 23.
-    /// The branches are functions of their own to keep the recursion's frames small.
-    private func value(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
+    /// The branches are functions of their own to keep the recursion's frames small. They
+    /// stay out of line because the optimizer otherwise unrolls several levels into one frame of 4 KB.
+    @inline(never) private func value(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
         try meter.work()
+        // Matching without a payload keeps copies of it out of this frame.
         switch item {
         case .tagged: return try tagged(item, depth: depth + 1, hint: hint, path: &path, meter: &meter)
-        case .array(let items): return try array(items, depth: depth + 1, hint: hint, path: &path, meter: &meter)
-        case .map(let map): return try object(map, depth: depth + 1, hint: hint, path: &path, meter: &meter)
+        case .array: return try array(item, depth: depth + 1, hint: hint, path: &path, meter: &meter)
+        case .map: return try object(item, depth: depth + 1, hint: hint, path: &path, meter: &meter)
         default: return try leaf(item, hint: hint, meter: &meter)
         }
     }
-    private func tagged(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
+    @inline(never) private func tagged(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
         guard case .tagged(let tag, let content) = item else { preconditionFailure("Only for tagged items") }
         try meter.require(.maxDepth, depth)
         if let number = try number(tag, item, meter: &meter) { return number }
@@ -137,7 +153,8 @@ package struct CBORToJSON {
         try meter.require(.maxDepth, depth); try meter.require(metric, UInt64(count))
         try meter.retain(UInt64(count) * weight)
     }
-    private func array(_ items: [CBOR], depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
+    @inline(never) private func array(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
+        guard case .array(let items) = item else { preconditionFailure("Only for arrays") }
         try open(items.count, .arrayItems, weight: JSONLogicalWeights.arraySlot, depth: depth, meter: &meter)
         var values: [JSON] = []
         for index in items.indices {
@@ -147,20 +164,34 @@ package struct CBORToJSON {
         }
         return .array(values)
     }
-    private func object(_ map: CBORMap, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
-        try open(map.count, .objectMembers, weight: JSONLogicalWeights.member, depth: depth, meter: &meter)
+    @inline(never) private func object(_ item: CBOR, depth: UInt64, hint: CBORTag, path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSON {
+        let entries = entries(item)
+        try open(entries.count, .objectMembers, weight: JSONLogicalWeights.member, depth: depth, meter: &meter)
         var members: [JSONMember] = []
-        members.reserveCapacity(map.count)
-        for index in map.entries.indices {
-            let key = try admittedKey(map.entries[index].key, meter: &meter)
-            enter(.key(key), &path)
-            members.append(JSONMember(key, value: try value(map.entries[index].value, depth: depth, hint: hint, path: &path, meter: &meter)))
+        members.reserveCapacity(entries.count)
+        for index in 0..<entries.count {
+            let key = try enter(entries, index, &path, meter: &meter)
+            append(key, try value(content(entries, index), depth: depth, hint: hint, path: &path, meter: &meter), to: &members)
             path.removeLast()
         }
-        return .object(try JSONObject.indexed(admitted: members, meter: &meter))
+        return try object(members, meter: &meter)
+    }
+    private func entries(_ item: CBOR) -> [CBORMap.Entry] {
+        guard case .map(let map) = item else { preconditionFailure("Only for maps") }
+        return map.entries
+    }
+    private func content(_ entries: [CBORMap.Entry], _ index: Int) -> CBOR { entries[index].value }
+    private func append(_ key: JSONKey, _ value: JSON, to members: inout [JSONMember]) { members.append(JSONMember(key, value: value)) }
+    private func object(_ members: [JSONMember], meter: inout JSONWorkMeter) throws -> JSON {
+        .object(try JSONObject.indexed(admitted: members, meter: &meter))
     }
     private func enter(_ component: JSONLocationComponent, _ path: inout [JSONLocationComponent]) { path.append(component) }
-    private func leaf(_ item: CBOR, hint: CBORTag, meter: inout JSONWorkMeter) throws -> JSON {
+    private func enter(_ entries: [CBORMap.Entry], _ index: Int, _ path: inout [JSONLocationComponent], meter: inout JSONWorkMeter) throws -> JSONKey {
+        let key = try admittedKey(entries[index].key, meter: &meter)
+        path.append(.key(key))
+        return key
+    }
+    @inline(never) private func leaf(_ item: CBOR, hint: CBORTag, meter: inout JSONWorkMeter) throws -> JSON {
         try admitNode(meter: &meter)
         switch item {
         case .integer(let integer): return .number(JSONNumber(integer: integer.value))
