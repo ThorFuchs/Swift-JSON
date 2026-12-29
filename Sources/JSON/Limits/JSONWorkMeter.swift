@@ -113,6 +113,9 @@ package struct JSONWorkMeter: ~Copyable {
         } catch { health.failure = error; throw error }
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }
+    /// `limits[metric]`, read from the ledger that mirrors it.
+    @inline(__always)
+    package func ceiling(_ metric: JSONResourceMetric) -> UInt64 { ceilings[metric.index] }
     @inline(__always)
     package mutating func require(_ metric: JSONResourceMetric, _ attempted: UInt64) throws {
         if attempted <= ceilings[metric.index], !health.hasFailed {
@@ -150,13 +153,16 @@ package struct JSONWorkMeter: ~Copyable {
         if health.failure == nil { health.failure = failure }
         return failure
     }
+    @inline(__always)
     package mutating func adding(_ metric: JSONResourceMetric, _ current: UInt64, _ amount: UInt64) throws -> UInt64 {
         let (next, overflow) = current.addingReportingOverflow(amount)
-        guard !overflow else {
-            let failure = violation(metric, nil, overflow: true); health.failure = failure; throw failure
-        }
+        guard !overflow else { throw additionOverflow(metric) }
         try require(metric, next)
         return next
+    }
+    @inline(never)
+    private mutating func additionOverflow(_ metric: JSONResourceMetric) -> JSONFailure {
+        let failure = violation(metric, nil, overflow: true); health.failure = failure; return failure
     }
     @inline(__always)
     package mutating func charge(_ metric: JSONResourceMetric, _ amount: UInt64 = 1) throws {
@@ -293,7 +299,14 @@ package struct JSONWorkMeter: ~Copyable {
         sinceCancellationCheck = 0
     }
     /// Only live ownership is refunded; work and lifetime admission remain monotonic.
+    @inline(__always)
     package mutating func release(_ bytes: UInt64) throws {
+        let index = JSONResourceMetric.retainedBytes.index, current = counters[index]
+        if bytes <= current, !facts.schemaCompilation { counters[index] = current &- bytes; return }
+        try releaseSlow(bytes)
+    }
+    @inline(never)
+    private mutating func releaseSlow(_ bytes: UInt64) throws {
         guard bytes <= used(.retainedBytes) else { throw JSONFailure(.configuration, code: .invalidLimits) }
         if facts.schemaCompilation {
             guard bytes <= used(.compiledPlanBytes) else { throw JSONFailure(.configuration,code: .invalidLimits) }

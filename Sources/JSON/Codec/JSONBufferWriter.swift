@@ -292,13 +292,7 @@ package struct JSONBufferWriter: ~Copyable {
         // indexing an array is cheaper per byte than iterating a String's UTF-8 view.
         let start = bytes.count
         bytes.append(contentsOf: utf8)
-        let end = bytes.count
-        var index = JSONSWAR.unescapedRun(bytes, from: start, end: end)
-        while index < end {
-            let byte = bytes[index]
-            if byte < 32 || byte == 34 || byte == 92 { break }
-            index &+= 1
-        }
+        let end = bytes.count, index = JSONSWAR.specialByte(bytes, from: start, end: end)
         if index < end {
             // Keep the clean prefix and escape from the first byte that needs it.
             bytes.removeLast(end - index)

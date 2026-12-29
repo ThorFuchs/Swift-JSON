@@ -34,10 +34,12 @@ public struct JSONReader: ~Copyable {
     private let limits: JSONLimits
     private let coding: JSONCodingOptions
     private var rejectsUnknownMembers: Bool { coding.unknownMembers == .reject }
-    private var frames: [JSONReaderFrame] = []
+    private var frames = JSONFrameStack(idle: JSONReaderFrame(object: false, keysStart: 0))
     /// The keys of open objects that matched no field (and all dictionary keys), for
     /// exact duplicate detection; each frame owns the suffix from its `keysStart`.
     private var keys: [JSONReaderKey] = []
+    /// The key slots of open objects past 16 other keys, innermost last (see `JSONReaderFrame.indexed`).
+    private var indexes: [[Int]] = []
     private var rootStarted = false
     private var finished = false
     private var bytes: [UInt8] { lexer.bytes }
@@ -98,10 +100,10 @@ public struct JSONReader: ~Copyable {
     public var codingPath: [any CodingKey] {
         var path: [any CodingKey] = []
         path.reserveCapacity(frames.count)
-        for frame in frames {
+        for frame in frames.all {
             if frame.object {
-                guard let key = frame.key else { break }
-                path.append(JSONCodingKey(key.string(in: bytes)))
+                guard frame.keyStart >= 0 else { break }
+                path.append(JSONCodingKey(keyText(at: frame.keyStart)))
             } else {
                 let index = frame.pending ? frame.count : frame.count &- 1
                 guard frame.pending || frame.count > 0 else { break }
@@ -109,6 +111,15 @@ public struct JSONReader: ~Copyable {
             }
         }
         return path
+    }
+
+    /// The decoded text of the key whose content starts at `offset`.
+    private func keyText(at offset: Int) -> String {
+        var lexer = lexer
+        lexer.index = offset
+        guard var scratch = try? JSONWorkMeter(limits: .offline, domain: .coding),
+              let text = try? lexer.string(key: true, meter: &scratch) else { return "" }
+        return text.string(in: bytes)
     }
 
     /// A Codable-shaped kind mismatch at the current value.
@@ -146,12 +157,11 @@ public struct JSONReader: ~Copyable {
             guard !rootStarted else { throw failure(.trailingData) }
             rootStarted = true; slot = 0
         } else {
-            let last = frames.count &- 1
-            guard frames[last].pending else { throw misuse("a value was read where a key or element was expected") }
-            frames[last].pending = false
-            if frames[last].object { slot = JSONLogicalWeights.member }
+            guard frames.top.pending else { throw misuse("a value was read where a key or element was expected") }
+            frames.top.pending = false
+            if frames.top.object { slot = JSONLogicalWeights.member }
             else {
-                frames[last].count = try meter.adding(.arrayItems, frames[last].count, 1)
+                frames.top.count = try meter.adding(.arrayItems, frames.top.count, 1)
                 slot = JSONLogicalWeights.arraySlot
             }
         }
@@ -159,8 +169,8 @@ public struct JSONReader: ~Copyable {
         return slot
     }
     @inline(__always) private mutating func place() throws {
-        guard let parent = frames.last else { finished = true; return }
-        try meter.retain(parent.object ? JSONLogicalWeights.member : JSONLogicalWeights.arraySlot)
+        if frames.isEmpty { finished = true; return }
+        try meter.retain(frames.top.object ? JSONLogicalWeights.member : JSONLogicalWeights.arraySlot)
     }
     /// A scalar's node and its slot, retained together (the parser retains them in turn).
     @inline(__always) private mutating func scalar() throws {
@@ -175,26 +185,27 @@ public struct JSONReader: ~Copyable {
         try meter.require(.maxDepth, UInt64(frames.count) + 1)
         try meter.retain(JSONLogicalWeights.frame)
         try meter.retain(JSONLogicalWeights.node)
-        frames.append(JSONReaderFrame(object: object, keysStart: keys.count))
+        frames.push(JSONReaderFrame(object: object, keysStart: keys.count))
     }
     private mutating func close() throws {
         try meter.work(); lexer.index &+= 1
-        let frame = frames.removeLast()
+        let frame = frames.top
+        frames.pop()
         if frame.object && frame.keysStart < keys.count { keys.removeSubrange(frame.keysStart...) }
+        if frame.indexed { indexes.removeLast() }
         try meter.release(JSONLogicalWeights.frame)
         try place()
     }
     /// Consumes the separator before the next member or element, or the closing
     /// bracket; false after the container closed.
     @inline(__always) private mutating func advance(object: Bool) throws -> Bool {
-        let last = frames.count &- 1
-        guard last >= 0, frames[last].object == object, !frames[last].pending else {
+        guard !frames.isEmpty, frames.top.object == object, !frames.top.pending else {
             throw misuse(object ? "next member requested outside an object or before the member's value"
                                 : "next element requested outside an array or before the element's value")
         }
         let closing: UInt8 = object ? 125 : 93
         var byte = try peek()
-        if frames[last].count > 0 {
+        if frames.top.count > 0 {
             if byte == closing { try close(); return false }
             guard byte == 44 else { throw failure() }
             try meter.work(); lexer.index &+= 1
@@ -218,38 +229,39 @@ public struct JSONReader: ~Copyable {
 
     /// Lexes the next member key; nil after the closing brace.
     private mutating func memberKey() throws -> JSONBufferText? {
-        guard try advance(object: true) else { return nil }
+        try advance(object: true) ? keyToken() : nil
+    }
+    private mutating func keyToken() throws -> JSONBufferText {
         guard bytes[lexer.index] == 34 else { throw failure() }
         try meter.work(); lexer.index &+= 1
+        let start = lexer.index
         let text = try lexer.string(key: true, meter: &meter)
         try meter.work(UInt64(text.decoded?.count ?? text.range.count))
-        frames[frames.count &- 1].key = text
+        frames.top.keyStart = start
         return text
     }
     /// The key index and member count charges of the tape sink and parser, then the colon.
     private mutating func admitKey() throws {
-        let last = frames.count &- 1
-        try frames[last].footprint.insert(meter: &meter)
-        frames[last].count = try meter.adding(.objectMembers, frames[last].count, 1)
+        try frames.top.footprint.insert(meter: &meter)
+        frames.top.count = try meter.adding(.objectMembers, frames.top.count, 1)
         guard try peek() == 58 else { throw failure() }
         try meter.work(); lexer.index &+= 1
-        frames[last].pending = true
+        frames.top.pending = true
     }
     /// Records a key outside the field table; throws for an exact duplicate.
     private mutating func insertOther(_ text: JSONBufferText) throws {
-        let last = frames.count &- 1
         let hash = text.decoded.map { JSONKeyBytes.hash($0, 0, $0.count) }
             ?? JSONKeyBytes.hash(bytes, text.range.lowerBound, text.range.count)
-        let start = frames[last].keysStart
-        if frames[last].index.isEmpty {
+        let start = frames.top.keysStart
+        if !frames.top.indexed {
             for position in start..<keys.count {
                 try meter.work()
                 if keys[position].hash == hash, same(keys[position].text, text) { throw failure(.duplicateKey) }
             }
         } else {
-            let mask = frames[last].index.count &- 1
+            let table = indexes.count &- 1, mask = indexes[table].count &- 1
             var slot = Int(truncatingIfNeeded: hash) & mask
-            while case let stored = frames[last].index[slot], stored != 0 {
+            while case let stored = indexes[table][slot], stored != 0 {
                 try meter.work()
                 if keys[stored &- 1].hash == hash, same(keys[stored &- 1].text, text) { throw failure(.duplicateKey) }
                 slot = (slot &+ 1) & mask
@@ -258,19 +270,22 @@ public struct JSONReader: ~Copyable {
         keys.append(JSONReaderKey(hash: hash, text: text))
         let seen = keys.count &- start
         if seen > 16 {
-            if frames[last].index.count < seen &* 2 {
+            // The innermost open object owns the last table.
+            if !frames.top.indexed { frames.top.indexed = true; indexes.append([]) }
+            let table = indexes.count &- 1
+            if indexes[table].count < seen &* 2 {
                 var capacity = 64
                 while capacity < seen &* 2 { capacity <<= 1 }
-                frames[last].index = [Int](repeating: 0, count: capacity)
-                for position in start..<keys.count { place(position, in: last) }
-            } else { place(keys.count &- 1, in: last) }
+                indexes[table] = [Int](repeating: 0, count: capacity)
+                for position in start..<keys.count { place(position, in: table) }
+            } else { place(keys.count &- 1, in: table) }
         }
     }
-    private mutating func place(_ position: Int, in frame: Int) {
-        let mask = frames[frame].index.count &- 1
+    private mutating func place(_ position: Int, in table: Int) {
+        let mask = indexes[table].count &- 1
         var slot = Int(truncatingIfNeeded: keys[position].hash) & mask
-        while frames[frame].index[slot] != 0 { slot = (slot &+ 1) & mask }
-        frames[frame].index[slot] = position &+ 1
+        while indexes[table][slot] != 0 { slot = (slot &+ 1) & mask }
+        indexes[table][slot] = position &+ 1
     }
     private func same(_ a: JSONBufferText, _ b: JSONBufferText) -> Bool {
         switch (a.decoded, b.decoded) {
@@ -291,7 +306,21 @@ public struct JSONReader: ~Copyable {
     ///   - table: The field table of the model being coded.
     ///   - state: The object state that ``beginObject()`` returned.
     public mutating func nextField(in table: JSONFieldTable, _ state: inout JSONObjectState) throws -> Int? {
-        guard let text = try memberKey() else { return nil }
+        guard try advance(object: true) else { return nil }
+        // Members in declaration order: the key's bytes decide, without lexing it.
+        let expected = state.expected
+        if expected < table.plainKeys.count, table.plainKeys[expected] {
+            let start = lexer.index &+ 1
+            if try lexer.expectedKey(table.quotedKeys[expected], meter: &meter) {
+                frames.top.keyStart = start
+                try meter.work()
+                guard state.insert(expected) else { throw failure(.duplicateKey) }
+                state.expected = expected &+ 1
+                try admitKey()
+                return expected
+            }
+        }
+        let text = try keyToken()
         let field = text.decoded.map { table.field($0, 0, $0.count, expected: state.expected) }
             ?? table.field(bytes, text.range.lowerBound, text.range.count, expected: state.expected)
         if let field {
@@ -329,7 +358,7 @@ public struct JSONReader: ~Copyable {
     /// bracket. The element must be read or skipped before the next call.
     public mutating func nextElement() throws -> Bool {
         guard try advance(object: false) else { return false }
-        frames[frames.count &- 1].pending = true
+        frames.top.pending = true
         return true
     }
 
@@ -357,7 +386,14 @@ public struct JSONReader: ~Copyable {
         return text
     }
     /// Reads a string.
-    public mutating func decodeString() throws -> String { try stringToken().string(in: bytes) }
+    public mutating func decodeString() throws -> String {
+        guard try peek() == 34 else { throw typeMismatch(String.self) }
+        if let text = try lexer.plainString(meter: &meter) { try scalar(); return text }
+        try meter.work(); lexer.index &+= 1
+        let text = try lexer.string(key: false, meter: &meter)
+        try scalar()
+        return text.string(in: bytes)
+    }
 
     private mutating func numberToken(_ type: Any.Type) throws -> (JSONNumber.Storage, Range<Int>) {
         let byte = try peek()
@@ -589,10 +625,11 @@ private struct JSONReaderFrame {
     var pending = false
     var footprint = JSONKeyIndexFootprint()
     var keysStart: Int
-    /// Past 16 other keys: open-addressing slots holding `keys` positions + 1.
-    var index: [Int] = []
-    /// The current member's key (coding paths).
-    var key: JSONBufferText? = nil
+    /// Past 16 other keys the object owns an `indexes` table: open-addressing slots
+    /// holding `keys` positions + 1.
+    var indexed = false
+    /// Where the current member's key content starts, or -1 (coding paths).
+    var keyStart = -1
     init(object: Bool, keysStart: Int) { self.object = object; self.keysStart = keysStart }
 }
 

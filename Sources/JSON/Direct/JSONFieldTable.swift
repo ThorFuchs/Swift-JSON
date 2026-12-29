@@ -12,6 +12,8 @@ public final class JSONFieldTable: Sendable {
     let keys: [[UInt8]]
     /// Each name as a JSON string token (quoted and escaped), for writing.
     let quotedKeys: [[UInt8]]
+    /// Whether each quoted name has no escapes, so its bytes can be matched in the input.
+    let plainKeys: [Bool]
     private let slots: [Int32]
     private let mask: Int
 
@@ -28,6 +30,7 @@ public final class JSONFieldTable: Sendable {
             quoted.append(34)
             return quoted
         }
+        plainKeys = zip(keys, quotedKeys).map { $0.count + 2 == $1.count }
         var capacity = 8
         while capacity < keys.count * 2 { capacity <<= 1 }
         var slots = [Int32](repeating: -1, count: capacity)

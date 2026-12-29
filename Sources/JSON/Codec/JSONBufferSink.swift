@@ -11,8 +11,9 @@ package struct JSONBufferText {
 }
 
 enum JSONBufferHeadroom {
+    @inline(__always)
     static func of(_ meter: borrowing JSONWorkMeter, _ metric: JSONResourceMetric) -> UInt64 {
-        let limit = meter.limits[metric], used = meter.used(metric)
+        let limit = meter.ceiling(metric), used = meter.used(metric)
         return limit > used ? limit - used : 0
     }
 }

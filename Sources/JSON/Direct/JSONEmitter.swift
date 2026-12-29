@@ -44,7 +44,9 @@ public struct JSONEmitter: ~Copyable {
     private var meter: JSONWorkMeter
     private let options: JSONWritingOptions
     private let coding: JSONCodingOptions
-    private var frames: [JSONEmitterFrame] = []
+    private var frames = JSONFrameStack(idle: JSONEmitterFrame(object: false))
+    /// The members of open objects when keys are sorted, innermost last.
+    private var orders: [JSONEmitterOrder] = []
     private var rootWritten = false
     /// Inside a `JSON` value: its root's frame count. Its levels count from its root,
     /// as Codable encoding admits a `JSON` value on its own.
@@ -98,7 +100,7 @@ public struct JSONEmitter: ~Copyable {
     /// The path of the value about to be written.
     public var codingPath: [any CodingKey] {
         var path: [any CodingKey] = []
-        for (position, frame) in frames.enumerated() {
+        for (position, frame) in frames.all.enumerated() {
             if frame.object {
                 guard frame.count > 0 else { break }
                 path.append(JSONCodingKey(keyText(at: frame.keyStart)))
@@ -144,14 +146,13 @@ public struct JSONEmitter: ~Copyable {
             if !container { try options.interoperability.admitScalarRoot() }
             rootWritten = true
         } else {
-            let last = frames.count &- 1
-            if frames[last].object {
-                guard frames[last].keyPending else { throw misuse("a member value without a key") }
-                frames[last].keyPending = false
+            if frames.top.object {
+                guard frames.top.keyPending else { throw misuse("a member value without a key") }
+                frames.top.keyPending = false
             } else {
-                if frames[last].count > 0 { bytes.append(44) }
+                if frames.top.count > 0 { bytes.append(44) }
                 try newline(frames.count)
-                frames[last].count = try meter.adding(.arrayItems, frames[last].count, 1)
+                frames.top.count = try meter.adding(.arrayItems, frames.top.count, 1)
             }
         }
         // A value's level is its number of enclosing containers, as for Codable
@@ -168,19 +169,22 @@ public struct JSONEmitter: ~Copyable {
         try beginValue(container: true)
         try meter.retain(JSONLogicalWeights.frame)
         bytes.append(object ? 123 : 91)
-        frames.append(JSONEmitterFrame(object: object))
+        frames.push(JSONEmitterFrame(object: object))
+        if object && options.keyOrder == .scalar { orders.append(JSONEmitterOrder()) }
     }
     /// Closes the innermost object.
     public mutating func endObject() throws { try close(object: true) }
     /// Closes the innermost array.
     public mutating func endArray() throws { try close(object: false) }
     private mutating func close(object: Bool) throws {
-        guard let frame = frames.last, frame.object == object, !frame.keyPending else {
+        let frame = frames.top
+        guard !frames.isEmpty, frame.object == object, !frame.keyPending else {
             throw misuse(object ? "endObject without an open object or after a key" : "endArray without an open array")
         }
-        frames.removeLast()
+        frames.pop()
+        let order = object && options.keyOrder == .scalar ? orders.removeLast() : nil
         if frame.count > 0 {
-            if object && options.keyOrder == .scalar && frame.count > 1 { try sortMembers(frame) }
+            if let order, frame.count > 1 { try sortMembers(order) }
             try newline(frames.count)
         }
         bytes.append(object ? 125 : 93)
@@ -189,7 +193,7 @@ public struct JSONEmitter: ~Copyable {
     }
     /// Reorders a closed object's member texts by unsigned UTF-8 key order, the
     /// writer's scalar key order.
-    private mutating func sortMembers(_ frame: JSONEmitterFrame) throws {
+    private mutating func sortMembers(_ frame: JSONEmitterOrder) throws {
         let count = UInt64(frame.starts.count), regionStart = frame.starts[0]
         let region = UInt64(bytes.count - regionStart)
         try meter.retain(count * JSONLogicalWeights.member + region)
@@ -213,10 +217,9 @@ public struct JSONEmitter: ~Copyable {
     ///   - field: The index of the field in `table`.
     ///   - table: The field table of the model being coded.
     public mutating func writeKey(_ field: Int, in table: JSONFieldTable) throws {
-        let key = table.keys[field]
-        try beginKey(raw: key)
-        try meter.work(UInt64(key.count))
-        try options.interoperability.admit(text: key, meter: &meter)
+        try beginKey(raw: options.keyOrder == .scalar ? table.keys[field] : [])
+        try meter.work(UInt64(table.keys[field].count))
+        try options.interoperability.admit(text: table.keys[field], meter: &meter)
         bytes.append(contentsOf: table.quotedKeys[field])
         endKey()
     }
@@ -229,14 +232,16 @@ public struct JSONEmitter: ~Copyable {
         endKey()
     }
     @inline(__always) private mutating func beginKey(raw: [UInt8]) throws {
-        let last = frames.count &- 1
-        guard last >= 0, frames[last].object, !frames[last].keyPending else { throw misuse("a key outside an object or after a key") }
-        if frames[last].count > 0 { bytes.append(44) }
-        if options.keyOrder == .scalar { frames[last].starts.append(bytes.count); frames[last].keys.append(raw) }
+        guard !frames.isEmpty, frames.top.object, !frames.top.keyPending else { throw misuse("a key outside an object or after a key") }
+        if frames.top.count > 0 { bytes.append(44) }
+        if options.keyOrder == .scalar {
+            let order = orders.count &- 1
+            orders[order].starts.append(bytes.count); orders[order].keys.append(raw)
+        }
         try newline(frames.count)
-        frames[last].count = try meter.adding(.objectMembers, frames[last].count, 1)
-        frames[last].keyStart = bytes.count
-        frames[last].keyPending = true
+        frames.top.count = try meter.adding(.objectMembers, frames.top.count, 1)
+        frames.top.keyStart = bytes.count
+        frames.top.keyPending = true
     }
     @inline(__always) private mutating func endKey() {
         bytes.append(58)
@@ -273,13 +278,7 @@ public struct JSONEmitter: ~Copyable {
         bytes.append(34)
         let start = bytes.count
         bytes.append(contentsOf: utf8)
-        var index = start
-        let end = bytes.count
-        while index < end {
-            let byte = bytes[index]
-            if byte < 32 || byte == 34 || byte == 92 { break }
-            index &+= 1
-        }
+        let end = bytes.count, index = JSONSWAR.specialByte(bytes, from: start, end: end)
         if index < end {
             bytes.removeLast(end - index)
             for byte in utf8.dropFirst(index - start) { JSONFieldTable.appendEscaped(byte, to: &bytes) }
@@ -305,7 +304,16 @@ public struct JSONEmitter: ~Copyable {
     ///
     /// - Parameter value: The value to write.
     public mutating func encodeInteger<T: BinaryInteger>(_ value: T) throws {
-        try beginValue(); try number(JSONNumber(integer: value)); try flushIfNeeded()
+        try beginValue()
+        // Up to 19 digits go straight to the output.
+        if options.interoperability.numbers == .unrestricted, let magnitude = UInt64(exactly: value.magnitude),
+           magnitude < SmallDecimal.coefficientLimit {
+            let start = bytes.count
+            if value < 0 { bytes.append(45) }
+            JSONASCIIDigits(magnitude).append(to: &bytes)
+            try meter.work(UInt64(bytes.count &- start))
+        } else { try number(JSONNumber(integer: value)) }
+        try flushIfNeeded()
     }
     /// Writes a finite binary floating-point value with its shortest round-trip digits.
     ///
@@ -318,7 +326,9 @@ public struct JSONEmitter: ~Copyable {
         let number: JSONNumber
         // Negative zero takes the text path, as in the Codable encoder: `.preserved` writes `-0.0`.
         if T.significandBitCount == 52, !(value == 0 && value.sign == .minus),
-           let small = SmallDecimal(shortest: Double(value)) { number = JSONNumber(small: small) }
+           let small = SmallDecimal(shortest: Double(value)) {
+            try beginValue(); try self.number(JSONNumber(small: small)); try flushIfNeeded(); return
+        }
         else {
             let text: String
             switch T.significandBitCount {
@@ -485,10 +495,12 @@ private struct JSONEmitterFrame {
     var keyPending = false
     /// The output offset of the current member's quoted key (coding paths).
     var keyStart = 0
-    /// Sorted key order: each member's text offset and raw key bytes.
+    init(object: Bool) { self.object = object }
+}
+/// Sorted key order: each member's text offset and raw key bytes.
+private struct JSONEmitterOrder {
     var starts: [Int] = []
     var keys: [[UInt8]] = []
-    init(object: Bool) { self.object = object }
 }
 
 extension JSONWriter {
