@@ -19,7 +19,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-APPLE_FRAMEWORKS = ('AppKit', 'PDFKit', 'WebKit', 'CoreTransferable', 'UniformTypeIdentifiers')
+APPLE_FRAMEWORKS = ('AppKit', 'FoundationModels', 'PDFKit', 'WebKit', 'CoreTransferable', 'UniformTypeIdentifiers')
 PLATFORMS = {
     'macos': {'os': {'macOS'}, 'arch': {'arm64', 'x86_64'},
               'canImport': {'Dispatch', 'Foundation', 'Darwin', *APPLE_FRAMEWORKS}},

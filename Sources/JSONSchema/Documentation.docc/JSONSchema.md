@@ -152,3 +152,5 @@ An ordinary invalid verdict is a completed evaluation, not a thrown operational 
 - ``JSONSchemaProviderIssueCode``
 - ``JSONSchemaProviderMetric``
 - ``JSONSchemaProviderFailure``
+- ``JSONStrictSchema``
+- ``JSONStrictSchemaFailure``

@@ -68,6 +68,28 @@ profile compatibility and remote service acceptance are different outcomes.
 truncated flag. Zero issue capacity cannot turn an incompatible check into success.
 Thrown resource, cancellation, IO and compilation failures are never compatibility false.
 
+### Optional properties
+
+``JSONStrictSchema`` makes the rewrite on request, and undoes it in the answer. An optional
+property becomes required and accepts `null`, which then stands for "absent":
+
+```swift
+let declared = try JSONSchemaDocument(JSONParser().parse(
+    #"{"type":"object","properties":{"title":{"type":"string"},"note":{"type":"string"}},"required":["title"],"additionalProperties":false}"#
+))
+let strict = try JSONStrictSchema(declared)
+let format = try JSONProviderSchema(profile: .openAIResponsesFormatV1).fragment(strict.document, name: "entry")
+
+let answer = try JSONParser().parse(#"{"title":"Pasta","note":null}"#)
+let entry = try strict.restore(answer)   // {"title":"Pasta"}
+```
+
+A property that accepts `null` in the declared schema keeps it: there a `null` in the answer
+is a value and stays. ``JSONStrictSchema/restore(_:limits:)`` checks the answer against the
+rewritten schema and the result against the declared one. Schemas with optional properties and
+declarations that depend on which members are present, such as `maxProperties` or `allOf`, are
+refused with their location. ``JSONStrictSchema/changes`` lists every difference.
+
 The frozen 2026-10-15.v1 base-model subset supports explicit object roots, selected
 primitives/constraints, local definitions, anyOf and productive local recursion.
 External references may be resolved only from an explicit registry, and remain
