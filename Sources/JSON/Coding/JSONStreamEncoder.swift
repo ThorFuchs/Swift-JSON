@@ -76,6 +76,9 @@ final class JSONStreamWriter {
         let limits = state.meter.limits
         admitsMachineNumbers = limits[.numberDigits] >= 20 && limits[.absoluteExponent] >= 400
         unsafe storedOutput = JSONBufferWriter(options: options, countsOutput: false)
+        // Small documents then grow neither buffer.
+        output.bytes.reserveCapacity(480)
+        members.reserveCapacity(16)
     }
 
     static func encode<T: Encodable>(_ value: T, options: JSONWritingOptions, state: JSONCodingState) throws -> [UInt8] {
@@ -190,9 +193,10 @@ package final class JSONStreamEncoder: Encoder {
     @exclusivity(unchecked) private var storedCount = 0
     @exclusivity(unchecked) private var storedBase = 0
     @exclusivity(unchecked) private var storedOpen = true
+    @exclusivity(unchecked) private var storedLate: JSONNativeEncoder?
     @exclusivity(unchecked) private var storedTable: [Int32] = []
     /// The tree that takes a value after `encode(to:)` returned without one.
-    private var late: JSONNativeEncoder?
+    private var late: JSONNativeEncoder? { get { unsafe storedLate } set { unsafe storedLate = newValue } }
     private var pathKey: JSONEncodingPathKey { get { unsafe storedPathKey } set { unsafe storedPathKey = newValue } }
     private var phase: Phase { get { unsafe storedPhase } set { unsafe storedPhase = newValue } }
     /// Members or elements so far.
