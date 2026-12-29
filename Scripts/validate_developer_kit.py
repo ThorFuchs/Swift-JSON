@@ -17,18 +17,25 @@ import stat
 import subprocess
 import zipfile
 
-KIT_VERSION = "0.5.0"
-LIBRARY_VERSION = "1.12.1"
-STABLE = "1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de"
-TREE = "963a2a1da796b5ef8f035f764de7b8aca94a4ce5"
+KIT_VERSION = "0.6.0"
+LIBRARY_VERSION = "2.2.0"
+STABLE = "1423940e2651737b601f52d991e07546a9546650"
+TREE = "bbb0d81d5c13a79711faa6c9102b40e0de2e9e67"
 REPOSITORY = "https://github.com/ThorFuchs/Swift-JSON"
-PRODUCTS = {"JSON", "JSONSchema", "JSONSchemaExamples", "JSONStreaming", "JSONPatch", "JSONHTML", "JSONBridges",
-            "JSONNavigation", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL", "JSONPath"}
-PRODUCT_ORDER = ["JSON", "JSONSchema", "JSONSchemaExamples", "JSONStreaming", "JSONPatch", "JSONHTML", "JSONBridges",
-                 "JSONNavigation", "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL", "JSONPath"]
+MACRO_VERSION = "2.1.0"
+MACRO_STABLE = "fd738c9aa6b4ed40d5d233acdb9502bb49088d36"
+MACRO_TREE = "7f1a85c754de750df2ad2ca3624e187d8d99b543"
+MACRO_REPOSITORY = "https://github.com/ThorFuchs/Swift-JSON-Macros"
+MACRO_PRODUCT_ORDER = ["JSONMacros", "JSONPathMacros", "JSONSchemaMacros"]
+PRODUCT_ORDER = ["JSON", "JSONSchema", "JSONSchemaExamples", "JSONStreaming", "JSONPatch", "JSONRendering", "JSONBridges",
+                 "JSONInspection", "JSONTransform", "JSONValueDSL", "JSONSchemaDSL", "JSONPath", "JSONFoundationModels",
+                 "JSONCommands", "JSONCodeGen"]
+PRODUCTS = set(PRODUCT_ORDER)
 DESCRIPTION = "Version-aware consumer assistance for ThorFuchs/Swift-JSON, targeting library " + LIBRARY_VERSION + "."
 SKILL_FILES = {"SKILL.md", "LICENSE", "references/versions.md", "references/semantics.md", "references/recipes.md",
                "references/troubleshooting.md", "references/installation.md", "references/compatibility.json",
+               "references/migration.md", "assets/macros-consumer/Package.swift",
+               "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift",
                "assets/consumer/Package.swift", "assets/consumer/Sources/Consumer/Consumer.swift"}
 PLUGIN_FILES = {"plugin.json", ".claude-plugin/plugin.json", "LICENSE"} | {"skills/swift-json/" + p for p in SKILL_FILES}
 PORTABLE_KEYS = {"$schema", "name", "version", "description", "author", "repository", "license", "keywords"}
@@ -40,60 +47,182 @@ RECIPES = {
     "exact-presence": ["Sources/JSON/Codec/JSONParser.swift", "Sources/JSON/Codec/JSONWriter.swift",
                        "Sources/JSON/Documentation.docc/QuickEntryPoints.md", "Sources/JSON/Value/JSON.swift",
                        "Sources/JSON/Value/JSONObject.swift", "Sources/JSON/Reading/JSONReadCursor.swift"],
-    "native-bridge": ["Sources/JSONBridges/DoubleConversions.swift", "Sources/JSONBridges/IntegerConversions.swift",
-                      "Sources/JSONBridges/Documentation.docc/NumericFidelity.md"],
+    "native-numbers": ["Sources/JSON/Number/JSONNumberConversions.swift",
+                       "Sources/JSON/Number/JSONNumberProjections.swift",
+                       "Sources/JSON/Documentation.docc/NumericFidelity.md"],
     "schema": ["Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
                "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-               "Sources/JSONSchema/Output/JSONValidationResult.swift", "Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
+               "Sources/JSONSchema/Output/JSONValidationResult.swift",
+               "Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
                "Sources/JSONSchema/Document/JSONSchemaRegistry.swift"],
     "examples": ["Sources/JSONSchemaExamples/JSONSchemaExampleGenerator.swift",
                  "Sources/JSONSchemaExamples/JSONSchemaExampleResult.swift",
                  "Sources/JSONSchemaExamples/Documentation.docc/VerifiedCandidates.md"],
     "streaming": ["Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
                   "Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md"],
-    "navigation": ["Sources/JSONNavigation/JSONTraversal.swift", "Sources/JSONNavigation/JSONTraversalTypes.swift",
-                   "Sources/JSONNavigation/Documentation.docc/Traversal.md"],
+    "navigation": ["Sources/JSONInspection/Navigation/JSONTraversal.swift",
+                   "Sources/JSONInspection/Navigation/JSONTraversalTypes.swift",
+                   "Sources/JSONInspection/Documentation.docc/Traversal.md"],
     "patch": ["Sources/JSONPatch/JSONPatch.swift", "Sources/JSONPatch/JSONPatchResult.swift",
               "Sources/JSONPatch/JSONMergePatch.swift"],
-    "html": ["Sources/JSONHTML/JSONHTMLRenderer.swift", "Sources/JSONHTML/Documentation.docc/FormattedRendering.md"],
+    "html": ["Sources/JSONRendering/JSONHTMLRenderer.swift",
+             "Sources/JSONRendering/Documentation.docc/FormattedRendering.md"],
     "located-stream": ["Sources/JSONStreaming/JSONLocatedTopLevelArraySequence.swift",
                        "Sources/JSON/Document/JSONSourceMap.swift",
                        "Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md"],
-    "shape-snapshot": ["Sources/JSONInspection/JSONShapeInspector.swift", "Sources/JSONInspection/JSONShapeEvidence.swift",
+    "shape-snapshot": ["Sources/JSONInspection/JSONShapeInspector.swift",
+                       "Sources/JSONInspection/JSONShapeEvidence.swift",
                        "Sources/JSONInspection/JSONStructuralSnapshot.swift",
                        "Sources/JSONInspection/Documentation.docc/StructuralSnapshots.md"],
     "batch": ["Sources/JSONInspection/JSONInspectionBatch.swift",
               "Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md"],
-    "store": ["Sources/JSONInspection/Store/JSONConfiguredStore.swift", "Sources/JSONInspection/Store/JSONStoreProfile.swift",
+    "store": ["Sources/JSONInspection/Store/JSONConfiguredStore.swift",
+              "Sources/JSONInspection/Store/JSONStoreProfile.swift",
               "Sources/JSONInspection/Store/JSONStoreQueries.swift",
               "Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md"],
-    "transform": ["Sources/JSONTransform/JSONTransformProgram.swift", "Sources/JSONTransform/JSONTransformExecution.swift",
-                  "Sources/JSONTransform/JSONTransformLimits.swift", "Sources/JSONTransform/JSONTransformFailure.swift",
+    "transform": ["Sources/JSONTransform/JSONTransformProgram.swift",
+                  "Sources/JSONTransform/JSONTransformExecution.swift",
+                  "Sources/JSONTransform/JSONTransformLimits.swift",
+                  "Sources/JSONTransform/JSONTransformFailure.swift",
                   "Sources/JSONTransform/JSONTransformProgramDefinition.swift",
                   "Sources/JSONTransform/JSONTransformSelection.swift",
                   "Sources/JSONTransform/Documentation.docc/IndexedSelection.md"],
     "dsl": ["Sources/JSONValueDSL/JSONValueDSL.swift", "Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
             "Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md"],
-    "canonical-json": ["Sources/JSON/Codec/JSONCanonicalWriter.swift", "Sources/JSON/Number/JSONNumberCanonical.swift"],
-    "versioned-envelope": ["Sources/JSON/Codec/JSONEnvelope.swift", "Sources/JSON/Documentation.docc/VersionedEnvelopes.md"],
-    "structural-difference": ["Sources/JSONPatch/JSONPatchDifference.swift", "Sources/JSON/Value/JSONStructuralDifference.swift"],
-    "visual-difference": ["Sources/JSONHTML/JSONHTMLDifference.swift", "Sources/JSONHTML/Documentation.docc/DifferenceRendering.md", "Sources/JSON/Value/JSONStructuralDifference.swift"],
-    "text-sequence": ["Sources/JSONStreaming/TextSequence/JSONTextSequence.swift", "Sources/JSONStreaming/TextSequence/JSONTextSequenceOptions.swift", "Sources/JSONStreaming/TextSequence/JSONTextSequenceWriter.swift", "Sources/JSONStreaming/Documentation.docc/TextSequences.md"],
-    "jsonpath": ["Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPath/JSONPathEvaluator.swift", "Sources/JSONPath/Documentation.docc/BoundedQueries.md"],
-    "detailed-diagnostics": ["Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift", "Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift", "Sources/JSONSchema/Documentation.docc/JSONSchema.md"],
-    "plain-integers": ["Sources/JSON/Codec/JSONWritingOptions.swift", "Sources/JSON/Codec/JSONWriter.swift", "Sources/JSON/Documentation.docc/ExactValuesAndCoding.md"],
-    "codec-reports": ["Sources/JSON/Codec/JSONParser.swift", "Sources/JSON/Codec/JSONWriter.swift", "Sources/JSON/Document/JSONDocument.swift", "Examples/DXBConsumer/Sources/DXBCore/main.swift"],
-    "schema-plan-reports": ["Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift", "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift", "Examples/DXBConsumer/Sources/DXBSchema/main.swift"],
-    "query-patch-reports": ["Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPatch/JSONPatch.swift", "Examples/DXBConsumer/Sources/DXBPath/main.swift", "Examples/DXBConsumer/Sources/DXBPatch/main.swift"],
-    "typed-location-diagnostic": ["Sources/JSON/Pointer/JSONPointer.swift", "Sources/JSON/Reading/JSONReadCursor.swift", "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift", "Sources/JSON/Documentation.docc/LocationInterop.md", "Examples/DXCConsumer/Sources/DXCCore/main.swift", "Examples/DXCConsumer/Sources/DXCNavigation/main.swift"],
-    "complete-collections": ["Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift", "Sources/JSONStreaming/JSONTopLevelArraySequence.swift", "Sources/JSONTransform/JSONTransformProgram.swift", "Sources/JSONStreaming/Documentation.docc/CompleteCollection.md", "Sources/JSONTransform/Documentation.docc/CompleteCollection.md", "Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift", "Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift"],
-    "rendering-presets": ["Sources/JSONHTML/JSONHTMLRenderingOptions.swift", "Sources/JSONHTML/JSONHTMLRenderer.swift", "Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift"],
-    "numeric-error-location": ["Sources/JSON/Codec/JSONLexer.swift", "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift", "Tests/JSONTests/Patch121NumericTests.swift"],
-    "separated-scalar-eof": ["Sources/JSON/Codec/JSONTokenMachine.swift", "Sources/JSONStreaming/JSONEventSequence.swift", "Sources/JSONStreaming/JSONStreamingOptions.swift", "Tests/JSONStreamingTests/Patch121NumericTests.swift"],
-    "numeric-budget-tuning": ["Documentation/Architecture/ResourceLimits.md", "Sources/JSON/Documentation.docc/JSON.md", "Tools/NumericCalibration/README.md", "Tests/JSONTests/Patch121NumericTests.swift"],
+    "canonical-json": ["Sources/JSON/Codec/JSONCanonicalWriter.swift",
+                       "Sources/JSON/Number/JSONNumberCanonical.swift"],
+    "versioned-envelope": ["Sources/JSON/Codec/JSONEnvelope.swift",
+                           "Sources/JSON/Documentation.docc/VersionedEnvelopes.md"],
+    "structural-difference": ["Sources/JSONPatch/JSONPatchDifference.swift",
+                              "Sources/JSON/Value/JSONStructuralDifference.swift"],
+    "visual-difference": ["Sources/JSONRendering/JSONHTMLDifference.swift",
+                          "Sources/JSONRendering/Documentation.docc/DifferenceRendering.md",
+                          "Sources/JSON/Value/JSONStructuralDifference.swift"],
+    "text-sequence": ["Sources/JSONStreaming/TextSequence/JSONTextSequence.swift",
+                      "Sources/JSONStreaming/TextSequence/JSONTextSequenceOptions.swift",
+                      "Sources/JSONStreaming/TextSequence/JSONTextSequenceWriter.swift",
+                      "Sources/JSONStreaming/Documentation.docc/TextSequences.md"],
+    "jsonpath": ["Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPath/JSONPathEvaluator.swift",
+                 "Sources/JSONPath/Documentation.docc/BoundedQueries.md"],
+    "detailed-diagnostics": ["Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+                             "Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift",
+                             "Sources/JSONSchema/Documentation.docc/JSONSchema.md"],
+    "number-spelling": ["Sources/JSON/Number/JSONNumberSpelling.swift", "Sources/JSON/Number/JSONNumber.swift",
+                        "Sources/JSON/Codec/JSONWritingOptions.swift",
+                        "Sources/JSON/Documentation.docc/ExactValuesAndCoding.md"],
+    "codec-statistics": ["Sources/JSON/Codec/JSONParser.swift", "Sources/JSON/Codec/JSONWriter.swift",
+                         "Sources/JSON/Document/JSONDocument.swift",
+                         "Sources/JSON/Diagnostics/JSONOperationReport.swift",
+                         "Examples/DXBConsumer/Sources/DXBCore/main.swift"],
+    "plan-statistics": ["Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
+                        "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+                        "Sources/JSONPath/PublicJSONPath.swift", "Sources/JSONPatch/JSONPatch.swift"],
+    "typed-location-diagnostic": ["Sources/JSON/Pointer/JSONPointer.swift",
+                                  "Sources/JSON/Reading/JSONReadCursor.swift",
+                                  "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+                                  "Sources/JSON/Documentation.docc/LocationInterop.md",
+                                  "Examples/DXCConsumer/Sources/DXCCore/main.swift",
+                                  "Examples/DXCConsumer/Sources/DXCNavigation/main.swift"],
+    "complete-collections": ["Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
+                             "Sources/JSONStreaming/JSONTopLevelArraySequence.swift",
+                             "Sources/JSONTransform/JSONTransformProgram.swift",
+                             "Sources/JSONStreaming/Documentation.docc/CompleteCollection.md",
+                             "Sources/JSONTransform/Documentation.docc/CompleteCollection.md",
+                             "Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift",
+                             "Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift"],
+    "rendering-presets": ["Sources/JSONRendering/JSONHTMLRenderingOptions.swift",
+                          "Sources/JSONRendering/JSONHTMLRenderer.swift",
+                          "Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift"],
+    "numeric-error-location": ["Sources/JSON/Codec/JSONLexer.swift",
+                               "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+                               "Tests/JSONTests/Patch121NumericTests.swift"],
+    "separated-scalar-eof": ["Sources/JSON/Codec/JSONTokenMachine.swift",
+                             "Sources/JSONStreaming/JSONEventSequence.swift",
+                             "Sources/JSONStreaming/JSONStreamingOptions.swift",
+                             "Tests/JSONStreamingTests/Patch121NumericTests.swift"],
+    "numeric-budget-tuning": ["Documentation/Architecture/ResourceLimits.md",
+                              "Sources/JSON/Documentation.docc/JSON.md", "Tools/NumericCalibration/README.md",
+                              "Tests/JSONTests/Patch121NumericTests.swift"],
+    "sha256": ["Sources/JSON/Integrity/JSONSHA256.swift", "Sources/JSON/Codec/JSONCanonicalWriter.swift"],
+    "preview-model": ["Sources/JSONRendering/JSONHTMLPreviewModel.swift",
+                      "Sources/JSONRendering/Documentation.docc/NativePreviews.md"],
+    "jsonc-input": ["Sources/JSON/Codec/JSONSyntax.swift", "Sources/JSON/Codec/JSONParsingOptions.swift"],
+    "value-access": ["Sources/JSON/Value/JSONErgonomics.swift", "Sources/JSON/Number/JSONNumber.swift"],
+    "foundation-coding": ["Sources/JSON/Coding/JSONFoundationStyle.swift",
+                          "Sources/JSON/Coding/JSONCodingStrategies.swift",
+                          "Sources/JSON/Coding/JSONValueEncoder.swift"],
+    "direct-model": ["Sources/JSON/Direct/JSONDecodable.swift", "Sources/JSON/Direct/JSONEmitter.swift",
+                     "Sources/JSON/Direct/JSONFieldTable.swift", "Sources/JSON/Direct/JSONReader.swift",
+                     "Sources/JSON/Documentation.docc/DirectModelCoding.md"],
+    "typed-cancellation": ["Sources/JSON/Errors/JSONFailure.swift", "Documentation/Migration/2.0.md"],
+    "byte-streams": ["Sources/JSONStreaming/JSONByteChunk.swift", "Sources/JSONStreaming/JSONDecodedSequence.swift",
+                     "Sources/JSONStreaming/JSONChunkSequence.swift", "Sources/JSONStreaming/JSONAsyncWriter.swift"],
+    "foundation-graph": ["Sources/JSONBridges/FoundationObjects.swift"],
+    "guided-generation": ["Sources/JSONFoundationModels/JSONGenerationSchemaProfile.swift",
+                          "Sources/JSONFoundationModels/JSONGenerationFailure.swift",
+                          "Sources/JSONFoundationModels/Documentation.docc/GuidedGeneration.md"],
+    "computed-changes": ["Sources/JSONPatch/JSONArrayMatching.swift", "Sources/JSONPatch/JSONPatchDifference.swift",
+                         "Sources/JSONPatch/JSONMergePatchDifference.swift",
+                         "Sources/JSONPatch/Documentation.docc/ApplyingPatches.md"],
+    "i-json": ["Sources/JSON/Codec/JSONInteroperability.swift", "Sources/JSON/Codec/JSONParsingOptions.swift"],
+    "command-library": ["Sources/JSONCommands/JSONCommand.swift", "Sources/JSONCommands/JSONCommandResult.swift",
+                        "Sources/JSONCommands/Documentation.docc/RunningCommands.md"],
+    "schema-inference": ["Sources/JSONSchema/Inference/JSONSchemaInference.swift",
+                         "Sources/JSONSchema/Documentation.docc/InferringSchemas.md"],
+    "swift-types": ["Sources/JSONCodeGen/JSONSwiftGenerator.swift",
+                    "Sources/JSONCodeGen/Documentation.docc/GeneratingTypes.md"],
+    "provider-schema": ["Sources/JSONSchema/Providers/JSONProviderSchema.swift",
+                        "Sources/JSONSchema/Providers/JSONSchemaProviderProfile.swift",
+                        "Sources/JSONSchema/Documentation.docc/ProviderSchemas.md"],
+    "earlier-drafts": ["Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
+                       "Documentation/Decisions/0024-earlier-draft-compatibility.md"],
 }
 # Frozen runtime acceptance inventory, independent of dynamic runner output.
-CHECK_SITES = ('exact-integer', 'read-work', 'exact-write', 'strict-roundtrip', 'null', 'absent', 'scalar-keys', 'duplicate-rejected', 'integer-bridge', 'exact-rejected', 'finite-rounding', 'roundtrip-text', 'schema-valid', 'schema-invalid', 'schema-work', 'schema-operational', 'diagnostic-incomplete', 'packaged-registry', 'example-certified', 'example-repeatable', 'example-independent-verdict', 'example-exact', 'ndjson-final-no-newline', 'ndjson-terminal-eof', 'ndjson-provisional-record', 'ndjson-truncated', 'ndjson-terminal-error', 'ndjson-cumulative-limit', 'ndjson-terminal-limit', 'physical', 'virtual', 'coverage-restricted', 'coverage-stopped', 'navigation-cumulative-limit', 'patch-success', 'patch-failed-test', 'patch-caller-preserved', 'root-removal', 'merge-patch', 'html-escaped-value', 'html-escaped-key', 'html-inert-data', 'located-byte-spans', 'located-completed', 'located-truncated', 'shape-complete', 'shape-observed-kinds', 'shape-null-vs-missing', 'shape-prefix-not-complete', 'snapshot-root', 'snapshot-value', 'batch-ordered-repeats', 'batch-one-ledger', 'optional-null-is-value', 'optional-missing-is-nil', 'batch-missing-throws', 'optional-wrong-kind-throws', 'batch-request-limit', 'store-built', 'store-integer-exact', 'store-no-kind-conversion', 'store-scalar-ids', 'store-follow-complete', 'store-batch', 'store-follow-capacity', 'store-owner-bound', 'store-dangling-refused', 'transform-exact', 'transform-terminal-limit', 'select-indices', 'selection-incomplete', 'dsl-exact-keys', 'dsl-valid', 'dsl-invalid', 'dsl-offline-missing-resource', 'jcs-equal', 'jcs-utf16', 'jcs-preserving', 'jcs-rounding', 'envelope-pinned-digest-\\(version)', 'envelope-roundtrip-\\(version)', 'envelope-version-\\(version)', 'envelope-corruption', 'diff-exact-equality', 'diff-application', 'diff-deterministic', 'diff-budget', 'visual-static', 'visual-escaped', 'visual-markers', 'visual-download', 'seq-framing', 'seq-roundtrip', 'seq-truncated', 'seq-recovery', 'seq-budget', 'path-ordered', 'path-values', 'path-typed', 'path-repeats', 'path-syntax', 'path-budget', 'detailed-verdict', 'detailed-basic-parity', 'detailed-output', 'detailed-output-bytes', 'detailed-budget', 'detailed-reuse', 'plain-default', 'plain-decimal', 'plain-parsed-lexeme', 'plain-boundary', 'plain-beyond', 'plain-budget', 'codec-report-parity', 'codec-copy-accounting', 'codec-source-custody', 'codec-writer-report', 'plan-basic-report', 'plan-detailed-report', 'plan-valid-reuse', 'plan-occurrences', 'plan-query-accounting', 'patch-report-removal', 'patch-report-null', 'typed-location-recovery', 'typed-source-coherence', 'diagnostic-location-opt-in', 'diagnostic-original-authority', 'diagnostic-typed-adapter', 'complete-stream-values', 'complete-count-refusal', 'complete-truncated-refusal', 'complete-transform-order', 'preset-static-exact', 'preset-interactive-default', 'numeric-token-start', 'numeric-location-opt-in', 'numeric-standalone-unlocated', 'numeric-resource-identity', 'scalar-eof-preserved', 'scalar-empty-tail', 'scalar-prefix', 'scalar-malformed-refusal', 'scalar-malformed-terminal', 'scalar-truncated-prefix', 'scalar-truncated-refusal', 'scalar-truncated-terminal', 'tuned-other-caps-preserved', 'tuned-accounting-preserved', 'tuned-numeric-work', 'numeric-inclusive-boundary', 'numeric-adjacent-refusal')
+CHECK_SITES = (
+    'exact-integer', 'read-work', 'exact-write', 'strict-roundtrip', 'null', 'absent', 'scalar-keys',
+    'duplicate-rejected', 'integer-bridge', 'exact-rejected', 'finite-rounding', 'roundtrip-text', 'schema-valid',
+    'schema-invalid', 'schema-work', 'schema-operational', 'diagnostic-incomplete', 'packaged-registry',
+    'example-certified', 'example-repeatable', 'example-independent-verdict', 'example-exact',
+    'ndjson-final-no-newline', 'ndjson-terminal-eof', 'ndjson-provisional-record', 'ndjson-truncated',
+    'ndjson-terminal-error', 'ndjson-cumulative-limit', 'ndjson-terminal-limit', 'physical', 'virtual',
+    'coverage-restricted', 'coverage-stopped', 'navigation-cumulative-limit', 'patch-success', 'patch-failed-test',
+    'patch-caller-preserved', 'root-removal', 'merge-patch', 'html-escaped-value', 'html-escaped-key',
+    'html-inert-data', 'located-byte-spans', 'located-completed', 'located-truncated', 'shape-complete',
+    'shape-observed-kinds', 'shape-null-vs-missing', 'shape-prefix-not-complete', 'snapshot-root', 'snapshot-value',
+    'batch-ordered-repeats', 'batch-one-ledger', 'optional-null-is-value', 'optional-missing-is-nil',
+    'batch-missing-throws', 'optional-wrong-kind-throws', 'batch-request-limit', 'store-built',
+    'store-integer-exact', 'store-no-kind-conversion', 'store-scalar-ids', 'store-follow-complete', 'store-batch',
+    'store-follow-capacity', 'store-owner-bound', 'store-dangling-refused', 'transform-exact',
+    'transform-terminal-limit', 'select-indices', 'selection-incomplete', 'dsl-exact-keys', 'dsl-valid',
+    'dsl-invalid', 'dsl-offline-missing-resource', 'jcs-equal', 'jcs-utf16', 'jcs-preserving', 'jcs-rounding',
+    'envelope-pinned-digest-\\(version)', 'envelope-roundtrip-\\(version)', 'envelope-version-\\(version)',
+    'envelope-corruption', 'diff-exact-equality', 'diff-application', 'diff-deterministic', 'diff-budget',
+    'visual-static', 'visual-escaped', 'visual-markers', 'visual-download', 'seq-framing', 'seq-roundtrip',
+    'seq-truncated', 'seq-recovery', 'seq-budget', 'path-ordered', 'path-values', 'path-typed', 'path-repeats',
+    'path-syntax', 'path-budget', 'detailed-verdict', 'detailed-basic-parity', 'detailed-output',
+    'detailed-output-bytes', 'detailed-budget', 'detailed-reuse', 'spelling-normalized', 'spelling-preserved',
+    'spelling-constructed', 'spelling-equality', 'floating-identity', 'negative-zero', 'spelling-budget',
+    'codec-parity', 'codec-accounting', 'codec-source-custody', 'codec-writer', 'codec-failure-keeps-statistics',
+    'plan-basic', 'plan-detailed', 'plan-valid-reuse', 'plan-occurrences', 'plan-patch-removal', 'plan-patch-null',
+    'typed-location-recovery', 'typed-source-coherence', 'diagnostic-location-opt-in',
+    'diagnostic-original-authority', 'diagnostic-typed-adapter', 'complete-stream-values', 'complete-count-refusal',
+    'complete-truncated-refusal', 'complete-transform-order', 'preset-static-exact', 'preset-interactive-default',
+    'numeric-token-start', 'numeric-location-opt-in', 'numeric-standalone-unlocated', 'numeric-resource-identity',
+    'scalar-eof-preserved', 'scalar-empty-tail', 'scalar-prefix', 'scalar-malformed-refusal',
+    'scalar-malformed-terminal', 'scalar-truncated-prefix', 'scalar-truncated-refusal', 'scalar-truncated-terminal',
+    'tuned-other-caps-preserved', 'tuned-accounting-preserved', 'tuned-numeric-work', 'numeric-inclusive-boundary',
+    'numeric-adjacent-refusal', 'sha-one-shot', 'sha-incremental', 'sha-canonical', 'preview-preorder',
+    'preview-color', 'preview-inline', 'preview-follows-options', 'jsonc-strict-default', 'jsonc-opt-in',
+    'jsonc-unterminated', 'access-subscripts', 'access-null-vs-missing', 'access-description', 'access-lossy-double',
+    'access-number-order', 'coding-strategies', 'coding-output', 'coding-one-liner', 'coding-model-failure',
+    'direct-decode', 'direct-encode', 'direct-unknown-rejected', 'direct-missing', 'typed-open-codes',
+    'typed-cancellation', 'bytes-input', 'bytes-append', 'bytes-decoded-stream', 'bytes-chunked-output',
+    'graph-exact', 'graph-roundtrip', 'generation-admitted', 'generation-refused', 'changes-moved-record',
+    'changes-matched-applies', 'changes-merge', 'changes-merge-null', 'i-json-accepted', 'i-json-refused',
+    'command-output', 'command-invalid', 'command-failure', 'infer-required', 'infer-samples-valid',
+    'infer-rejects-other', 'types-model', 'types-names', 'provider-fragment', 'provider-check', 'provider-refusal',
+    'draft-refused-by-default', 'draft-dependencies',
+)
 # The three envelope assertion sites execute in two bounded loops. The runtime
 # contract is the explicit version population in the public recipe, not a count
 # inferred from the runner's output.
@@ -109,7 +238,40 @@ CHECK_IDS = (CHECK_SITES[:_ENVELOPE_SITE]
              + tuple(f"envelope-version-{v}" for v in _ENVELOPE_INVALID)
              + CHECK_SITES[_ENVELOPE_SITE + 3:])
 
+# The macro package is a separate repository, so its reviewed source hashes are frozen here
+# and run_recipes.py compares them with the resolved checkout.
+MACRO_RECIPES = {
+    "macro-model": {
+        "Sources/JSONMacros/JSONMacros.swift":
+            "87282243c2bfd5de56eb10d447eac248a672d53ff05505859637db9e2149c311",
+        "Sources/JSONMacros/Documentation.docc/MembersAndDefaults.md":
+            "e60a5b3d3031027081d9b1e3effc47d84263c80fcce852ef9f6af92c6132898d",
+        "Sources/JSONMacros/Documentation.docc/ComingFromCodable.md":
+            "45ec0ed083bca6cb826d84478d4b61d747701ca59eb661f34163d5eb42d6211f",
+    },
+    "macro-literals": {
+        "Sources/JSONMacros/Documentation.docc/CheckedLiterals.md":
+            "6617ef72281b8fca3278072434dbc8ee968052ad57c8cbd51a7da1b9dd0bb62f",
+        "Sources/JSONPathMacros/JSONPathMacros.swift":
+            "d76637d3e917eac0c6d5fa91d91edc2b08c4f7610233068e0826a56b0ecfcfe0",
+    },
+    "macro-schema": {
+        "Sources/JSONSchemaMacros/JSONSchemaMacros.swift":
+            "6b2b89754400c19a6b7d9bcb3982fb9a4440e7d9ebf770fa104ae0d25af2c0bb",
+        "Sources/JSONSchemaMacros/JSONSchemaConstraint.swift":
+            "f6926aef776ffa29a08bbc020eb6797f0df4ba9910d7518bb7e0eeddb1e36453",
+        "Sources/JSONSchemaMacros/Documentation.docc/DescribingTypes.md":
+            "0276457792ed314d1eced45058a6bd861960c9e3d81d7181a32d01d93a2bfa4f",
+    },
+}
+MACRO_CHECK_IDS = (
+    'macro-decode', 'macro-encode', 'macro-unknown-rejected', 'macro-missing', 'macro-json-path', 'macro-jsonc',
+    'macro-required', 'macro-description', 'macro-schema-valid', 'macro-schema-invalid',
+)
+
 CONSUMER = "assets/consumer/Sources/Consumer/Consumer.swift"
+MACRO_CONSUMER = "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift"
+MACRO_SUMMARY = "KIT_MACRO_RECIPES passed recipes=%d libraries=%d" % (len(MACRO_RECIPES), len(MACRO_PRODUCT_ORDER))
 AUTHORING_SOURCES = [
     {"url": "https://developers.openai.com/plugins/build/plugins", "observed": "2026-10-18"},
     {"url": "https://developers.openai.com/plugins/build/skills", "observed": "2026-10-18"},
@@ -202,6 +364,13 @@ def has_commit(repo):
     return subprocess.run(["git", "cat-file", "-e", STABLE + "^{commit}"], cwd=repo, capture_output=True).returncode == 0
 
 
+def macro_records():
+    return [{"id": recipe, "executable": MACRO_CONSUMER, "marker": "// RECIPE " + recipe,
+             "sources": [{"path": path, "url": MACRO_REPOSITORY + "/blob/" + MACRO_STABLE + "/" + path, "sha256": digest}
+                         for path, digest in sources.items()]}
+            for recipe, sources in MACRO_RECIPES.items()]
+
+
 def compatibility_document(skill, repo):
     """Builds the canonical map from the pinned commit's bytes and the local kit files."""
     tree = subprocess.check_output(["git", "rev-parse", STABLE + "^{tree}"], cwd=repo, text=True).strip()
@@ -218,10 +387,12 @@ def compatibility_document(skill, repo):
         "kit_version": KIT_VERSION,
         "validated_library": {"version": LIBRARY_VERSION, "commit": STABLE, "tree": TREE,
                               "repository": REPOSITORY + ".git"},
+        "validated_macros": {"version": MACRO_VERSION, "commit": MACRO_STABLE, "tree": MACRO_TREE,
+                             "repository": MACRO_REPOSITORY + ".git", "products": MACRO_PRODUCT_ORDER},
         "baseline": {
-            "swift_tools_compiler": "6.4+",
+            "swift_tools_compiler": "6.2+",
             "swift_language_mode": "6",
-            "apple_deployment": "macOS 15+; iOS/iPadOS 18+ (compile-time evidence below 27)",
+            "apple_deployment": "macOS 15+, iOS/iPadOS 18+, tvOS 18+, watchOS 11+, visionOS 2+ (compile-time evidence below 27)",
             "apple_development": "Xcode 27 / macOS 27 SDK",
             "linux": "separately qualified 64-bit Ubuntu 24.04/glibc",
             "wasi": "separately qualified full-language wasm32-unknown-wasip1 core scope",
@@ -230,6 +401,7 @@ def compatibility_document(skill, repo):
         "cli": "swift-json",
         "later_versions_validated_by_this_kit": False,
         "recipes": recipes,
+        "macro_recipes": macro_records(),
         "local_files": local,
         "authoring_sources": AUTHORING_SOURCES,
     }
@@ -277,7 +449,7 @@ def validate_plugin(root, schema=None):
     require(compatibility["kit_version"] == KIT_VERSION, "kit version mismatch")
     library = compatibility["validated_library"]
     require((library["version"], library["commit"], library["tree"]) == (LIBRARY_VERSION, STABLE, TREE), "stable authority mismatch")
-    require(compatibility["products"] == PRODUCT_ORDER and set(PRODUCT_ORDER) == PRODUCTS, "stable product mismatch")
+    require(compatibility["products"] == PRODUCT_ORDER and len(PRODUCT_ORDER) == len(PRODUCTS), "stable product mismatch")
     require(compatibility["later_versions_validated_by_this_kit"] is False, "later-version boundary missing")
     records = compatibility["local_files"]
     require(len(records) == len({r["path"] for r in records}) and {r["path"] for r in records} == SKILL_FILES - {"references/compatibility.json"}, "local source map incomplete")
@@ -299,7 +471,17 @@ def validate_plugin(root, schema=None):
         for source in recipe["sources"]:
             safe_name(source["path"])
             require(source["url"] == REPOSITORY + "/blob/" + STABLE + "/" + source["path"] and re.fullmatch(r"[0-9a-f]{64}", source["sha256"]), "mutable/unhashed recipe source")
-    return {"plugin_files": len(payload), "skill_files": len(sf), "recipes": len(recipes),
+    macros = compatibility["validated_macros"]
+    require((macros["version"], macros["commit"], macros["tree"]) == (MACRO_VERSION, MACRO_STABLE, MACRO_TREE), "macro authority mismatch")
+    require(compatibility["macro_recipes"] == macro_records(), "macro recipe source map drift")
+    code = sf[MACRO_CONSUMER].decode()
+    package = sf["assets/macros-consumer/Package.swift"].decode()
+    require(set(re.findall(r"^import (\w+)$", code, re.M)) == set(MACRO_PRODUCT_ORDER), "macro consumer imports mismatch")
+    require(re.findall(r'exact: "([^"]+)"', package) == [MACRO_VERSION, LIBRARY_VERSION], "macro consumer pin mismatch")
+    require(re.findall(r"^// RECIPE ([a-z0-9-]+)$", code, re.M) == list(MACRO_RECIPES), "unmapped macro recipe marker")
+    require(tuple(re.findall(r'check\("([^"]+)"', code)) == MACRO_CHECK_IDS, "macro assertion identity drift")
+    require(MACRO_SUMMARY in code, "macro consumer completion line mismatch")
+    return {"plugin_files": len(payload), "skill_files": len(sf), "recipes": len(recipes), "macro_recipes": len(MACRO_RECIPES),
             "schema_validation": "passed" if schema else "not_run: supply current local --schema with jsonschema installed"}
 
 

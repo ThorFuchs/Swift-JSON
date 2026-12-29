@@ -33,24 +33,39 @@ class KitTests(unittest.TestCase):
 
     def test_canonical_manifest_and_links(self):
         result = validate_plugin(self.plugin)
-        self.assertEqual(result["recipes"], 31)
-        self.assertEqual(result["skill_files"], 10)
+        self.assertEqual(result["recipes"], 47)
+        self.assertEqual(result["macro_recipes"], 3)
+        self.assertEqual(result["skill_files"], 13)
 
     def test_exact_runtime_assertion_population(self):
         from run_recipes import exact_checks
-        self.assertEqual(len(CHECK_SITES), 153)
-        self.assertEqual(len(CHECK_IDS), 164)
-        self.assertEqual(len(set(CHECK_IDS)), 164)
-        summary = "KIT_RECIPES passed recipes=31 libraries=13"
+        self.assertEqual(len(CHECK_SITES), 206)
+        self.assertEqual(len(CHECK_IDS), 217)
+        self.assertEqual(len(set(CHECK_IDS)), 217)
+        summary = "KIT_RECIPES passed recipes=47 libraries=15"
         good = ["KIT_CHECK " + name + " passed" for name in CHECK_IDS] + [summary]
-        self.assertEqual(len(exact_checks("\n".join(good))), 164)
+        self.assertEqual(len(exact_checks("\n".join(good))), 217)
         for bad in [good[1:], [good[0]] + good, good[:-1], [good[1], good[0]] + good[2:], good + [summary]]:
             with self.subTest(length=len(bad)), self.assertRaisesRegex(ValueError, "identity/completion"):
                 exact_checks("\n".join(bad))
 
     def test_frozen_recipe_assertion_inventory(self):
-        self.assertEqual(len(RECIPES), 31)
-        self.assertEqual(sum(map(len, RECIPES.values())), 110)
+        self.assertEqual(len(RECIPES), 47)
+        self.assertEqual(sum(map(len, RECIPES.values())), 153)
+
+    def test_macro_source_map_and_pins_are_frozen(self):
+        path = self.plugin / "skills/swift-json/references/compatibility.json"
+        original = path.read_text()
+        data = json.loads(original)
+        data["macro_recipes"][0]["sources"][0]["sha256"] = "0" * 64
+        path.write_text(json.dumps(data, indent=2) + "\n")
+        with self.assertRaisesRegex(ValueError, "macro recipe source map"):
+            validate_plugin(self.plugin)
+        data = json.loads(original)
+        data["validated_macros"]["version"] = "2.0.1"
+        path.write_text(json.dumps(data, indent=2) + "\n")
+        with self.assertRaisesRegex(ValueError, "macro authority"):
+            validate_plugin(self.plugin)
 
     def test_service_component_is_rejected(self):
         self.manifest(lambda x: x.update(hooks="./hooks.json"))
@@ -206,7 +221,7 @@ class SourceDistributionTests(unittest.TestCase):
 
     def test_source_inventory_includes_exact_canonical_plugin(self):
         self.assertEqual(self.selected(), self.expected())
-        self.assertEqual(len(self.selected()), 13)
+        self.assertEqual(len(self.selected()), 16)
 
     def test_source_inventory_excludes_other_plugins_and_generated_files(self):
         for name in ["plugins/private-local/fixture.txt",
@@ -224,7 +239,7 @@ class SourceDistributionTests(unittest.TestCase):
         source_archive(a, selected, self.root)
         source_archive(b, selected, self.root)
         self.assertEqual(a.read_bytes(), b.read_bytes())
-        self.assertEqual(verify_source_archive(a), 14)
+        self.assertEqual(verify_source_archive(a), 17)
         with tarfile.open(a, "r:gz") as source:
             payload = {m.name.removeprefix("Swift-JSON/"): source.extractfile(m).read()
                        for m in source.getmembers() if m.name != "Swift-JSON/MANIFEST.sha256"}
