@@ -9,8 +9,9 @@
 /// same byte with the same attempted usage as the cursor. Work units are charged per
 /// value and run, so reported `workUnits` are lower.
 package struct JSONBufferWriter: ~Copyable {
-    private let options: JSONWritingOptions
-    private var bytes: [UInt8] = []
+    let options: JSONWritingOptions
+    /// The buffer; `JSONStreamWriter` also edits it in place (see `didRemove`).
+    var bytes: [UInt8] = []
     private var charged = 0
     private let countsOutput: Bool
     /// RFC 8785 mode: UTF-16 key order, short escapes and ECMAScript numbers.
@@ -48,11 +49,11 @@ package struct JSONBufferWriter: ~Copyable {
 
     // MARK: Output accounting
 
-    private mutating func flushIfNeeded(meter: inout JSONWorkMeter) throws {
+    mutating func flushIfNeeded(meter: inout JSONWorkMeter) throws {
         if bytes.count - charged >= Self.flushThreshold { try flush(meter: &meter) }
     }
     /// Charges `charge(.outputBytes)` then `retain(1)` for each uncharged byte, as the cursor does.
-    private mutating func flush(meter: inout JSONWorkMeter) throws {
+    mutating func flush(meter: inout JSONWorkMeter) throws {
         let pending = UInt64(bytes.count - charged)
         guard pending > 0 else { return }
         guard countsOutput else { try meter.retain(pending); charged = bytes.count; return }
@@ -64,6 +65,39 @@ package struct JSONBufferWriter: ~Copyable {
             for _ in fits..<pending { try meter.charge(.outputBytes); try meter.retain(1) }
         }
         charged = bytes.count
+    }
+    /// Bytes already charged as retained were cut from the buffer; they stay charged.
+    mutating func didRemove() { charged = min(charged, bytes.count) }
+    /// Moving written bytes as a block costs one work unit per eight bytes.
+    static func moveWork(_ count: Int) -> UInt64 { UInt64(count) / 8 + 1 }
+    /// Ends a document whose bytes were only retained while a Codable model streamed
+    /// them: writes the detached trees into their placeholders and charges the output,
+    /// failing at the first byte beyond the ceiling as `flush` does.
+    consuming func finish(detached: [JSONDetachedEncoding], meter: inout JSONWorkMeter) throws -> [UInt8] {
+        if !detached.isEmpty { try expand(detached, meter: &meter) }
+        try flush(meter: &meter)
+        let count = UInt64(bytes.count), fits = Self.headroom(meter, .outputBytes)
+        if count <= fits { try meter.charge(.outputBytes, count) }
+        else { try meter.charge(.outputBytes, fits); try meter.charge(.outputBytes) }
+        return bytes
+    }
+    private mutating func expand(_ detached: [JSONDetachedEncoding], meter: inout JSONWorkMeter) throws {
+        try meter.work(Self.moveWork(bytes.count))
+        let source = bytes
+        bytes = []; charged = 0
+        bytes.reserveCapacity(source.count)
+        var start = 0
+        while let mark = source[start...].firstIndex(of: 0) {
+            bytes.append(contentsOf: source[start..<mark])
+            start = mark + JSONDetachedEncoding.placeholderSize
+            let tree = detached[JSONDetachedEncoding.index(in: source, at: mark)]
+            try writeValue(.slot(.box(tree.box)), depth: tree.depth, meter: &meter)
+        }
+        bytes.append(contentsOf: source[start...])
+    }
+    /// Writes one value whose containers indent as at `depth`.
+    mutating func write(nested value: JSON, depth: Int, meter: inout JSONWorkMeter) throws {
+        try writeValue(.json(value), depth: depth, meter: &meter)
     }
     private static func headroom(_ meter: borrowing JSONWorkMeter, _ metric: JSONResourceMetric) -> UInt64 {
         let limit = meter.limits[metric], used = meter.used(metric)
@@ -83,7 +117,7 @@ package struct JSONBufferWriter: ~Copyable {
         case slot(JSONEncodingSlot)
     }
 
-    private mutating func newline(_ depth: Int) throws {
+    mutating func newline(_ depth: Int) throws {
         guard let indentation = options.indentation else { return }
         let (units, overflow) = depth.multipliedReportingOverflow(by: indentation)
         guard !overflow else { throw JSONFailure(.configuration, code: .invalidLimits) }
@@ -91,9 +125,9 @@ package struct JSONBufferWriter: ~Copyable {
         if units > 0 { bytes.append(contentsOf: repeatElement(options.indentationUnit == .spaces ? 32 : 9, count: units)) }
     }
 
-    private mutating func writeValue(_ root: Item, meter: inout JSONWorkMeter) throws {
+    private mutating func writeValue(_ root: Item, depth rootDepth: Int = 0, meter: inout JSONWorkMeter) throws {
         var stack: [Frame] = []
-        var pending: Item? = root, depth = 0
+        var pending: Item? = root, depth = rootDepth
         while true {
             if let item = pending {
                 pending = nil
@@ -249,7 +283,7 @@ package struct JSONBufferWriter: ~Copyable {
         return sorted
     }
 
-    private mutating func quoted(_ text: String, meter: inout JSONWorkMeter) throws {
+    mutating func quoted(_ text: String, meter: inout JSONWorkMeter) throws {
         let utf8 = text.utf8
         try meter.work(UInt64(utf8.count))
         try options.interoperability.admit(text: utf8, meter: &meter)
@@ -287,7 +321,7 @@ package struct JSONBufferWriter: ~Copyable {
     }
     private static let hex: [UInt8] = Array("0123456789abcdef".utf8)
 
-    private mutating func number(_ number: JSONNumber, meter: inout JSONWorkMeter) throws {
+    mutating func number(_ number: JSONNumber, meter: inout JSONWorkMeter) throws {
         if let policy = canonical {
             let text = try number.canonicalText(policy: policy, meter: &meter)
             try meter.work(UInt64(text.utf8.count)); bytes.append(contentsOf: text.utf8); return

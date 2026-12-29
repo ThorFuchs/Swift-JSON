@@ -180,6 +180,11 @@ package final class JSONCodingState {
     @inline(__always) package func check() throws {
         if unsafe ready { try meter.checkpoint() } else { try prepare() }
     }
+    /// `check` without the cancellation probe, for one value of a loop whose charged
+    /// work observes cancellation once per quantum.
+    @inline(__always) package func checkFailure() throws {
+        if unsafe !ready { try prepare() }
+    }
     @inline(never) private func prepare() throws {
         if let failure { throw failure }; try meter.checkpoint()
         if !prepared {

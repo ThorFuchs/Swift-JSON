@@ -229,7 +229,7 @@ public struct JSONLimits: Sendable, Equatable {
             let maximum = maxima[index]
             // Ordinary capacities take the original single-read fast path.
             // Only wider UInt64 quotas need classification; UInt64.max still fails.
-            // `allCases` lists the metrics in `index` order (JSONLimitsOrderTests).
+            // `allCases` lists the metrics in `index` order (CodableDecodePathTests).
             guard maximum < UInt64(Int.max) ||
                   (!JSONResourceMetric.allCases[index].requiresIntCapacity && maximum < UInt64.max) else {
                 throw JSONFailure(.configuration, code: .invalidLimits)

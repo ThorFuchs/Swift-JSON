@@ -36,6 +36,7 @@ extension JSONNumber: Codable {
     ///   - encoder: The supplied encoder; external coders determine available numeric/key fidelity.
     public func encode(to encoder: any Encoder) throws {
         if let native = encoder as? JSONNativeEncoder { try native.set(.number(self)); return }
+        if let native = encoder as? JSONStreamEncoder { try native.set(.number(self)); return }
         var container = encoder.singleValueContainer()
         if let integer = try? integer(as: Int64.self) { try container.encode(integer); return }
         if let integer = try? integer(as: UInt64.self) { try container.encode(integer); return }
@@ -78,6 +79,7 @@ extension JSON: Codable {
     ///   - encoder: The supplied encoder; external coders determine available numeric/key fidelity.
     public func encode(to encoder: any Swift.Encoder) throws {
         if let native = encoder as? JSONNativeEncoder { try native.set(self); return }
+        if let native = encoder as? JSONStreamEncoder { try native.set(self); return }
         switch self {
         case .null: var c = encoder.singleValueContainer(); try c.encodeNil()
         case .boolean(let value): var c = encoder.singleValueContainer(); try c.encode(value)
@@ -180,8 +182,8 @@ extension JSONWriter {
     ///   - value: The Encodable model to encode before writing under one cumulative budget.
     ///   - coding: Native Codable strategies; composed byte coding intersects these limits with facade limits.
     public func encode<T: Encodable>(_ value: T, coding: JSONCodingOptions = .init()) throws -> Data {
-        // The encoder admits every value, key and container as it stores it, so its
-        // own tree is written directly, without building or re-admitting JSON.
+        // The encoder admits every value, key and container as it writes it, without
+        // building or re-admitting JSON.
         return Data(try encodedBytes(value, coding: coding))
     }
     /// Encodes a Codable value and appends the document to a byte buffer.
@@ -199,8 +201,10 @@ extension JSONWriter {
     private func encodedBytes<T: Encodable>(_ value: T, coding: JSONCodingOptions) throws -> [UInt8] {
         let meter = try JSONWorkMeter(limits: try options.limits.intersection(coding.limits), domain: .coding)
         let state = JSONCodingState(options: coding, meter: meter)
-        let box = try JSONValueEncoder.encodeBox(value, state: state)
-        let bytes = try write(encoded: box, meter: &state.meter)
+        let bytes: [UInt8]
+        // Profiles that refuse texts, numbers or roots judge the finished document.
+        if options.interoperability == .unrestricted { bytes = try JSONStreamWriter.encode(value, options: options, state: state) }
+        else { bytes = try write(encoded: JSONValueEncoder.encodeBox(value, state: state), meter: &state.meter) }
         try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
         return bytes
     }

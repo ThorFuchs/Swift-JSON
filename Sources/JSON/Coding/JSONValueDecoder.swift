@@ -113,6 +113,7 @@ package final class JSONNativeDecoder: Decoder {
     private static func append(_ key: JSONEncodingPathKey, to keys: inout [any CodingKey]) {
         switch key {
         case .root: break
+        case .prefix(let path): keys.append(contentsOf: path.reversed())
         case .key(let key): keys.append(key)
         case .index(let index): keys.append(JSONCodingKey(index: index))
         }
@@ -337,6 +338,7 @@ package final class JSONNativeDecoder: Decoder {
         precondition(Source.self == Target.self)
         return unsafe unsafeBitCast(value, to: Target.self)
     }
+    @inline(__always) package static func cast<Source, Target>(_ value: Source, to type: Target.Type) -> Target { cast(value) }
 }
 
 private protocol JSONStringDictionaryProjection {

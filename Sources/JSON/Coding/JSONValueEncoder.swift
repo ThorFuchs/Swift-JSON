@@ -184,6 +184,8 @@ package final class JSONEncodingBox {
 /// A coding-path component kept unboxed until someone reads `codingPath`.
 package enum JSONEncodingPathKey {
     case root, key(any CodingKey), index(Int)
+    /// The path of a tree detached from a streaming encoder.
+    case prefix([any CodingKey])
 }
 package final class JSONNativeEncoder: Encoder {
     // `box` and `pathKey` change only when a finished child encoder is reused
@@ -201,6 +203,10 @@ package final class JSONNativeEncoder: Encoder {
     package init(box: JSONEncodingBox, state: JSONCodingState) {
         unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .root; depth = 0
     }
+    /// The root of a tree that a streaming encoder places at `path` and `depth`.
+    package init(detached box: JSONEncodingBox, state: JSONCodingState, path: [any CodingKey], depth: Int) {
+        unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .prefix(path); self.depth = depth
+    }
     private init(box: JSONEncodingBox, state: JSONCodingState, parent: JSONNativeEncoder, key: JSONEncodingPathKey) {
         unsafe storedBox = box; self.state = state; self.parent = parent; unsafe storedPathKey = key; depth = parent.depth + 1
     }
@@ -212,9 +218,11 @@ package final class JSONNativeEncoder: Encoder {
         while let current = node { Self.append(current.pathKey, to: &keys); node = current.parent }
         return keys.reversed()
     }
-    private static func append(_ key: JSONEncodingPathKey, to keys: inout [any CodingKey]) {
+    /// Appends in leaf-to-root order.
+    package static func append(_ key: JSONEncodingPathKey, to keys: inout [any CodingKey]) {
         switch key {
         case .root: break
+        case .prefix(let path): keys.append(contentsOf: path.reversed())
         case .key(let key): keys.append(key)
         case .index(let index): keys.append(JSONCodingKey(index: index))
         }

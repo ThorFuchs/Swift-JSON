@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: Apache-2.0
+import Testing
+import Foundation
+@testable import JSON
+
+// `JSONWriter.encode` streams Codable containers to bytes. These tests hold it to the
+// bytes and errors of the value tree `JSONValueEncoder` builds for the same calls.
+
+private struct SplitMix: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+private struct CallerError: Error {}
+
+/// One scripted `encode(to:)`: a list of container calls, chosen at random.
+private indirect enum Script: Encodable, Sendable {
+    case string(String), int(Int), uint8(UInt8), uint64(UInt64), double(Double), float(Float), bool(Bool), null
+    case strings([String]), ints([Int]), doubles([Double]), floats([Float]), bools([Bool])
+    case date(Date), data(Data), decimal(Decimal), url(URL), json(JSON), number(JSONNumber), dictionary([String: Int])
+    case payloads([String: JSON])
+    case object([(String, Script)], reacquire: Bool)
+    case array([Script], reacquire: Bool)
+    /// Nested containers and super encoders, filled only after all members exist.
+    case detached([(String, Script)])
+    case detachedElements([Script])
+    /// Throws after writing its members; the enclosing script catches it.
+    case failing([(String, Script)])
+    case caught([(String, Script)])
+    /// `encode(to:)` that writes nothing.
+    case unset
+    case single(Script)
+    case optional(Script?)
+
+    func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .string(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .int(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .uint8(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .uint64(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .double(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .float(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .bool(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .null: var c = encoder.singleValueContainer(); try c.encodeNil()
+        case .strings(let value): try value.encode(to: encoder)
+        case .ints(let value): try value.encode(to: encoder)
+        case .doubles(let value): try value.encode(to: encoder)
+        case .floats(let value): try value.encode(to: encoder)
+        case .bools(let value): try value.encode(to: encoder)
+        case .date(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .data(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .decimal(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .url(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .json(let value): try value.encode(to: encoder)
+        case .number(let value): try value.encode(to: encoder)
+        case .dictionary(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .payloads(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .object(let members, let reacquire):
+            var c = encoder.container(keyedBy: JSONCodingKey.self)
+            for (key, value) in members {
+                if reacquire { c = encoder.container(keyedBy: JSONCodingKey.self) }
+                try value.write(to: &c, key: JSONCodingKey(key))
+            }
+        case .array(let values, let reacquire):
+            var c = encoder.unkeyedContainer()
+            for value in values {
+                if reacquire { c = encoder.unkeyedContainer() }
+                try value.write(to: &c)
+            }
+        case .detached(let members):
+            var c = encoder.container(keyedBy: JSONCodingKey.self)
+            var later: [() throws -> Void] = []
+            for (index, (key, value)) in members.enumerated() {
+                let key = JSONCodingKey(key)
+                switch index % 5 {
+                case 0: let child = c.superEncoder(forKey: key); later.append { try value.encode(to: child) }
+                case 1: var child = c.nestedContainer(keyedBy: JSONCodingKey.self, forKey: key); later.append { try child.encode(value, forKey: key) }
+                case 2: var child = c.nestedUnkeyedContainer(forKey: key); later.append { try child.encode(value); try child.encode(value) }
+                case 3: let child = c.superEncoder(); later.append { try value.encode(to: child) }
+                default: try value.write(to: &c, key: key)
+                }
+            }
+            for action in later.reversed() { try action() }
+        case .detachedElements(let values):
+            var c = encoder.unkeyedContainer()
+            var later: [() throws -> Void] = []
+            for (index, value) in values.enumerated() {
+                switch index % 4 {
+                case 0: let child = c.superEncoder(); later.append { try value.encode(to: child) }
+                case 1: var child = c.nestedContainer(keyedBy: JSONCodingKey.self); later.append { try child.encode(value, forKey: JSONCodingKey("k")) }
+                case 2: var child = c.nestedUnkeyedContainer(); later.append { try child.encode(value) }
+                default: try value.write(to: &c)
+                }
+            }
+            for action in later.reversed() { try action() }
+        case .failing(let members):
+            var c = encoder.container(keyedBy: JSONCodingKey.self)
+            for (key, value) in members { try value.write(to: &c, key: JSONCodingKey(key)) }
+            throw CallerError()
+        case .caught(let members):
+            var c = encoder.container(keyedBy: JSONCodingKey.self)
+            for (key, value) in members {
+                do { try value.write(to: &c, key: JSONCodingKey(key)) }
+                catch is CallerError {}
+                catch is EncodingError { try c.encode("fallback", forKey: JSONCodingKey(key)) }
+            }
+        case .unset: break
+        case .single(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        case .optional(let value): var c = encoder.singleValueContainer(); try c.encode(value)
+        }
+    }
+    /// Uses the container's own overload where one exists.
+    private func write(to c: inout KeyedEncodingContainer<JSONCodingKey>, key: JSONCodingKey) throws {
+        switch self {
+        case .string(let value): try c.encode(value, forKey: key)
+        case .int(let value): try c.encode(value, forKey: key)
+        case .uint8(let value): try c.encode(value, forKey: key)
+        case .uint64(let value): try c.encode(value, forKey: key)
+        case .double(let value): try c.encode(value, forKey: key)
+        case .float(let value): try c.encode(value, forKey: key)
+        case .bool(let value): try c.encode(value, forKey: key)
+        case .null: try c.encodeNil(forKey: key)
+        case .strings(let value): try c.encode(value, forKey: key)
+        case .ints(let value): try c.encode(value, forKey: key)
+        case .doubles(let value): try c.encode(value, forKey: key)
+        case .floats(let value): try c.encode(value, forKey: key)
+        case .bools(let value): try c.encode(value, forKey: key)
+        case .date(let value): try c.encode(value, forKey: key)
+        case .data(let value): try c.encode(value, forKey: key)
+        case .decimal(let value): try c.encode(value, forKey: key)
+        case .url(let value): try c.encode(value, forKey: key)
+        case .json(let value): try c.encode(value, forKey: key)
+        case .number(let value): try c.encode(value, forKey: key)
+        case .dictionary(let value): try c.encode(value, forKey: key)
+        case .payloads(let value): try c.encode(value, forKey: key)
+        case .optional(let value): try c.encodeIfPresent(value, forKey: key)
+        default: try c.encode(self, forKey: key)
+        }
+    }
+    private func write(to c: inout any UnkeyedEncodingContainer) throws {
+        switch self {
+        case .string(let value): try c.encode(value)
+        case .int(let value): try c.encode(value)
+        case .uint8(let value): try c.encode(value)
+        case .uint64(let value): try c.encode(value)
+        case .double(let value): try c.encode(value)
+        case .float(let value): try c.encode(value)
+        case .bool(let value): try c.encode(value)
+        case .null: try c.encodeNil()
+        case .strings(let value): try c.encode(value)
+        case .ints(let value): try c.encode(value)
+        case .doubles(let value): try c.encode(value)
+        case .date(let value): try c.encode(value)
+        case .data(let value): try c.encode(value)
+        case .json(let value): try c.encode(value)
+        case .number(let value): try c.encode(value)
+        default: try c.encode(self)
+        }
+    }
+
+    static func random(_ depth: Int, _ rng: inout SplitMix, rare: Bool, repeats: Bool = true) throws -> Script {
+        let texts = ["", "plain", "q\"\\/", "line\nbreak\u{0}\u{1F}", "é", "e\u{301}", "😀 longer text with ünïcode and \"quotes\"", String(repeating: "x", count: 70)]
+        let doubles = [0, -0.0, 0.1, -2.5, 1e21, 1e22, 1e-7, 5e-324, 1.7976931348623157e308, 9007199254740993, 100, 123456.789]
+        func text() -> String { texts.randomElement(using: &rng)! }
+        func double() -> Double { doubles.randomElement(using: &rng)! }
+        func members(_ limit: Int) throws -> [(String, Script)] {
+            // Few distinct names, so that keys repeat; some objects pass the linear lookup.
+            let count = Int.random(in: 0...limit, using: &rng) * (Int.random(in: 0..<8, using: &rng) == 0 ? 12 : 1)
+            return try (0..<count).map { index in
+                let name = Bool.random(using: &rng) ? "someKey\(Int.random(in: 0...(count * 2), using: &rng))" : text()
+                return (repeats ? name : "\(name)\(index)", try random(depth - 1, &rng, rare: rare, repeats: repeats))
+            }
+        }
+        let leaf = depth <= 0
+        switch Int.random(in: 0..<(leaf ? 24 : 40), using: &rng) {
+        case 0, 1: return .string(text())
+        case 2: return .int([0, 7, -1, 1000, .min, .max].randomElement(using: &rng)!)
+        case 3: return .uint8(.random(in: .min ... .max, using: &rng))
+        case 4: return .uint64([0, 9_999_999_999_999_999_999, 10_000_000_000_000_000_000, .max].randomElement(using: &rng)!)
+        case 5, 6: return .double(rare && Int.random(in: 0..<4, using: &rng) == 0 ? .infinity : double())
+        case 7: return .float([0, -0.0, 0.1, 3.4028235e38, 1e-45].randomElement(using: &rng)!)
+        case 8: return .bool(.random(using: &rng))
+        case 9: return .null
+        case 10: return .strings((0..<Int.random(in: 0...3, using: &rng)).map { _ in text() })
+        case 11: return .ints((0..<Int.random(in: 0...3, using: &rng)).map { $0 * 1000 - 5 })
+        case 12, 13:
+            return .doubles((0..<Int.random(in: 0...4, using: &rng)).map { _ in rare && Int.random(in: 0..<6, using: &rng) == 0 ? .nan : double() })
+        case 14: return .floats([1.5, -0.0])
+        case 15: return .bools([true, false])
+        case 16: return .date(Date(timeIntervalSince1970: Double(Int.random(in: -1000...2_000_000_000, using: &rng)) + 0.25))
+        case 17: return .data(Data((0..<Int.random(in: 0...20, using: &rng)).map { UInt8($0) }))
+        case 18: return .decimal(Decimal(string: "12345678901234567890.0123")!)
+        case 19: return .url(URL(string: "https://example.com/a?b=\"")!)
+        case 20: return .json(try JSONParser().parse(#"{"b":[1.00,{"z":1e2,"a":[]}],"a":"\u00e9","n":123456789012345678901234567890}"#))
+        case 21: return .number(try JSONNumber(parsing: "1.50e3"))
+        case 22: return .dictionary(["some_key": 1])
+        case 23: return .payloads(["otherKey": .array([.null, .string(text())])])
+        case 24...28: return .object(try members(6), reacquire: .random(using: &rng))
+        case 29...31: return .array(try members(5).map(\.1), reacquire: .random(using: &rng))
+        case 32, 33: return .detached(try members(6))
+        case 34: return .detachedElements(try members(6).map(\.1))
+        case 35: return .caught(try members(5))
+        case 36: return rare ? .failing(try members(3)) : .null
+        case 37: return rare ? .unset : .null
+        case 38: return .single(try random(depth - 1, &rng, rare: rare, repeats: repeats))
+        default: return .optional(Bool.random(using: &rng) ? nil : try random(depth - 1, &rng, rare: rare, repeats: repeats))
+        }
+    }
+}
+
+private func describe(_ error: any Error) -> String {
+    switch error {
+    case EncodingError.invalidValue(_, let context):
+        return "invalidValue @\(context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: "/")) \(context.debugDescription)"
+    default: return "\(error)"
+    }
+}
+private func outcome(_ body: () throws -> [UInt8]) -> Result<String, DescribedError> {
+    do { return .success(String(decoding: try body(), as: UTF8.self)) } catch { return .failure(.init(text: describe(error))) }
+}
+/// The first differing bytes with some context: whole documents are too long to read.
+private func difference(_ a: Result<String, DescribedError>, _ b: Result<String, DescribedError>) -> String {
+    guard case .success(let a) = a, case .success(let b) = b else { return "\(a) instead of \(b)".prefix(400) + "" }
+    let common = zip(a.utf8, b.utf8).prefix { $0 == $1 }.count
+    func window(_ text: String) -> String { String(decoding: text.utf8.dropFirst(max(0, common - 40)).prefix(80), as: UTF8.self) }
+    return "\(window(a)) instead of \(window(b))"
+}
+private struct DescribedError: Error, Equatable { let text: String }
+
+private func tree<T: Encodable>(_ value: T, _ options: JSONWritingOptions, _ coding: JSONCodingOptions) throws -> [UInt8] {
+    let state = JSONCodingState(options: coding, meter: try JSONWorkMeter(limits: options.limits.intersection(coding.limits), domain: .coding))
+    let box = try JSONValueEncoder.encodeBox(value, state: state)
+    return try JSONWriter(options: options).write(encoded: box, meter: &state.meter)
+}
+private func stream<T: Encodable>(_ value: T, _ options: JSONWritingOptions, _ coding: JSONCodingOptions) throws -> [UInt8] {
+    var bytes: [UInt8] = []
+    try JSONWriter(options: options).encode(value, into: &bytes, coding: coding)
+    return bytes
+}
+private let writings: [JSONWritingOptions] = [
+    .init(), .init(keyOrder: .scalar), .init(indentation: 2), .init(indentation: 0, keyOrder: .scalar),
+    .init(indentation: 1, keyOrder: .scalar, indentationUnit: .tabs), .init(numberStyle: .normalized),
+]
+private let codings: [JSONCodingOptions] = [
+    .init(), .init(dateStrategy: .iso8601, keyStrategy: .snakeCase),
+    .init(dateStrategy: .custom(encode: { _ in .array([.null, .object(["d": 1])]) }, decode: { _ in Date() }), dataStrategy: .deferredToData,
+          nonFiniteFloats: .convertToString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")),
+]
+
+@Suite struct CodableStreamDifferentialTests {
+    @Test(arguments: 0..<8) func randomScriptsMatchTheTree(seed: UInt64) throws {
+        var rng = SplitMix(state: seed)
+        for round in 0..<150 {
+            let script = try Script.random(4, &rng, rare: round % 2 == 1)
+            for options in writings {
+                let coding = codings[round % codings.count]
+                let streamed = outcome { try stream(script, options, coding) }, reference = outcome { try tree(script, options, coding) }
+                if streamed != reference { Issue.record("\(difference(streamed, reference))") }
+            }
+        }
+    }
+    @Test(arguments: [JSONResourceMetric.maxDepth, .nodes, .objectMembers, .arrayItems, .stringBytes, .keyBytes, .aggregateTextBytes,
+                      .outputBytes, .numberDigits, .absoluteExponent])
+    func everyCeilingFailsWhereTheTreeFails(metric: JSONResourceMetric) throws {
+        var rng = SplitMix(state: 99)
+        for _ in 0..<12 {
+            let script = try Script.random(3, &rng, rare: false)
+            for limit: UInt64 in [0, 1, 2, 3, 5, 8, 13, 17, 21, 34, 55, 89, 324, 400] {
+                var limits = JSONLimits.balanced
+                limits[metric] = limit
+                guard (try? limits.validate()) != nil else { continue }
+                let options = JSONWritingOptions(limits: limits)
+                let streamed = outcome { try stream(script, options, .init()) }, reference = outcome { try tree(script, options, .init()) }
+                switch (streamed, reference) {
+                case (.success(let a), .success(let b)): if a != b { Issue.record("\(difference(streamed, reference))") }
+                case (.failure, .failure): break
+                default: Issue.record("\(metric) \(limit): \(streamed) instead of \(reference)")
+                }
+            }
+        }
+    }
+    /// Quotas that sufficed for the tree suffice for the stream, apart from block moves of
+    /// written bytes: detached trees, sorted members and replaced values.
+    @Test func streamingNeverNeedsMoreBudgetThanTheTree() throws {
+        var rng = SplitMix(state: 7)
+        for round in 0..<400 {
+            let script = try Script.random(4, &rng, rare: false, repeats: false)
+            let options = writings[round % writings.count]
+            let state = JSONCodingState(options: .init(), meter: try JSONWorkMeter(limits: .balanced, domain: .coding))
+            let bytes = try JSONWriter(options: options).write(encoded: JSONValueEncoder.encodeBox(script, state: state), meter: &state.meter)
+            // The returned copy, as `JSONWriter.encode` charges it.
+            try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
+            let used = state.meter.statistics()
+            var limits = JSONLimits.balanced
+            limits[.workUnits] = used[.workUnits] + UInt64(bytes.count) / 4 + 8; limits[.numericWorkUnits] = max(1, used[.numericWorkUnits])
+            limits[.retainedBytes] = max(1, used.peakLogicalRetainedBytes)
+            #expect(try stream(script, options, .init(limits: limits)) == bytes)
+        }
+    }
+    @Test func largeObjectsReplaceEarlierMembersInPlace() throws {
+        let names = (0..<400).map { "name\($0 % 300)" }
+        let script = Script.object(names.enumerated().map { ($1, $0 % 7 == 0 ? .array([.int($0)], reacquire: false) : .int($0)) }, reacquire: false)
+        for options in writings {
+            #expect(outcome { try stream(script, options, .init()) } == outcome { try tree(script, options, .init()) })
+        }
+        let decoded = try JSONParser().parse(stream(script, .init(), .init()))
+        guard case .object(let object) = decoded else { Issue.record("not an object"); return }
+        #expect(object.count == 300)
+    }
+    @Test func encoderKeptPastItsCallFailsInsteadOfWritingElsewhere() throws {
+        final class Keeper { var container: KeyedEncodingContainer<JSONCodingKey>?; var encoder: (any Encoder)? }
+        struct Keeping: Encodable {
+            let keeper: Keeper
+            func encode(to encoder: any Encoder) throws {
+                keeper.container = encoder.container(keyedBy: JSONCodingKey.self); keeper.encoder = encoder
+                try keeper.container?.encode(1, forKey: JSONCodingKey("a"))
+            }
+        }
+        struct Outer: Encodable {
+            let keeper: Keeper, swallows: Bool, usesParent: Bool
+            struct UsesParent: Encodable {
+                let keeper: Keeper
+                func encode(to encoder: any Encoder) throws { try keeper.container?.encode(3, forKey: JSONCodingKey("late")) }
+            }
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                if usesParent {
+                    keeper.container = c
+                    do { try c.encode(UsesParent(keeper: keeper), forKey: JSONCodingKey("child")) } catch { if !swallows { throw error } }
+                    return
+                }
+                try c.encode(Keeping(keeper: keeper), forKey: JSONCodingKey("first"))
+                do { try keeper.container?.encode(2, forKey: JSONCodingKey("late")) } catch { if !swallows { throw error } }
+                try c.encode(Keeping(keeper: Keeper()), forKey: JSONCodingKey("second"))
+            }
+        }
+        for swallows in [false, true] {
+            for usesParent in [false, true] {
+                #expect(throws: EncodingError.self) {
+                    try stream(Outer(keeper: Keeper(), swallows: swallows, usesParent: usesParent), .init(), .init())
+                }
+            }
+        }
+    }
+    @Test func interoperabilityProfilesStillJudgeTheDocument() throws {
+        let writer = JSONWriter(options: .init(interoperability: .iJSON))
+        #expect(try writer.encode(["a": 1]) == Data(#"{"a":1}"#.utf8))
+        #expect(throws: JSONFailure.self) { try writer.encode(["a": UInt64.max]) }
+        #expect(throws: JSONFailure.self) { try writer.encode(["\u{FFFE}"]) }
+    }
+    @Test func cancellationInsideACallbackEndsTheEncode() async throws {
+        struct Cancelling: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                withUnsafeCurrentTask { $0?.cancel() }
+                var c = encoder.singleValueContainer(); try c.encode("x")
+            }
+        }
+        let task = Task { try stream([Cancelling()], .init(), .init()) }
+        await #expect(throws: JSONFailure.cancelled) { try await task.value }
+    }
+}
