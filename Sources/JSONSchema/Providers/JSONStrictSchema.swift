@@ -8,7 +8,8 @@ import JSON
 /// property becomes required and accepts `null`, which then stands for "absent".
 /// ``restore(_:limits:)`` turns an answer to ``document`` back into a value of ``original``.
 ///
-/// Nothing else changes, and every change is listed in ``changes``. A schema where the rewrite
+/// An object that declares no properties, such as a tool without parameters, gets the empty
+/// `required` these services expect. Nothing else changes, and every change is listed in ``changes``. A schema where the rewrite
 /// could alter a rule is refused with its location. ``JSONProviderSchema`` never does any of
 /// this by itself; check and export ``document`` with it.
 public struct JSONStrictSchema: Sendable {
@@ -30,6 +31,8 @@ public struct JSONStrictSchema: Sendable {
             public static let requiredNullable = Self(rawValue: "requiredNullable")
             /// An annotation the caller named was removed.
             public static let annotationRemoved = Self(rawValue: "annotationRemoved")
+            /// An object without properties received the empty `required` that strict services expect.
+            public static let emptyRequiredAdded = Self(rawValue: "emptyRequiredAdded")
         }
         /// What happened to the declaration.
         public let kind: Kind
@@ -325,6 +328,12 @@ private struct Rewriter {
             } else {
                 members.append(.init("required", value: all))
             }
+        } else if try object.lookup("properties", meter: &meter)?.objectValue != nil,
+                  try object.lookup("required", meter: &meter) == nil {
+            // Tools without parameters look like this. An empty list changes no verdict.
+            try meter.retain(JSONLogicalWeights.member)
+            try record(.emptyRequiredAdded, path + [.key("required")], meter: &meter)
+            members.append(.init("required", value: .array([])))
         }
         return .object(try JSONObject.indexed(admitted: members, meter: &meter))
     }

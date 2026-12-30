@@ -2927,6 +2927,7 @@ JSONSchema	type.property	JSONSchemaProviderProfile.supported	static var supporte
 JSONSchema	type.property	JSONSchemaRegistry.empty	static let empty: JSONSchemaRegistry
 JSONSchema	type.property	JSONStrictSchema.Change.Kind.absentAsNull	static let absentAsNull: JSONStrictSchema.Change.Kind
 JSONSchema	type.property	JSONStrictSchema.Change.Kind.annotationRemoved	static let annotationRemoved: JSONStrictSchema.Change.Kind
+JSONSchema	type.property	JSONStrictSchema.Change.Kind.emptyRequiredAdded	static let emptyRequiredAdded: JSONStrictSchema.Change.Kind
 JSONSchema	type.property	JSONStrictSchema.Change.Kind.requiredNullable	static let requiredNullable: JSONStrictSchema.Change.Kind
 JSONSchema	type.property	JSONStrictSchemaFailure.Reason.invalidAnnotation	static let invalidAnnotation: JSONStrictSchemaFailure.Reason
 JSONSchema	type.property	JSONStrictSchemaFailure.Reason.invalidValue	static let invalidValue: JSONStrictSchemaFailure.Reason

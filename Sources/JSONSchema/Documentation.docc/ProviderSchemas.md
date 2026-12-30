@@ -88,7 +88,8 @@ A property that accepts `null` in the declared schema keeps it: there a `null` i
 is a value and stays. ``JSONStrictSchema/restore(_:limits:)`` checks the answer against the
 rewritten schema and the result against the declared one. Schemas with optional properties and
 declarations that depend on which members are present, such as `maxProperties` or `allOf`, are
-refused with their location. ``JSONStrictSchema/changes`` lists every difference.
+refused with their location. An object without properties, such as a tool without parameters,
+gets an empty `required`. ``JSONStrictSchema/changes`` lists every difference.
 
 The frozen 2026-10-15.v1 base-model subset supports explicit object roots, selected
 primitives/constraints, local definitions, anyOf and productive local recursion.

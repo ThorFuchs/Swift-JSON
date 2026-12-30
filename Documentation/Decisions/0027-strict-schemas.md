@@ -25,6 +25,9 @@ valid answers.
    is refused with its location, for example `maxProperties`, `dependentRequired` or `allOf`.
 5. Annotations are removed only when the caller names them and only if they start with `x-`.
    Foundation Models writes `x-order`, which OpenAI does not know.
+6. An object with an empty `properties` and no `required` gets `required: []`. The strict
+   profiles ask for the keyword, and an empty list changes no verdict. Tools without parameters
+   look like this.
 
 ## Consequences
 

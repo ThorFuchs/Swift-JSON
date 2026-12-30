@@ -175,6 +175,22 @@ private struct Sample {
     }
 }
 
+@Test func strictSchemaListsNoRequiredPropertiesExplicitly() throws {
+    let empty = #"{"type":"object","properties":{},"additionalProperties":false}"#
+    let nested = #"{"type":"object","properties":{"a":\#(empty)},"required":["a"],"additionalProperties":false}"#
+    for (source, change, value) in [(empty, "emptyRequiredAdded/required", "{}"),
+                                    (nested, "emptyRequiredAdded/properties/a/required", #"{"a":{}}"#)] {
+        let strict = try JSONStrictSchema(document(source))
+        #expect(listed(strict) == [change])
+        for profile in [JSONSchemaProviderProfile.openAIResponsesFormatV1, .openAIResponsesFunctionV1] {
+            #expect(try JSONProviderSchema(profile: profile).check(strict.document).isCompatible)
+        }
+        #expect(try strict.restore(json(value)) == json(value))
+    }
+    let explicit = try JSONStrictSchema(document(#"{"type":"object","properties":{},"required":[],"additionalProperties":false}"#))
+    #expect(explicit.changes.isEmpty)
+}
+
 private struct SplitMix: RandomNumberGenerator {
     var state: UInt64
     mutating func next() -> UInt64 {
