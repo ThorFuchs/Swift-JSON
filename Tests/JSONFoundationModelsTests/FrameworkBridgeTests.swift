@@ -71,7 +71,7 @@ private func json(_ source: String) throws -> JSON { try JSONParser().parse(sour
 
 @available(macOS 26.0, *)
 @Test func generatedContentKeepsOrRefusesEveryValue() throws {
-    for source in [pasta, "[]", "{}", "null", #"["é","e\u0301","🦊"]"#, #"{"n":[0,-1,0.1,1e3]}"#] {
+    for source in [pasta, "[]", "{}", "null", "true", "5", "0", "-3", "4.5", #""text""#, #"["é","e\u0301","🦊"]"#, #"{"n":[0,-1,0.1,1e3]}"#] {
         let value = try json(source)
         #expect(try JSON(value.generatedContent()) == value, "\(source)")
     }
