@@ -383,6 +383,38 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
+    @Test func traversalScratchDoesNotCarryFramesBetweenDetachedTrees() throws {
+        struct Child: Encodable {
+            let id: Int
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode(id, forKey: JSONCodingKey("z"))
+                if id.isMultiple(of: 3) {
+                    try c.encode([id, -id], forKey: JSONCodingKey("a"))
+                } else {
+                    var nested = c.nestedContainer(keyedBy: JSONCodingKey.self, forKey: JSONCodingKey("a"))
+                    try nested.encode("value \(id)", forKey: JSONCodingKey("nested"))
+                }
+            }
+        }
+        struct Parent: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                let late = c.superEncoder(forKey: JSONCodingKey("late"))
+                var pending = late.unkeyedContainer()
+                // An unset marker that is replaced must never be expanded.
+                _ = c.superEncoder(forKey: JSONCodingKey("overwritten"))
+                for id in 0..<100 {
+                    try c.encode(Child(id: id), forKey: JSONCodingKey("child\(id)"))
+                }
+                try pending.encode(Child(id: 123))
+                try c.encode(Child(id: -1), forKey: JSONCodingKey("overwritten"))
+            }
+        }
+        for options in writings {
+            #expect(try stream(Parent(), options, .init()) == tree(Parent(), options, .init()))
+        }
+    }
     @Test func nestedDoubleArraysMatchTreeAcrossWritingAndCodingStrategies() throws {
         struct Matrix: Encodable { let coordinates: [[Double]] }
         struct Repeated: Encodable {

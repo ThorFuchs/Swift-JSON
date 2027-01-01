@@ -103,6 +103,11 @@ package struct JSONBufferWriter: ~Copyable {
         bytes = []; charged = 0
         let quantum = Int(meter.limits[.cancellationQuantum])
         var start = 0
+        // Every detached tree is written once, to completion. Keep the
+        // empty traversal stack's capacity for the next tree instead of
+        // allocating it anew per marker. Live frames retain/release exactly
+        // as in a standalone write, and no frame survives a successful visit.
+        var traversal: [Frame] = []
         while start < source.count {
             let end = start + min(quantum, source.count - start)
             // The search stops at the first marker; do not charge the same
@@ -121,7 +126,7 @@ package struct JSONBufferWriter: ~Copyable {
             start = mark + JSONDetachedEncoding.placeholderSize
             try meter.work(UInt64(JSONDetachedEncoding.placeholderSize - 1))
             let tree = detached[JSONDetachedEncoding.index(in: source, at: mark)]
-            try writeValue(.slot(.box(tree.box)), depth: tree.depth, meter: &meter)
+            try writeValue(.slot(.box(tree.box)), depth: tree.depth, traversal: &traversal, meter: &meter)
         }
         try meter.release(UInt64(sourceReservation))
     }
@@ -168,7 +173,15 @@ package struct JSONBufferWriter: ~Copyable {
     }
 
     private mutating func writeValue(_ root: Item, depth rootDepth: Int = 0, meter: inout JSONWorkMeter) throws {
-        var stack: [Frame] = []
+        var traversal: [Frame] = []
+        try writeValue(root, depth: rootDepth, traversal: &traversal, meter: &meter)
+    }
+
+    /// The caller supplies an empty stack; a successful traversal empties it.
+    /// On failure the entire write terminates, so the stack is never reused
+    /// with pending frames or a partly emitted value.
+    private mutating func writeValue(_ root: Item, depth rootDepth: Int, traversal stack: inout [Frame],
+                                    meter: inout JSONWorkMeter) throws {
         var pending: Item? = root, depth = rootDepth
         while true {
             if let item = pending {
