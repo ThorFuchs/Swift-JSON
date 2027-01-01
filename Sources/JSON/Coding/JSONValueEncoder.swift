@@ -81,7 +81,7 @@ package final class JSONKeyedEncodingStorage {
     // Invocation-confined like the rest of the encoder tree (see `JSONEncodingBox`).
     @exclusivity(unchecked) private var storedMembers: [(JSONKey, JSONEncodingSlot)] = []
     package private(set) var members: [(JSONKey, JSONEncodingSlot)] {
-        get { unsafe storedMembers }
+        _read { yield unsafe storedMembers }
         _modify { yield unsafe &storedMembers }
     }
     @exclusivity(unchecked) private var storedIndex = JSONExactKeyIndex()
@@ -95,7 +95,7 @@ package final class JSONKeyedEncodingStorage {
         set { unsafe storedCapacity = newValue }
     }
     package func set(_ key: JSONKey, slot: JSONEncodingSlot, meter: inout JSONWorkMeter) throws {
-        if let position = try index.find(key, meter: &meter) {
+        if let position = try index.findBorrowingLinear(key, keyAt: { self.members[$0].0 }, meter: &meter) {
             try meter.work(); members[position] = (key, slot); return
         }
         try meter.require(.objectMembers, UInt64(members.count) + 1)
@@ -113,7 +113,7 @@ package final class JSONKeyedEncodingStorage {
             try meter.release(UInt64(capacity) * JSONLogicalWeights.member)
             capacity = next
         }
-        try index.insertAbsent(key, position: members.count, meter: &meter)
+        try index.insertAbsentBorrowingLinear(key, position: members.count, keyAt: { self.members[$0].0 }, meter: &meter)
         members.append((key, slot))
     }
 }

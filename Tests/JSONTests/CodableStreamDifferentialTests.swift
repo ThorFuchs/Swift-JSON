@@ -335,6 +335,54 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
+    /// A native child can borrow its existing members for the linear index.
+    /// Force fingerprint collisions, exact Unicode comparisons, repeated keys and
+    /// promotion to the hashed table to compare the complete accounting contract.
+    @Test func borrowedLinearIndexPreservesExactProbesAndBudgets() throws {
+        let names = ["é", "e\u{301}"] + (0..<80).map { "field\($0)" }
+        let sequence = Array(names.prefix(20)) + Array(names.prefix(8).reversed()) + Array(names.dropFirst(20)) + Array(names.reversed())
+        func run(borrowed: Bool, limits: JSONLimits) throws -> ([Int], JSONOperationStatistics) {
+            var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+            var index = JSONExactKeyIndex(fingerprintMask: 0)
+            var keys: [JSONKey] = [], positions: [Int] = []
+            for name in sequence {
+                let key = JSONKey(name)
+                let found: Int?
+                if borrowed {
+                    found = try index.findBorrowingLinear(key, keyAt: { keys[$0] }, meter: &meter)
+                } else {
+                    found = try index.find(key, meter: &meter)
+                }
+                if let found { positions.append(found); continue }
+                if borrowed {
+                    try index.insertAbsentBorrowingLinear(key, position: keys.count, keyAt: { keys[$0] }, meter: &meter)
+                } else {
+                    try index.insertAbsent(key, position: keys.count, meter: &meter)
+                }
+                positions.append(keys.count); keys.append(key)
+            }
+            return (positions, meter.statistics())
+        }
+        let (reference, used) = try run(borrowed: false, limits: .offline)
+        let (actual, borrowedUsed) = try run(borrowed: true, limits: .offline)
+        #expect(reference == actual)
+        #expect(actual[0] == 0 && actual[1] == 1)
+        #expect(used[.workUnits] == borrowedUsed[.workUnits])
+        #expect(used.peakLogicalRetainedBytes == borrowedUsed.peakLogicalRetainedBytes)
+        #expect(used[.retainedBytes] == borrowedUsed[.retainedBytes])
+        for (metric, ceiling) in [(JSONResourceMetric.workUnits, used[.workUnits]),
+                                  (.retainedBytes, used.peakLogicalRetainedBytes)] {
+            var limits = JSONLimits.offline
+            limits[metric] = ceiling
+            #expect(try run(borrowed: true, limits: limits).0 == reference)
+            limits[metric] -= 1
+            let old = outcome { _ = try run(borrowed: false, limits: limits); return [] }
+            let new = outcome { _ = try run(borrowed: true, limits: limits); return [] }
+            #expect(old == new)
+            if case .success = new { Issue.record("index accepted one below its \(metric) boundary") }
+        }
+    }
+
     @Test func largeObjectsReplaceEarlierMembersInPlace() throws {
         let names = (0..<400).map { "name\($0 % 300)" }
         let script = Script.object(names.enumerated().map { ($1, $0 % 7 == 0 ? .array([.int($0)], reacquire: false) : .int($0)) }, reacquire: false)
