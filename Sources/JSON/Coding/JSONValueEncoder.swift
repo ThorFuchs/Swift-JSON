@@ -113,6 +113,64 @@ package enum JSONEncodingSlot {
     case scalars(JSONEncodingScalarArray)
     case box(JSONEncodingBox)
 }
+/// Physical storage for a native object's ordered members. Small objects use
+/// four inline slots; only excess members need an array. This does not change
+/// the logical capacity, index probes, or their charges in JSONEncodingBox.
+package struct JSONEncodingMembers: RandomAccessCollection {
+    package typealias Element = (JSONKey, JSONEncodingSlot)
+    package typealias Index = Int
+    private var slot0: Element?
+    private var slot1: Element?
+    private var slot2: Element?
+    private var slot3: Element?
+    private var overflow: [Element] = []
+    package private(set) var count = 0
+
+    package var startIndex: Int { 0 }
+    package var endIndex: Int { count }
+    package func index(after i: Int) -> Int { i + 1 }
+    package func index(before i: Int) -> Int { i - 1 }
+    package var capacity: Int { 4 + overflow.capacity }
+
+    package subscript(position: Int) -> Element {
+        get {
+            precondition(position >= 0 && position < count)
+            switch position {
+            case 0: return slot0!
+            case 1: return slot1!
+            case 2: return slot2!
+            case 3: return slot3!
+            default: return overflow[position - 4]
+            }
+        }
+        set {
+            precondition(position >= 0 && position < count)
+            switch position {
+            case 0: slot0 = newValue
+            case 1: slot1 = newValue
+            case 2: slot2 = newValue
+            case 3: slot3 = newValue
+            default: overflow[position - 4] = newValue
+            }
+        }
+    }
+
+    package mutating func reserveCapacity(_ minimumCapacity: Int) {
+        if minimumCapacity > 4 { overflow.reserveCapacity(minimumCapacity - 4) }
+    }
+    package mutating func append(_ member: Element) {
+        // Initialize inline slots only once, in insertion order. A replacement
+        // uses the subscript and never changes the position or count.
+        switch count {
+        case 0: slot0 = member
+        case 1: slot1 = member
+        case 2: slot2 = member
+        case 3: slot3 = member
+        default: overflow.append(member)
+        }
+        count += 1
+    }
+}
 /// One node of the encoder's tree. Like `JSONCodingState`, encoder trees are
 /// invocation-confined and every access is a short synchronous borrow, so the
 /// stored properties of the tree skip dynamic exclusivity tracking; each unchecked
@@ -126,8 +184,8 @@ package final class JSONEncodingBox {
     }
     // Keyed storage lives on the same identity as the box. Acquiring another
     // keyed container does not allocate or copy a second mutable object.
-    @exclusivity(unchecked) private var storedMembers: [(JSONKey, JSONEncodingSlot)] = []
-    package private(set) var members: [(JSONKey, JSONEncodingSlot)] {
+    @exclusivity(unchecked) private var storedMembers = JSONEncodingMembers()
+    package private(set) var members: JSONEncodingMembers {
         _read { yield unsafe storedMembers }
         _modify { yield unsafe &storedMembers }
     }
@@ -156,8 +214,9 @@ package final class JSONEncodingBox {
             try meter.retain(bytes)
             do { try meter.work(UInt64(members.count) + 1) }
             catch { try meter.release(bytes); throw error }
-            // Logical capacity doubles from 1; storage starts at 8 members.
-            if members.capacity < next { members.reserveCapacity(max(next, 8)) }
+            // Keep the original logical doubling and charge order. The first
+            // four physical slots are inline; reserve only excess capacity.
+            if members.capacity < next { members.reserveCapacity(next) }
             try meter.release(UInt64(capacity) * JSONLogicalWeights.member)
             capacity = next
         }

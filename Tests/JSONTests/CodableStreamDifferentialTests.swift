@@ -335,27 +335,112 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
-    @Test func acquiredNativeKeyedContainersShareTheSameMutableBox() throws {
+    @Test(arguments: [0, 1, 2, 5, 6, 28, 29, 30])
+    func acquiredNativeKeyedContainersShareTheSameMutableBox(filler: Int) throws {
         struct Item: Encodable {
+            let filler: Int
             func encode(to encoder: any Encoder) throws {
                 var first = encoder.container(keyedBy: JSONCodingKey.self)
                 var child = first.nestedContainer(keyedBy: JSONCodingKey.self, forKey: JSONCodingKey("child"))
                 var second = encoder.container(keyedBy: JSONCodingKey.self)
                 try second.encode(1, forKey: JSONCodingKey("number"))
                 try child.encode(["before"], forKey: JSONCodingKey("tags"))
+                for i in 0..<filler { try second.encode(i, forKey: JSONCodingKey("field\(i)")) }
                 try first.encode(2, forKey: JSONCodingKey("number"))
                 try child.encode(["after"], forKey: JSONCodingKey("tags"))
                 try second.encode(true, forKey: JSONCodingKey("done"))
             }
         }
-        let items = [Item(), Item()]
-        let item: JSON = ["child": ["tags": ["after"]], "number": 2, "done": true]
+        let items = [Item(filler: filler), Item(filler: filler)]
+        var expectedMembers: [JSONMember] = [
+            JSONMember(JSONKey("child"), value: ["tags": ["after"]]),
+            JSONMember(JSONKey("number"), value: 2),
+        ]
+        for i in 0..<filler {
+            expectedMembers.append(JSONMember(JSONKey("field\(i)"), value: .number(JSONNumber(integer: i))))
+        }
+        expectedMembers.append(JSONMember(JSONKey("done"), value: true))
+        let item = JSON.object(try JSONObject(members: expectedMembers))
         let expected = JSON.array([item, item])
         #expect(try JSONValueEncoder().encode(items) == expected)
         for options in writings {
             let reference = Array(try JSONWriter(options: options).write(expected))
             #expect(try tree(items, options, .init()) == reference)
             #expect(try stream(items, options, .init()) == reference)
+        }
+    }
+
+    /// Compare the new physical layout against the previous array-only ledger.
+    /// Include the inline/spill and exact-index promotion boundaries, distinct
+    /// Unicode scalar keys and existing-key replacements in both directions.
+    @Test(arguments: [0, 1, 4, 5, 8, 9, 31, 32, 64])
+    func inlineNativeMembersPreserveArrayLedger(size: Int) throws {
+        let names = Array((["é", "e\u{301}"] + (0..<size).map { "field\($0)" }).prefix(size))
+        let sequence = names + Array(names.reversed())
+        func run(inline: Bool, limits: JSONLimits) throws -> ([JSONKey], [String], JSONOperationStatistics) {
+            var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+            let box = JSONEncodingBox()
+            box.storage = .keyed
+            var flat: [(JSONKey, JSONEncodingSlot)] = []
+            var index = JSONExactKeyIndex()
+            var logicalCapacity = 0
+            for (position, name) in sequence.enumerated() {
+                let key = JSONKey(name), slot = JSONEncodingSlot.value(.string(String(position)))
+                if inline {
+                    try box.setKeyedMember(key, slot: slot, meter: &meter)
+                } else {
+                    if let previous = try index.findBorrowingLinear(key, keyAt: { flat[$0].0 }, meter: &meter) {
+                        try meter.work()
+                        flat[previous] = (key, slot)
+                        continue
+                    }
+                    try meter.require(.objectMembers, UInt64(flat.count) + 1)
+                    if flat.count == logicalCapacity {
+                        let next = min(Int(meter.limits[.objectMembers]), max(1, logicalCapacity * 2))
+                        let bytes = UInt64(next) * JSONLogicalWeights.member
+                        try meter.retain(bytes)
+                        do { try meter.work(UInt64(flat.count) + 1) }
+                        catch { try meter.release(bytes); throw error }
+                        try meter.release(UInt64(logicalCapacity) * JSONLogicalWeights.member)
+                        logicalCapacity = next
+                    }
+                    try index.insertAbsentBorrowingLinear(key, position: flat.count, keyAt: { flat[$0].0 }, meter: &meter)
+                    flat.append((key, slot))
+                }
+            }
+            if inline && size <= 4 { #expect(box.members.capacity == 4) }
+            let members = inline ? Array(box.members) : flat
+            let values = try members.map { member -> String in
+                guard case .value(.string(let value)) = member.1 else {
+                    throw JSONFailure(.configuration, code: .invalidOperation)
+                }
+                return value
+            }
+            return (members.map { $0.0 }, values, meter.statistics())
+        }
+        let (oldKeys, oldValues, oldStats) = try run(inline: false, limits: .offline)
+        let (newKeys, newValues, newStats) = try run(inline: true, limits: .offline)
+        #expect(newKeys == names.map { JSONKey($0) })
+        #expect(newKeys == oldKeys)
+        #expect(newValues == oldValues)
+        #expect(newStats[.workUnits] == oldStats[.workUnits])
+        #expect(newStats[.retainedBytes] == oldStats[.retainedBytes])
+        #expect(newStats.peakLogicalRetainedBytes == oldStats.peakLogicalRetainedBytes)
+        for (metric, ceiling) in [(JSONResourceMetric.workUnits, oldStats[.workUnits]),
+                                  (.retainedBytes, oldStats.peakLogicalRetainedBytes)] where ceiling > 0 {
+            var limits = JSONLimits.offline
+            limits[metric] = ceiling
+            #expect(try run(inline: true, limits: limits).1 == oldValues)
+            limits[metric] -= 1
+            let before = outcome { _ = try run(inline: false, limits: limits); return [] }
+            let after = outcome { _ = try run(inline: true, limits: limits); return [] }
+            #expect(before == after)
+            if case .success = after { Issue.record("inline members accepted one below their \(metric) boundary") }
+        }
+        let entries: [(String, Script)] = sequence.enumerated().map { ($0.element, .int($0.offset)) }
+        let script = Script.array([.object(entries, reacquire: true)], reacquire: true)
+        for options in writings {
+            #expect(try stream(script, options, .init()) == tree(script, options, .init()))
         }
     }
 
