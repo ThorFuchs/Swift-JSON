@@ -45,6 +45,19 @@ framework's representation back and compares the two exact values. A value such
 as `9007199254740993` or a 30-digit decimal throws ``JSONGenerationFailure``
 with reason `changedValue` instead of reaching the model rounded.
 
+### Other services
+
+A `@Generable` type can also describe the answer of a service with strict schemas. Its optional
+properties and Apple's `x-order` have to be rewritten for that, which `JSONStrictSchema` in
+JSONSchema does and undoes:
+
+```swift
+let declared = try JSONSchemaDocument(Recipe.generationSchema.jsonSchema())
+let strict = try JSONStrictSchema(declared, removing: ["x-order"])
+// Send strict.document, then read the completed answer:
+let recipe = try strict.restore(answer).generable(Recipe.self)
+```
+
 ### Generable types
 
 `JSON(generable:)` reads the generated content of any `@Generable` value, and

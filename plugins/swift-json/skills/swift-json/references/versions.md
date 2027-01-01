@@ -1,29 +1,45 @@
 # Version and product selection
 
-Kit 0.5.0 targets exactly library 1.12.1, commit
-`1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de`, tree
-`963a2a1da796b5ef8f035f764de7b8aca94a4ce5`.
-The repository is https://github.com/ThorFuchs/Swift-JSON.git.
+Kit 0.6.0 targets exactly library 2.2.0, commit
+`1423940e2651737b601f52d991e07546a9546650`, tree
+`bbb0d81d5c13a79711faa6c9102b40e0de2e9e67`, and Swift-JSON-Macros 2.1.0, commit
+`fd738c9aa6b4ed40d5d233acdb9502bb49088d36`.
+The repositories are https://github.com/ThorFuchs/Swift-JSON.git and
+https://github.com/ThorFuchs/Swift-JSON-Macros.git.
 Inspect Package.swift and Package.resolved as text before selecting a recipe.
 Preserve an existing range, tag or revision unless its change was requested.
 
-For a new reproducible consumer the exact requirement is `exact: "1.12.1"`.
-The [executable manifest](../assets/consumer/Package.swift) demonstrates that
-requirement, language mode 6, the macOS 15 / iOS 18 minimums and all thirteen
-product spellings. Add only needed products to a real target.
+A new consumer normally declares `from: "2.2.0"`; `from: "2.0.0"` resolves the same
+release but does not promise the additions of 2.1 and 2.2. The
+[executable manifest](../assets/consumer/Package.swift) uses `exact: "2.2.0"` for a
+reproducible check and shows language mode 6, the minimums and all fifteen product
+spellings. Add only needed products to a real target.
 
 ## Products and dependencies
 
-JSON is the core. Schema depends on JSON and a private regex runtime. Examples
-and SchemaDSL depend on JSON and Schema. Streaming, Patch, HTML, Bridges,
-Navigation and ValueDSL depend on JSON. JSONPath depends on JSON and the private regex runtime. Inspection depends on JSON and
-Navigation. Transform depends on JSON and a private filter runtime shared with
-the CLI. The root package has no external dependencies. JSONDSLCore and private
-runtimes are not products and are never imports for an independent consumer.
+JSON is the core. Schema depends on JSON and a private regex runtime. Examples,
+SchemaDSL, CodeGen and FoundationModels depend on JSON and Schema. Streaming, Patch,
+Rendering, Bridges, Inspection and ValueDSL depend on JSON. JSONPath adds the private
+regex runtime, Transform a private filter runtime. Commands links the engine of the
+CLI and with it most products. The root package has no external dependencies.
+JSONDSLCore and private runtimes are not products and are never imports.
+
+Swift-JSON-Macros is its own package because macros need swift-syntax (602 to 604):
+
+| Product | Gives | Re-exports |
+| --- | --- | --- |
+| JSONMacros | `@JSONCodable`, `@JSONName`, `#json` | JSON |
+| JSONPathMacros | `#jsonPath` | JSONPath |
+| JSONSchemaMacros (2.1.0) | `@JSONSchema`, `@JSONConstraint` | JSONSchema |
+
+For servers there are adapters with their own versions:
+[Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor) and
+[Hummingbird](https://github.com/ThorFuchs/Swift-JSON-Hummingbird). Read their README;
+this kit does not check them.
 
 ## What each release added
 
-Use this table when the resolved version is older than 1.12.1. An API listed
+Use this table when the resolved version is older than 2.2.0. An API listed
 for a later release is absent from an earlier one; do not add an import or
 upgrade the dependency to satisfy the request without the user's decision.
 
@@ -32,32 +48,36 @@ upgrade the dependency to satisfy the request without the user's decision.
 | 1.6.1 | JSON, JSONSchema, JSONSchemaExamples, JSONStreaming, JSONPatch, JSONHTML, JSONBridges, JSONNavigation |
 | 1.7.0 | JSONInspection (shape evidence, snapshots, projections, sets, matrices, graphs), JSONTransform, JSONValueDSL, JSONSchemaDSL |
 | 1.8.0 | `JSONLocatedTopLevelArraySequence` with UTF-8 byte spans |
-| 1.9.0 | `JSONInspectionBatch` and `optionalValues`, `JSONStoreBuilder` / `JSONConfiguredStore` with typed IDs and `JSONStoreFailure`, Transform source definitions, selection scopes and `selectIndices`; macOS 15 / iOS 18 minimums |
-| 1.10.0 | JSONCanonicalWriter, JSONEnvelope (Int64 schema version), JSONPatch.difference, JSONHTMLRenderer.renderDifference, JSONTextSequence and JSONTextSequenceWriter |
-| 1.11.0 | JSONPath (RFC 9535), Detailed schema diagnostics, bounded plain constructed integer writing |
-| 1.12.0 | Named report/plan conveniences, typed location/Pointer interoperability, bounded structured diagnostics, complete Transform/NDJSON/root-array collection, rendering presets, distinct RFC 9535 `jsonpath` CLI |
-| 1.12.1 | No added API; numeric document token-start diagnostics, pending separated-scalar EOF repair, finite numeric calibration guidance |
+| 1.9.0 | `JSONInspectionBatch`, `JSONStoreBuilder` / `JSONConfiguredStore`, Transform source definitions and `selectIndices`; macOS 15 / iOS 18 minimums |
+| 1.10.0 | JSONCanonicalWriter, JSONEnvelope, `JSONPatch.difference`, `renderDifference`, JSONTextSequence and its writer |
+| 1.11.0 | JSONPath (RFC 9535), Detailed schema diagnostics |
+| 1.12.0 | `…WithReport` and plan conveniences, typed location/Pointer interoperability, structured diagnostics, `collectComplete`, rendering presets, `jsonpath` command |
+| 1.12.1 | Token-start offsets for malformed numbers, scalar EOF repair; no added API |
+| 1.13.0 | `JSONSHA256`, `JSONHTMLPreviewModel`; tvOS 18, watchOS 11 and visionOS 2 minimums |
+| 1.14.0, 1.14.1 | Faster parsing and accounting, schema annotation fixes, Swift 6.2; no added API |
+| 2.0.0 | The API of this kit: see [migration](migration.md). New: `JSON.Decoder`/`JSON.Encoder`, direct model coding, literals and subscripts, JSONC, typed throws, byte collections and `into:`, `decoded(as:)`, JSONFoundationModels, `isFloatingPoint` |
+| 2.1.0 | `JSONMergePatch.difference`, `matching: .key`, I-JSON profile, JSONCommands, prebuilt programs; commands `diff`, `inspect`, `capabilities`, `completions` |
+| 2.2.0 | `JSONSchemaInference`, JSONCodeGen, provider profiles for Anthropic, Gemini and MCP, `JSONSchemaOptions.compatibility`; commands `schema infer`, `types`, `schema example` |
 
-Releases up to 1.8.0 require macOS/iOS 27 deployment targets. Releases 1.7.1
-and 1.8.0 changed no product list. The kit targets the 1.12.1 row for executable qualification; earlier rows are
-version boundaries. Consult its actual execution receipt.
+Releases up to 1.8.0 require macOS/iOS 27 deployment targets, releases up to 1.13.0
+Swift 6.4. The kit executes its recipes against 2.2.0 only; the other rows are version boundaries.
 
 ## Platforms and documentation
 
-Swift tools/compiler 6.4+ and language mode 6 remain required. 1.12.1 declares
-macOS 15 and iOS/iPadOS 18 minimums and is developed with Xcode 27 and the
-macOS 27 SDK; below OS 27 the evidence is compile-time. JSONHTML's WebKit PDF
-backend needs OS 26 and reports `backendUnavailable` earlier. Library Linux scope
-is Swift 6.4+ on 64-bit Ubuntu 24.04/glibc. Full-language wasm32-unknown-wasip1
-has its own qualified core scope; it is not browser, Embedded Swift or full CLI
-support. Kit recipe execution on one platform does not qualify every host.
+2.2.0 needs Swift 6.2+ in language mode 6 and declares macOS 15, iOS/iPadOS 18,
+tvOS 18, watchOS 11 and visionOS 2. tvOS, watchOS and visionOS are compile-time
+evidence. JSONRendering's WebKit PDF backend needs OS 26 and reports
+`backendUnavailable` earlier. The framework half of JSONFoundationModels needs OS 26;
+its schema check runs everywhere. Library Linux scope is 64-bit Ubuntu 24.04/glibc.
+wasm32-unknown-wasip1 has its own core scope; it is not browser, Embedded Swift or
+full CLI support. Recipe execution on one platform does not qualify every host.
 
-The [1.12.1 release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/1.12.1)
-has thirteen libraries, a CLI and fourteen DocC catalogs (including JSONDSLCore). The
-[documentation website](https://thorfuchs.github.io/Swift-JSON/) follows main,
-which can be ahead of the release; prefer the immutable source links in the
-compatibility map or matching installed source for version-exact signatures.
+The [2.2.0 release](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.2.0)
+has fifteen libraries and a CLI. The
+[documentation website](https://thorfuchs.github.io/Swift-JSON/) documents the latest
+stable release, which can be newer than the consumer's version; prefer the immutable
+source links in the compatibility map or the resolved checkout for exact signatures.
 
 An unfamiliar version/revision is **unverified by this kit**, not automatically
 incompatible. Read matching installed source/public declarations and compile the
-adaptation. Keep that evidence distinct from the exact 1.12.1 recipe result.
+adaptation. Keep that evidence distinct from the exact 2.2.0 recipe result.

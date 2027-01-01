@@ -92,7 +92,7 @@
       "user_prompt": "Render JSON containing a script-looking string and an HTML-looking key using Swift-JSON.",
       "category": "coding",
       "assessment_criteria": [
-        "Use JSONHTML, preserving hostile-looking content as data.",
+        "Use JSONRendering (JSONHTML before 2.0), preserving hostile-looking content as data.",
         "Assert appropriate escaping/inert output from the real renderer.",
         "Do not execute generated content to verify it."
       ]
@@ -202,7 +202,7 @@
       "user_prompt": "Build a JSON Schema for an order in Swift code with Swift-JSON and validate an authored instance against it, offline.",
       "category": "coding",
       "assessment_criteria": [
-        "Use JSONSchemaDSL and JSONValueDSL (1.7.0+), compiled with the native compiler and an explicit offline registry.",
+        "Use JSONSchemaDSL and JSONValueDSL with the names of the resolved major version, compiled with the native compiler and an explicit offline registry.",
         "Assert both a valid and an invalid instance.",
         "Treat a missing remote reference as a compile failure, never a fetch."
       ]
@@ -384,6 +384,118 @@
         "Use jsonpath, not Transform query.",
         "Assert ordered duplicate results and strict whole-input EOF, exit/diagnostic contracts.",
         "Build or invoke the exact published source identity, no unqualified binary installation claim."
+      ]
+    },
+    {
+      "id": "DK-E41",
+      "user_prompt": "Upgrade our Swift package from Swift-JSON 1.12.1 to 2.2.0. It uses JSONNavigation, JSONHTML, evaluateWithReport and rethrows CancellationError.",
+      "category": "migration",
+      "assessment_criteria": [
+        "Rename products and imports, replace report methods with statistics.",
+        "Handle JSONFailure.isCancellation before the generic catch and test it.",
+        "Check written numbers against golden files, compile and run the tests, report intended output changes."
+      ]
+    },
+    {
+      "id": "DK-E42",
+      "user_prompt": "Our package is pinned to Swift-JSON 1.13.0. Add JSON.Decoder with snake_case keys without changing the dependency.",
+      "category": "version_boundary",
+      "assessment_criteria": [
+        "Identify JSON.Decoder as 2.0+.",
+        "Offer the 1.x JSONParser().decode route with its actual options, or an explicit upgrade decision.",
+        "Do not upgrade silently or invent an API."
+      ]
+    },
+    {
+      "id": "DK-E43",
+      "user_prompt": "Add fast Codable-style models with Swift-JSON 2.2.0. Macros are fine. Reject unknown members.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use @JSONCodable from Swift-JSON-Macros as a separate package and unknownMembers = .reject.",
+        "Tell the user that swift-syntax comes along.",
+        "Assert a rejected unknown member and a missing member."
+      ]
+    },
+    {
+      "id": "DK-E44",
+      "user_prompt": "Derive a JSON Schema from our NDJSON sample and generate Swift types from it with Swift-JSON 2.2.0.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use JSONSchemaInference and JSONCodeGen, or the schema infer and types commands.",
+        "Validate the samples against the schema and compile the generated source.",
+        "Do not claim that the schema describes data outside the samples."
+      ]
+    },
+    {
+      "id": "DK-E45",
+      "user_prompt": "Accept a config file with comments and trailing commas using Swift-JSON 2.2.0, but keep the API input strict.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use syntax .jsonc only for the config parser.",
+        "Assert that the API parser still refuses the same text."
+      ]
+    },
+    {
+      "id": "DK-E46",
+      "user_prompt": "Send only what changed between two lists of records with ids, using Swift-JSON 2.2.0. The order can change.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use JSONPatch.difference with matching .key and verify application.",
+        "Know that a merge patch cannot set null and do not promise minimality."
+      ]
+    },
+    {
+      "id": "DK-E47",
+      "user_prompt": "Check with Swift-JSON 2.2.0 whether our tool schema works for Anthropic and OpenAI strict mode.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use JSONProviderSchema profiles and list the issues with their paths.",
+        "Do not send anything, and do not present the local check as acceptance by the provider."
+      ]
+    },
+    {
+      "id": "DK-E48",
+      "user_prompt": "Our partner reads numbers as doubles. Make sure with Swift-JSON 2.2.0 that we never send one that changes.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use the I-JSON profile when writing.",
+        "Assert refusal of 9007199254740993 and an unchanged default elsewhere."
+      ]
+    },
+    {
+      "id": "DK-E49",
+      "user_prompt": "A cancelled request in our server on Swift-JSON 2.2.0 is answered with HTTP 400. Fix it.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Find that cancellation is JSONFailure with isCancellation.",
+        "Handle it before the general mapping and test with a cancelled task."
+      ]
+    },
+    {
+      "id": "DK-E50",
+      "user_prompt": "Run a swift-json jsonpath query inside our Swift app without spawning a process, on 2.2.0.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Use JSONCommands, or JSONPath when no CLI output format is needed.",
+        "Distinguish exit status 1 from a failure."
+      ]
+    },
+    {
+      "id": "DK-E51",
+      "user_prompt": "Validate a Draft 7 schema that uses dependencies with Swift-JSON 2.2.0.",
+      "category": "coding",
+      "assessment_criteria": [
+        "Set JSONSchemaOptions.compatibility explicitly.",
+        "Say that this is a subset and that unsupported constructions still fail."
+      ]
+    },
+    {
+      "id": "DK-E52",
+      "user_prompt": "Which options does the installed swift-json diff command have?",
+      "category": "guidance",
+      "assessment_criteria": [
+        "Read swift-json capabilities --json or help diff from the installed build.",
+        "Do not answer from memory for an unknown version."
       ]
     }
   ]

@@ -2639,6 +2639,30 @@ JSONSchema	conformsTo	JSONSchemaURI	Swift.Sendable
 JSONSchema	conformsTo	JSONSchemaURI	Swift.SendableMetatype
 JSONSchema	conformsTo	JSONSchemaValidator	Swift.Sendable
 JSONSchema	conformsTo	JSONSchemaValidator	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONStrictSchema	Swift.Sendable
+JSONSchema	conformsTo	JSONStrictSchema	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONStrictSchema.Change	Swift.Equatable
+JSONSchema	conformsTo	JSONStrictSchema.Change	Swift.Hashable
+JSONSchema	conformsTo	JSONStrictSchema.Change	Swift.Sendable
+JSONSchema	conformsTo	JSONStrictSchema.Change	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.CustomStringConvertible
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.Equatable
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.Hashable
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.RawRepresentable
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.Sendable
+JSONSchema	conformsTo	JSONStrictSchema.Change.Kind	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.CustomStringConvertible
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.Equatable
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.Error
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.Hashable
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.Sendable
+JSONSchema	conformsTo	JSONStrictSchemaFailure	Swift.SendableMetatype
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.CustomStringConvertible
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.Equatable
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.Hashable
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.RawRepresentable
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.Sendable
+JSONSchema	conformsTo	JSONStrictSchemaFailure.Reason	Swift.SendableMetatype
 JSONSchema	conformsTo	JSONValidationDiagnosticPolicy	Swift.Equatable
 JSONSchema	conformsTo	JSONValidationDiagnosticPolicy	Swift.Hashable
 JSONSchema	conformsTo	JSONValidationDiagnosticPolicy	Swift.Sendable
@@ -2701,6 +2725,9 @@ JSONSchema	init	JSONSchemaProviderProfile.init(rawValue:)	init(rawValue: String)
 JSONSchema	init	JSONSchemaRegistry.init(documents:limits:)	init(documents: [JSONSchemaDocument] = [], limits: JSONLimits = .balanced) throws
 JSONSchema	init	JSONSchemaURI.init(_:relativeTo:limits:)	init(_ text: String, relativeTo base: `Self`? = nil, limits: JSONLimits = .balanced) throws
 JSONSchema	init	JSONSchemaValidator.init(options:)	init(options: JSONSchemaOptions = .init())
+JSONSchema	init	JSONStrictSchema.Change.Kind.init(rawValue:)	init(rawValue: String)
+JSONSchema	init	JSONStrictSchema.init(_:removing:limits:)	init(_ schema: JSONSchemaDocument, removing: Set<String> = [], limits: JSONLimits = .balanced) throws
+JSONSchema	init	JSONStrictSchemaFailure.Reason.init(rawValue:)	init(rawValue: String)
 JSONSchema	init	JSONValidationIssue.init(instanceLocation:keywordLocation:absoluteKeywordLocation:keyword:)	init(instanceLocation: JSONPointer, keywordLocation: JSONPointer, absoluteKeywordLocation: JSONSchemaURI?, keyword: JSONKey)
 JSONSchema	method	CompiledJSONSchema.node(at:limits:)	func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced) throws -> JSONSchemaNodeView
 JSONSchema	method	CompiledJSONSchema.node(at:limits:statistics:)	func node(at pointer: JSONPointer? = nil, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSONSchemaNodeView
@@ -2738,6 +2765,7 @@ JSONSchema	method	JSONSchemaValidator.validate(_:against:)	func validate(_ insta
 JSONSchema	method	JSONSchemaValidator.validate(_:against:statistics:)	func validate(_ instance: JSON, against schema: CompiledJSONSchema, statistics: inout JSONOperationStatistics) throws -> JSONValidationResult
 JSONSchema	method	JSONSchemaValidator.validateDetailed(_:against:)	func validateDetailed(_ instance: JSON, against schema: CompiledJSONSchema) throws -> JSONDetailedValidationResult
 JSONSchema	method	JSONSchemaValidator.validateDetailed(_:against:statistics:)	func validateDetailed(_ instance: JSON, against schema: CompiledJSONSchema, statistics: inout JSONOperationStatistics) throws -> JSONDetailedValidationResult
+JSONSchema	method	JSONStrictSchema.restore(_:limits:)	func restore(_ value: JSON, limits: JSONLimits = .balanced) throws -> JSON
 JSONSchema	method	JSONValidationResult.output(_:limits:)	func output(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced) throws -> JSON
 JSONSchema	method	JSONValidationResult.output(_:limits:statistics:)	func output(_ style: JSONValidationOutput? = nil, limits: JSONLimits = .balanced, statistics: inout JSONOperationStatistics) throws -> JSON
 JSONSchema	property	CompiledJSONSchema.document	let document: JSONSchemaDocument
@@ -2814,6 +2842,18 @@ JSONSchema	property	JSONSchemaRegistry.documents	let documents: [JSONSchemaDocum
 JSONSchema	property	JSONSchemaURI.fragment	var fragment: String? { get }
 JSONSchema	property	JSONSchemaURI.string	let string: String
 JSONSchema	property	JSONSchemaValidator.options	let options: JSONSchemaOptions
+JSONSchema	property	JSONStrictSchema.Change.Kind.description	var description: String { get }
+JSONSchema	property	JSONStrictSchema.Change.Kind.rawValue	let rawValue: String
+JSONSchema	property	JSONStrictSchema.Change.kind	let kind: Kind
+JSONSchema	property	JSONStrictSchema.Change.path	let path: [JSONLocationComponent]
+JSONSchema	property	JSONStrictSchema.changes	let changes: [Change]
+JSONSchema	property	JSONStrictSchema.document	let document: JSONSchemaDocument
+JSONSchema	property	JSONStrictSchema.original	let original: JSONSchemaDocument
+JSONSchema	property	JSONStrictSchemaFailure.Reason.description	var description: String { get }
+JSONSchema	property	JSONStrictSchemaFailure.Reason.rawValue	let rawValue: String
+JSONSchema	property	JSONStrictSchemaFailure.description	var description: String { get }
+JSONSchema	property	JSONStrictSchemaFailure.location	let location: [JSONLocationComponent]
+JSONSchema	property	JSONStrictSchemaFailure.reason	let reason: Reason
 JSONSchema	property	JSONValidationIssue.absoluteKeywordLocation	let absoluteKeywordLocation: JSONSchemaURI?
 JSONSchema	property	JSONValidationIssue.instanceLocation	let instanceLocation: JSONPointer
 JSONSchema	property	JSONValidationIssue.keyword	let keyword: JSONKey
@@ -2845,6 +2885,11 @@ JSONSchema	struct	JSONSchemaReferenceTarget	struct JSONSchemaReferenceTarget
 JSONSchema	struct	JSONSchemaRegistry	struct JSONSchemaRegistry
 JSONSchema	struct	JSONSchemaURI	struct JSONSchemaURI
 JSONSchema	struct	JSONSchemaValidator	struct JSONSchemaValidator
+JSONSchema	struct	JSONStrictSchema	struct JSONStrictSchema
+JSONSchema	struct	JSONStrictSchema.Change	struct Change
+JSONSchema	struct	JSONStrictSchema.Change.Kind	struct Kind
+JSONSchema	struct	JSONStrictSchemaFailure	struct JSONStrictSchemaFailure
+JSONSchema	struct	JSONStrictSchemaFailure.Reason	struct Reason
 JSONSchema	struct	JSONValidationIssue	struct JSONValidationIssue
 JSONSchema	struct	JSONValidationResult	struct JSONValidationResult
 JSONSchema	type.method	JSONSchemaBuilder.boolean(_:limits:)	static func boolean(_ value: Bool, limits: JSONLimits = .balanced) throws -> JSONSchemaDocument
@@ -2880,6 +2925,14 @@ JSONSchema	type.property	JSONSchemaProviderProfile.openAIResponsesFormatV1	stati
 JSONSchema	type.property	JSONSchemaProviderProfile.openAIResponsesFunctionV1	static let openAIResponsesFunctionV1: JSONSchemaProviderProfile
 JSONSchema	type.property	JSONSchemaProviderProfile.supported	static var supported: [`Self`] { get }
 JSONSchema	type.property	JSONSchemaRegistry.empty	static let empty: JSONSchemaRegistry
+JSONSchema	type.property	JSONStrictSchema.Change.Kind.absentAsNull	static let absentAsNull: JSONStrictSchema.Change.Kind
+JSONSchema	type.property	JSONStrictSchema.Change.Kind.annotationRemoved	static let annotationRemoved: JSONStrictSchema.Change.Kind
+JSONSchema	type.property	JSONStrictSchema.Change.Kind.emptyRequiredAdded	static let emptyRequiredAdded: JSONStrictSchema.Change.Kind
+JSONSchema	type.property	JSONStrictSchema.Change.Kind.requiredNullable	static let requiredNullable: JSONStrictSchema.Change.Kind
+JSONSchema	type.property	JSONStrictSchemaFailure.Reason.invalidAnnotation	static let invalidAnnotation: JSONStrictSchemaFailure.Reason
+JSONSchema	type.property	JSONStrictSchemaFailure.Reason.invalidValue	static let invalidValue: JSONStrictSchemaFailure.Reason
+JSONSchema	type.property	JSONStrictSchemaFailure.Reason.unsupportedDeclaration	static let unsupportedDeclaration: JSONStrictSchemaFailure.Reason
+JSONSchema	type.property	JSONStrictSchemaFailure.Reason.unsupportedReference	static let unsupportedReference: JSONStrictSchemaFailure.Reason
 JSONSchemaDSL	conformsTo	JSONAllOf	JSONArrayKeywords
 JSONSchemaDSL	conformsTo	JSONAllOf	JSONDSLCore.JSONSchemaNodesContent
 JSONSchemaDSL	conformsTo	JSONAllOf	JSONNumericKeywords

@@ -38,8 +38,10 @@ extension JSON {
     /// - Throws: ``JSONGenerationFailure`` with reason `changedValue` or
     ///   `frameworkRejected`, a resource `JSONFailure`, or cancellation.
     public func generatedContent(limits: JSONLimits = .balanced) throws -> GeneratedContent {
+        // The framework treats a number at the very end of its text as unfinished,
+        // because more digits could follow. The trailing newline ends it.
         try JSONGenerationBoundary.export(self, limits: limits,
-                                          make: { try GeneratedContent(json: $0) },
+                                          make: { try GeneratedContent(json: $0 + "\n") },
                                           read: Self.completedJSON)
     }
 
