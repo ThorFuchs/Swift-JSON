@@ -335,6 +335,30 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
+    @Test func acquiredNativeKeyedContainersShareTheSameMutableBox() throws {
+        struct Item: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var first = encoder.container(keyedBy: JSONCodingKey.self)
+                var child = first.nestedContainer(keyedBy: JSONCodingKey.self, forKey: JSONCodingKey("child"))
+                var second = encoder.container(keyedBy: JSONCodingKey.self)
+                try second.encode(1, forKey: JSONCodingKey("number"))
+                try child.encode(["before"], forKey: JSONCodingKey("tags"))
+                try first.encode(2, forKey: JSONCodingKey("number"))
+                try child.encode(["after"], forKey: JSONCodingKey("tags"))
+                try second.encode(true, forKey: JSONCodingKey("done"))
+            }
+        }
+        let items = [Item(), Item()]
+        let item: JSON = ["child": ["tags": ["after"]], "number": 2, "done": true]
+        let expected = JSON.array([item, item])
+        #expect(try JSONValueEncoder().encode(items) == expected)
+        for options in writings {
+            let reference = Array(try JSONWriter(options: options).write(expected))
+            #expect(try tree(items, options, .init()) == reference)
+            #expect(try stream(items, options, .init()) == reference)
+        }
+    }
+
     @Test func retainedScalarArraysKeepTheirValueAndOutput() throws {
         struct Item: Encodable {
             let text: [String]

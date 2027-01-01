@@ -113,10 +113,19 @@ package enum JSONEncodingSlot {
     case scalars(JSONEncodingScalarArray)
     case box(JSONEncodingBox)
 }
-/// Exclusive mutable keyed storage avoids extracting/copying the whole member
-/// array for every field. This object belongs to one native coding invocation.
-package final class JSONKeyedEncodingStorage {
-    // Invocation-confined like the rest of the encoder tree (see `JSONEncodingBox`).
+/// One node of the encoder's tree. Like `JSONCodingState`, encoder trees are
+/// invocation-confined and every access is a short synchronous borrow, so the
+/// stored properties of the tree skip dynamic exclusivity tracking; each unchecked
+/// declaration has one accessor.
+package final class JSONEncodingBox {
+    package enum Storage { case unset, value(JSON), keyed, unkeyed([JSONEncodingSlot]) }
+    @exclusivity(unchecked) private var storedStorage: Storage = .unset
+    package var storage: Storage {
+        _read { yield unsafe storedStorage }
+        _modify { yield unsafe &storedStorage }
+    }
+    // Keyed storage lives on the same identity as the box. Acquiring another
+    // keyed container does not allocate or copy a second mutable object.
     @exclusivity(unchecked) private var storedMembers: [(JSONKey, JSONEncodingSlot)] = []
     package private(set) var members: [(JSONKey, JSONEncodingSlot)] {
         _read { yield unsafe storedMembers }
@@ -132,7 +141,8 @@ package final class JSONKeyedEncodingStorage {
         get { unsafe storedCapacity }
         set { unsafe storedCapacity = newValue }
     }
-    package func set(_ key: JSONKey, slot: JSONEncodingSlot, meter: inout JSONWorkMeter) throws {
+    package func setKeyedMember(_ key: JSONKey, slot: JSONEncodingSlot, meter: inout JSONWorkMeter) throws {
+        guard case .keyed = storage else { throw JSONFailure(.configuration, code: .invalidOperation) }
         if let position = try index.findBorrowingLinear(key, keyAt: { self.members[$0].0 }, meter: &meter) {
             try meter.work(); members[position] = (key, slot); return
         }
@@ -153,18 +163,6 @@ package final class JSONKeyedEncodingStorage {
         }
         try index.insertAbsentBorrowingLinear(key, position: members.count, keyAt: { self.members[$0].0 }, meter: &meter)
         members.append((key, slot))
-    }
-}
-/// One node of the encoder's tree. Like `JSONCodingState`, encoder trees are
-/// invocation-confined and every access is a short synchronous borrow, so the
-/// stored properties of the tree skip dynamic exclusivity tracking; each unchecked
-/// declaration has one accessor.
-package final class JSONEncodingBox {
-    package enum Storage { case unset, value(JSON), keyed(JSONKeyedEncodingStorage), unkeyed([JSONEncodingSlot]) }
-    @exclusivity(unchecked) private var storedStorage: Storage = .unset
-    package var storage: Storage {
-        _read { yield unsafe storedStorage }
-        _modify { yield unsafe &storedStorage }
     }
     /// The element count of unkeyed storage, or nil for any other storage.
     package var unkeyedCount: Int? {
@@ -192,12 +190,12 @@ package final class JSONEncodingBox {
                 switch node.storage {
                 case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
                 case .value(let value): results.append(value)
-                case .keyed(let storage):
+                case .keyed:
                     var keys: [JSONKey] = []
-                    keys.reserveCapacity(storage.members.count)
-                    for (key, _) in storage.members { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); keys.append(key) }
+                    keys.reserveCapacity(node.members.count)
+                    for (key, _) in node.members { try state.meter.work(); try state.meter.retain(JSONLogicalWeights.arraySlot); keys.append(key) }
                     pending.append(.object(keys))
-                    for (_, slot) in storage.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
+                    for (_, slot) in node.members.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
                 case .unkeyed(let slots):
                     pending.append(.array(slots.count))
                     for slot in slots.reversed() { try state.meter.work(); try state.meter.retain(16); pending.append(.slot(slot)) }
@@ -287,7 +285,7 @@ package final class JSONNativeEncoder: Encoder {
         state.latch {
             try state.check()
             switch box.storage {
-            case .unset: try state.meter.charge(.nodes); box.storage = .keyed(JSONKeyedEncodingStorage())
+            case .unset: try state.meter.charge(.nodes); box.storage = .keyed
             case .keyed: break
             default: throw EncodingError.invalidValue("container", .init(codingPath: codingPath, debugDescription: "Conflicting containers"))
             }

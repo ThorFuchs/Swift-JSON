@@ -213,11 +213,11 @@ package struct JSONBufferWriter: ~Copyable {
                         }
                         try flushIfNeeded(meter: &meter)
                         continue
-                    case .keyed(let storage):
+                    case .keyed:
                         try appendByte(123, meter: &meter)
-                        if storage.members.isEmpty { try appendByte(125, meter: &meter) }
+                        if box.members.isEmpty { try appendByte(125, meter: &meter) }
                         else {
-                            let members = try ordered(storage.members, meter: &meter)
+                            let members = try ordered(box.members, meter: &meter)
                             try meter.retain(JSONLogicalWeights.frame)
                             stack.append(.members(members, next: 0, depth: depth))
                         }
