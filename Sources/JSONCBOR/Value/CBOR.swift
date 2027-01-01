@@ -113,22 +113,41 @@ extension CBOR: Hashable {
     ///
     /// - Parameter hasher: The caller's randomized Swift hasher.
     public func hash(into hasher: inout Hasher) {
-        switch self {
-        case .integer(let value): hasher.combine(0 as UInt8); hasher.combine(value)
-        case .bytes(let value): hasher.combine(1 as UInt8); hasher.combine(value)
-        case .text(let value):
-            // The UTF-8 bytes, because String's own hash joins canonically equivalent
-            // spellings and would let hostile keys collide.
-            hasher.combine(2 as UInt8); hasher.combine(value.utf8.count)
-            var value = value
-            value.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
-        case .array(let value): hasher.combine(3 as UInt8); hasher.combine(value)
-        case .map(let value): hasher.combine(4 as UInt8); hasher.combine(value)
-        case .tagged(let tag, let content): hasher.combine(5 as UInt8); hasher.combine(tag); hasher.combine(content)
-        case .float(let value):
-            hasher.combine(6 as UInt8)
-            if value.isNaN { hasher.combine(value.significandBitPattern) } else { hasher.combine(value) }
-        case .simple(let value): hasher.combine(7 as UInt8); hasher.combine(value)
+        // Do not call Array/CBORMap/CBOR recursively here. A valid offline value
+        // may be 256 levels deep and this method is also exercised by map lookup.
+        // The explicit work stack preserves the kind separators and produces an
+        // order-sensitive array hash without consuming the worker's small stack.
+        enum Work { case value(CBOR), endArray }
+        var pending: [Work] = [.value(self)]
+        while let work = pending.popLast() {
+            switch work {
+            case .endArray:
+                hasher.combine(0xFF as UInt8)
+            case .value(let item):
+                switch item {
+                case .integer(let value): hasher.combine(0 as UInt8); hasher.combine(value)
+                case .bytes(let value): hasher.combine(1 as UInt8); hasher.combine(value)
+                case .text(let value):
+                    // The UTF-8 bytes, because String's own hash joins canonically
+                    // equivalent spellings and would let hostile keys collide.
+                    hasher.combine(2 as UInt8); hasher.combine(value.utf8.count)
+                    var value = value
+                    value.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+                case .array(let value):
+                    hasher.combine(3 as UInt8); hasher.combine(value.count)
+                    pending.append(.endArray)
+                    for child in value.reversed() { pending.append(.value(child)) }
+                case .map(let value):
+                    hasher.combine(4 as UInt8); value.hash(into: &hasher)
+                case .tagged(let tag, let content):
+                    hasher.combine(5 as UInt8); hasher.combine(tag)
+                    pending.append(.value(content))
+                case .float(let value):
+                    hasher.combine(6 as UInt8)
+                    if value.isNaN { hasher.combine(value.significandBitPattern) } else { hasher.combine(value) }
+                case .simple(let value): hasher.combine(7 as UInt8); hasher.combine(value)
+                }
+            }
         }
     }
 }
