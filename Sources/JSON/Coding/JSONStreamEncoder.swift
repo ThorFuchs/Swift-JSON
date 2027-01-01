@@ -27,8 +27,9 @@ struct JSONDetachedEncoding {
 /// The document one `JSONWriter.encode` call writes: Codable containers append their
 /// members and elements to its buffer in call order, without a value tree.
 ///
-/// The bytes, coding errors and ceilings are those of `JSONNativeEncoder` followed by
-/// `JSONBufferWriter`. No value is kept, so fewer retained bytes and work units are charged.
+/// Primitive values write directly. Arbitrary child callbacks own mutable native
+/// boxes installed before invocation; escaped encoders and reentrant parent writes
+/// can therefore finish without replaying caller code.
 /// Like `JSONCodingState`, it is confined to one invocation and every access is a short
 /// synchronous borrow, so its stored properties skip dynamic exclusivity tracking.
 final class JSONStreamWriter {
@@ -60,52 +61,37 @@ final class JSONStreamWriter {
     /// The decoded names of `members`, kept only for sorted output.
     var names: [String] = []
     private var detached: [JSONDetachedEncoding] = []
-    /// Finished encoders kept for reuse, one per depth. They point to their parents and
-    /// this writer, so `encode` drops them at the end.
-    @exclusivity(unchecked) private var storedSpares: [JSONStreamEncoder?] = []
-    private var spares: [JSONStreamEncoder?] {
-        _read { yield unsafe storedSpares }
-        _modify { yield unsafe &storedSpares }
-    }
-
-    private init(options: JSONWritingOptions, state: JSONCodingState) {
+    private init(options: JSONWritingOptions, state: JSONCodingState, seed: UInt64?) {
         self.state = state
         sortsKeys = options.keyOrder == .scalar
         keySeparatorSize = options.indentation == nil ? 1 : 2
-        seed = UInt64.random(in: .min ... .max)
+        self.seed = seed ?? UInt64.random(in: .min ... .max)
         let limits = state.meter.limits
         admitsMachineNumbers = limits[.numberDigits] >= 20 && limits[.absoluteExponent] >= 400
-        unsafe storedOutput = JSONBufferWriter(options: options, countsOutput: false)
-        // Small documents then grow neither buffer.
-        output.bytes.reserveCapacity(480)
-        members.reserveCapacity(16)
+        unsafe storedOutput = JSONBufferWriter(options: options, countsOutput: false, boundedScratch: true)
+        // Buffer growth and member allocations are admitted as they happen.
     }
 
-    static func encode<T: Encodable>(_ value: T, options: JSONWritingOptions, state: JSONCodingState) throws -> [UInt8] {
+    static func encode<T: Encodable>(_ value: T, options: JSONWritingOptions, state: JSONCodingState, seed: UInt64? = nil) throws -> [UInt8] {
         if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
         try state.check()
-        let stream = JSONStreamWriter(options: options, state: state)
-        defer { stream.spares = [] }
+        let stream = JSONStreamWriter(options: options, state: state, seed: seed)
+        defer {
+            state.releaseSpareEncoders()
+        }
         let root = JSONStreamEncoder(stream: stream)
         try root.encode(value)
+        try state.check()
         try root.close()
         try state.check()
-        return try stream.finish()
+        let bytes = try stream.finish()
+        try state.check()
+        return bytes
     }
     private func finish() throws -> [UInt8] {
-        var output = JSONBufferWriter(options: output.options, countsOutput: false)
+        var output = JSONBufferWriter(options: output.options, countsOutput: false, boundedScratch: true)
         swap(&output, &self.output)
         return try output.finish(detached: detached, meter: &state.meter)
-    }
-
-    func takeSpare(depth: Int, parent: JSONStreamEncoder) -> JSONStreamEncoder? {
-        guard depth < spares.count, let spare = spares[depth], spare.parent === parent else { return nil }
-        spares[depth] = nil
-        return spare
-    }
-    func keepSpare(_ encoder: JSONStreamEncoder) {
-        while spares.count <= encoder.depth { spares.append(nil) }
-        spares[encoder.depth] = encoder
     }
 
     // MARK: Values
@@ -113,15 +99,18 @@ final class JSONStreamWriter {
     /// Leaves a place for `box`, which the caller may fill later.
     func detach(_ box: JSONEncodingBox, depth: Int) throws {
         try state.meter.retain(JSONLogicalWeights.node + JSONLogicalWeights.arraySlot)
+        try output.reserveScratch(JSONDetachedEncoding.placeholderSize, meter: &state.meter)
         JSONDetachedEncoding.appendPlaceholder(detached.count, to: &output.bytes)
         detached.append(.init(box: box, depth: depth))
     }
     func null() throws {
         try scalar()
+        try output.reserveScratch(4, meter: &state.meter)
         output.bytes.append(110); output.bytes.append(117); output.bytes.append(108); output.bytes.append(108)
     }
     func boolean(_ value: Bool) throws {
         try scalar()
+        try output.reserveScratch(value ? 4 : 5, meter: &state.meter)
         if value { output.bytes.append(116); output.bytes.append(114); output.bytes.append(117); output.bytes.append(101) }
         else { output.bytes.append(102); output.bytes.append(97); output.bytes.append(108); output.bytes.append(115); output.bytes.append(101) }
     }
@@ -137,9 +126,15 @@ final class JSONStreamWriter {
             try json(.number(JSONNumber(integer: value)), depth: 0); return
         }
         try scalar()
+        // Admission charges normalized coefficient digits, not printed zeroes.
+        let digits = JSONASCIIDigits(magnitude)
+        var coefficient = magnitude, normalizedDigits = digits.count
+        while coefficient != 0 && coefficient % 10 == 0 { coefficient /= 10; normalizedDigits -= 1 }
+        try state.meter.work(UInt64(normalizedDigits), subsystem: .numericWorkUnits)
         let start = output.bytes.count
+        try output.reserveScratch(digits.count + (value < 0 ? 1 : 0), meter: &state.meter)
         if value < 0 { output.bytes.append(45) }
-        JSONASCIIDigits(magnitude).append(to: &output.bytes)
+        digits.append(to: &output.bytes)
         try finishNumber(from: start)
     }
     /// Writes a number that `writesDirectly` accepts.
@@ -149,8 +144,11 @@ final class JSONStreamWriter {
             try json(JSONNativeEncoder.floating(value, state: state, path: { [] }), depth: 0); return
         }
         try scalar()
+        try state.meter.work(UInt64(small.digitCount), subsystem: .numericWorkUnits)
         let start = output.bytes.count
-        JSONNumber(small: small).appendNormalized(to: &output.bytes)
+        let number = JSONNumber(small: small)
+        try output.reserveScratch(Int(number.normalizedByteCount), meter: &state.meter)
+        number.appendNormalized(to: &output.bytes)
         try finishNumber(from: start)
     }
     @inline(__always) private func finishNumber(from start: Int) throws {
@@ -177,18 +175,15 @@ struct JSONStreamSlot {
     var start = 0
 }
 
-/// The encoder `JSONWriter.encode` hands to `encode(to:)`. It writes in call order; at
-/// any time only the innermost encoder is open. An encoder whose `encode(to:)` wrote
-/// nothing still takes its value later. A caller that adds to a finished value, or to an
-/// outer container while an inner value encodes, gets an error.
+/// Root encoder for the streaming invocation. Mutable, arbitrary child callbacks
+/// use native boxes. Their calls can return or mutate this root later within the
+/// same invocation, including through a retained keyed or unkeyed container.
 package final class JSONStreamEncoder: Encoder {
     enum Phase { case unset, value, object, array }
     let stream: JSONStreamWriter
     package let state: JSONCodingState
-    let depth: Int
-    let parent: JSONStreamEncoder?
+    let depth = 0
     // Changed only by the synchronous calls of one invocation, as in `JSONNativeEncoder`.
-    @exclusivity(unchecked) private var storedPathKey: JSONEncodingPathKey = .root
     @exclusivity(unchecked) private var storedPhase = Phase.unset
     @exclusivity(unchecked) private var storedCount = 0
     @exclusivity(unchecked) private var storedBase = 0
@@ -197,13 +192,12 @@ package final class JSONStreamEncoder: Encoder {
     @exclusivity(unchecked) private var storedTable: [Int32] = []
     /// The tree that takes a value after `encode(to:)` returned without one.
     private var late: JSONNativeEncoder? { get { unsafe storedLate } set { unsafe storedLate = newValue } }
-    private var pathKey: JSONEncodingPathKey { get { unsafe storedPathKey } set { unsafe storedPathKey = newValue } }
     private var phase: Phase { get { unsafe storedPhase } set { unsafe storedPhase = newValue } }
     /// Members or elements so far.
     private(set) var count: Int { get { unsafe storedCount } set { unsafe storedCount = newValue } }
     /// The first of this object's members in `stream.members`.
     private var base: Int { get { unsafe storedBase } set { unsafe storedBase = newValue } }
-    /// False while a child encodes and after this encoder's value ended.
+    /// False after this root encoder's value ended.
     private var open: Bool { get { unsafe storedOpen } set { unsafe storedOpen = newValue } }
     /// Open-addressing slots with member positions, for objects of more than `linearMembers`.
     private var table: [Int32] {
@@ -212,18 +206,13 @@ package final class JSONStreamEncoder: Encoder {
     }
     private static let linearMembers = 16
 
-    init(stream: JSONStreamWriter) { self.stream = stream; state = stream.state; depth = 0; parent = nil }
-    private init(parent: JSONStreamEncoder) {
-        stream = parent.stream; state = parent.state; depth = parent.depth + 1; self.parent = parent
-    }
+    init(stream: JSONStreamWriter) { self.stream = stream; state = stream.state }
 
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
     package var codingPath: [any CodingKey] { path(appending: nil) }
     func path(appending child: JSONEncodingPathKey?) -> [any CodingKey] {
         var keys: [any CodingKey] = []
         if let child { JSONNativeEncoder.append(child, to: &keys) }
-        var node: JSONStreamEncoder? = self
-        while let current = node { JSONNativeEncoder.append(current.pathKey, to: &keys); node = current.parent }
         return keys.reversed()
     }
     @inline(__always) private func admitUse() throws {
@@ -250,6 +239,7 @@ package final class JSONStreamEncoder: Encoder {
             }
             try state.meter.charge(.nodes); try state.meter.retain(JSONLogicalWeights.frame)
             phase = requested; count = 0; base = stream.members.count
+            try stream.output.reserveScratch(1, meter: &state.meter)
             stream.output.bytes.append(requested == .object ? 123 : 91)
         }
     }
@@ -279,7 +269,8 @@ package final class JSONStreamEncoder: Encoder {
             late = JSONNativeEncoder(detached: box, state: state, path: codingPath, depth: depth)
             try stream.detach(box, depth: depth); return
         case .array:
-            if count > 0 { try stream.output.newline(depth) }
+            if count > 0 { try stream.output.newline(depth, meter: &stream.state.meter) }
+            try stream.output.reserveScratch(1, meter: &state.meter)
             stream.output.bytes.append(93)
         case .object:
             if count > 0 {
@@ -287,9 +278,14 @@ package final class JSONStreamEncoder: Encoder {
                 stream.members.removeLast(count)
                 if stream.sortsKeys { stream.names.removeLast(count) }
                 try state.meter.release(UInt64(count) * JSONLogicalWeights.member)
-                try stream.output.newline(depth)
+                try stream.output.newline(depth, meter: &stream.state.meter)
             }
+            try stream.output.reserveScratch(1, meter: &state.meter)
             stream.output.bytes.append(125)
+        }
+        if !table.isEmpty {
+            try state.meter.release(UInt64(table.count) * 4)
+            table.removeAll(keepingCapacity: false)
         }
         try state.meter.release(JSONLogicalWeights.frame)
         try stream.output.flushIfNeeded(meter: &state.meter)
@@ -297,16 +293,15 @@ package final class JSONStreamEncoder: Encoder {
     /// Reorders the members by unsigned UTF-8 key order, the writer's scalar key order.
     private func sortMembers() throws {
         let range = base..<base + count
-        let sortedAlready = zip(range, range.dropFirst()).allSatisfy {
-            stream.names[$0].utf8.lexicographicallyPrecedes(stream.names[$1].utf8)
+        let sortedAlready = try zip(range, range.dropFirst()).allSatisfy {
+            try precedes(stream.names[$0], stream.names[$1])
         }
-        try state.meter.work(UInt64(count))
         if sortedAlready { return }
         let regionStart = stream.members[base].start, end = stream.output.bytes.count
         let members = UInt64(count), scratch = members * JSONLogicalWeights.member + UInt64(end - regionStart)
         try state.meter.retain(scratch)
         try state.meter.work(members * UInt64(max(1, UInt64.bitWidth - members.leadingZeroBitCount)) + JSONBufferWriter.moveWork(end - regionStart))
-        let order = range.sorted { stream.names[$0].utf8.lexicographicallyPrecedes(stream.names[$1].utf8) }
+        let order = try range.sorted { try precedes(stream.names[$0], stream.names[$1]) }
         // Every separator is the comma and indentation in front of the second member.
         let second = stream.members[base + 1].start
         let separatorSize = try separatorSize()
@@ -320,6 +315,26 @@ package final class JSONStreamEncoder: Encoder {
         }
         stream.output.bytes.replaceSubrange(regionStart..., with: sorted)
         try state.meter.release(scratch)
+    }
+    private func precedes(_ lhs: String, _ rhs: String) throws -> Bool {
+        let quantum = Int(state.meter.limits[.cancellationQuantum])
+        let compared = min(lhs.utf8.count, rhs.utf8.count)
+        if compared <= quantum {
+            try state.meter.work(UInt64(compared) + 1)
+            return lhs.utf8.lexicographicallyPrecedes(rhs.utf8)
+        }
+        var a = lhs.utf8.makeIterator(), b = rhs.utf8.makeIterator()
+        var remaining = compared
+        while remaining > 0 {
+            let step = min(quantum, remaining)
+            try state.meter.work(UInt64(step))
+            for _ in 0..<step {
+                let x = a.next()!, y = b.next()!
+                if x != y { return x < y }
+            }
+            remaining -= step
+        }
+        return lhs.utf8.count < rhs.utf8.count
     }
     /// The bytes between two members: a comma and any indentation.
     private func separatorSize() throws -> Int {
@@ -338,18 +353,31 @@ package final class JSONStreamEncoder: Encoder {
         guard phase == .object else { throw JSONFailure(.configuration, code: .invalidOperation) }
         if position == 0 { try state.meter.require(.maxDepth, UInt64(depth) + 1) }
         let mark = stream.output.bytes.count
-        if position > 0 { stream.output.bytes.append(44) }
-        try stream.output.newline(depth + 1)
+        if position > 0 {
+            try stream.output.reserveScratch(1, meter: &state.meter)
+            stream.output.bytes.append(44)
+        }
+        try stream.output.newline(depth + 1, meter: &stream.state.meter)
         let start = stream.output.bytes.count
         try stream.output.quoted(name, meter: &state.meter)
         let end = stream.output.bytes.count
-        let fingerprint = JSONSWAR.fingerprint(stream.output.bytes, from: start, to: end, seed: stream.seed)
+        // Equality uses exact bytes; the internal hash need only be consistent
+        // for equal keys, so large keys can mix independent bounded chunks.
+        let quantum = Int(state.meter.limits[.cancellationQuantum])
+        var fingerprint = stream.seed, cursor = start
+        while cursor < end {
+            let stop = cursor + min(quantum, end - cursor)
+            try state.meter.work(UInt64(stop - cursor))
+            fingerprint = JSONSWAR.fingerprint(stream.output.bytes, from: cursor, to: stop, seed: fingerprint)
+            cursor = stop
+        }
         if let earlier = try find(fingerprint, start, end) {
             stream.output.bytes.removeLast(end - mark); stream.output.didRemove()
             return .init(replaced: earlier, start: mark)
         }
         try state.meter.require(.objectMembers, UInt64(position) + 1)
         try state.meter.retain(JSONLogicalWeights.member)
+        try stream.output.reserveScratch(stream.keySeparatorSize, meter: &state.meter)
         stream.output.bytes.append(58)
         if stream.keySeparatorSize == 2 { stream.output.bytes.append(32) }
         stream.members.append(.init(fingerprint: fingerprint, start: start, value: end + stream.keySeparatorSize))
@@ -382,9 +410,17 @@ package final class JSONStreamEncoder: Encoder {
     private func sameKey(_ member: Int, _ start: Int, _ end: Int) throws -> Bool {
         let member = stream.members[member]
         guard member.value - stream.keySeparatorSize - member.start == end - start else { return false }
-        try state.meter.work(UInt64(end - start))
         let output = stream.output.bytes
-        return output[member.start..<member.start + (end - start)].elementsEqual(output[start..<end])
+        let quantum = Int(state.meter.limits[.cancellationQuantum])
+        var offset = 0
+        while offset < end - start {
+            let step = min(quantum, end - start - offset)
+            try state.meter.work(UInt64(step))
+            let a = member.start + offset, b = start + offset
+            if !output[a..<a + step].elementsEqual(output[b..<b + step]) { return false }
+            offset += step
+        }
+        return true
     }
     /// Adds a member that `find` reported absent to the table, which stays at most half full.
     private func index(_ fingerprint: UInt64, position: Int) throws {
@@ -392,9 +428,15 @@ package final class JSONStreamEncoder: Encoder {
             guard position < Int(Int32.max) / 4 else { throw JSONFailure(.resource, code: .counterOverflow) }
             let size = position == Self.linearMembers ? 64 : table.count * 2
             if size > table.count { try state.meter.retain(UInt64(size - table.count) * 4) }
-            try state.meter.work(UInt64(size))
             table.removeAll(keepingCapacity: true)
-            table.append(contentsOf: repeatElement(-1, count: size))
+            let quantum = Int(state.meter.limits[.cancellationQuantum])
+            var remaining = size
+            while remaining > 0 {
+                let step = min(quantum, remaining)
+                try state.meter.work(UInt64(step))
+                table.append(contentsOf: repeatElement(-1, count: step))
+                remaining -= step
+            }
             for earlier in 0..<position { try place(stream.members[base + earlier].fingerprint, earlier) }
         }
         try place(fingerprint, position)
@@ -413,8 +455,11 @@ package final class JSONStreamEncoder: Encoder {
         let position = count
         if position == 0 { try state.meter.require(.maxDepth, UInt64(depth) + 1) }
         try state.meter.require(.arrayItems, UInt64(position) + 1)
-        if position > 0 { stream.output.bytes.append(44) }
-        try stream.output.newline(depth + 1)
+        if position > 0 {
+            try stream.output.reserveScratch(1, meter: &state.meter)
+            stream.output.bytes.append(44)
+        }
+        try stream.output.newline(depth + 1, meter: &stream.state.meter)
         count = position + 1
         return .init()
     }
@@ -427,23 +472,39 @@ package final class JSONStreamEncoder: Encoder {
         let member = base + slot.replaced, last = base + count - 1
         let from = stream.members[member].value
         let to = member < last ? stream.members[member + 1].start - (try separatorSize()) : slot.start
-        let value = Array(stream.output.bytes[slot.start...])
+        let valueCount = stream.output.bytes.count - slot.start
+        // Admit the temporary copy and offset updates before allocating or moving.
+        try state.meter.retain(UInt64(valueCount))
         try state.meter.work(JSONBufferWriter.moveWork(stream.output.bytes.count - from))
+        let value = Array(stream.output.bytes[slot.start...])
+        try state.meter.checkpoint()
         stream.output.bytes.removeLast(value.count)
         stream.output.bytes.replaceSubrange(from..<to, with: value)
+        try state.meter.checkpoint()
         stream.output.didRemove()
         let shift = value.count - (to - from)
         if member < last {
-            for later in (member + 1)...last { stream.members[later].start += shift; stream.members[later].value += shift }
+            for later in (member + 1)...last {
+                try state.meter.work()
+                stream.members[later].start += shift
+                stream.members[later].value += shift
+            }
         }
+        try state.meter.release(UInt64(valueCount))
     }
 
     // MARK: Values
 
     /// Stores this encoder's one value; throws without writing when it already has one.
-    private func beginValue(_ value: Any) throws {
+    private func beginValue(_ payload: @autoclosure () throws -> JSON) throws {
         try admitUse()
         guard phase == .unset else {
+            // The tree admits the attempted JSON value before reporting the
+            // conflict. Construct its payload only on this exceptional path.
+            let value = try payload()
+            try state.check()
+            try JSONNativeEncoder.admitElements(of: value, below: depth, state: state)
+            try JSONAdmission.value(value, meter: &state.meter, owned: true)
             throw EncodingError.invalidValue(value, .init(codingPath: codingPath, debugDescription: "Value encoded twice"))
         }
         phase = .value
@@ -456,15 +517,15 @@ package final class JSONStreamEncoder: Encoder {
     }
     func set(_ value: String) throws {
         if late != nil { try set(.string(value)); return }
-        try beginValue(value); try stream.string(value)
+        try beginValue(.string(value)); try stream.string(value)
     }
     func set<T: FixedWidthInteger>(integer value: T) throws {
         if late != nil { try set(.number(JSONNumber(integer: value))); return }
-        try beginValue(value); try stream.integer(value)
+        try beginValue(.number(JSONNumber(integer: value))); try stream.integer(value)
     }
     func set(_ value: Double) throws {
         guard late == nil, stream.writesDirectly(value) else { try setExact(value); return }
-        try beginValue(value); try stream.floating(value)
+        try beginValue(try JSONNativeEncoder.floating(value, state: state, path: { self.codingPath })); try stream.floating(value)
     }
     func setExact<T: BinaryFloatingPoint>(_ value: T) throws {
         try set(JSONNativeEncoder.floating(value, state: state, path: { self.codingPath }))
@@ -476,10 +537,16 @@ package final class JSONStreamEncoder: Encoder {
         if type == ObjectIdentifier(Int.self) { try set(integer: JSONSameType.cast(value, to: Int.self)); return }
         if type == ObjectIdentifier(Double.self) { try set(JSONSameType.cast(value, to: Double.self)); return }
         if try JSONStreamArrays.accepts(value, type, in: self) {
-            try beginValue(value); try JSONStreamArrays.write(value, type, depth: depth, in: self); return
+            try beginValue(try scalarArrayPayload(value)); try JSONStreamArrays.write(value, type, depth: depth, in: self); return
         }
         if let scalar = try JSONNativeEncoder.scalar(value, depth: depth, state: state, path: { self.codingPath }) { try set(scalar) }
         else { try encodeCaller(value) }
+    }
+    private func scalarArrayPayload<T: Encodable>(_ value: T) throws -> JSON {
+        guard let payload = try JSONNativeEncoder.scalar(value, depth: depth, state: state, path: { self.codingPath }) else {
+            throw JSONFailure(.configuration, code: .invalidOperation)
+        }
+        return payload
     }
     /// Runs the caller's `encode(to:)`; string-keyed dictionaries keep their keys
     /// under a key strategy.
@@ -506,26 +573,34 @@ package final class JSONStreamEncoder: Encoder {
         if type == ObjectIdentifier(Bool.self) {
             let slot = try begin(); try stream.boolean(JSONSameType.cast(value, to: Bool.self)); try end(slot); return
         }
+        // The exact standard-library matrix has no caller-defined child callback.
+        // Leave unusual values and inadmissible dimensions to the native tree.
+        if type == ObjectIdentifier([[Double]].self) {
+            let rows = JSONSameType.cast(value, to: [[Double]].self)
+            if try JSONStreamArrays.acceptsMatrix(rows, depth: depth + 1, in: self) {
+                let slot = try begin()
+                try JSONStreamArrays.writeMatrix(rows, depth: depth + 1, in: self)
+                try end(slot); return
+            }
+        }
         if try JSONStreamArrays.accepts(value, type, in: self) {
             let slot = try begin(); try JSONStreamArrays.write(value, type, depth: depth + 1, in: self); try end(slot); return
         }
         if let scalar = try JSONNativeEncoder.scalar(value, depth: depth + 1, state: state, path: { path(appending: key()) }) {
             try encodeChild(json: scalar, begin: begin); return
         }
+        // An arbitrary callback can retain this child or use another open
+        // container. Install its mutable box before calling it, just as the tree
+        // encoder does. Reuse the encoder only if it did not escape.
+        try state.check()
+        let childKey = key()
         let slot = try begin()
-        var child = child(key())
-        open = false
-        // The child's value ends even when the caller's code throws: a caller that
-        // catches the error keeps what was written, as in `JSONNativeEncoder`.
-        do { try child.encodeCaller(value) }
-        catch {
-            try child.close(); open = true
-            try end(slot)
-            throw error
-        }
-        try child.close(); open = true
+        let box = JSONEncodingBox()
+        try stream.detach(box, depth: depth + 1)
         try end(slot)
-        if isKnownUniquelyReferenced(&child) { stream.keepSpare(child) }
+        var child = JSONNativeEncoder.detachedRootChild(box: box, state: state, key: childKey, depth: depth + 1, reuse: true)
+        defer { JSONNativeEncoder.recycleDetachedRootChild(&child) }
+        try JSONNativeEncoder.encodeCaller(value, to: child)
     }
     @inline(__always)
     func encodeChild(floating value: Double, key: () -> JSONEncodingPathKey, begin: () throws -> JSONStreamSlot) throws {
@@ -539,11 +614,6 @@ package final class JSONStreamEncoder: Encoder {
         try JSONNativeEncoder.admitElements(of: value, below: depth + 1, state: state)
         let slot = try begin(); try stream.json(value, depth: depth + 1); try end(slot)
     }
-    private func child(_ key: JSONEncodingPathKey) -> JSONStreamEncoder {
-        let child = stream.takeSpare(depth: depth + 1, parent: self) ?? JSONStreamEncoder(parent: self)
-        child.pathKey = key; child.phase = .unset; child.open = true; child.late = nil
-        return child
-    }
     /// A tree in the place `begin` opens, for a container or encoder that the caller may
     /// fill in any order with others.
     func detachedChild(_ key: JSONEncodingPathKey, begin: () throws -> JSONStreamSlot) -> JSONNativeEncoder {
@@ -553,7 +623,7 @@ package final class JSONStreamEncoder: Encoder {
             try stream.detach(box, depth: depth + 1)
             try end(slot)
         }
-        return JSONNativeEncoder(detached: box, state: state, path: path(appending: key), depth: depth + 1)
+        return JSONNativeEncoder.detachedRootChild(box: box, state: state, key: key, depth: depth + 1)
     }
 }
 
@@ -565,9 +635,52 @@ private enum JSONStreamArrays {
     static func accepts<T>(_ value: T, _ type: ObjectIdentifier, in encoder: JSONStreamEncoder) throws -> Bool {
         if type == ObjectIdentifier([String].self) || type == ObjectIdentifier([Int].self) { return true }
         if type == ObjectIdentifier([Double].self) {
-            return JSONSameType.cast(value, to: [Double].self).allSatisfy(encoder.stream.writesDirectly)
+            return try acceptsDoubles(JSONSameType.cast(value, to: [Double].self), in: encoder)
         }
         return false
+    }
+    @inline(__always)
+    private static func acceptsDoubles(_ values: [Double], in encoder: JSONStreamEncoder) throws -> Bool {
+        let quantum = Int(encoder.state.meter.limits[.cancellationQuantum])
+        var start = 0
+        while start < values.count {
+            let step = min(quantum, values.count - start)
+            try encoder.state.meter.work(UInt64(step))
+            if !values[start..<start + step].allSatisfy(encoder.stream.writesDirectly) { return false }
+            start += step
+        }
+        return true
+    }
+    /// Admit only matrices whose shape and node count fit before taking the
+    /// short path. In particular, keep the tree's incremental limit errors
+    /// and exact nested coding paths for nonfinite values. Every inspected row
+    /// (even an empty one) and scalar consumes work on the invocation's meter.
+    static func acceptsMatrix(_ rows: [[Double]], depth: Int, in encoder: JSONStreamEncoder) throws -> Bool {
+        let limits = encoder.state.meter.limits
+        guard UInt64(rows.count) <= limits[.arrayItems],
+              rows.isEmpty || UInt64(depth) + 1 <= limits[.maxDepth] else { return false }
+        let used = encoder.state.meter.used(.nodes)
+        guard used <= limits[.nodes] else { return false }
+        let available = limits[.nodes] - used
+        var nodes = UInt64(rows.count) + 1
+        guard nodes <= available else { return false }
+        for row in rows {
+            try encoder.state.meter.work()
+            guard UInt64(row.count) <= limits[.arrayItems],
+                  row.isEmpty || UInt64(depth) + 2 <= limits[.maxDepth],
+                  UInt64(row.count) <= available - nodes else { return false }
+            nodes += UInt64(row.count)
+            guard try acceptsDoubles(row, in: encoder) else { return false }
+        }
+        return true
+    }
+    /// Rows are ordinary arrays and use the existing scalar writer with the
+    /// same node, numeric, capacity, indentation and cancellation accounting.
+    static func writeMatrix(_ rows: [[Double]], depth: Int, in encoder: JSONStreamEncoder) throws {
+        let stream = encoder.stream
+        try elements(rows, depth, stream) { row in
+            try elements(row, depth + 1, stream) { try stream.floating($0) }
+        }
     }
     static func write<T>(_ value: T, _ type: ObjectIdentifier, depth: Int, in encoder: JSONStreamEncoder) throws {
         let stream = encoder.stream
@@ -582,16 +695,21 @@ private enum JSONStreamArrays {
     @inline(__always)
     private static func elements<E>(_ values: [E], _ depth: Int, _ stream: JSONStreamWriter, _ body: (E) throws -> Void) throws {
         try stream.state.meter.work(); try stream.state.meter.charge(.nodes)
+        try stream.state.meter.require(.maxDepth, values.isEmpty ? 1 : UInt64(depth) + 1)
         try stream.state.meter.require(.arrayItems, UInt64(values.count))
-        if !values.isEmpty { try stream.state.meter.require(.maxDepth, UInt64(depth) + 1) }
+        try stream.output.reserveScratch(1, meter: &stream.state.meter)
         stream.output.bytes.append(91)
         var first = true
         for value in values {
-            if first { first = false } else { stream.output.bytes.append(44) }
-            try stream.output.newline(depth + 1)
+            if first { first = false } else {
+                try stream.output.reserveScratch(1, meter: &stream.state.meter)
+                stream.output.bytes.append(44)
+            }
+            try stream.output.newline(depth + 1, meter: &stream.state.meter)
             try body(value)
         }
-        if !first { try stream.output.newline(depth) }
+        if !first { try stream.output.newline(depth, meter: &stream.state.meter) }
+        try stream.output.reserveScratch(1, meter: &stream.state.meter)
         stream.output.bytes.append(93)
         try stream.output.flushIfNeeded(meter: &stream.state.meter)
     }

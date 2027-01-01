@@ -26,12 +26,11 @@ package final class JSONTapeMemberIndex {
     }
     /// The first key entry spelled exactly `key`, one work unit per compared entry.
     func find(_ key: JSONTapeKey, in tape: JSONTape, meter: inout JSONWorkMeter) throws -> Int? {
-        try meter.work(UInt64(key.text.utf8.count))
         var slot = Int(key.hash) & mask
         while slots[slot] != 0 {
             let candidate = slots[slot] - 1
             try meter.work()
-            if tape.matches(candidate, key) { return candidate }
+            if try tape.matches(candidate, key, meter: &meter) { return candidate }
             slot = (slot + 1) & mask
         }
         return nil
@@ -73,9 +72,9 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
         let resume = decoder.memberHint > first && decoder.memberHint < end ? decoder.memberHint : first
         if resume < end {
             try decoder.state.meter.work()
-            if tape.spells(resume, text) { decoder.memberHint = tape.end(resume + 1); return resume + 1 }
+            if try tape.spells(resume, text, meter: &decoder.state.meter) { decoder.memberHint = tape.end(resume + 1); return resume + 1 }
         }
-        let key = JSONTapeKey(text)
+        let key = try JSONTapeKey(text, meter: &decoder.state.meter)
         if tape.count(decoder.node) > 16 {
             if decoder.memberIndex == nil { decoder.memberIndex = JSONTapeMemberIndex(tape: tape, object: decoder.node) }
             guard let found = try decoder.memberIndex?.find(key, in: tape, meter: &decoder.state.meter) else { return nil }
@@ -87,7 +86,7 @@ struct JSONKeyedDecodingContainer<Key: CodingKey>: KeyedDecodingContainerProtoco
             while child < stop {
                 try decoder.state.meter.work()
                 let next = tape.end(child + 1)
-                if tape.matches(child, key) { decoder.memberHint = next; return child + 1 }
+                if try tape.matches(child, key, meter: &decoder.state.meter) { decoder.memberHint = next; return child + 1 }
                 child = next
             }
             guard stop == end, resume > first else { return nil }

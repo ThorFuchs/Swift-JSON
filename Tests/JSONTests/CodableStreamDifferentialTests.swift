@@ -215,27 +215,43 @@ private indirect enum Script: Encodable, Sendable {
 
 private func describe(_ error: any Error) -> String {
     switch error {
-    case EncodingError.invalidValue(_, let context):
-        return "invalidValue @\(context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: "/")) \(context.debugDescription)"
-    default: return "\(error)"
+    case EncodingError.invalidValue(let value, let context):
+        let path = context.codingPath.map { key in
+            "\(String(reflecting: key.stringValue)): \(String(reflecting: key.intValue))"
+        }
+        let underlying = context.underlyingError.map { describe($0) } ?? "nil"
+        return "invalidValue \(String(reflecting: type(of: value))) @\(path) \(context.debugDescription) underlying=\(underlying)"
+    default: return "\(String(reflecting: type(of: error))): \(error)"
     }
 }
-private func outcome(_ body: () throws -> [UInt8]) -> Result<String, DescribedError> {
-    do { return .success(String(decoding: try body(), as: UTF8.self)) } catch { return .failure(.init(text: describe(error))) }
+private func outcome(_ body: () throws -> [UInt8]) -> Result<[UInt8], DescribedError> {
+    do { return .success(try body()) }
+    catch {
+        return .failure(.init(text: describe(error), jsonFailure: error as? JSONFailure))
+    }
 }
 /// The first differing bytes with some context: whole documents are too long to read.
-private func difference(_ a: Result<String, DescribedError>, _ b: Result<String, DescribedError>) -> String {
+private func difference(_ a: Result<[UInt8], DescribedError>, _ b: Result<[UInt8], DescribedError>) -> String {
     guard case .success(let a) = a, case .success(let b) = b else { return "\(a) instead of \(b)".prefix(400) + "" }
-    let common = zip(a.utf8, b.utf8).prefix { $0 == $1 }.count
-    func window(_ text: String) -> String { String(decoding: text.utf8.dropFirst(max(0, common - 40)).prefix(80), as: UTF8.self) }
+    let common = zip(a, b).prefix { $0 == $1 }.count
+    func window(_ bytes: [UInt8]) -> String { String(decoding: bytes.dropFirst(max(0, common - 40)).prefix(80), as: UTF8.self) }
     return "\(window(a)) instead of \(window(b))"
 }
-private struct DescribedError: Error, Equatable { let text: String }
+private struct DescribedError: Error, Equatable {
+    let text: String
+    let jsonFailure: JSONFailure?
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        if lhs.jsonFailure != nil || rhs.jsonFailure != nil { return lhs.jsonFailure == rhs.jsonFailure }
+        return lhs.text == rhs.text
+    }
+}
 
 private func tree<T: Encodable>(_ value: T, _ options: JSONWritingOptions, _ coding: JSONCodingOptions) throws -> [UInt8] {
     let state = JSONCodingState(options: coding, meter: try JSONWorkMeter(limits: options.limits.intersection(coding.limits), domain: .coding))
     let box = try JSONValueEncoder.encodeBox(value, state: state)
-    return try JSONWriter(options: options).write(encoded: box, meter: &state.meter)
+    let bytes = try JSONWriter(options: options).write(encoded: box, meter: &state.meter)
+    try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
+    return bytes
 }
 private func stream<T: Encodable>(_ value: T, _ options: JSONWritingOptions, _ coding: JSONCodingOptions) throws -> [UInt8] {
     var bytes: [UInt8] = []
@@ -265,7 +281,7 @@ private let codings: [JSONCodingOptions] = [
         }
     }
     @Test(arguments: [JSONResourceMetric.maxDepth, .nodes, .objectMembers, .arrayItems, .stringBytes, .keyBytes, .aggregateTextBytes,
-                      .outputBytes, .numberDigits, .absoluteExponent])
+                      .outputBytes, .numberDigits, .absoluteExponent, .numberTokenBytes, .numericWorkUnits])
     func everyCeilingFailsWhereTheTreeFails(metric: JSONResourceMetric) throws {
         var rng = SplitMix(state: 99)
         for _ in 0..<12 {
@@ -278,30 +294,186 @@ private let codings: [JSONCodingOptions] = [
                 let streamed = outcome { try stream(script, options, .init()) }, reference = outcome { try tree(script, options, .init()) }
                 switch (streamed, reference) {
                 case (.success(let a), .success(let b)): if a != b { Issue.record("\(difference(streamed, reference))") }
-                case (.failure, .failure): break
+                case (.failure(let a), .failure(let b)):
+                    if a != b { Issue.record("\(metric) \(limit): \(streamed) instead of \(reference)") }
                 default: Issue.record("\(metric) \(limit): \(streamed) instead of \(reference)")
                 }
             }
         }
     }
-    /// Quotas that sufficed for the tree suffice for the stream, apart from block moves of
-    /// written bytes: detached trees, sorted members and replaced values.
-    @Test func streamingNeverNeedsMoreBudgetThanTheTree() throws {
+    /// Algorithmic work/retention can differ from the tree (e.g. moving an
+    /// overwritten head member). Measure the one-ledger requirement of each
+    /// script, including repeated keys, then replay at the inclusive boundary.
+    @Test func measuredBudgetIncludesRepeatedKeys() throws {
         var rng = SplitMix(state: 7)
-        for round in 0..<400 {
-            let script = try Script.random(4, &rng, rare: false, repeats: false)
-            let options = writings[round % writings.count]
-            let state = JSONCodingState(options: .init(), meter: try JSONWorkMeter(limits: .balanced, domain: .coding))
-            let bytes = try JSONWriter(options: options).write(encoded: JSONValueEncoder.encodeBox(script, state: state), meter: &state.meter)
-            // The returned copy, as `JSONWriter.encode` charges it.
-            try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
-            let used = state.meter.statistics()
+        for round in 0..<150 {
+            let script = try Script.random(4, &rng, rare: false, repeats: round % 2 == 0)
+            let options = writings[round % writings.count], seed = UInt64(round)
+            func measured(_ limits: JSONLimits) throws -> ([UInt8], JSONOperationStatistics) {
+                let state = JSONCodingState(options: .init(limits: limits),
+                    meter: try JSONWorkMeter(limits: options.limits.intersection(limits), domain: .coding))
+                let bytes = try JSONStreamWriter.encode(script, options: options, state: state, seed: seed)
+                try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
+                try state.check()
+                return (bytes, state.meter.statistics())
+            }
+            let (bytes, used) = try measured(.balanced)
+            #expect(bytes == (try tree(script, options, .init())))
             var limits = JSONLimits.balanced
-            limits[.workUnits] = used[.workUnits] + UInt64(bytes.count) / 4 + 8; limits[.numericWorkUnits] = max(1, used[.numericWorkUnits])
-            limits[.retainedBytes] = max(1, used.peakLogicalRetainedBytes)
-            #expect(try stream(script, options, .init(limits: limits)) == bytes)
+            limits[.workUnits] = used[.workUnits]
+            limits[.numericWorkUnits] = used[.numericWorkUnits]
+            limits[.retainedBytes] = used.peakLogicalRetainedBytes
+            #expect(try measured(limits).0 == bytes)
+            limits[.workUnits] -= 1
+            do {
+                _ = try measured(limits)
+                Issue.record("work boundary accepted at round \(round)")
+            } catch let failure as JSONFailure {
+                #expect(failure.resource?.metric == .workUnits)
+                #expect(failure.resource?.limit == limits[.workUnits])
+                #expect(failure.resource?.attemptedUsage == used[.workUnits])
+            }
         }
     }
+    @Test func acquiredNativeKeyedContainersShareTheSameMutableBox() throws {
+        struct Item: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var first = encoder.container(keyedBy: JSONCodingKey.self)
+                var child = first.nestedContainer(keyedBy: JSONCodingKey.self, forKey: JSONCodingKey("child"))
+                var second = encoder.container(keyedBy: JSONCodingKey.self)
+                try second.encode(1, forKey: JSONCodingKey("number"))
+                try child.encode(["before"], forKey: JSONCodingKey("tags"))
+                try first.encode(2, forKey: JSONCodingKey("number"))
+                try child.encode(["after"], forKey: JSONCodingKey("tags"))
+                try second.encode(true, forKey: JSONCodingKey("done"))
+            }
+        }
+        let items = [Item(), Item()]
+        let item: JSON = ["child": ["tags": ["after"]], "number": 2, "done": true]
+        let expected = JSON.array([item, item])
+        #expect(try JSONValueEncoder().encode(items) == expected)
+        for options in writings {
+            let reference = Array(try JSONWriter(options: options).write(expected))
+            #expect(try tree(items, options, .init()) == reference)
+            #expect(try stream(items, options, .init()) == reference)
+        }
+    }
+
+    @Test func retainedScalarArraysKeepTheirValueAndOutput() throws {
+        struct Item: Encodable {
+            let text: [String]
+            let flags: [Bool]
+        }
+        let items = [
+            Item(text: ["a", "é", "e\u{301}", "\n\"\\", "🦊"], flags: [true, false, true]),
+            Item(text: [], flags: []),
+            Item(text: ["last"], flags: [false]),
+        ]
+        let expected = JSON.array(items.map { item in
+            .object(["text": .array(item.text.map { .string($0) }),
+                     "flags": .array(item.flags.map { .boolean($0) })])
+        })
+        #expect(try JSONValueEncoder().encode(items) == expected)
+        for options in writings {
+            let reference = Array(try JSONWriter(options: options).write(expected))
+            #expect(try tree(items, options, .init()) == reference)
+            #expect(try stream(items, options, .init()) == reference)
+        }
+        let script = Script.array([
+            .object([("tags", .strings(["first"])), ("flags", .bools([false])),
+                     ("tags", .strings(["replacement", "é"])), ("flags", .bools([true, true]))], reacquire: true),
+            .array([.strings(["x", "y"]), .strings([])], reacquire: true),
+        ], reacquire: true)
+        for options in writings {
+            #expect(try stream(script, options, .init()) == tree(script, options, .init()))
+        }
+    }
+
+    @Test func retainedScalarArrayAdmissionKeepsTheOriginalLedger() throws {
+        let arrays: [JSONEncodingScalarArray] = [
+            .strings(["a", "é", "e\u{301}", String(repeating: "x", count: 1024)]),
+            .booleans([true, false, true]),
+            .strings([]), .booleans([]),
+        ]
+        for array in arrays {
+            let reference = JSON.array((0..<array.count).map { array[$0] })
+            func run(borrowed: Bool, limits: JSONLimits) throws -> JSONOperationStatistics {
+                var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+                if borrowed {
+                    try JSONAdmission.scalarArray(count: array.count, element: { array[$0] }, meter: &meter, owned: true)
+                } else {
+                    try JSONAdmission.value(reference, meter: &meter, owned: true)
+                }
+                return meter.statistics()
+            }
+            let old = try run(borrowed: false, limits: .offline)
+            let new = try run(borrowed: true, limits: .offline)
+            for metric in [JSONResourceMetric.workUnits, .nodes, .aggregateTextBytes, .retainedBytes] {
+                #expect(old[metric] == new[metric])
+            }
+            #expect(old.peakLogicalRetainedBytes == new.peakLogicalRetainedBytes)
+            for (metric, ceiling) in [(JSONResourceMetric.workUnits, old[.workUnits]),
+                                      (.retainedBytes, old.peakLogicalRetainedBytes)] {
+                var limits = JSONLimits.offline
+                limits[metric] = ceiling
+                _ = try run(borrowed: true, limits: limits)
+                limits[metric] -= 1
+                let before = outcome { _ = try run(borrowed: false, limits: limits); return [] }
+                let after = outcome { _ = try run(borrowed: true, limits: limits); return [] }
+                #expect(before == after)
+                if case .success = after { Issue.record("scalar array accepted one below its \(metric) boundary") }
+            }
+        }
+    }
+
+    /// A native child can borrow its existing members for the linear index.
+    /// Force fingerprint collisions, exact Unicode comparisons, repeated keys and
+    /// promotion to the hashed table to compare the complete accounting contract.
+    @Test func borrowedLinearIndexPreservesExactProbesAndBudgets() throws {
+        let names = ["é", "e\u{301}"] + (0..<80).map { "field\($0)" }
+        let sequence = Array(names.prefix(20)) + Array(names.prefix(8).reversed()) + Array(names.dropFirst(20)) + Array(names.reversed())
+        func run(borrowed: Bool, limits: JSONLimits) throws -> ([Int], JSONOperationStatistics) {
+            var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+            var index = JSONExactKeyIndex(fingerprintMask: 0)
+            var keys: [JSONKey] = [], positions: [Int] = []
+            for name in sequence {
+                let key = JSONKey(name)
+                let found: Int?
+                if borrowed {
+                    found = try index.findBorrowingLinear(key, keyAt: { keys[$0] }, meter: &meter)
+                } else {
+                    found = try index.find(key, meter: &meter)
+                }
+                if let found { positions.append(found); continue }
+                if borrowed {
+                    try index.insertAbsentBorrowingLinear(key, position: keys.count, keyAt: { keys[$0] }, meter: &meter)
+                } else {
+                    try index.insertAbsent(key, position: keys.count, meter: &meter)
+                }
+                positions.append(keys.count); keys.append(key)
+            }
+            return (positions, meter.statistics())
+        }
+        let (reference, used) = try run(borrowed: false, limits: .offline)
+        let (actual, borrowedUsed) = try run(borrowed: true, limits: .offline)
+        #expect(reference == actual)
+        #expect(actual[0] == 0 && actual[1] == 1)
+        #expect(used[.workUnits] == borrowedUsed[.workUnits])
+        #expect(used.peakLogicalRetainedBytes == borrowedUsed.peakLogicalRetainedBytes)
+        #expect(used[.retainedBytes] == borrowedUsed[.retainedBytes])
+        for (metric, ceiling) in [(JSONResourceMetric.workUnits, used[.workUnits]),
+                                  (.retainedBytes, used.peakLogicalRetainedBytes)] {
+            var limits = JSONLimits.offline
+            limits[metric] = ceiling
+            #expect(try run(borrowed: true, limits: limits).0 == reference)
+            limits[metric] -= 1
+            let old = outcome { _ = try run(borrowed: false, limits: limits); return [] }
+            let new = outcome { _ = try run(borrowed: true, limits: limits); return [] }
+            #expect(old == new)
+            if case .success = new { Issue.record("index accepted one below its \(metric) boundary") }
+        }
+    }
+
     @Test func largeObjectsReplaceEarlierMembersInPlace() throws {
         let names = (0..<400).map { "name\($0 % 300)" }
         let script = Script.object(names.enumerated().map { ($1, $0 % 7 == 0 ? .array([.int($0)], reacquire: false) : .int($0)) }, reacquire: false)
@@ -312,7 +484,7 @@ private let codings: [JSONCodingOptions] = [
         guard case .object(let object) = decoded else { Issue.record("not an object"); return }
         #expect(object.count == 300)
     }
-    @Test func encoderKeptPastItsCallFailsInsteadOfWritingElsewhere() throws {
+    @Test func encoderKeptPastItsCallMatchesTheTree() throws {
         final class Keeper { var container: KeyedEncodingContainer<JSONCodingKey>?; var encoder: (any Encoder)? }
         struct Keeping: Encodable {
             let keeper: Keeper
@@ -325,7 +497,11 @@ private let codings: [JSONCodingOptions] = [
             let keeper: Keeper, swallows: Bool, usesParent: Bool
             struct UsesParent: Encodable {
                 let keeper: Keeper
-                func encode(to encoder: any Encoder) throws { try keeper.container?.encode(3, forKey: JSONCodingKey("late")) }
+                func encode(to encoder: any Encoder) throws {
+                    var child = encoder.singleValueContainer()
+                    try child.encode(1)
+                    try keeper.container?.encode(3, forKey: JSONCodingKey("late"))
+                }
             }
             func encode(to encoder: any Encoder) throws {
                 var c = encoder.container(keyedBy: JSONCodingKey.self)
@@ -341,11 +517,124 @@ private let codings: [JSONCodingOptions] = [
         }
         for swallows in [false, true] {
             for usesParent in [false, true] {
-                #expect(throws: EncodingError.self) {
-                    try stream(Outer(keeper: Keeper(), swallows: swallows, usesParent: usesParent), .init(), .init())
+                let reference = try tree(Outer(keeper: Keeper(), swallows: swallows, usesParent: usesParent), .init(), .init())
+                #expect(try stream(Outer(keeper: Keeper(), swallows: swallows, usesParent: usesParent), .init(), .init()) == reference)
+            }
+        }
+    }
+    @Test func traversalScratchDoesNotCarryFramesBetweenDetachedTrees() throws {
+        struct Child: Encodable {
+            let id: Int
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode(id, forKey: JSONCodingKey("z"))
+                if id.isMultiple(of: 3) {
+                    try c.encode([id, -id], forKey: JSONCodingKey("a"))
+                } else {
+                    var nested = c.nestedContainer(keyedBy: JSONCodingKey.self, forKey: JSONCodingKey("a"))
+                    try nested.encode("value \(id)", forKey: JSONCodingKey("nested"))
                 }
             }
         }
+        struct Parent: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                let late = c.superEncoder(forKey: JSONCodingKey("late"))
+                var pending = late.unkeyedContainer()
+                // An unset marker that is replaced must never be expanded.
+                _ = c.superEncoder(forKey: JSONCodingKey("overwritten"))
+                for id in 0..<100 {
+                    try c.encode(Child(id: id), forKey: JSONCodingKey("child\(id)"))
+                }
+                try pending.encode(Child(id: 123))
+                try c.encode(Child(id: -1), forKey: JSONCodingKey("overwritten"))
+            }
+        }
+        for options in writings {
+            #expect(try stream(Parent(), options, .init()) == tree(Parent(), options, .init()))
+        }
+    }
+    @Test func nestedDoubleArraysMatchTreeAcrossWritingAndCodingStrategies() throws {
+        struct Matrix: Encodable { let coordinates: [[Double]] }
+        struct Repeated: Encodable {
+            let rows: [[Double]]
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode([[1.0]], forKey: JSONCodingKey("matrix"))
+                try c.encode("between", forKey: JSONCodingKey("other"))
+                try c.encode(rows, forKey: JSONCodingKey("matrix"))
+            }
+        }
+        let matrices: [[[Double]]] = [[], [[], []], [[0, 1.25, 5e-324], [], [1e20, -1.5]],
+                                      [[-0.0], [1]], [[1, .infinity], [.nan]]]
+        for rows in matrices {
+            for options in writings {
+                for coding in codings {
+                    #expect(outcome { try stream(Matrix(coordinates: rows), options, coding) } ==
+                            outcome { try tree(Matrix(coordinates: rows), options, coding) })
+                    #expect(outcome { try stream([rows], options, coding) } ==
+                            outcome { try tree([rows], options, coding) })
+                    #expect(outcome { try stream(Repeated(rows: rows), options, coding) } ==
+                            outcome { try tree(Repeated(rows: rows), options, coding) })
+                }
+            }
+        }
+    }
+    @Test(arguments: [JSONResourceMetric.maxDepth, .arrayItems, .nodes])
+    func nestedDoubleArraysPreserveShapeAndNodeFailures(metric: JSONResourceMetric) throws {
+        struct Matrix: Encodable { let coordinates: [[Double]] }
+        let value = Matrix(coordinates: [[1, 2], [], [3, 4]])
+        for ceiling in UInt64(0)...12 {
+            var limits = JSONLimits.balanced
+            limits[metric] = ceiling
+            guard (try? limits.validate()) != nil else { continue }
+            let options = JSONWritingOptions(limits: limits)
+            #expect(outcome { try stream(value, options, .init()) } ==
+                    outcome { try tree(value, options, .init()) })
+        }
+    }
+    @Test func nestedDoubleArraysUseBoundedWorkAndCancellation() async throws {
+        struct Matrix: Encodable, Sendable {
+            let rows: [[Double]]
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode(rows, forKey: JSONCodingKey("matrix"))
+            }
+        }
+        let matrix = Matrix(rows: Array(repeating: [1.25, 2.5], count: 10_000))
+        let writing = JSONWritingOptions(limits: .offline)
+        let coding = JSONCodingOptions(limits: .offline)
+        #expect(try stream(matrix, writing, coding) == tree(matrix, writing, coding))
+        func measured(_ limits: JSONLimits) throws -> ([UInt8], JSONOperationStatistics) {
+            let state = JSONCodingState(options: .init(limits: limits),
+                meter: try JSONWorkMeter(limits: limits, domain: .coding))
+            let bytes = try JSONStreamWriter.encode(matrix, options: writing, state: state, seed: 1)
+            return (bytes, state.meter.statistics())
+        }
+        let (bytes, used) = try measured(.offline)
+        #expect(used[.nodes] == 30_002)
+        var tight = JSONLimits.offline
+        tight[.workUnits] = used[.workUnits]
+        #expect(try measured(tight).0 == bytes)
+        tight[.workUnits] -= 1
+        do {
+            _ = try measured(tight)
+            Issue.record("matrix did not exhaust its measured work budget")
+        } catch let failure as JSONFailure {
+            #expect(failure.resource?.metric == .workUnits)
+            #expect(failure.resource?.limit == tight[.workUnits])
+        }
+        // Cancel from the meter while the optimized path owns work, rather than
+        // asking a caller callback to cancel itself.
+        let task = Task {
+            let state = JSONCodingState(options: coding,
+                meter: try JSONWorkMeter(limits: .offline, domain: .coding))
+            state.meter.checkpointObserver = { work in
+                if work >= 2048 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            return try JSONStreamWriter.encode(matrix, options: writing, state: state)
+        }
+        await #expect(throws: JSONFailure.cancelled) { try await task.value }
     }
     @Test func interoperabilityProfilesStillJudgeTheDocument() throws {
         let writer = JSONWriter(options: .init(interoperability: .iJSON))

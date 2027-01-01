@@ -203,9 +203,19 @@ extension JSONWriter {
         let state = JSONCodingState(options: coding, meter: meter)
         let bytes: [UInt8]
         // Profiles that refuse texts, numbers or roots judge the finished document.
-        if options.interoperability == .unrestricted { bytes = try JSONStreamWriter.encode(value, options: options, state: state) }
+        // Below the smallest named work profile, select the tree before invoking
+        // caller code: scratch movement/expansion can cost more on the hybrid
+        // path, and a tight existing caller budget must not become a regression.
+        // There is no fallback after a callback, and ordinary named profiles
+        // retain the streaming path.
+        if options.interoperability == .unrestricted,
+           options.indentation.map({ (0...8).contains($0) }) ?? true,
+           state.meter.limits[.workUnits] >= JSONLimits.conservative[.workUnits] {
+            bytes = try JSONStreamWriter.encode(value, options: options, state: state)
+        }
         else { bytes = try write(encoded: JSONValueEncoder.encodeBox(value, state: state), meter: &state.meter) }
         try state.meter.work(UInt64(bytes.count)); try state.meter.retain(UInt64(bytes.count))
+        try state.check()
         return bytes
     }
 }

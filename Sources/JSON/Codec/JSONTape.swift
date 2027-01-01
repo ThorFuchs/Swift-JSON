@@ -128,6 +128,36 @@ package final class JSONTape: Sendable {
         if entry.kind == .string { return strings[entry.side].utf8.elementsEqual(key.utf8) }
         return Self.equals(bytes, entry.offset, entry.side, key)
     }
+    /// Metered exact key comparison for Codable's fast hint and hash hit.
+    /// The common short-key path still uses the optimized contiguous comparison.
+    package func spells(_ index: Int, _ key: String, meter: inout JSONWorkMeter) throws -> Bool {
+        let entry = entries[index], count = key.utf8.count
+        let actual = entry.kind == .string ? strings[entry.side].utf8.count : entry.side
+        guard count == actual else { return false }
+        let quantum = Int(meter.limits[.cancellationQuantum])
+        if count <= quantum {
+            try meter.work(UInt64(count))
+            return spells(index, key)
+        }
+        if entry.kind == .string {
+            return try JSONComparison.textEquals(strings[entry.side], key, meter: &meter)
+        }
+        var input = key.utf8.makeIterator(), offset = entry.offset, remaining = count
+        while remaining > 0 {
+            let step = min(quantum, remaining)
+            try meter.work(UInt64(step))
+            for _ in 0..<step {
+                if input.next() != bytes[offset] { return false }
+                offset += 1
+            }
+            remaining -= step
+        }
+        return true
+    }
+    package func matches(_ index: Int, _ key: JSONTapeKey, meter: inout JSONWorkMeter) throws -> Bool {
+        guard entries[index].length == key.hash else { return false }
+        return try spells(index, key.text, meter: &meter)
+    }
     /// Whether `length` bytes at `offset` spell `key`: lengths first, then the bytes.
     @inline(__always)
     static func equals(_ bytes: [UInt8], _ offset: Int, _ length: Int, _ key: String) -> Bool {
@@ -372,6 +402,25 @@ package struct JSONTapeKey {
     @inline(__always) package init(_ text: String) {
         self.text = text; hash = UInt32(truncatingIfNeeded: JSONTape.keyHash(text))
     }
+    package init(_ text: String, meter: inout JSONWorkMeter) throws {
+        self.text = text
+        let count = text.utf8.count, quantum = Int(meter.limits[.cancellationQuantum])
+        if count <= quantum {
+            try meter.work(UInt64(count))
+            hash = UInt32(truncatingIfNeeded: JSONTape.keyHash(text))
+        } else {
+            var h: UInt64 = 14695981039346656037
+            var bytes = text.utf8.makeIterator(), remaining = count
+            while remaining > 0 {
+                let step = min(remaining, quantum)
+                try meter.work(UInt64(step))
+                for _ in 0..<step { h = (h ^ UInt64(bytes.next()!)) &* 1099511628211 }
+                remaining -= step
+            }
+            hash = UInt32(truncatingIfNeeded: h)
+        }
+    }
+
 }
 
 /// FNV-1a hashing and byte comparison of keys over a string's contiguous UTF-8
