@@ -383,6 +383,88 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
+    @Test func nestedDoubleArraysMatchTreeAcrossWritingAndCodingStrategies() throws {
+        struct Matrix: Encodable { let coordinates: [[Double]] }
+        struct Repeated: Encodable {
+            let rows: [[Double]]
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode([[1.0]], forKey: JSONCodingKey("matrix"))
+                try c.encode("between", forKey: JSONCodingKey("other"))
+                try c.encode(rows, forKey: JSONCodingKey("matrix"))
+            }
+        }
+        let matrices: [[[Double]]] = [[], [[], []], [[0, 1.25, 5e-324], [], [1e20, -1.5]],
+                                      [[-0.0], [1]], [[1, .infinity], [.nan]]]
+        for rows in matrices {
+            for options in writings {
+                for coding in codings {
+                    #expect(outcome { try stream(Matrix(coordinates: rows), options, coding) } ==
+                            outcome { try tree(Matrix(coordinates: rows), options, coding) })
+                    #expect(outcome { try stream([rows], options, coding) } ==
+                            outcome { try tree([rows], options, coding) })
+                    #expect(outcome { try stream(Repeated(rows: rows), options, coding) } ==
+                            outcome { try tree(Repeated(rows: rows), options, coding) })
+                }
+            }
+        }
+    }
+    @Test(arguments: [JSONResourceMetric.maxDepth, .arrayItems, .nodes])
+    func nestedDoubleArraysPreserveShapeAndNodeFailures(metric: JSONResourceMetric) throws {
+        struct Matrix: Encodable { let coordinates: [[Double]] }
+        let value = Matrix(coordinates: [[1, 2], [], [3, 4]])
+        for ceiling in UInt64(0)...12 {
+            var limits = JSONLimits.balanced
+            limits[metric] = ceiling
+            guard (try? limits.validate()) != nil else { continue }
+            let options = JSONWritingOptions(limits: limits)
+            #expect(outcome { try stream(value, options, .init()) } ==
+                    outcome { try tree(value, options, .init()) })
+        }
+    }
+    @Test func nestedDoubleArraysUseBoundedWorkAndCancellation() async throws {
+        struct Matrix: Encodable, Sendable {
+            let rows: [[Double]]
+            func encode(to encoder: any Encoder) throws {
+                var c = encoder.container(keyedBy: JSONCodingKey.self)
+                try c.encode(rows, forKey: JSONCodingKey("matrix"))
+            }
+        }
+        let matrix = Matrix(rows: Array(repeating: [1.25, 2.5], count: 10_000))
+        let writing = JSONWritingOptions(limits: .offline)
+        let coding = JSONCodingOptions(limits: .offline)
+        #expect(try stream(matrix, writing, coding) == tree(matrix, writing, coding))
+        func measured(_ limits: JSONLimits) throws -> ([UInt8], JSONOperationStatistics) {
+            let state = JSONCodingState(options: .init(limits: limits),
+                meter: try JSONWorkMeter(limits: limits, domain: .coding))
+            let bytes = try JSONStreamWriter.encode(matrix, options: writing, state: state, seed: 1)
+            return (bytes, state.meter.statistics())
+        }
+        let (bytes, used) = try measured(.offline)
+        #expect(used[.nodes] == 30_002)
+        var tight = JSONLimits.offline
+        tight[.workUnits] = used[.workUnits]
+        #expect(try measured(tight).0 == bytes)
+        tight[.workUnits] -= 1
+        do {
+            _ = try measured(tight)
+            Issue.record("matrix did not exhaust its measured work budget")
+        } catch let failure as JSONFailure {
+            #expect(failure.resource?.metric == .workUnits)
+            #expect(failure.resource?.limit == tight[.workUnits])
+        }
+        // Cancel from the meter while the optimized path owns work, rather than
+        // asking a caller callback to cancel itself.
+        let task = Task {
+            let state = JSONCodingState(options: coding,
+                meter: try JSONWorkMeter(limits: .offline, domain: .coding))
+            state.meter.checkpointObserver = { work in
+                if work >= 2048 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            return try JSONStreamWriter.encode(matrix, options: writing, state: state)
+        }
+        await #expect(throws: JSONFailure.cancelled) { try await task.value }
+    }
     @Test func interoperabilityProfilesStillJudgeTheDocument() throws {
         let writer = JSONWriter(options: .init(interoperability: .iJSON))
         #expect(try writer.encode(["a": 1]) == Data(#"{"a":1}"#.utf8))

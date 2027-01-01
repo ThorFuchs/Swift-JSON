@@ -573,6 +573,16 @@ package final class JSONStreamEncoder: Encoder {
         if type == ObjectIdentifier(Bool.self) {
             let slot = try begin(); try stream.boolean(JSONSameType.cast(value, to: Bool.self)); try end(slot); return
         }
+        // The exact standard-library matrix has no caller-defined child callback.
+        // Leave unusual values and inadmissible dimensions to the native tree.
+        if type == ObjectIdentifier([[Double]].self) {
+            let rows = JSONSameType.cast(value, to: [[Double]].self)
+            if try JSONStreamArrays.acceptsMatrix(rows, depth: depth + 1, in: self) {
+                let slot = try begin()
+                try JSONStreamArrays.writeMatrix(rows, depth: depth + 1, in: self)
+                try end(slot); return
+            }
+        }
         if try JSONStreamArrays.accepts(value, type, in: self) {
             let slot = try begin(); try JSONStreamArrays.write(value, type, depth: depth + 1, in: self); try end(slot); return
         }
@@ -625,18 +635,52 @@ private enum JSONStreamArrays {
     static func accepts<T>(_ value: T, _ type: ObjectIdentifier, in encoder: JSONStreamEncoder) throws -> Bool {
         if type == ObjectIdentifier([String].self) || type == ObjectIdentifier([Int].self) { return true }
         if type == ObjectIdentifier([Double].self) {
-            let values = JSONSameType.cast(value, to: [Double].self)
-            let quantum = Int(encoder.state.meter.limits[.cancellationQuantum])
-            var start = 0
-            while start < values.count {
-                let step = min(quantum, values.count - start)
-                try encoder.state.meter.work(UInt64(step))
-                if !values[start..<start + step].allSatisfy(encoder.stream.writesDirectly) { return false }
-                start += step
-            }
-            return true
+            return try acceptsDoubles(JSONSameType.cast(value, to: [Double].self), in: encoder)
         }
         return false
+    }
+    @inline(__always)
+    private static func acceptsDoubles(_ values: [Double], in encoder: JSONStreamEncoder) throws -> Bool {
+        let quantum = Int(encoder.state.meter.limits[.cancellationQuantum])
+        var start = 0
+        while start < values.count {
+            let step = min(quantum, values.count - start)
+            try encoder.state.meter.work(UInt64(step))
+            if !values[start..<start + step].allSatisfy(encoder.stream.writesDirectly) { return false }
+            start += step
+        }
+        return true
+    }
+    /// Admit only matrices whose shape and node count fit before taking the
+    /// short path. In particular, keep the tree's incremental limit errors
+    /// and exact nested coding paths for nonfinite values. Every inspected row
+    /// (even an empty one) and scalar consumes work on the invocation's meter.
+    static func acceptsMatrix(_ rows: [[Double]], depth: Int, in encoder: JSONStreamEncoder) throws -> Bool {
+        let limits = encoder.state.meter.limits
+        guard UInt64(rows.count) <= limits[.arrayItems],
+              rows.isEmpty || UInt64(depth) + 1 <= limits[.maxDepth] else { return false }
+        let used = encoder.state.meter.used(.nodes)
+        guard used <= limits[.nodes] else { return false }
+        let available = limits[.nodes] - used
+        var nodes = UInt64(rows.count) + 1
+        guard nodes <= available else { return false }
+        for row in rows {
+            try encoder.state.meter.work()
+            guard UInt64(row.count) <= limits[.arrayItems],
+                  row.isEmpty || UInt64(depth) + 2 <= limits[.maxDepth],
+                  UInt64(row.count) <= available - nodes else { return false }
+            nodes += UInt64(row.count)
+            guard try acceptsDoubles(row, in: encoder) else { return false }
+        }
+        return true
+    }
+    /// Rows are ordinary arrays and use the existing scalar writer with the
+    /// same node, numeric, capacity, indentation and cancellation accounting.
+    static func writeMatrix(_ rows: [[Double]], depth: Int, in encoder: JSONStreamEncoder) throws {
+        let stream = encoder.stream
+        try elements(rows, depth, stream) { row in
+            try elements(row, depth + 1, stream) { try stream.floating($0) }
+        }
     }
     static func write<T>(_ value: T, _ type: ObjectIdentifier, depth: Int, in encoder: JSONStreamEncoder) throws {
         let stream = encoder.stream
