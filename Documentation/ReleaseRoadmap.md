@@ -70,7 +70,8 @@ Fixes for 1.x go to the `release/1.x` branch, only on request. Swift-JSON-Vapor
 6. CLI distribution and discoverability (CLI01, #160): `capabilities`, shell
    completions and prebuilt programs for macOS and Linux.
 
-The Developer Kit for 2.0 (#157) is a separate release and does not wait for 2.1.
+The Developer Kit for 2.x (#157) is a separate release. Kit 0.6.0 targets Swift-JSON 2.2.0
+and Swift-JSON-Macros 2.1.0; see [the kit page](AgentDeveloperKit.md).
 
 ## 2.2.0 — Schema and models
 

@@ -3,13 +3,15 @@
 """Copy canonical recipes to a NEW outside-checkout directory and run SwiftPM.
 
 Writes: source copy, isolated cache/config/security/scratch, logs, receipt.json.
-Resolves public HTTPS exact 1.12.1 (the kit's pinned library version). No installation or personal settings edits.
+Resolves the kit's exact public Swift-JSON and Swift-JSON-Macros versions over HTTPS. No installation or
+personal settings edits. Runs on macOS and on Linux; only the macOS run covers the Apple toolchain.
 Use the supported Swift toolchain in PATH/DEVELOPER_DIR before invoking.
 """
 import argparse
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,16 +20,45 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Scripts"))
-from validate_developer_kit import LIBRARY_VERSION, PRODUCTS, RECIPES, CHECK_IDS, STABLE, TREE, files, require, sha, validate_plugin
+from validate_developer_kit import (CHECK_IDS, LIBRARY_VERSION, MACRO_CHECK_IDS, MACRO_PRODUCT_ORDER, MACRO_REPOSITORY,
+                                    MACRO_STABLE, MACRO_SUMMARY, MACRO_TREE, MACRO_VERSION, PRODUCTS, RECIPES,
+                                    REPOSITORY, STABLE, TREE, files, require, sha, validate_plugin)
 
-SOURCE_MAP_SHA256 = "cd5acac6076dfcf898801e44e1307c3d63f739c479de072d6cdafa867fb041f2"
+SOURCE_FILES = 1812
+SOURCE_MAP_SHA256 = "bc2978c737b4a30fafcc56ac5a82c181ba4a5c387dbf8a339474cd7ba0daff0b"
+SUMMARY = "KIT_RECIPES passed recipes=%d libraries=%d" % (len(RECIPES), len(PRODUCTS))
 
-def exact_checks(text):
+def exact_checks(text, identifiers=CHECK_IDS, summary=SUMMARY):
     checks = [line for line in text.splitlines() if line.startswith("KIT_CHECK ")]
-    summary = "KIT_RECIPES passed recipes=%d libraries=%d" % (len(RECIPES), len(PRODUCTS))
-    require(checks == ["KIT_CHECK " + name + " passed" for name in CHECK_IDS] and text.splitlines().count(summary) == 1,
+    require(checks == ["KIT_CHECK " + name + " passed" for name in identifiers] and text.splitlines().count(summary) == 1,
             "exact recipe assertion identity/completion mismatch")
     return checks
+
+
+def run_macros(run, swift, flags, output):
+    """Runs the macro consumer against the exact public macro package and returns its assertion count."""
+    run("macro-resolve", [swift, "package", *flags, "resolve"])
+    pins = {pin["location"]: pin["state"] for pin in json.loads((output / "MacrosConsumer/Package.resolved").read_text())["pins"]}
+    require(set(pins) == {REPOSITORY + ".git", MACRO_REPOSITORY + ".git", "https://github.com/swiftlang/swift-syntax.git"}
+            and pins[REPOSITORY + ".git"] == {"revision": STABLE, "version": LIBRARY_VERSION}
+            and pins[MACRO_REPOSITORY + ".git"] == {"revision": MACRO_STABLE, "version": MACRO_VERSION}, "macro pin mismatch")
+    checkout = output / "MacrosScratch/checkouts/Swift-JSON-Macros"
+    def verify(label):
+        require(run(label + "-identity", ["git", "log", "-1", "--format=%H %T"], cwd=checkout).decode().strip()
+                == MACRO_STABLE + " " + MACRO_TREE, "macro checkout identity mismatch")
+        require(not run(label + "-status", ["git", "status", "--porcelain"], cwd=checkout).strip(), "macro source changed")
+    verify("macro-before")
+    compatibility = json.loads((ROOT / "plugins/swift-json/skills/swift-json/references/compatibility.json").read_text())
+    for recipe in compatibility["macro_recipes"]:
+        for source in recipe["sources"]:
+            require(sha((checkout / source["path"]).read_bytes()) == source["sha256"], "macro source hash mismatch: " + source["path"])
+    graph = json.loads(run("macro-inventory", [swift, "package", "--package-path", str(checkout), "dump-package"]))
+    require([p["name"] for p in graph["products"]] == MACRO_PRODUCT_ORDER, "macro product inventory mismatch")
+    for configuration in ["debug", "release"]:
+        text = run("macro-" + configuration, [swift, "run", *flags, "-c", configuration, "MacrosConsumer"]).decode()
+        count = len(exact_checks(text, MACRO_CHECK_IDS, MACRO_SUMMARY))
+        verify("macro-" + configuration)
+    return count
 
 
 def main():
@@ -45,10 +76,13 @@ def main():
     env.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
     output.mkdir(parents=True)
     source = plugin / "skills/swift-json/assets/consumer"
+    macro_source = plugin / "skills/swift-json/assets/macros-consumer"
     shutil.copytree(source, output / "Consumer")
+    shutil.copytree(macro_source, output / "MacrosConsumer")
     receipt = {"schema_version": 1, "status": "running", "commands": [], "environment": {
         key: os.environ[key] for key in ("DEVELOPER_DIR", "SDKROOT") if key in os.environ},
-        "source": {p: sha(b) for p, b in files(source).items()}}
+        "source": {p: sha(b) for p, b in files(source).items()},
+        "macro_source": {p: sha(b) for p, b in files(macro_source).items()}}
     def save():
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     def run(label, command, allowed=(0,), cwd=output):
@@ -71,18 +105,25 @@ def main():
         require(result.returncode in allowed, label + " failed; inspect retained logs")
         return result.stdout
     try:
-        swift = run("swift-path", ["xcrun", "--find", "swift"]).decode().strip()
+        linux = platform.system() == "Linux"
+        locate = ["sh", "-c", "command -v swift"] if linux else ["xcrun", "--find", "swift"]
+        swift = run("swift-path", locate).decode().strip()
         require(Path(swift).is_file(), "missing selected Swift executable")
         run("swift-version", [swift, "--version"])
-        run("native-preflight", [sys.executable, "-B", str(ROOT / "Scripts/preflight.py"),
-            "--output", str(output / "preflight.json")], cwd=ROOT)
-        flags = ["--package-path", str(output / "Consumer"), "--cache-path", str(output / "Cache"),
-                 "--config-path", str(output / "Config"), "--security-path", str(output / "Security"),
-                 "--scratch-path", str(output / "Scratch")]
+        if not linux:
+            run("native-preflight", [sys.executable, "-B", str(ROOT / "Scripts/preflight.py"),
+                "--output", str(output / "preflight.json")], cwd=ROOT)
+        receipt["platform"] = platform.platform()
+        def package_flags(package, scratch):
+            return ["--package-path", str(output / package), "--cache-path", str(output / "Cache"),
+                    "--config-path", str(output / "Config"), "--security-path", str(output / "Security"),
+                    "--scratch-path", str(output / scratch)]
+        flags = package_flags("Consumer", "Scratch")
         # The isolated config has no preexisting mirrors. Also query effective SwiftPM behavior.
-        mirror = run("effective-mirror", [swift, "package", *flags, "config", "get-mirror", "--original",
-            "https://github.com/ThorFuchs/Swift-JSON.git"], allowed=(1,))
-        require(not mirror.strip(), "unexpected effective mirror")
+        for label, original in [("effective-mirror", REPOSITORY), ("effective-macro-mirror", MACRO_REPOSITORY)]:
+            mirror = run(label, [swift, "package", *flags, "config", "get-mirror", "--original", original + ".git"],
+                         allowed=(1,))
+            require(not mirror.strip(), "unexpected effective mirror")
         run("resolve", [swift, "package", *flags, "resolve"])
         resolved = json.loads((output / "Consumer/Package.resolved").read_text())
         pins = resolved["pins"]
@@ -96,7 +137,7 @@ def main():
         def verify_checkout(label):
             require(run(label + "-identity", ["git", "log", "-1", "--format=%H %T"], cwd=checkout).decode().strip() == STABLE + " " + TREE, "checkout identity changed")
             names = run(label + "-tracked", ["git", "ls-files", "-z"], cwd=checkout).decode().rstrip("\0").split("\0")
-            require(len(names) == len(set(names)) == 1748, "exact released source population mismatch")
+            require(len(names) == len(set(names)) == SOURCE_FILES, "exact released source population mismatch")
             entries = []
             for name in sorted(names):
                 f = checkout / name
@@ -128,6 +169,8 @@ def main():
             expected = checks
             receipt[configuration + "_checks"] = len(checks)
         require({p: sha(b) for p, b in files(source).items()} == receipt["source"], "canonical kit source changed")
+        receipt["macro_checks"] = run_macros(run, swift, package_flags("MacrosConsumer", "MacrosScratch"), output)
+        require({p: sha(b) for p, b in files(macro_source).items()} == receipt["macro_source"], "canonical macro source changed")
         receipt["resolved"] = resolved
         receipt["checkout"] = identity
         receipt["status"] = "passed"
@@ -138,7 +181,8 @@ def main():
     finally:
         save()
     print(json.dumps({"status": receipt["status"], "receipt": str(output / "receipt.json"),
-        "debug_checks": receipt["debug_checks"], "release_checks": receipt["release_checks"]}, indent=2))
+        "debug_checks": receipt["debug_checks"], "release_checks": receipt["release_checks"],
+        "macro_checks": receipt["macro_checks"]}, indent=2))
 
 
 if __name__ == "__main__":

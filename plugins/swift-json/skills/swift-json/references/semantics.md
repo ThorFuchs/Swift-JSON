@@ -7,10 +7,14 @@ JSONNumber represents bounded exact decimals. Parse decimal text directly;
 binary64 cannot preserve all integers above 2^53 or decimal 0.1 exactly.
 `Double(jsonNumber:)` defaults to exact conversion and rejects 0.1.
 `policy: .rounded` makes finite rounding an explicit caller decision.
-`jsonNumberFromRoundTripText()` adopts a finite Double's printed decimal meaning,
+`JSONNumber.fromFiniteDouble(_:)` adopts a finite Double's printed decimal meaning,
 not its complete binary rational. JSONWriter's default normalized number text is
-exact; `numberStyle: .preserved` keeps an admitted original lexeme. Native Codable does not route through a
-Foundation JSONSerialization/JSONEncoder bridge.
+exact and plain: `0.1`, `100`, an exponent only beyond 21 integer digits or below
+10^-6. `numberStyle: .preserved` keeps an admitted original lexeme.
+`JSONNumber.isFloatingPoint` tells `2.0` from `2`; equality does not.
+Native Codable does not route through a Foundation JSONSerialization/JSONEncoder
+bridge. A Swift float literal is already a binary Double, so there is none for JSON:
+write `JSONNumber(parsing: "0.1")`.
 
 String/key identity compares decoded Unicode scalars. U+00E9 and U+0065 U+0301
 remain distinct. Swift String Dictionary behavior must not replace this identity.
@@ -39,7 +43,8 @@ All profiles are finite. Choose explicit ceilings, check cancellation, and retai
 terminal failure instead of retrying the same input with reset quotas.
 
 Schema `.isValid == false` is a completed ordinary invalid verdict. A work budget
-failure throws JSONFailure with category resource and the violated metric.
+failure throws JSONFailure with category resource and the violated metric. Cancellation
+is a JSONFailure too, with `isCancellation`.
 Best-effort diagnostic limits can yield diagnosticsComplete false with a completed
 verdict; evaluation exhaustion never becomes an ordinary false verdict.
 Annotation-only format and default metadata do not imply validation or mutation.
@@ -54,7 +59,7 @@ Located root-array spans are zero-based half-open UTF-8 byte offsets in the whol
 stream, independent of chunking and excluding separators. They stay provisional
 until `documentCompleted`, exactly like the elements.
 
-Navigation complete/restricted/visitorStopped describe exploration, independently
+Traversal complete/restricted/visitorStopped describe exploration, independently
 of emission filtering. Shape evidence reports observed columns only; prefix
 coverage states the examined and total rows and asserts nothing about the rest.
 Batches admit the whole source once, keep caller order and repeats and publish
@@ -62,12 +67,12 @@ all results or throw. Store construction checks every declared link before a
 store exists; follow returns the complete closure or a typed capacity failure.
 Positions are bound to their store; a rebuilt store refuses old positions.
 Transform executions and selections end at explicit EOF; a caught resource
-failure is terminal and an early return from a selection is incompleteSelection. A finite collection refusal throws rather than silently
-truncating. Physical and virtual scopes still admit the whole captured source.
+failure is terminal and an early return from a selection is incompleteSelection.
+A finite collection refusal throws rather than silently truncating. Physical and virtual scopes still admit the whole captured source.
 
 JSONPatch stages edits; a later failure exposes no partial document. Distinguish
 `.removed` from `.document(.null)`. JSONMergePatch returns a present JSON value.
-JSONHTML's default formatted output escapes keys and values; data resembling an
+JSONRendering's default formatted output escapes keys and values; data resembling an
 HTML tag is not executable content. Other presentations have explicit policies.
 
 ## Exact interchange (1.10.0+)
@@ -82,15 +87,33 @@ text markers. RFC 7464 framing is RS/JSON/LF; recovery counts malformed texts bu
 never suppresses resource/source/cancellation failures. Separate public calls
 have separate budgets.
 
-## Published 1.12.0 and 1.12.1 additions
+## Changes, schemas and types (2.1.0+)
 
-Select newer recipes only at their declared version boundary. Reports describe
-successful operations, not failure receipts or a shared application-wide budget.
-Typed locations preserve key/index kind; RFC 6901 text deliberately does not.
-Do not treat projected diagnostic metadata as a wire format or disclose locations
-without need. Complete collectors require EOF/completion and finite retained
-results; upstream pulls or provider effects cannot be undone. 1.12.1 locates
-malformed document numbers at the token start and validates pending separated
-scalars at EOF. The balanced input-byte ceiling is not a capacity guarantee:
-number-heavy input can exhaust numeric work first. Tune both numeric and total
-work ceilings only for explicitly trusted workloads; other caps still apply.
+`JSONMergePatch.difference` throws `unrepresentableNull` when the target needs a new or
+changed null member. `matching: .key` applies to an array only when every element
+in both documents is an object with a unique string or number under that key; any other
+array is compared by position. Check the result by applying it.
+
+The I-JSON profile refuses numbers that binary64 cannot hold and Unicode
+noncharacters, with category interoperability. It is a check for other
+implementations, not a stricter grammar.
+
+An inferred schema is valid for all its samples. `1` infers integer, `1.0` number.
+Closed objects, formats, enums, bounds and examples are options because they claim
+more than the samples show or copy data into the schema. Type generation uses `JSON`
+with a comment where Swift has no matching type, and generated types leave out nil
+members when encoding, also those the schema requires as null.
+
+Provider profiles separate declarations that a service refuses from those that it
+accepts without enforcing. Their rules carry a revision date; services change.
+
+## Reports, locations and complete results
+
+Statistics describe successful operations, not failure receipts or a shared
+application-wide budget. Typed locations preserve key/index kind; RFC 6901 text
+deliberately does not. Do not treat projected diagnostic metadata as a wire format or
+disclose locations without need. Complete collectors require EOF/completion and finite
+retained results; upstream pulls or provider effects cannot be undone. Malformed
+document numbers are located at the token start. The balanced input-byte ceiling is
+not a capacity guarantee: number-heavy input can exhaust numeric work first. Tune both
+numeric and total work ceilings only for trusted workloads; other caps still apply.

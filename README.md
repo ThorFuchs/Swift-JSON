@@ -943,8 +943,8 @@ The [cross-product guide](Sources/JSONInspection/Documentation.docc/BoundedWorkf
 and [runnable example](Examples/BoundedWorkflows/README.md) show schema validation,
 read-only store interpretation, transformation and checked rebuilds after Patch.
 Its separate capacity mode records owned-work/retention counters and fixture hashes;
-it makes no timing, RSS or default joint-capacity claim. Developer kit 0.2.0
-includes compiled store, batch and Transform selection recipes for 1.9.0.
+it makes no timing, RSS or default joint-capacity claim. The developer kit
+includes compiled store, batch and Transform selection recipes.
 
 ## The Swift JSON family
 
