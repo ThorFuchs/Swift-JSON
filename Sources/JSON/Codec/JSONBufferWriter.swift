@@ -105,8 +105,11 @@ package struct JSONBufferWriter: ~Copyable {
         var start = 0
         while start < source.count {
             let end = start + min(quantum, source.count - start)
-            try meter.work(UInt64(end - start))
+            // The search stops at the first marker; do not charge the same
+            // suffix again for every preceding short marker.
+            try meter.checkpoint()
             let mark = source[start..<end].firstIndex(of: 0) ?? end
+            try meter.work(UInt64(mark - start) + (mark == end ? 0 : 1))
             if mark > start {
                 try meter.work(UInt64(mark - start))
                 try reserveScratch(mark - start, meter: &meter)
@@ -116,6 +119,7 @@ package struct JSONBufferWriter: ~Copyable {
             // Only our nine-byte markers contain a literal NUL. The index's
             // bytes are skipped, not searched for additional markers.
             start = mark + JSONDetachedEncoding.placeholderSize
+            try meter.work(UInt64(JSONDetachedEncoding.placeholderSize - 1))
             let tree = detached[JSONDetachedEncoding.index(in: source, at: mark)]
             try writeValue(.slot(.box(tree.box)), depth: tree.depth, meter: &meter)
         }

@@ -358,7 +358,11 @@ private let codings: [JSONCodingOptions] = [
             let keeper: Keeper, swallows: Bool, usesParent: Bool
             struct UsesParent: Encodable {
                 let keeper: Keeper
-                func encode(to encoder: any Encoder) throws { try keeper.container?.encode(3, forKey: JSONCodingKey("late")) }
+                func encode(to encoder: any Encoder) throws {
+                    var child = encoder.singleValueContainer()
+                    try child.encode(1)
+                    try keeper.container?.encode(3, forKey: JSONCodingKey("late"))
+                }
             }
             func encode(to encoder: any Encoder) throws {
                 var c = encoder.container(keyedBy: JSONCodingKey.self)

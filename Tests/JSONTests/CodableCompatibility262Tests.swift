@@ -190,24 +190,44 @@ private struct Replace262: Encodable {
         #expect(typed.resource?.metric == .workUnits)
     }
     @Test func repeatedKeyMeasuredWorkBoundary() throws {
-        // Two distinct members: no random hash-table collision-dependent work.
         let model = Replace262(repeats: 16, suffix: String(repeating: "x", count: 4096))
-        let state = JSONCodingState(options: .init(),
-            meter: try JSONWorkMeter(limits: .balanced, domain: .coding))
-        let bytes = try JSONStreamWriter.encode(model, options: .init(), state: state)
-        try state.meter.work(UInt64(bytes.count))
-        try state.meter.retain(UInt64(bytes.count))
-        let total = state.meter.used(.workUnits)
+        // Measure the streaming algorithm itself, even under a sub-profile
+        // budget for which the public writer selects the compatibility tree.
+        func measured(_ limits: JSONLimits) throws -> ([UInt8], UInt64) {
+            let state = JSONCodingState(options: .init(limits: limits),
+                meter: try JSONWorkMeter(limits: limits, domain: .coding))
+            let bytes = try JSONStreamWriter.encode(model, options: .init(), state: state, seed: 262)
+            try state.meter.work(UInt64(bytes.count))
+            try state.meter.retain(UInt64(bytes.count))
+            try state.check()
+            return (bytes, state.meter.used(.workUnits))
+        }
+        let (bytes, total) = try measured(.balanced)
         #expect(bytes == (try tree262(model)))
         var limits = JSONLimits.balanced
         limits[.workUnits] = total
-        #expect(try stream262(model, coding: .init(limits: limits)) == bytes)
+        #expect(try measured(limits).0 == bytes)
         limits[.workUnits] = total - 1
-        let coding = JSONCodingOptions(limits: limits)
-        let failure = try #require(error262 { _ = try stream262(model, coding: coding) } as? JSONFailure)
+        let failure = try #require(error262 { _ = try measured(limits) } as? JSONFailure)
         #expect(failure.resource?.metric == .workUnits)
         #expect(failure.resource?.limit == total - 1)
         #expect(failure.resource?.attemptedUsage == total)
+    }
+    @Test func tightPublicWorkBudgetSelectsTreeWithoutReplayingCallbacks() throws {
+        final class Counter { var calls = 0 }
+        struct Counted: Encodable {
+            let counter: Counter
+            func encode(to encoder: any Encoder) throws {
+                counter.calls += 1
+                try Reentry262().encode(to: encoder)
+            }
+        }
+        let expected = try tree262(Reentry262())
+        var limits = JSONLimits.balanced
+        limits[.workUnits] = 1000
+        let counter = Counter()
+        #expect(try stream262(Counted(counter: counter), coding: .init(limits: limits)) == expected)
+        #expect(counter.calls == 1)
     }
     @Test func modelKeyCeilingCharacterizesExistingWriterPolicy() throws {
         struct Model: Encodable {
