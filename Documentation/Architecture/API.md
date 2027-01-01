@@ -294,6 +294,10 @@ is neither native validation of an instance nor a service-acceptance guarantee. 
 and all phase accounting are specified in [Providers](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Providers.md) and the frozen
 [profile table](Release1.4/ProviderProfiles.json). No new product, SDK client or Apple type is added.
 
+`JSONStrictSchema(_:removing:limits:)` (since 2.3) rewrites optional properties for the strict
+profiles on request, and `restore(_:limits:)` undoes it in the answer
+([ADR 0027](../Decisions/0027-strict-schemas.md)).
+
 ## Schema examples (1.6 G4 development)
 
 The optional JSONSchemaExamples product prepares an immutable document/explicit
