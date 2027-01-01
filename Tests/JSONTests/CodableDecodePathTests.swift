@@ -58,6 +58,39 @@ private struct Optionals: Decodable, Equatable {
             #expect(try container.decode(Int.self, forKey: JSONCodingKey("a")) == index + 1)
         }
     }
+    @Test func retainedContainersKeepTheirPathsAndCursors() throws {
+        final class Kept: Decodable {
+            let keyed: KeyedDecodingContainer<JSONCodingKey>
+            init(from decoder: any Decoder) throws {
+                keyed = try decoder.container(keyedBy: JSONCodingKey.self)
+            }
+        }
+        let kept = try decode([Kept].self, #"[{"a":[1,2]},{"a":[3,4]}]"#)
+        for (index, item) in kept.enumerated() {
+            #expect(item.keyed.codingPath.map(\.intValue) == [index])
+            var a = try item.keyed.nestedUnkeyedContainer(forKey: JSONCodingKey("a"))
+            var b = a
+            #expect(try a.decode(Int.self) == 2 * index + 1)
+            #expect(try a.decode(Int.self) == 2 * index + 2)
+            #expect(try b.decode(Int.self) == 2 * index + 1)
+            #expect(a.isAtEnd && !b.isAtEnd)
+        }
+    }
+    @Test func longExactKeyLookupAndOptionalMiss() throws {
+        struct Lookup: Decodable {
+            let found: Int?
+            let absent: Int?
+            init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: JSONCodingKey.self)
+                let prefix = String(repeating: "x", count: 8192)
+                found = try c.decodeIfPresent(Int.self, forKey: JSONCodingKey(prefix + "a"))
+                absent = try c.decodeIfPresent(Int.self, forKey: JSONCodingKey(prefix + "b"))
+            }
+        }
+        let key = String(repeating: "x", count: 8192) + "a"
+        let value = try decode(Lookup.self, "{\"\(key)\":42}")
+        #expect(value.found == 42 && value.absent == nil)
+    }
     @Test func canonicallyEquivalentKeysAreNotCollapsed() throws {
         #expect(throws: (any Error).self) { try decode([String: Int].self, "{\"é\":1,\"e\u{301}\":2}") }
         #expect(try decode([String: Int].self, "{\"é\":1,\"e\":2}") == ["é": 1, "e": 2])

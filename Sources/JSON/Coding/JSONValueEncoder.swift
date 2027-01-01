@@ -207,6 +207,23 @@ package final class JSONNativeEncoder: Encoder {
     package init(detached box: JSONEncodingBox, state: JSONCodingState, path: [any CodingKey], depth: Int) {
         unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .prefix(path); self.depth = depth
     }
+    /// A root child in a streaming document has exactly one path component.
+    /// Its box remains in the document even when the encoder itself is reused.
+    private init(detached box: JSONEncodingBox, state: JSONCodingState, key: JSONEncodingPathKey, depth: Int) {
+        unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = key; self.depth = depth
+    }
+    package static func detachedRootChild(box: JSONEncodingBox, state: JSONCodingState, key: JSONEncodingPathKey, depth: Int, reuse: Bool = false) -> JSONNativeEncoder {
+        if reuse, let spare = state.takeSpareEncoder(depth: depth), spare.parent == nil {
+            unsafe spare.storedBox = box; unsafe spare.storedPathKey = key
+            return spare
+        }
+        return .init(detached: box, state: state, key: key, depth: depth)
+    }
+    package static func recycleDetachedRootChild(_ child: inout JSONNativeEncoder) {
+        // This is deliberately checked after the callback. A retained container
+        // or descendant also retains its encoder and prevents reuse.
+        if isKnownUniquelyReferenced(&child) { child.state.keepSpareEncoder(child, depth: child.depth) }
+    }
     private init(box: JSONEncodingBox, state: JSONCodingState, parent: JSONNativeEncoder, key: JSONEncodingPathKey) {
         unsafe storedBox = box; self.state = state; self.parent = parent; unsafe storedPathKey = key; depth = parent.depth + 1
     }
@@ -273,15 +290,15 @@ package final class JSONNativeEncoder: Encoder {
     /// Type identity is compared first, so other types pay no dynamic cast.
     package static func scalar<T: Encodable>(_ value: T, depth: Int, state: JSONCodingState, path: () -> [any CodingKey]) throws -> JSON? {
         let type = ObjectIdentifier(T.self)
-        if type == ObjectIdentifier(Double.self), let value = value as? Double { return try floating(value, state: state, path: path) }
-        if type == ObjectIdentifier(String.self), let value = value as? String { return .string(value) }
-        if type == ObjectIdentifier(Int.self), let value = value as? Int { return .number(JSONNumber(integer: value)) }
-        if type == ObjectIdentifier(Bool.self), let value = value as? Bool { return .boolean(value) }
-        if type == ObjectIdentifier(Float.self), let value = value as? Float { return try floating(value, state: state, path: path) }
-        if type == ObjectIdentifier(Int64.self), let value = value as? Int64 { return .number(JSONNumber(integer: value)) }
-        if type == ObjectIdentifier(UInt64.self), let value = value as? UInt64 { return .number(JSONNumber(integer: value)) }
-        if type == ObjectIdentifier(JSON.self), let value = value as? JSON { return value }
-        if type == ObjectIdentifier(JSONNumber.self), let value = value as? JSONNumber { return .number(value) }
+        if type == ObjectIdentifier(Double.self) { let value = JSONSameType.cast(value, to: Double.self); return try floating(value, state: state, path: path) }
+        if type == ObjectIdentifier(String.self) { let value = JSONSameType.cast(value, to: String.self); return .string(value) }
+        if type == ObjectIdentifier(Int.self) { let value = JSONSameType.cast(value, to: Int.self); return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(Bool.self) { let value = JSONSameType.cast(value, to: Bool.self); return .boolean(value) }
+        if type == ObjectIdentifier(Float.self) { let value = JSONSameType.cast(value, to: Float.self); return try floating(value, state: state, path: path) }
+        if type == ObjectIdentifier(Int64.self) { let value = JSONSameType.cast(value, to: Int64.self); return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(UInt64.self) { let value = JSONSameType.cast(value, to: UInt64.self); return .number(JSONNumber(integer: value)) }
+        if type == ObjectIdentifier(JSON.self) { let value = JSONSameType.cast(value, to: JSON.self); return value }
+        if type == ObjectIdentifier(JSONNumber.self) { let value = JSONSameType.cast(value, to: JSONNumber.self); return .number(value) }
         // Foundation's JSON coders write Decimal as a number and URL as its absolute string (#165).
         if type == ObjectIdentifier(Decimal.self), var decimal = value as? Decimal {
             guard !decimal.isNaN else { throw EncodingError.invalidValue(decimal, .init(codingPath: path(), debugDescription: "NaN Decimal")) }
@@ -290,16 +307,16 @@ package final class JSONNativeEncoder: Encoder {
         if type == ObjectIdentifier(URL.self), let url = value as? URL { return .string(url.absoluteString) }
         // Arrays of plain scalars become one finished array value, without a container,
         // child encoders or per-element dispatch (Foundation's JSONEncoder does the same).
-        if type == ObjectIdentifier([Double].self), let values = value as? [Double] {
+        if type == ObjectIdentifier([Double].self) { let values = JSONSameType.cast(value, to: [Double].self);
             return .array(try floatingElements(values, depth: depth, state: state, path: path))
         }
-        if type == ObjectIdentifier([Int].self), let values = value as? [Int] { return .array(values.map { .number(JSONNumber(integer: $0)) }) }
-        if type == ObjectIdentifier([String].self), let values = value as? [String] { return .array(values.map { .string($0) }) }
-        if type == ObjectIdentifier([Bool].self), let values = value as? [Bool] { return .array(values.map { .boolean($0) }) }
-        if type == ObjectIdentifier([Float].self), let values = value as? [Float] {
+        if type == ObjectIdentifier([Int].self) { let values = JSONSameType.cast(value, to: [Int].self); return .array(values.map { .number(JSONNumber(integer: $0)) }) }
+        if type == ObjectIdentifier([String].self) { let values = JSONSameType.cast(value, to: [String].self); return .array(values.map { .string($0) }) }
+        if type == ObjectIdentifier([Bool].self) { let values = JSONSameType.cast(value, to: [Bool].self); return .array(values.map { .boolean($0) }) }
+        if type == ObjectIdentifier([Float].self) { let values = JSONSameType.cast(value, to: [Float].self);
             return .array(try floatingElements(values, depth: depth, state: state, path: path))
         }
-        if type == ObjectIdentifier([Int64].self), let values = value as? [Int64] { return .array(values.map { .number(JSONNumber(integer: $0)) }) }
+        if type == ObjectIdentifier([Int64].self) { let values = JSONSameType.cast(value, to: [Int64].self); return .array(values.map { .number(JSONNumber(integer: $0)) }) }
         if type == ObjectIdentifier(Data.self), let data = value as? Data {
             switch state.options.dataStrategy {
             case .deferredToData: break

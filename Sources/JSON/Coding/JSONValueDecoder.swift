@@ -318,9 +318,10 @@ package final class JSONNativeDecoder: Decoder {
     @inline(__always)
     private func elements<Element>(of index: Int, _ element: (Int, Int) throws -> Element) throws -> [Element] {
         let count = tape.count(index)
+        if count > 0 { try state.meter.require(.maxDepth, UInt64(depth) + 2) }
+        try state.check()
         var result: [Element] = []
         result.reserveCapacity(count)
-        if count > 0 { try state.meter.require(.maxDepth, UInt64(depth) + 2) }
         var entry = index + 1
         for position in 0..<count {
             try state.check()
