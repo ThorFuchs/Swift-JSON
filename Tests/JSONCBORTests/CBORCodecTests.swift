@@ -144,6 +144,19 @@ import JSONCBOR
         #expect(await task.value?.isCancellation == true)
     }
 
+    @Test func reorderedIndexedMapsKeepExactKeyEquality() throws {
+        let entries = (0..<32).map { CBORMap.Entry(key: .integer(CBORInteger($0)), value: .boolean($0 % 2 == 0)) }
+        let first = try CBORMap(entries)
+        let second = try CBORMap(entries.reversed())
+        #expect(first == second)
+        #expect(CBOR.map(first).hashValue == CBOR.map(second).hashValue)
+        var changed = second
+        changed.updateValue(.null, forKey: 17)
+        #expect(first != changed)
+        let keyed = try CBORMap([.init(key: .map(first), value: 42)])
+        #expect(keyed[.map(second)] == 42)
+    }
+
     /// The deepest value the offline limits allow, on a thread as small as Swift's workers on macOS.
     @Test func deepValuesFitSmallStacks() throws {
         final class Box: @unchecked Sendable { var failure: String? }
@@ -180,6 +193,17 @@ import JSONCBOR
                     phase("Codable equality", opening: opening, depth: depth)
                     guard decoded == item else { box.failure = "coded"; return }
                     phase("cleanup", opening: opening, depth: depth)
+                }
+                // Every nested key comparison must resume in the same iterative
+                // traversal even when the map entries are in opposite orders.
+                var left: CBOR = 1, right: CBOR = 1, different: CBOR = 2
+                for _ in 0..<128 {
+                    left = .map(try CBORMap([.init(key: left, value: 0), .init(key: .null, value: 3)]))
+                    right = .map(try CBORMap([.init(key: .null, value: 3), .init(key: right, value: 0)]))
+                    different = .map(try CBORMap([.init(key: .null, value: 3), .init(key: different, value: 0)]))
+                }
+                guard left == right, left.hashValue == right.hashValue, left != different else {
+                    box.failure = "reordered deep map keys"; return
                 }
                 // Arrays, maps with a text key and a tag that JSON may drop.
                 for opening in [[0x81], [0xA1, 0x61, 0x61], [0xD9, 0xD9, 0xF7]] as [[UInt8]] {

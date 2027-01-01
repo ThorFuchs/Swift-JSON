@@ -108,16 +108,7 @@ extension CBORMap: Hashable {
     ///   - lhs: The left map.
     ///   - rhs: The right map.
     public static func == (lhs: CBORMap, rhs: CBORMap) -> Bool {
-        guard lhs.count == rhs.count else { return false }
-        for (index, entry) in lhs.entries.enumerated() {
-            // Maps from the same source usually agree in order as well.
-            if rhs.entries[index].key == entry.key {
-                if rhs.entries[index].value != entry.value { return false }
-            } else {
-                guard let value = rhs[entry.key], value == entry.value else { return false }
-            }
-        }
-        return true
+        CBOR.map(lhs) == CBOR.map(rhs)
     }
     /// Hashes the entries without regard to their order.
     ///

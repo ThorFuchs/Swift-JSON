@@ -97,15 +97,106 @@ extension CBOR: Hashable {
     ///   - lhs: The left item.
     ///   - rhs: The right item.
     public static func == (lhs: CBOR, rhs: CBOR) -> Bool {
+        if let result = scalarEquality(lhs, rhs) { return result }
+
+        // A map can contain maps as keys, not only as values. Match keys with
+        // continuations on the same work stack instead of re-entering == via
+        // CBORMap's lookup. For large reordered maps, hash only to select
+        // candidates; a complete key comparison always decides a match.
+        struct MapCursor {
+            let left: [CBORMap.Entry]
+            let right: [CBORMap.Entry]
+            var index = 0
+            var lookup: [Int: [Int]]? = nil
+        }
+        enum Work {
+            case pair(CBOR, CBOR)
+            case array([CBOR], [CBOR], Int)
+            case map(MapCursor)
+            case alignedKey(MapCursor)
+            case candidate(MapCursor, [Int]?, Int)
+            case checkedCandidate(MapCursor, [Int]?, Int)
+        }
+
+        var pending: [Work] = [.pair(lhs, rhs)]
+        var equal = true
+        while let work = pending.popLast() {
+            switch work {
+            case .pair(let left, let right):
+                if let result = scalarEquality(left, right) { equal = result; continue }
+                switch (left, right) {
+                case (.array(let a), .array(let b)):
+                    equal = a.count == b.count
+                    if equal { pending.append(.array(a, b, 0)) }
+                case (.map(let a), .map(let b)):
+                    equal = a.count == b.count
+                    if equal { pending.append(.map(MapCursor(left: a.entries, right: b.entries))) }
+                case (.tagged(let a, let contentA), .tagged(let b, let contentB)):
+                    equal = a == b
+                    if equal { pending.append(.pair(contentA, contentB)) }
+                default: equal = false
+                }
+            case .array(let a, let b, let index):
+                guard equal, index < a.count else { continue }
+                pending.append(.array(a, b, index + 1))
+                pending.append(.pair(a[index], b[index]))
+            case .map(let cursor):
+                guard equal, cursor.index < cursor.left.count else { continue }
+                pending.append(.alignedKey(cursor))
+                pending.append(.pair(cursor.left[cursor.index].key, cursor.right[cursor.index].key))
+            case .alignedKey(var cursor):
+                if equal {
+                    let index = cursor.index
+                    cursor.index += 1
+                    pending.append(.map(cursor))
+                    pending.append(.pair(cursor.left[index].value, cursor.right[index].value))
+                } else {
+                    if cursor.right.count > CBORMap.linearSearchLimit, cursor.lookup == nil {
+                        var lookup: [Int: [Int]] = [:]
+                        lookup.reserveCapacity(cursor.right.count)
+                        for (index, entry) in cursor.right.enumerated() {
+                            lookup[entry.key.hashValue, default: []].append(index)
+                        }
+                        cursor.lookup = lookup
+                    }
+                    // Nil selects a linear scan for small maps; an empty bucket
+                    // in a large map means there is no candidate at all.
+                    let candidates: [Int]?
+                    if let lookup = cursor.lookup {
+                        candidates = lookup[cursor.left[cursor.index].key.hashValue] ?? []
+                    } else { candidates = nil }
+                    pending.append(.candidate(cursor, candidates, 0))
+                }
+            case .candidate(let cursor, let candidates, var offset):
+                let count = candidates?.count ?? cursor.right.count
+                // The aligned key was already compared and did not match.
+                while offset < count, (candidates?[offset] ?? offset) == cursor.index { offset += 1 }
+                guard offset < count else { equal = false; continue }
+                let index = candidates?[offset] ?? offset
+                pending.append(.checkedCandidate(cursor, candidates, offset))
+                pending.append(.pair(cursor.left[cursor.index].key, cursor.right[index].key))
+            case .checkedCandidate(var cursor, let candidates, let offset):
+                if equal {
+                    let index = cursor.index
+                    cursor.index += 1
+                    pending.append(.map(cursor))
+                    pending.append(.pair(cursor.left[index].value, cursor.right[candidates?[offset] ?? offset].value))
+                } else {
+                    pending.append(.candidate(cursor, candidates, offset + 1))
+                }
+            }
+        }
+        return equal
+    }
+    /// Scalars and unlike kinds do not need a traversal allocation.
+    private static func scalarEquality(_ lhs: CBOR, _ rhs: CBOR) -> Bool? {
         switch (lhs, rhs) {
         case (.integer(let a), .integer(let b)): a == b
         case (.bytes(let a), .bytes(let b)): a == b
         case (.text(let a), .text(let b)): JSONKeyBytes.equal(a, b)
-        case (.array(let a), .array(let b)): a == b
-        case (.map(let a), .map(let b)): a == b
-        case (.tagged(let a, let left), .tagged(let b, let right)): a == b && left == right
         case (.float(let a), .float(let b)): a == b || (a.isNaN && b.isNaN && a.significandBitPattern == b.significandBitPattern)
         case (.simple(let a), .simple(let b)): a == b
+        case (.array, .array), (.map, .map), (.tagged, .tagged): nil
         default: false
         }
     }
@@ -113,8 +204,11 @@ extension CBOR: Hashable {
     ///
     /// - Parameter hasher: The caller's randomized Swift hasher.
     public func hash(into hasher: inout Hasher) {
-        // Hash through an explicit work stack. This keeps deeply nested maps and arrays
-        // safe on the small stacks used by the CBOR qualification lanes.
+        if Self.hashScalar(self, into: &hasher) { return }
+
+        // Hash through an explicit work stack. Hash each component with Swift's
+        // randomized Hasher, rather than a deterministic digest of hostile keys.
+        // Entry digests are folded commutatively for order-independent maps.
         enum Work {
             case value(CBOR)
             case array(Int)
@@ -122,33 +216,18 @@ extension CBOR: Hashable {
             case mapEntry
             case tag(CBORTag)
         }
-        @inline(__always)
-        func mix(_ seed: UInt64, _ value: UInt64) -> UInt64 {
-            var result = seed ^ (value &+ 0x9E3779B185EBCA87)
-            result ^= result >> 30
-            result &*= 0xBF58476D1CE4E5B9
-            result ^= result >> 27
-            result &*= 0x94D049BB133111EB
-            return result ^ (result >> 31)
-        }
-
         var pending: [Work] = [.value(self)]
-        var values: [UInt64] = []
+        var values: [Int] = []
         values.reserveCapacity(16)
         while let work = pending.popLast() {
+            var component = Hasher()
             switch work {
             case .value(let item):
+                if Self.hashScalar(item, into: &component) {
+                    values.append(component.finalize())
+                    continue
+                }
                 switch item {
-                case .integer(let value):
-                    values.append(mix(mix(0x01, value.isNegative ? 1 : 0), value.argument))
-                case .bytes(let value):
-                    var result = mix(0x02, UInt64(value.count))
-                    for byte in value { result = mix(result, UInt64(byte)) }
-                    values.append(result)
-                case .text(let value):
-                    var result = mix(0x03, UInt64(value.utf8.count))
-                    for byte in value.utf8 { result = mix(result, UInt64(byte)) }
-                    values.append(result)
                 case .array(let value):
                     pending.append(.array(value.count))
                     for child in value.reversed() { pending.append(.value(child)) }
@@ -162,33 +241,43 @@ extension CBOR: Hashable {
                 case .tagged(let tag, let content):
                     pending.append(.tag(tag))
                     pending.append(.value(content))
-                case .float(let value):
-                    let bits: UInt64 = value.isNaN ? value.significandBitPattern : (value == 0 ? 0 : value.bitPattern)
-                    values.append(mix(0x06, bits))
-                case .simple(let value):
-                    values.append(mix(0x07, UInt64(value.rawValue)))
+                default: preconditionFailure("Scalar handled above")
                 }
+                continue
             case .array(let count):
-                let start = values.count - count
-                var result = mix(0x04, UInt64(count))
-                if count > 0 {
-                    for index in start..<values.count { result = mix(result, values[index]) }
-                    values.removeLast(count)
-                }
-                values.append(result)
+                component.combine(3 as UInt8); component.combine(count)
+                for index in values.count - count..<values.count { component.combine(values[index]) }
+                values.removeLast(count)
             case .map(let count):
-                var combined: UInt64 = 0
+                var combined = 0
                 for _ in 0..<count { combined ^= values.removeLast() }
-                values.append(mix(mix(0x05, UInt64(count)), combined))
+                component.combine(4 as UInt8); component.combine(count); component.combine(combined)
             case .mapEntry:
-                let value = values.removeLast()
-                let key = values.removeLast()
-                values.append(mix(mix(0x08, key), value))
+                let value = values.removeLast(), key = values.removeLast()
+                component.combine(8 as UInt8); component.combine(key); component.combine(value)
             case .tag(let tag):
-                values.append(mix(mix(0x09, tag.rawValue), values.removeLast()))
+                component.combine(5 as UInt8); component.combine(tag); component.combine(values.removeLast())
             }
+            values.append(component.finalize())
         }
         hasher.combine(values[0])
+    }
+    /// Keeps the ordinary scalar map-key path allocation-free and randomized.
+    private static func hashScalar(_ item: CBOR, into hasher: inout Hasher) -> Bool {
+        switch item {
+        case .integer(let value): hasher.combine(0 as UInt8); hasher.combine(value)
+        case .bytes(let value): hasher.combine(1 as UInt8); hasher.combine(value)
+        case .text(let value):
+            hasher.combine(2 as UInt8); hasher.combine(value.utf8.count)
+            var value = value
+            value.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+        case .float(let value):
+            hasher.combine(6 as UInt8)
+            if value.isNaN { hasher.combine(value.significandBitPattern) } else { hasher.combine(value) }
+        case .simple(let value): hasher.combine(7 as UInt8); hasher.combine(value)
+        case .array, .map, .tagged: return false
+        }
+        return true
     }
 }
 
