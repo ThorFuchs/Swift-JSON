@@ -150,24 +150,51 @@ import JSONCBOR
         let box = Box(), done = DispatchSemaphore(value: 0)
         let thread = Thread {
             defer { done.signal() }
+            // A signal aborts the process before Swift Testing can emit a failure
+            // event. Log the phase synchronously to stderr on debug runners so
+            // that a small-stack crash identifies the operation, not just the suite.
+            func phase(_ name: String, opening: [UInt8], depth: Int) {
+                #if DEBUG
+                FileHandle.standardError.write(Data("CBOR small stack: \(opening) depth=\(depth) phase=\(name)\n".utf8))
+                #endif
+            }
             do {
                 for opening in [[0x81], [0xA1, 0x00], [0xC9], [0xA1]] as [[UInt8]] {
                     // The last form nests in the key, which takes more frames for each level.
                     let isKey = opening == [0xA1], depth = isKey ? 128 : 256
                     let input = [UInt8]((0..<depth).flatMap { _ in opening }) + [1] + [UInt8](repeating: 1, count: isKey ? depth : 0)
+                    phase("parse", opening: opening, depth: depth)
                     let item = try CBOR.parse(input, options: .init(limits: .offline))
-                    let again = try CBOR.parse(item.encoded(options: .init(limits: .offline, isDeterministic: true)), options: .init(limits: .offline))
-                    guard item == again, item.hashValue == again.hashValue, item.description == again.description else { box.failure = "changed"; return }
+                    phase("deterministic write", opening: opening, depth: depth)
+                    let wire = try item.encoded(options: .init(limits: .offline, isDeterministic: true))
+                    phase("parse deterministic", opening: opening, depth: depth)
+                    let again = try CBOR.parse(wire, options: .init(limits: .offline))
+                    phase("equality", opening: opening, depth: depth)
+                    guard item == again else { box.failure = "changed equality"; return }
+                    phase("hash", opening: opening, depth: depth)
+                    guard item.hashValue == again.hashValue else { box.failure = "changed hash"; return }
+                    phase("description", opening: opening, depth: depth)
+                    guard item.description == again.description else { box.failure = "changed description"; return }
+                    phase("Codable encode", opening: opening, depth: depth)
                     let coded = try CBOR.Encoder(limits: .offline).encode(item)
-                    guard try CBOR.Decoder(limits: .offline).decode(CBOR.self, from: coded) == item else { box.failure = "coded"; return }
+                    phase("Codable decode", opening: opening, depth: depth)
+                    let decoded = try CBOR.Decoder(limits: .offline).decode(CBOR.self, from: coded)
+                    phase("Codable equality", opening: opening, depth: depth)
+                    guard decoded == item else { box.failure = "coded"; return }
+                    phase("cleanup", opening: opening, depth: depth)
                 }
                 // Arrays, maps with a text key and a tag that JSON may drop.
                 for opening in [[0x81], [0xA1, 0x61, 0x61], [0xD9, 0xD9, 0xF7]] as [[UInt8]] {
                     let input = [UInt8]((0..<256).flatMap { _ in opening }) + [1]
+                    phase("parse for JSON", opening: opening, depth: 256)
                     let item = try CBOR.parse(input, options: .init(limits: .offline))
+                    phase("convert to JSON", opening: opening, depth: 256)
                     let json = try JSON(item, options: .init(limits: .offline))
+                    phase("convert from JSON", opening: opening, depth: 256)
                     let again = try CBOR(json, options: .init(limits: .offline))
+                    phase("JSON equality", opening: opening, depth: 256)
                     guard opening.count == 3 && opening[0] == 0xD9 ? again == 1 : again == item else { box.failure = "json"; return }
+                    phase("cleanup JSON", opening: opening, depth: 256)
                 }
             } catch { box.failure = "\(error)" }
         }
