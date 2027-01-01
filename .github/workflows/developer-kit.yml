@@ -51,7 +51,7 @@ jobs:
           python3 -B Scripts/package_developer_kit.py --output "$RUNNER_TEMP/kit-a"
           python3 -B Scripts/package_developer_kit.py --output "$RUNNER_TEMP/kit-b"
           diff -r "$RUNNER_TEMP/kit-a" "$RUNNER_TEMP/kit-b"
-          python3 -B Scripts/validate_developer_kit.py --require-git --plugin-zip "$RUNNER_TEMP/kit-a/swift-json-plugin-0.5.0.zip" --skill-zip "$RUNNER_TEMP/kit-a/swift-json-skill-0.5.0.zip"
+          python3 -B Scripts/validate_developer_kit.py --require-git --plugin-zip "$RUNNER_TEMP/kit-a/swift-json-plugin-0.6.0.zip" --skill-zip "$RUNNER_TEMP/kit-a/swift-json-skill-0.6.0.zip"
       - name: Preserve exact consumer receipts and kit distributions
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -64,6 +64,7 @@ jobs:
             ${{ runner.temp }}/swift-json-kit-exact/*.stdout
             ${{ runner.temp }}/swift-json-kit-exact/*.stderr
             ${{ runner.temp }}/swift-json-kit-exact/Consumer/Package.resolved
+            ${{ runner.temp }}/swift-json-kit-exact/MacrosConsumer/Package.resolved
             ${{ runner.temp }}/kit-a/
   post-release:
     needs: validate
