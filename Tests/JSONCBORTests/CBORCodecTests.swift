@@ -151,12 +151,10 @@ import JSONCBOR
         let thread = Thread {
             defer { done.signal() }
             // A signal aborts the process before Swift Testing can emit a failure
-            // event. Log the phase synchronously to stderr on debug runners so
+            // event. Log the phase synchronously to stderr in this test so
             // that a small-stack crash identifies the operation, not just the suite.
             func phase(_ name: String, opening: [UInt8], depth: Int) {
-                #if DEBUG
                 FileHandle.standardError.write(Data("CBOR small stack: \(opening) depth=\(depth) phase=\(name)\n".utf8))
-                #endif
             }
             do {
                 for opening in [[0x81], [0xA1, 0x00], [0xC9], [0xA1]] as [[UInt8]] {
