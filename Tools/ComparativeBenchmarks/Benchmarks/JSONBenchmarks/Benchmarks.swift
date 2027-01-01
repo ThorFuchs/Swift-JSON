@@ -8,7 +8,9 @@ import YYJSON
 // Benchmark names follow "<operation>.<fixture>.<library>" so results group by workload.
 // BENCHMARK_MODE=counts (default): malloc calls only; deterministic enough for PR gates
 // (instruction counts vary on shared runners and their collection adds mallocs).
-// BENCHMARK_MODE=time: wall clock + CPU; informative only, never gated on shared runners.
+// BENCHMARK_MODE=time: wall clock + throughput; informative only, never gated on shared runners.
+// BENCHMARK_MODE=profile-memory or profile-time: paired Codable diagnostics,
+// including a workload whose native boxes have no keyed members. Never used by the count gate.
 
 private struct Library: Sendable {
     let id: String
@@ -42,7 +44,23 @@ private let libraries: [Library] = [
             parseTree: { try JSONObject(data: $0) })
 ]
 
-private func configure() {
+/// Exercises arbitrary unkeyed Codable children, not the standard-array shortcut.
+private struct ProfileUnkeyed: Codable, Equatable, Sendable {
+    let values: [Int]
+    init(_ values: [Int]) { self.values = values }
+    init(from decoder: any Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var decoded: [Int] = []
+        while !container.isAtEnd { decoded.append(try container.decode(Int.self)) }
+        values = decoded
+    }
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        for value in values { try container.encode(value) }
+    }
+}
+
+private func configure() -> Bool {
     let mode = ProcessInfo.processInfo.environment["BENCHMARK_MODE"] ?? "counts"
     switch mode {
     case "counts":
@@ -57,9 +75,21 @@ private func configure() {
     case "smoke":
         Benchmark.defaultConfiguration = .init(
             metrics: [.wallClock], warmupIterations: 0, scalingFactor: .one, maxDuration: .seconds(1), maxIterations: 1)
+    case "profile-memory":
+        // Swift 6.4 uses benchmark 1.43.4's malloc interposer for requested
+        // bytes. Resident delta is separately OS-sampled, not a hard cap.
+        Benchmark.defaultConfiguration = .init(
+            metrics: [.mallocBytesCount, .peakMemoryResidentDelta],
+            warmupIterations: 3, scalingFactor: .one, maxDuration: .seconds(2), maxIterations: 200)
+    case "profile-time":
+        // Keep malloc instrumentation out of the principal timing pass.
+        Benchmark.defaultConfiguration = .init(
+            metrics: [.wallClock, .throughput],
+            warmupIterations: 5, scalingFactor: .one, maxDuration: .seconds(3), maxIterations: 2_000)
     default:
-        preconditionFailure("Unknown BENCHMARK_MODE '\(mode)'; use counts, time or smoke.")
+        preconditionFailure("Unknown BENCHMARK_MODE '\(mode)'; use counts, time, smoke, profile-memory or profile-time.")
     }
+    return mode == "profile-memory" || mode == "profile-time"
 }
 
 private func excluded(_ name: String, _ reason: String) {
@@ -127,7 +157,10 @@ private func registerParse(_ fixture: String, _ data: Data) {
 }
 
 let benchmarks: @Sendable () -> Void = {
-    configure()
+    let diagnostic = configure()
+    if diagnostic {
+        register("profileUnkeyed1000", (0..<1_000).map { ProfileUnkeyed([$0, -$0, $0 + 1]) })
+    }
     register("item", Fixtures.item())
     register("items100", Fixtures.items(100))
     register("feed500", Fixtures.feed(posts: 500))
