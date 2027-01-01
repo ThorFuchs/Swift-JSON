@@ -1145,7 +1145,7 @@ JSONCBOR	enum.case	CBORToJSONOptions.MissingValuePolicy.refuse	case refuse
 JSONCBOR	enum.case	CBORToJSONOptions.TagPolicy.dropTag	case dropTag
 JSONCBOR	enum.case	CBORToJSONOptions.TagPolicy.refuse	case refuse
 JSONCBOR	func.op	CBOR.==(_:_:)	static func == (lhs: CBOR, rhs: CBOR) -> Bool
-JSONCBOR	func.op	CBORInteger.<(_:_:)	static func < (lhs: CBORInteger, rhs: CBORInteger) -> Bool
+JSONCBOR	func.op	CBORInteger.<(_:_:)	static func < (lhs: `Self`, rhs: `Self`) -> Bool
 JSONCBOR	func.op	CBORMap.==(_:_:)	static func == (lhs: CBORMap, rhs: CBORMap) -> Bool
 JSONCBOR	init	CBOR.Decoder.init(limits:requiresDeterministicEncoding:)	init(limits: JSONLimits = .balanced, requiresDeterministicEncoding: Bool = false)
 JSONCBOR	init	CBOR.Encoder.init(limits:isDeterministic:)	init(limits: JSONLimits = .balanced, isDeterministic: Bool = false)
