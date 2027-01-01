@@ -113,42 +113,82 @@ extension CBOR: Hashable {
     ///
     /// - Parameter hasher: The caller's randomized Swift hasher.
     public func hash(into hasher: inout Hasher) {
-        // Do not call Array/CBORMap/CBOR recursively here. A valid offline value
-        // may be 256 levels deep and this method is also exercised by map lookup.
-        // The explicit work stack preserves the kind separators and produces an
-        // order-sensitive array hash without consuming the worker's small stack.
-        enum Work { case value(CBOR), endArray }
+        // Hash through an explicit work stack. This keeps deeply nested maps and arrays
+        // safe on the small stacks used by the CBOR qualification lanes.
+        enum Work {
+            case value(CBOR)
+            case array(Int)
+            case map(Int)
+            case mapEntry
+            case tag(CBORTag)
+        }
+        @inline(__always)
+        func mix(_ seed: UInt64, _ value: UInt64) -> UInt64 {
+            var result = seed ^ (value &+ 0x9E3779B185EBCA87)
+            result ^= result >> 30
+            result &*= 0xBF58476D1CE4E5B9
+            result ^= result >> 27
+            result &*= 0x94D049BB133111EB
+            return result ^ (result >> 31)
+        }
+
         var pending: [Work] = [.value(self)]
+        var values: [UInt64] = []
+        values.reserveCapacity(16)
         while let work = pending.popLast() {
             switch work {
-            case .endArray:
-                hasher.combine(0xFF as UInt8)
             case .value(let item):
                 switch item {
-                case .integer(let value): hasher.combine(0 as UInt8); hasher.combine(value)
-                case .bytes(let value): hasher.combine(1 as UInt8); hasher.combine(value)
+                case .integer(let value):
+                    values.append(mix(mix(0x01, value.isNegative ? 1 : 0), value.argument))
+                case .bytes(let value):
+                    var result = mix(0x02, UInt64(value.count))
+                    for byte in value { result = mix(result, UInt64(byte)) }
+                    values.append(result)
                 case .text(let value):
-                    // The UTF-8 bytes, because String's own hash joins canonically
-                    // equivalent spellings and would let hostile keys collide.
-                    hasher.combine(2 as UInt8); hasher.combine(value.utf8.count)
-                    var value = value
-                    value.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+                    var result = mix(0x03, UInt64(value.utf8.count))
+                    for byte in value.utf8 { result = mix(result, UInt64(byte)) }
+                    values.append(result)
                 case .array(let value):
-                    hasher.combine(3 as UInt8); hasher.combine(value.count)
-                    pending.append(.endArray)
+                    pending.append(.array(value.count))
                     for child in value.reversed() { pending.append(.value(child)) }
                 case .map(let value):
-                    hasher.combine(4 as UInt8); value.hash(into: &hasher)
+                    pending.append(.map(value.entries.count))
+                    for entry in value.entries.reversed() {
+                        pending.append(.mapEntry)
+                        pending.append(.value(entry.value))
+                        pending.append(.value(entry.key))
+                    }
                 case .tagged(let tag, let content):
-                    hasher.combine(5 as UInt8); hasher.combine(tag)
+                    pending.append(.tag(tag))
                     pending.append(.value(content))
                 case .float(let value):
-                    hasher.combine(6 as UInt8)
-                    if value.isNaN { hasher.combine(value.significandBitPattern) } else { hasher.combine(value) }
-                case .simple(let value): hasher.combine(7 as UInt8); hasher.combine(value)
+                    let bits: UInt64 = value.isNaN ? value.significandBitPattern : (value == 0 ? 0 : value.bitPattern)
+                    values.append(mix(0x06, bits))
+                case .simple(let value):
+                    values.append(mix(0x07, UInt64(value.rawValue)))
                 }
+            case .array(let count):
+                let start = values.count - count
+                var result = mix(0x04, UInt64(count))
+                if count > 0 {
+                    for index in start..<values.count { result = mix(result, values[index]) }
+                    values.removeLast(count)
+                }
+                values.append(result)
+            case .map(let count):
+                var combined: UInt64 = 0
+                for _ in 0..<count { combined ^= values.removeLast() }
+                values.append(mix(mix(0x05, UInt64(count)), combined))
+            case .mapEntry:
+                let value = values.removeLast()
+                let key = values.removeLast()
+                values.append(mix(mix(0x08, key), value))
+            case .tag(let tag):
+                values.append(mix(mix(0x09, tag.rawValue), values.removeLast()))
             }
         }
+        hasher.combine(values[0])
     }
 }
 
