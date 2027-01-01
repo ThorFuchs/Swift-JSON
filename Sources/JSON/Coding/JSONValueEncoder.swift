@@ -69,10 +69,48 @@ public struct JSONValueEncoder: Sendable {
         return box
     }
 }
+/// A finished standard-library array whose elements require no caller callback
+/// or throwing conversion. Keep its original storage in the native tree and
+/// make JSON scalars only when admission, materialization or writing needs them.
+package enum JSONEncodingScalarArray {
+    case strings([String])
+    case booleans([Bool])
+
+    init?<T: Encodable>(_ value: T) {
+        let type = ObjectIdentifier(T.self)
+        if type == ObjectIdentifier([String].self) { self = .strings(JSONSameType.cast(value, to: [String].self)) }
+        else if type == ObjectIdentifier([Bool].self) { self = .booleans(JSONSameType.cast(value, to: [Bool].self)) }
+        else { return nil }
+    }
+    package var count: Int {
+        switch self {
+        case .strings(let values): values.count
+        case .booleans(let values): values.count
+        }
+    }
+    package subscript(index: Int) -> JSON {
+        switch self {
+        case .strings(let values): .string(values[index])
+        case .booleans(let values): .boolean(values[index])
+        }
+    }
+    /// The public value-tree API still returns ordinary JSON arrays.
+    func materialize(meter: inout JSONWorkMeter) throws -> JSON {
+        var values: [JSON] = []
+        values.reserveCapacity(count)
+        let quantum = Int(meter.limits[.cancellationQuantum])
+        for index in 0..<count {
+            if index % quantum == 0 { try meter.checkpoint() }
+            values.append(self[index])
+        }
+        return .array(values)
+    }
+}
 /// One encoded child: a finished value, or a box that nested containers still fill.
 /// Scalars are stored as values, so they need no encoder or box of their own.
 package enum JSONEncodingSlot {
     case value(JSON)
+    case scalars(JSONEncodingScalarArray)
     case box(JSONEncodingBox)
 }
 /// Exclusive mutable keyed storage avoids extracting/copying the whole member
@@ -149,6 +187,7 @@ package final class JSONEncodingBox {
             try state.meter.work()
             switch step {
             case .slot(.value(let value)): results.append(value)
+            case .slot(.scalars(let values)): results.append(try values.materialize(meter: &state.meter))
             case .slot(.box(let node)):
                 switch node.storage {
                 case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))

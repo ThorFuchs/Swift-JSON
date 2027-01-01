@@ -335,6 +335,73 @@ private let codings: [JSONCodingOptions] = [
             }
         }
     }
+    @Test func retainedScalarArraysKeepTheirValueAndOutput() throws {
+        struct Item: Encodable {
+            let text: [String]
+            let flags: [Bool]
+        }
+        let items = [
+            Item(text: ["a", "é", "e\u{301}", "\n\"\\", "🦊"], flags: [true, false, true]),
+            Item(text: [], flags: []),
+            Item(text: ["last"], flags: [false]),
+        ]
+        let expected = JSON.array(items.map { item in
+            .object(["text": .array(item.text.map { .string($0) }),
+                     "flags": .array(item.flags.map { .boolean($0) })])
+        })
+        #expect(try JSONValueEncoder().encode(items) == expected)
+        for options in writings {
+            let reference = Array(try JSONWriter(options: options).write(expected))
+            #expect(try tree(items, options, .init()) == reference)
+            #expect(try stream(items, options, .init()) == reference)
+        }
+        let script = Script.array([
+            .object([("tags", .strings(["first"])), ("flags", .bools([false])),
+                     ("tags", .strings(["replacement", "é"])), ("flags", .bools([true, true]))], reacquire: true),
+            .array([.strings(["x", "y"]), .strings([])], reacquire: true),
+        ], reacquire: true)
+        for options in writings {
+            #expect(try stream(script, options, .init()) == tree(script, options, .init()))
+        }
+    }
+
+    @Test func retainedScalarArrayAdmissionKeepsTheOriginalLedger() throws {
+        let arrays: [JSONEncodingScalarArray] = [
+            .strings(["a", "é", "e\u{301}", String(repeating: "x", count: 1024)]),
+            .booleans([true, false, true]),
+            .strings([]), .booleans([]),
+        ]
+        for array in arrays {
+            let reference = JSON.array((0..<array.count).map { array[$0] })
+            func run(borrowed: Bool, limits: JSONLimits) throws -> JSONOperationStatistics {
+                var meter = try JSONWorkMeter(limits: limits, domain: .coding)
+                if borrowed {
+                    try JSONAdmission.scalarArray(count: array.count, element: { array[$0] }, meter: &meter, owned: true)
+                } else {
+                    try JSONAdmission.value(reference, meter: &meter, owned: true)
+                }
+                return meter.statistics()
+            }
+            let old = try run(borrowed: false, limits: .offline)
+            let new = try run(borrowed: true, limits: .offline)
+            for metric in [JSONResourceMetric.workUnits, .nodes, .aggregateTextBytes, .retainedBytes] {
+                #expect(old[metric] == new[metric])
+            }
+            #expect(old.peakLogicalRetainedBytes == new.peakLogicalRetainedBytes)
+            for (metric, ceiling) in [(JSONResourceMetric.workUnits, old[.workUnits]),
+                                      (.retainedBytes, old.peakLogicalRetainedBytes)] {
+                var limits = JSONLimits.offline
+                limits[metric] = ceiling
+                _ = try run(borrowed: true, limits: limits)
+                limits[metric] -= 1
+                let before = outcome { _ = try run(borrowed: false, limits: limits); return [] }
+                let after = outcome { _ = try run(borrowed: true, limits: limits); return [] }
+                #expect(before == after)
+                if case .success = after { Issue.record("scalar array accepted one below its \(metric) boundary") }
+            }
+        }
+    }
+
     /// A native child can borrow its existing members for the linear index.
     /// Force fingerprint collisions, exact Unicode comparisons, repeated keys and
     /// promotion to the hashed table to compare the complete accounting contract.

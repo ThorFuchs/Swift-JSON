@@ -145,6 +145,7 @@ package struct JSONBufferWriter: ~Copyable {
         case array([JSON], next: Int, depth: Int)
         case object([JSONMember], next: Int, depth: Int)
         case slots([JSONEncodingSlot], next: Int, depth: Int)
+        case scalars(JSONEncodingScalarArray, depth: Int)
         case members([(JSONKey, JSONEncodingSlot)], next: Int, depth: Int)
     }
     private enum Item {
@@ -190,6 +191,15 @@ package struct JSONBufferWriter: ~Copyable {
                 let value: JSON
                 switch item {
                 case .json(let json), .slot(.value(let json)): value = json
+                case .slot(.scalars(let values)):
+                    try appendByte(91, meter: &meter)
+                    if values.count == 0 { try appendByte(93, meter: &meter) }
+                    else {
+                        try meter.retain(JSONLogicalWeights.frame)
+                        stack.append(.scalars(values, depth: depth))
+                    }
+                    try flushIfNeeded(meter: &meter)
+                    continue
                 case .slot(.box(let box)):
                     switch box.storage {
                     case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
@@ -267,6 +277,14 @@ package struct JSONBufferWriter: ~Copyable {
                 if options.indentation != nil { try appendByte(32, meter: &meter) }
                 stack.append(.object(members, next: next + 1, depth: level))
                 pending = .json(members[next].value); depth = level + 1
+            case .scalars(let values, let level):
+                for index in 0..<values.count {
+                    if index > 0 { try appendByte(44, meter: &meter) }
+                    try newline(level + 1, meter: &meter)
+                    try meter.work(); try scalar(values[index], meter: &meter); try flushIfNeeded(meter: &meter)
+                }
+                try newline(level, meter: &meter); try appendByte(93, meter: &meter)
+                try meter.release(JSONLogicalWeights.frame)
             case .slots(let slots, var next, let level):
                 while next < slots.count, case .value(let value) = slots[next], value.isScalar {
                     if next > 0 { try appendByte(44, meter: &meter) }

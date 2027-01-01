@@ -56,6 +56,22 @@ package enum JSONAdmission {
             }
         }
     }
+    /// Admit already finished scalar-array storage without allocating a [JSON].
+    /// These are the same charges, in the same order, as the scalar-array branch
+    /// above (including its initial traversal frame and per-element ownership).
+    package static func scalarArray(count: Int, element: (Int) -> JSON, meter: inout JSONWorkMeter,
+                                    owned: Bool = false, depth: UInt64 = 0) throws {
+        try meter.retain(JSONLogicalWeights.frame); try meter.release(JSONLogicalWeights.frame)
+        try meter.work(); try meter.charge(.nodes)
+        if owned { try meter.retain(JSONLogicalWeights.node) }
+        _ = try meter.adding(.maxDepth, depth, 1)
+        try meter.require(.arrayItems, UInt64(count))
+        for index in 0..<count {
+            try meter.work()
+            if owned { try meter.retain(JSONLogicalWeights.arraySlot) }
+            try scalar(element(index), meter: &meter, owned: owned)
+        }
+    }
     private static func scalar(_ value: JSON, meter: inout JSONWorkMeter, owned: Bool) throws {
         try meter.work(); try meter.charge(.nodes)
         if owned { try meter.retain(JSONLogicalWeights.node) }
