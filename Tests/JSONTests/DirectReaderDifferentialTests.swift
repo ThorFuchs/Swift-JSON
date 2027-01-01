@@ -320,3 +320,68 @@ private func codable<T: Decodable & Equatable>(_ type: T.Type, _ bytes: [UInt8],
     }
     #expect(accepted >= 6)
 }
+
+// Keys are matched by their quoted bytes first; everything the shortcut must refuse
+// goes through the lexer.
+private struct DRKeys: Codable, Equatable, JSONDecodable, JSONEncodable {
+    var empty: Int, quoted: Int, wide: String, inner: [String: [String: Int]]
+    enum CodingKeys: String, CodingKey { case empty = "", quoted = "a\"b", wide = "größe", inner }
+    static let fields = JSONFieldTable(["", "a\"b", "größe", "inner"])
+    static func decode(from reader: inout JSONReader) throws -> DRKeys {
+        var empty: Int?, quoted: Int?, wide: String?, inner: [String: [String: Int]]?
+        var object = try reader.beginObject()
+        while let field = try reader.nextField(in: fields, &object) {
+            switch field {
+            case 0: empty = try reader.decode(Int.self)
+            case 1: quoted = try reader.decode(Int.self)
+            case 2: wide = try reader.decode(String.self)
+            case 3: inner = try [String: [String: Int]].decode(from: &reader)
+            default: try reader.skipValue()
+            }
+        }
+        guard let empty else { throw reader.missingField(0, in: fields) }
+        guard let quoted else { throw reader.missingField(1, in: fields) }
+        guard let wide else { throw reader.missingField(2, in: fields) }
+        guard let inner else { throw reader.missingField(3, in: fields) }
+        return DRKeys(empty: empty, quoted: quoted, wide: wide, inner: inner)
+    }
+    func encode(to emitter: inout JSONEmitter) throws {
+        try emitter.beginObject()
+        try emitter.writeKey(0, in: Self.fields); try emitter.encode(empty)
+        try emitter.writeKey(1, in: Self.fields); try emitter.encode(quoted)
+        try emitter.writeKey(2, in: Self.fields); try emitter.encode(wide)
+        try emitter.writeKey(3, in: Self.fields); try inner.encode(to: &emitter)
+        try emitter.endObject()
+    }
+}
+
+@Test func directReaderMatchesKeysAndNestedTables() throws {
+    // Dictionaries past 16 keys inside one another: each open object keeps its own key table.
+    let many = (0..<40).map { "\"k\($0)\":\($0)" }.joined(separator: ",")
+    let nested = "{" + (0..<20).map { "\"o\($0)\":{\(many)}" }.joined(separator: ",") + "}"
+    let head = "\"\":1,\"a\\\"b\":2,\"größe\":\"ü\\n🦊\""
+    var inputs = [
+        "{\(head),\"inner\":\(nested)}", "{\(head),\"inner\":{}}",
+        "{\(head),\"inner\":{\"x\":{\(many),\"k3\":1}}}",
+        "{\(head),\"inner\":" + nested.dropLast() + ",\"o7\":{}}}",
+        "{\(head),\"inner\":" + nested.dropLast() + ",\"o20\":{\"k\":true}}}",
+        "{\"\":1,\"a\"b\":2}", "{\"\":1,\"\":2}", "{\"\":1,\"a\\u0022b\":2,\"gr\\u00f6ße\":\"x\",\"inner\":{}}",
+        "{\"\" 1}", "{\"\":1,\"a\\\"b\":true}", "{\"\":1,\"a\\\"b\":2,\"größe\":3}", "{\"\":1,\"a\\\"b", "{\"\"",
+    ].map { Array($0.utf8) }
+    // Invalid UTF-8 and unescaped control characters inside a value read as text.
+    for bad: [UInt8] in [[0xFF], [0xE2, 0x82], [0xF0, 0x9F, 0xA6], [0xED, 0xA0, 0x80], [0x01], [0xC3]] {
+        inputs.append(Array("{\"\":1,\"a\\\"b\":2,\"größe\":\"long enough text ä".utf8) + bad + Array("\",\"inner\":{}}".utf8))
+    }
+    let parser = JSONParser(options: .init(limits: .offline))
+    for bytes in inputs {
+        #expect(direct(DRKeys.self, bytes, parser) == codable(DRKeys.self, bytes, parser), "\(String(decoding: bytes, as: UTF8.self).prefix(200))")
+    }
+    // Sorted keys: nested objects keep separate member orders.
+    let model = try parser.decode(DRKeys.self, from: inputs[0], coding: .init(limits: .offline)) as DRKeys
+    for indentation in [nil, 2] {
+        let writer = JSONWriter(options: .init(limits: .offline, indentation: indentation, keyOrder: .scalar))
+        func viaCodable<T: Encodable>(_ value: T) throws -> Data { try writer.encode(value, coding: .init(limits: .offline)) }
+        let emitted: Data = try writer.encode(model, coding: .init(limits: .offline))
+        #expect(try emitted == viaCodable(model))
+    }
+}

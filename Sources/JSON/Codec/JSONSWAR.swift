@@ -42,20 +42,70 @@
         }
     }
 
-    /// The end of the leading whole blocks in `start..<end` without a byte that a JSON
-    /// string must escape (control characters, `"` and `\`); UTF-8 bytes pass.
+    /// The first byte in `start..<end` that a JSON string cannot hold as it is (a control
+    /// character, `"` or `\`), or `end`; UTF-8 bytes pass unchecked.
     @inline(__always)
-    package static func unescapedRun(_ bytes: [UInt8], from start: Int, end limit: Int) -> Int {
+    package static func specialByte(_ bytes: [UInt8], from start: Int, end limit: Int) -> Int {
+        plainText(bytes, from: start, end: limit).end
+    }
+    /// `specialByte`, and whether every byte before it is ASCII. `ascii` can be false for
+    /// ASCII text that shares its last block with a later UTF-8 byte.
+    @inline(__always)
+    package static func plainText(_ bytes: [UInt8], from start: Int, end limit: Int) -> (end: Int, ascii: Bool) {
         let end = Swift.min(limit, bytes.count)
-        guard start >= 0, end &- start >= 8 else { return start }
+        guard start >= 0, start < end else { return (start, true) }
         return bytes.withUnsafeBytes { raw in
-            var index = start
+            var index = start, seen: UInt64 = 0
             while index &+ 8 <= end {
                 let word = UInt64(littleEndian: unsafe raw.loadUnaligned(fromByteOffset: index, as: UInt64.self))
-                if hasControl(word) || has(word, 34) || has(word, 92) { break }
+                seen |= word
+                let quote = word ^ (ones &* 34), backslash = word ^ (ones &* 92)
+                // Borrows only run upward, so the lowest marked byte is exact.
+                let marked = ((word &- ones &* 0x20) & ~word) | ((quote &- ones) & ~quote) | ((backslash &- ones) & ~backslash)
+                if marked & highs != 0 { return (index &+ (marked & highs).trailingZeroBitCount / 8, seen & highs == 0) }
                 index &+= 8
             }
-            return index
+            while index < end {
+                let byte = unsafe raw[index]
+                if byte < 32 || byte == 34 || byte == 92 { break }
+                seen |= UInt64(byte); index &+= 1
+            }
+            return (index, seen & highs == 0)
+        }
+    }
+
+    /// Whether `bytes` holds all of `text` at `start`.
+    @inline(__always)
+    package static func holds(_ bytes: [UInt8], at start: Int, _ text: [UInt8]) -> Bool {
+        text.withUnsafeBytes { unsafe holds(bytes, at: start, $0) }
+    }
+    /// The String of the UTF-8 text in `range`; nil when it is not valid UTF-8. `ascii`
+    /// states that the text is known to be ASCII.
+    @inline(__always)
+    package static func string(_ bytes: [UInt8], _ range: Range<Int>, ascii: Bool) -> String? {
+        // `String(decoding:)` replaces invalid sequences, so the bytes then differ.
+        // (`String(validating:)` is not specialized and looks up metadata on every call.)
+        var text = String(decoding: bytes[range], as: UTF8.self)
+        if ascii { return text }
+        let same = text.withUTF8 { unsafe $0.count == range.count && holds(bytes, at: range.lowerBound, UnsafeRawBufferPointer($0)) }
+        return same ? text : nil
+    }
+    @inline(__always)
+    private static func holds(_ bytes: [UInt8], at start: Int, _ other: UnsafeRawBufferPointer) -> Bool {
+        let count = other.count
+        guard start >= 0, count <= bytes.count &- start else { return false }
+        return bytes.withUnsafeBytes { raw in
+            var index = 0
+            while index &+ 8 <= count {
+                guard unsafe raw.loadUnaligned(fromByteOffset: start &+ index, as: UInt64.self)
+                    == other.loadUnaligned(fromByteOffset: index, as: UInt64.self) else { return false }
+                index &+= 8
+            }
+            while index < count {
+                guard unsafe raw[start &+ index] == other[index] else { return false }
+                index &+= 1
+            }
+            return true
         }
     }
 

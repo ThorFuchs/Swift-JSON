@@ -112,7 +112,7 @@ package struct JSONBufferLexer {
         }
         // Per-byte charges in the lexer: numberTokenBytes ceiling, then one retained byte.
         let length = UInt64(index - start)
-        let tokenLimit = meter.limits[.numberTokenBytes]
+        let tokenLimit = meter.ceiling(.numberTokenBytes)
         let retainHeadroom = JSONBufferHeadroom.of(meter, .retainedBytes)
         if length > tokenLimit || length > retainHeadroom {
             let fits = min(tokenLimit, retainHeadroom)
@@ -139,6 +139,45 @@ package struct JSONBufferLexer {
     }
 
     typealias TextCharges = JSONBufferTextCharges
+
+    /// The string token at `index` when it has no escapes and fits every ceiling: its
+    /// UTF-8 is checked once, while the String is made. Otherwise nil with nothing
+    /// consumed or charged; `string(key:meter:)` then decides, with exact failures.
+    /// Charges the opening quote and what `string(key:meter:)` charges.
+    @inline(__always)
+    mutating func plainString(meter: inout JSONWorkMeter) throws -> String? {
+        guard interoperability.allowsNoncharacters else { return nil }
+        let room = TextCharges(key: false, meter: meter).bulkRoom
+        let start = index &+ 1, count = bytes.count
+        guard start <= count else { return nil }
+        let (end, ascii) = JSONSWAR.plainText(bytes, from: start, end: start &+ min(room, count &- start))
+        guard end < count, bytes[end] == 34, let made = JSONSWAR.string(bytes, start..<end, ascii: ascii) else { return nil }
+        let length = UInt64(end &- start)
+        try meter.work(1 &+ length)
+        try chargeText(length, .stringBytes, meter: &meter)
+        index = end &+ 1
+        return made
+    }
+    /// Consumes the key token at `index` when it is `quoted` (a JSON string token without
+    /// escapes). Charges the opening quote, what `string(key:meter:)` charges and the
+    /// key's bytes for its lookup. False with nothing consumed for any other key.
+    @inline(__always)
+    mutating func expectedKey(_ quoted: [UInt8], meter: inout JSONWorkMeter) throws -> Bool {
+        let length = quoted.count &- 2
+        guard interoperability.allowsNoncharacters, JSONSWAR.holds(bytes, at: index, quoted),
+              length <= TextCharges(key: true, meter: meter).bulkRoom else { return false }
+        try meter.work(1 &+ 2 &* UInt64(length))
+        try chargeText(UInt64(length), .keyBytes, meter: &meter)
+        index &+= quoted.count
+        return true
+    }
+    /// The text ceilings and retained bytes of a decoded text, with its transient copy.
+    @inline(__always)
+    private func chargeText(_ length: UInt64, _ metric: JSONResourceMetric, meter: inout JSONWorkMeter) throws {
+        guard length > 0 else { return }
+        try meter.require(metric, length); try meter.charge(.aggregateTextBytes, length)
+        try meter.retain(2 &* length); try meter.release(length)
+    }
 
     mutating func string(key: Bool, meter: inout JSONWorkMeter) throws -> JSONBufferText {
         let count = bytes.count
@@ -300,7 +339,7 @@ struct JSONBufferTextCharges {
     var exact = false
     init(key: Bool, meter: borrowing JSONWorkMeter) {
         metric = key ? .keyBytes : .stringBytes
-        bound = min(meter.limits[metric], JSONBufferHeadroom.of(meter, .aggregateTextBytes),
+        bound = min(meter.ceiling(metric), JSONBufferHeadroom.of(meter, .aggregateTextBytes),
                     JSONBufferHeadroom.of(meter, .retainedBytes))
     }
     /// Bytes that `appendRun` may still count without an exact charge.

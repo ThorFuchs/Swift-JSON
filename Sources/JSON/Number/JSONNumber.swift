@@ -187,9 +187,9 @@ public struct JSONNumber: Sendable, Hashable {
         /// its totals and peak in bulk; nil when the token must take `parseStorage`.
         @inline(__always)
         package func charge(meter: inout JSONWorkMeter) throws -> Storage? {
-            let exponentLimit = meter.limits[.absoluteExponent]
+            let exponentLimit = meter.ceiling(.absoluteExponent)
             let retainedPeak = UInt64(2 * count + digitCount + kept)
-            guard UInt64(count) <= meter.limits[.numberTokenBytes], UInt64(digitCount) <= meter.limits[.numberDigits],
+            guard UInt64(count) <= meter.ceiling(.numberTokenBytes), UInt64(digitCount) <= meter.ceiling(.numberDigits),
                   UInt64(exponent.magnitude) <= exponentLimit, UInt64(adjusted.magnitude) <= exponentLimit,
                   UInt64(normalized.magnitude) <= exponentLimit,
                   retainedPeak <= JSONBufferHeadroom.of(meter, .retainedBytes) else { return nil }

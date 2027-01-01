@@ -46,10 +46,11 @@ private func checkScan(_ name: String, _ bytes: [UInt8], start: Int, limit: Int,
                   result: JSONSWAR.plainStringRun(bytes, from: start, limit: limit)) {
             $0 >= 0x20 && $0 < 0x80 && $0 != 0x22 && $0 != 0x5c
         }
-        checkScan("unescaped", bytes, start: start, limit: limit,
-                  result: JSONSWAR.unescapedRun(bytes, from: start, end: limit)) {
-            $0 >= 0x20 && $0 != 0x22 && $0 != 0x5c
-        }
+        let end = max(start, min(limit, bytes.count))
+        let special = bytes[start..<end].firstIndex { $0 < 0x20 || $0 == 0x22 || $0 == 0x5c } ?? end
+        let text = JSONSWAR.plainText(bytes, from: start, end: limit)
+        #expect(JSONSWAR.specialByte(bytes, from: start, end: limit) == special && text.end == special, "\(bytes) from \(start) to \(limit)")
+        #expect(!text.ascii || bytes[start..<special].allSatisfy { $0 < 0x80 }, "\(bytes) from \(start) to \(limit)")
         checkScan("space", bytes, start: start, limit: bytes.count,
                   result: JSONSWAR.spaceRun(bytes, from: start)) { $0 == 0x20 }
     }
@@ -61,11 +62,28 @@ private func checkScan(_ name: String, _ bytes: [UInt8], start: Int, limit: Int,
             let plain = value >= 0x20 && value < 0x80 && value != 0x22 && value != 0x5c
             #expect(JSONSWAR.plainStringRun(bytes, from: 0, limit: 16) == (plain ? 16 : 0))
             let unescaped = value >= 0x20 && value != 0x22 && value != 0x5c
-            #expect(JSONSWAR.unescapedRun(bytes, from: 0, end: 16) == (unescaped ? 16 : 0))
+            #expect(JSONSWAR.specialByte(bytes, from: 0, end: 16) == (unescaped ? 16 : position))
             bytes = [UInt8](repeating: 0x20, count: 16)
             bytes[position] = UInt8(value)
             #expect(JSONSWAR.spaceRun(bytes, from: 0) == (value == 0x20 ? 16 : 0))
         }
+    }
+}
+
+@Test func swarStringsAreMadeOnlyFromValidUTF8() {
+    var rng = Mix(state: 0x7E_57)
+    // Pieces that are valid alone, and lone, truncated, overlong and surrogate ones,
+    // among them three-byte pieces as long as their replacement character.
+    let pieces: [[UInt8]] = [Array("a".utf8), Array("bcdefgh".utf8), Array("ä".utf8), Array("€".utf8), Array("🦊".utf8),
+                             Array("\u{FFFD}".utf8), Array("e\u{301}".utf8), [0x80], [0xC3], [0xE2, 0x82], [0xF0, 0x9F, 0xA6],
+                             [0xC0, 0xAF], [0xED, 0xA0, 0x80], [0xF4, 0x90, 0x80, 0x80], [0xFF]]
+    for _ in 0..<40_000 {
+        let valid = rng.below(2) == 0 ? 7 : pieces.count
+        let text = (0..<rng.below(9)).flatMap { _ in pieces[rng.below(valid)] }
+        let bytes = [0x22] + text + [0x22], range = 1..<(1 + text.count)
+        let made = JSONSWAR.string(bytes, range, ascii: false), expected = String(validating: text, as: UTF8.self)
+        #expect(made.map { Array($0.utf8) } == expected.map { Array($0.utf8) }, "\(text)")
+        #expect(JSONSWAR.holds(bytes, at: 1, text) && !JSONSWAR.holds(bytes, at: 2, text + [0x22]))
     }
 }
 
