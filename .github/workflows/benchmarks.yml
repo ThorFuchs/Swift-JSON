@@ -80,6 +80,43 @@ jobs:
             exit 0
           fi
           exit "$status"
+      # Diagnostic only for the in-flight Codable repair. This runs after the
+      # unchanged allocation gate, even when that gate has failed, to retain
+      # timing and physical-memory evidence. It never resets that step's status.
+      - name: Paired Codable physical-memory and wall-clock profile
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 266 && steps.base.outputs.compare == '1'
+        env:
+          PROFILE_CONTROL: e95b64adfd7114868214b587f0b5c95613111a2e
+        run: |
+          git worktree add --detach /tmp/profile-control "$PROFILE_CONTROL"
+          # Both comparison worktrees use exactly the same diagnostic harness.
+          # The checked-out library sources remain at their own revisions.
+          # Verify the other benchmark sources and dependency manifest agree.
+          harness=Benchmarks/JSONBenchmarks/Benchmarks.swift
+          for revision in /tmp/base /tmp/profile-control; do
+            for file in Package.swift Benchmarks/JSONBenchmarks/Fixtures.swift Benchmarks/JSONBenchmarks/DirectConformances.swift Benchmarks/JSONBenchmarks/Modules.swift; do
+              cmp "$PACKAGE/$file" "$revision/$PACKAGE/$file"
+            done
+            cp "$PACKAGE/$harness" "$revision/$PACKAGE/$harness"
+            if [ -f "$PACKAGE/Package.resolved" ]; then
+              cp "$PACKAGE/Package.resolved" "$revision/$PACKAGE/Package.resolved"
+            fi
+          done
+          filter='^encode\.(item|items100|feed500|geo10k|profileUnkeyed1000)\.(swiftjson|foundation)$'
+          for mode in profile-memory profile-time; do
+            for label in candidate control base; do
+              revision=.
+              if [ "$label" = control ]; then revision=/tmp/profile-control; fi
+              if [ "$label" = base ]; then revision=/tmp/base; fi
+              BENCHMARK_MODE="$mode" swift package --package-path "$revision/$PACKAGE" \
+                --allow-writing-to-package-directory benchmark baseline update "$mode-$label" \
+                --filter "$filter" --no-progress --quiet
+              if [ "$label" != candidate ]; then
+                cp -R "$revision/$BASELINES/$mode-$label" "$BASELINES/$mode-$label"
+              fi
+            done
+          done
+          python3 -B "$PACKAGE/profile_codable.py" "$BASELINES" >> "$GITHUB_STEP_SUMMARY"
       - name: Wall clock (informative)
         if: github.event_name != 'pull_request'
         env:

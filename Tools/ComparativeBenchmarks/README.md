@@ -62,6 +62,14 @@ python3 Tools/ComparativeBenchmarks/compare.py \
 `BENCHMARK_MODE=smoke` runs each benchmark once. Use `--filter 'decode\..*'` to
 select benchmarks.
 
+For paired Codable diagnostics, `BENCHMARK_MODE=profile-memory` measures gross
+requested allocation bytes (`mallocBytesCount` on Swift 6.4's interposer) and
+sampled changes in resident memory (`peakMemoryResidentDelta`).
+`BENCHMARK_MODE=profile-time` measures wall clock separately. Both add a
+`profileUnkeyed1000` model with 1,000 arbitrary unkeyed child callbacks, so the
+profile covers boxes without keyed members as well as the usual four fixtures.
+These modes are experimental and never used by the count gate.
+
 ## CI
 
 `.github/workflows/benchmarks.yml` runs on Linux only. For pull requests that
@@ -69,6 +77,16 @@ touch `Sources/JSON`, it measures malloc counts for the PR and its base and fail
 on a regression beyond 2% at p90; an improvement passes and is reported. Malloc counts are deterministic on shared
 runners. Wall-clock time is measured on `main` and on manual runs; it is
 informative only. Each run writes the comparison tables to the job summary.
+
+During PR #266's inline-member qualification only, an additional diagnostic step
+runs after the unchanged allocation gate, including on an allocation failure.
+It uses one runner and the same harness (with the other benchmark sources and
+manifest checked for equality) on the PR base, pinned pre-inline control and
+candidate. The original allocation baselines are not overwritten.
+`profile_codable.py` reports p50/p90 and sample counts in raw bytes/ns, including
+the candidate's Foundation comparison. Missing profile metrics are reported
+as failures, not zeroes. Sampled resident memory and shared-runner times are
+informative, not a physical memory cap or a final speed claim.
 
 Results describe one host and one toolchain. They are not a published performance
 claim. The older `Tools/Benchmarks` runner stays the source for logical-retention
