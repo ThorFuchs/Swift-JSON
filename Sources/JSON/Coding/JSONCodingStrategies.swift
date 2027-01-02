@@ -166,10 +166,14 @@ package final class JSONCodingState {
         return spare
     }
     package func keepSpareEncoder(_ encoder: JSONNativeEncoder, depth: Int) {
+        guard keepsSpareEncoders else { return }
         while spareEncoders.count <= depth { spareEncoders.append(nil) }
         spareEncoders[depth] = encoder
     }
     package func releaseSpareEncoders() { spareEncoders = [] }
+    /// Ends the document. An encoder the caller kept may still be used, but leaves no spare behind.
+    package func endSpareEncoders() { keepsSpareEncoders = false; releaseSpareEncoders() }
+    private var keepsSpareEncoders = true
     package init(options: JSONCodingOptions, meter: consuming JSONWorkMeter) {
         self.options = options; unsafe self.ledgerMeter = meter
         plainKeys = options.usesDefaultKeys

@@ -738,3 +738,39 @@ private let codings: [JSONCodingOptions] = [
         await #expect(throws: JSONFailure.cancelled) { try await task.value }
     }
 }
+
+// Encoders point to the coding state, so one that the state keeps must be dropped when
+// the document ends; otherwise every encode of a nested container leaks.
+@Test func streamedEncodesReleaseTheirState() throws {
+    final class Probe { weak var state: JSONCodingState?; var kept: [any Encoder] = [] }
+    struct Nested: Encodable { let value = ["a": [1, 2]] }
+    struct Model: Encodable {
+        let probe: Probe, keeps: Bool, fails: Bool
+        enum CodingKeys: CodingKey { case parent, nested, items }
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            let parent = container.superEncoder(forKey: .parent)
+            probe.state = (parent as? JSONNativeEncoder)?.state
+            if keeps { probe.kept.append(parent) }
+            try Nested().encode(to: parent)
+            var nested = container.nestedContainer(keyedBy: CodingKeys.self, forKey: .nested)
+            try nested.encode(Nested(), forKey: .items)
+            var items = container.nestedUnkeyedContainer(forKey: .items)
+            try items.encode(Nested()); try items.encode([Nested()])
+            if fails { throw CancellationError() }
+        }
+    }
+    for (keeps, fails) in [(false, false), (false, true), (true, false)] {
+        let probe = Probe(), model = Model(probe: probe, keeps: keeps, fails: fails)
+        if fails { #expect(throws: (any Error).self) { try JSONWriter().encode(model) as Data } }
+        else { _ = try JSONWriter().encode(model) as Data }
+        #expect((probe.state != nil) == keeps)
+        probe.kept = []
+    }
+    // An encoder used after the document ended, then let go.
+    let probe = Probe()
+    _ = try JSONWriter().encode(Model(probe: probe, keeps: true, fails: false)) as Data
+    do { var late = probe.kept[0].container(keyedBy: Model.CodingKeys.self); try? late.encode(Nested(), forKey: .items) }
+    probe.kept = []
+    #expect(probe.state == nil)
+}

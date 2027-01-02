@@ -77,7 +77,7 @@ final class JSONStreamWriter {
         try state.check()
         let stream = JSONStreamWriter(options: options, state: state, seed: seed)
         defer {
-            state.releaseSpareEncoders()
+            state.endSpareEncoders()
         }
         let root = JSONStreamEncoder(stream: stream)
         try root.encode(value)
