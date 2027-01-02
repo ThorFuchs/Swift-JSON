@@ -1,6 +1,6 @@
 # Command-line workflows
 
-The `swift-json` executable, introduced in 1.5.0, accompanies fifteen libraries in 2.2.0. It uses the
+The `swift-json` executable, introduced in 1.5.0, accompanies sixteen libraries in 2.3.0. It uses the
 same exact decimal/scalar model, strict grammar, explicit offline schema resources
 and finite cumulative limits. It has no network provider, shell filter or universal
 jq compatibility claim.
@@ -53,8 +53,8 @@ Download `swift-json-VERSION-SYSTEM.tar.gz` and its `.sha256` file from the
 `macos-arm64`, `linux-arm64` or `linux-x86_64`:
 
 ```sh
-name=swift-json-2.2.0-linux-x86_64
-base=https://github.com/ThorFuchs/Swift-JSON/releases/download/2.2.0
+name=swift-json-2.3.0-linux-x86_64
+base=https://github.com/ThorFuchs/Swift-JSON/releases/download/2.3.0
 curl -fLO "$base/$name.tar.gz" -O "$base/$name.tar.gz.sha256"
 sha256sum -c "$name.tar.gz.sha256"          # macOS: shasum -a 256 -c
 mkdir -p ~/.local/opt ~/.local/bin           # any directories you like
@@ -82,7 +82,7 @@ ln -s ~/.local/opt/$name/bin/swift-json ~/.local/bin/swift-json
 
 Development main and a versioned release candidate are distinct sources. Read
 `--version` and `--version --json` from the selected checkout. Release
-2.2.0 reports `2.2.0` with
+2.3.0 reports `2.3.0` with
 a separate generated source identity. The distinct RFC 9535 `jsonpath` command
 shipped in 1.12.0; it is absent from the published 1.11.0 tag.
 Use `swift-json jsonpath QUERY [INPUT]` for ordered normalized path/value NDJSON

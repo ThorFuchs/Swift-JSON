@@ -33,6 +33,15 @@ what comes next: [roadmap](Documentation/ReleaseRoadmap.md).
 
 ## What's new
 
+Swift-JSON 2.3 ([release notes](Documentation/ReleaseNotes/2.3.0.md)):
+
+- **CBOR.** The new product JSONCBOR reads, writes and converts CBOR (RFC 8949) with exact
+  numbers and has `Codable` coders; `swift-json cbor` does the same for files.
+- **Strict schemas.** `JSONStrictSchema` rewrites a schema for services that demand every
+  property, such as OpenAI's strict output, and turns the answer back.
+- **No resource bundle.** Schema validation no longer needs a bundle next to the program,
+  and the first compile of a schema does less work.
+
 Swift-JSON 2.2 ([release notes](Documentation/ReleaseNotes/2.2.0.md)):
 
 - **Schemas from data.** `JSONSchemaInference.infer(from:)` and `swift-json schema infer`
@@ -191,9 +200,9 @@ Swift: [install it](Documentation/CLI.md#install-without-swift-21).
 
 Add `JSONStreaming`, `JSONPatch`, `JSONRendering`, `JSONBridges`,
 `JSONSchemaExamples`, `JSONInspection`, `JSONTransform`, `JSONValueDSL`,
-`JSONSchemaDSL`, `JSONFoundationModels`, `JSONCommands` or (2.2) `JSONCodeGen` in the same way when needed. A local checkout can use
+`JSONSchemaDSL`, `JSONFoundationModels`, `JSONCommands`, (2.2) `JSONCodeGen` or (2.3) `JSONCBOR` in the same way when needed. A local checkout can use
 `.package(path: "../Swift-JSON")`. The requirement above accepts compatible 2.x
-releases from 2.0.0; require `from: "2.2.0"` when you use the 2.2 additions, and `exact: "2.2.0"` when reproducing this release.
+releases from 2.0.0; require `from: "2.3.0"` when you use the 2.3 additions, and `exact: "2.3.0"` when reproducing this release.
 Select `.product(name: "JSONPath", package: "swift-json")` for RFC 9535 queries; see the
 [independent JSONPath consumer](Tools/JSONPathQualification).
 See the [core consumer](Examples/Consumer) for a complete buildable manifest.
@@ -699,17 +708,18 @@ Browse the [public documentation site](https://thorfuchs.github.io/Swift-JSON/):
 [JSONValueDSL](https://thorfuchs.github.io/Swift-JSON/JSONValueDSL/documentation/jsonvaluedsl/),
 [JSONSchemaDSL](https://thorfuchs.github.io/Swift-JSON/JSONSchemaDSL/documentation/jsonschemadsl/),
 [JSONFoundationModels](https://thorfuchs.github.io/Swift-JSON/JSONFoundationModels/documentation/jsonfoundationmodels/),
-[JSONCommands](https://thorfuchs.github.io/Swift-JSON/JSONCommands/documentation/jsoncommands/) and
-[JSONCodeGen](https://thorfuchs.github.io/Swift-JSON/JSONCodeGen/documentation/jsoncodegen/).
+[JSONCommands](https://thorfuchs.github.io/Swift-JSON/JSONCommands/documentation/jsoncommands/),
+[JSONCodeGen](https://thorfuchs.github.io/Swift-JSON/JSONCodeGen/documentation/jsoncodegen/) and
+[JSONCBOR](https://thorfuchs.github.io/Swift-JSON/JSONCBOR/documentation/jsoncbor/).
 The site documents the latest stable release and publishes only after the complete required Native CI matrix passes.
-For the exact 2.2.0 interface, use its
-[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.2.0/Sources)
-or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.2.0/Swift-JSON-2.2.0-DocC.tar.gz)
-and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.2.0/Swift-JSON-2.2.0-DocC.MANIFEST.sha256).
+For the exact 2.3.0 interface, use its
+[tagged source documentation](https://github.com/ThorFuchs/Swift-JSON/tree/2.3.0/Sources)
+or download the [compiled DocC archive](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.3.0/Swift-JSON-2.3.0-DocC.tar.gz)
+and [documentation manifest](https://github.com/ThorFuchs/Swift-JSON/releases/download/2.3.0/Swift-JSON-2.3.0-DocC.MANIFEST.sha256).
 Historical preparation receipts retain their original scope.
 
 The [documentation index](Documentation/README.md) links the behavior contracts.
-Release 2.2.0 includes sixteen catalogs: fifteen library references and the
+Release 2.3.0 includes seventeen catalogs: sixteen library references and the
 [shared JSONDSLCore structure reference](https://thorfuchs.github.io/Swift-JSON/JSONDSLCore/documentation/jsondslcore/).
 They provide public API references, focused guides, parameter descriptions and
 failure contracts, compiled from native Swift public symbol graphs.
@@ -755,7 +765,7 @@ inputs retain their applicable [notices](NOTICE), [third-party notices](THIRD_PA
 
 ## Command-line tool (released in 1.5.0)
 
-`swift-json` accompanies the fifteen libraries in 2.2.0. It provides strict
+`swift-json` accompanies the sixteen libraries in 2.3.0. It provides strict
 formatting, validation, Pointer selection, staged
 Patch and qualified HTML/text/Markdown rendering. See the [CLI plan](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Plan.md)
 and [foundation contract](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Foundation.md)
@@ -776,7 +786,7 @@ swift build -c release --product swift-json
 
 ### Run exact pull queries
 
-Release 2.2.0 has fifteen libraries plus the executable, with no external root
+Release 2.3.0 has sixteen libraries plus the executable, with no external root
 dependencies. Build the selected source version
 with Swift 6.2+ (`swift build -c release --product swift-json`), or use
 `swift run swift-json help`. Native qualification requires a macOS/SDK 27+ host.
@@ -799,7 +809,7 @@ See the [CLI reference](Documentation/Architecture/Release1.4/CLIReference.md),
 [acceptance ledger](https://github.com/ThorFuchs/Swift-JSON/blob/b6dfadf9de8653a3a5cb6ad44199d566f0232b3d/Documentation/Architecture/Release1.4/Acceptance.json).
 The frozen 1.5.0 CLI reports `1.4.0-dev` and revision `unknown`, as disclosed in
 its release notes. Version 1.10.0 reports `1.10.0` and a
-deterministic source digest. Release 2.2.0 reports `2.2.0`
+deterministic source digest. Release 2.3.0 reports `2.3.0`
 with its own regenerated source digest; see the [CLI guide](Documentation/CLI.md).
 Versioned release assets identify the exact qualified platform and source scope.
 

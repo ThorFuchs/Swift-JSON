@@ -1,6 +1,6 @@
 # ADR 0027: Rewriting optional properties for strict schemas
 
-- Status: proposed
+- Status: accepted for 2.3.0
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0025: Built-in meta-schemas compiled into the library
 
-- Status: proposed for 2.3
+- Status: accepted for 2.3.0
 
 ## Context
 
