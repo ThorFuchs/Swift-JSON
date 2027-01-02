@@ -19,6 +19,8 @@ package struct JSONBufferWriter: ~Copyable {
     private let boundedScratch: Bool
     /// RFC 8785 mode: UTF-16 key order, short escapes and ECMAScript numbers.
     private let canonical: JSONCanonicalWriter.NumberPolicy?
+    /// The trees behind the placeholders of a streamed document, while it is finished.
+    private var detached: [JSONDetachedEncoding] = []
     private static let flushThreshold = 1 << 14
 
     /// - Parameter countsOutput: `false` for scratch bytes that a caller transforms
@@ -90,7 +92,7 @@ package struct JSONBufferWriter: ~Copyable {
     /// them: writes the detached trees into their placeholders and charges the output,
     /// failing at the first byte beyond the ceiling as `flush` does.
     consuming func finish(detached: [JSONDetachedEncoding], meter: inout JSONWorkMeter) throws -> [UInt8] {
-        if !detached.isEmpty { try expand(detached, meter: &meter) }
+        if !detached.isEmpty { self.detached = detached; try expand(detached, meter: &meter) }
         try flush(meter: &meter)
         let count = UInt64(bytes.count), fits = Self.headroom(meter, .outputBytes)
         if count <= fits { try meter.charge(.outputBytes, count) }
@@ -166,6 +168,7 @@ package struct JSONBufferWriter: ~Copyable {
         case slots([JSONEncodingSlot], next: Int, depth: Int)
         case scalars(JSONEncodingScalarArray, depth: Int)
         case members(EncodedMembers, next: Int, depth: Int)
+        case written([UInt8], next: Int)
     }
     private enum Item {
         case json(JSON)
@@ -218,6 +221,10 @@ package struct JSONBufferWriter: ~Copyable {
                         stack.append(.scalars(values, depth: depth))
                     }
                     try flushIfNeeded(meter: &meter)
+                    continue
+                case .slot(.written(let source)):
+                    try meter.retain(JSONLogicalWeights.frame)
+                    stack.append(.written(source, next: 0))
                     continue
                 case .slot(.box(let box)):
                     switch box.storage {
@@ -296,6 +303,23 @@ package struct JSONBufferWriter: ~Copyable {
                 if options.indentation != nil { try appendByte(32, meter: &meter) }
                 stack.append(.object(members, next: next + 1, depth: level))
                 pending = .json(members[next].value); depth = level + 1
+            case .written(let source, var next):
+                let quantum = Int(meter.limits[.cancellationQuantum])
+                while next < source.count {
+                    let end = next + min(quantum, source.count - next)
+                    let mark = source[next..<end].firstIndex(of: 0) ?? end
+                    try meter.work(UInt64(mark - next) + 1)
+                    try reserveScratch(mark - next, meter: &meter)
+                    bytes.append(contentsOf: source[next..<mark])
+                    next = mark
+                    if mark < end {
+                        let tree = detached[JSONDetachedEncoding.index(in: source, at: mark)]
+                        stack.append(.written(source, next: mark + JSONDetachedEncoding.placeholderSize))
+                        pending = .slot(.box(tree.box)); depth = tree.depth
+                        break
+                    }
+                }
+                if pending == nil { try meter.release(JSONLogicalWeights.frame); try flushIfNeeded(meter: &meter) }
             case .scalars(let values, let level):
                 for index in 0..<values.count {
                     if index > 0 { try appendByte(44, meter: &meter) }
@@ -418,41 +442,49 @@ package struct JSONBufferWriter: ~Copyable {
         let utf8 = text.utf8
         try options.interoperability.admit(text: utf8, meter: &meter)
         try appendByte(34, meter: &meter)
-        let quantum = Int(meter.limits[.cancellationQuantum])
-        var cursor = utf8.startIndex
-        while cursor < utf8.endIndex {
-            let end = utf8.index(cursor, offsetBy: quantum, limitedBy: utf8.endIndex) ?? utf8.endIndex
-            let block = utf8[cursor..<end], count = block.count
-            try meter.work(UInt64(count))
-            try reserveScratch(count, meter: &meter)
-            let start = bytes.count
-            bytes.append(contentsOf: block)
-            let stop = bytes.count
-            var index = JSONSWAR.unescapedRun(bytes, from: start, end: stop)
-            while index < stop {
-                let byte = bytes[index]
-                if byte < 32 || byte == 34 || byte == 92 { break }
-                index += 1
+        let quantum = Int(meter.limits[.cancellationQuantum]), count = utf8.count
+        if count <= quantum {
+            if count > 0 { try quotedBlock(utf8, count: count, meter: &meter) }
+        } else {
+            var cursor = utf8.startIndex
+            while cursor < utf8.endIndex {
+                let end = utf8.index(cursor, offsetBy: quantum, limitedBy: utf8.endIndex) ?? utf8.endIndex
+                let block = utf8[cursor..<end]
+                try quotedBlock(block, count: block.count, meter: &meter)
+                cursor = end
             }
-            if index < stop {
-                bytes.removeLast(stop - index)
-                // Bound the escape loop to this already admitted chunk.
-                try meter.work(UInt64(stop - index))
-                for byte in block.dropFirst(index - start) {
-                    switch byte {
-                    case 34, 92:
-                        try reserveScratch(2, meter: &meter)
-                        bytes.append(92); bytes.append(byte)
-                    case 0...31:
-                        try reserveScratch(6, meter: &meter)
-                        bytes.append(contentsOf: [92, 117, 48, 48, Self.hex[Int(byte >> 4)], Self.hex[Int(byte & 15)]])
-                    default: try appendByte(byte, meter: &meter)
-                    }
-                }
-            }
-            cursor = end
         }
         try appendByte(34, meter: &meter)
+    }
+    /// Appends at most one cancellation quantum of a string's bytes.
+    @inline(__always)
+    private mutating func quotedBlock(_ block: some Collection<UInt8>, count: Int, meter: inout JSONWorkMeter) throws {
+        try meter.work(UInt64(count))
+        try reserveScratch(count, meter: &meter)
+        let start = bytes.count
+        bytes.append(contentsOf: block)
+        let stop = bytes.count
+        var index = JSONSWAR.unescapedRun(bytes, from: start, end: stop)
+        while index < stop {
+            let byte = bytes[index]
+            if byte < 32 || byte == 34 || byte == 92 { break }
+            index += 1
+        }
+        guard index < stop else { return }
+        bytes.removeLast(stop - index)
+        // Bound the escape loop to this already admitted chunk.
+        try meter.work(UInt64(stop - index))
+        for byte in block.dropFirst(index - start) {
+            switch byte {
+            case 34, 92:
+                try reserveScratch(2, meter: &meter)
+                bytes.append(92); bytes.append(byte)
+            case 0...31:
+                try reserveScratch(6, meter: &meter)
+                bytes.append(contentsOf: [92, 117, 48, 48, Self.hex[Int(byte >> 4)], Self.hex[Int(byte & 15)]])
+            default: try appendByte(byte, meter: &meter)
+            }
+        }
     }
     private static let hex: [UInt8] = Array("0123456789abcdef".utf8)
 

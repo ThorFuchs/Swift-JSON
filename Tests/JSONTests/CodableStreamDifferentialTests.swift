@@ -774,3 +774,102 @@ private let codings: [JSONCodingOptions] = [
     probe.kept = []
     #expect(probe.state == nil)
 }
+
+/// Random encodes that keep every encoder and container they see and use them at any
+/// later time: while inner values encode, after they ended, and repeatedly. The stream
+/// must write what the tree writes, also when the caller swallows errors.
+private final class Wanderer: Encodable {
+    final class Handles {
+        var generator: SplitMix
+        var steps: Int
+        var keyed: [KeyedEncodingContainer<JSONCodingKey>] = [], unkeyed: [any UnkeyedEncodingContainer] = [], encoders: [any Encoder] = []
+        var seen: [String] = []
+        init(seed: UInt64) { generator = .init(state: seed); steps = 24 }
+        func pick(_ count: Int) -> Int { Int(generator.next() % UInt64(count)) }
+    }
+    struct SplitMix {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9; z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+    static let names = ["a", "b", "q\"\\,[", "é", "e\u{301}", "\u{1},}", "super", "long name, with: {punctuation}"]
+    let handles: Handles
+    init(_ handles: Handles) { self.handles = handles }
+
+    func encode(to encoder: any Encoder) throws {
+        handles.encoders.append(encoder)
+        switch handles.pick(8) {
+        case 0: var c = encoder.singleValueContainer(); try c.encode(handles.pick(100))
+        case 1: var c = encoder.singleValueContainer(); try c.encode(self)
+        case 2: break
+        case 3, 4: handles.unkeyed.append(encoder.unkeyedContainer())
+        default: handles.keyed.append(encoder.container(keyedBy: JSONCodingKey.self))
+        }
+        for _ in 0..<1 + handles.pick(5) { try step() }
+    }
+    private func step() throws {
+        guard handles.steps > 0 else { return }
+        handles.steps -= 1
+        do {
+            if handles.pick(3) > 0, !handles.keyed.isEmpty { try keyed() }
+            else if handles.pick(4) > 0, !handles.unkeyed.isEmpty { try unkeyed() }
+            else {
+                let encoder = handles.encoders[handles.pick(handles.encoders.count)]
+                handles.seen.append(encoder.codingPath.map(\.stringValue).joined(separator: "/"))
+                var c = encoder.singleValueContainer(); try c.encode("late")
+            }
+        } catch {
+            handles.seen.append(error is EncodingError ? "coding" : "\(error)")
+            if handles.pick(4) == 0 { throw error }
+        }
+    }
+    private func keyed() throws {
+        // Usually the newest, so that deep and ordinary orders both occur.
+        let index = handles.pick(2) == 0 ? handles.keyed.count - 1 : handles.pick(handles.keyed.count)
+        var c = handles.keyed[index]
+        let key = JSONCodingKey(Self.names[handles.pick(Self.names.count)])
+        switch handles.pick(12) {
+        case 0: try c.encodeNil(forKey: key)
+        case 1: try c.encode(Self.names[handles.pick(Self.names.count)], forKey: key)
+        case 2: try c.encode([1.5, -0.0], forKey: key)
+        case 3: try c.encode(["x,", "]"], forKey: key)
+        case 4: handles.keyed.append(c.nestedContainer(keyedBy: JSONCodingKey.self, forKey: key))
+        case 5: handles.unkeyed.append(c.nestedUnkeyedContainer(forKey: key))
+        case 6: handles.encoders.append(handles.pick(2) == 0 ? c.superEncoder() : c.superEncoder(forKey: key))
+        case 7: try c.encode(Int8(handles.pick(99)), forKey: key)
+        default: try c.encode(Wanderer(handles), forKey: key)
+        }
+    }
+    private func unkeyed() throws {
+        let index = handles.pick(2) == 0 ? handles.unkeyed.count - 1 : handles.pick(handles.unkeyed.count)
+        var c = handles.unkeyed[index]
+        handles.seen.append("\(c.count)")
+        switch handles.pick(9) {
+        case 0: try c.encodeNil()
+        case 1: try c.encode(Self.names[handles.pick(Self.names.count)])
+        case 2: try c.encode(0.25)
+        case 3: handles.keyed.append(c.nestedContainer(keyedBy: JSONCodingKey.self))
+        case 4: handles.unkeyed.append(c.nestedUnkeyedContainer())
+        case 5: handles.encoders.append(c.superEncoder())
+        default: try c.encode(Wanderer(handles))
+        }
+    }
+}
+@Test func keptEncodersAndContainersWriteLikeTheTree() throws {
+    var written = 0
+    for seed in 0..<UInt64(6000) {
+        let options = writings[Int(seed) % writings.count]
+        let a = Wanderer.Handles(seed: seed), b = Wanderer.Handles(seed: seed)
+        let expected = outcome { try tree(Wanderer(a), options, .init()) }
+        let actual = outcome { try stream(Wanderer(b), options, .init()) }
+        #expect(actual == expected, "seed \(seed)")
+        #expect(a.seen == b.seen, "seed \(seed)")
+        if case .success = expected { written += 1 }
+        if actual != expected || a.seen != b.seen { break }
+    }
+    #expect(written > 1000)
+}
