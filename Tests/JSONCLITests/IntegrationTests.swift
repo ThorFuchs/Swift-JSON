@@ -156,7 +156,7 @@ private func integrationDirectory() throws -> URL {
 
 @Test func cliVersionIsDeterministicAndNeedsNoRepositoryOrInput() throws {
     let metadata = try JSONParser().parse(CLIHelp.versionJSON)
-    #expect(try metadata.requiredMember("version") == .string("2.2.0"))
+    #expect(try metadata.requiredMember("version") == .string("2.3.0"))
     #expect(try metadata.requiredMember("revisionKind") == .string("source-sha256"))
     let revision = try #require(try metadata.requiredMember("revision").stringValue)
     #expect(revision.hasPrefix("sha256:") && revision.utf8.count == 71)
