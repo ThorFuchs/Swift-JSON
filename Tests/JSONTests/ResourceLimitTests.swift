@@ -25,7 +25,7 @@ func inclusiveAdmission(attempt: UInt64) throws {
 }
 
 @Test func overflowIsStructured() throws {
-    let meter = try JSONWorkMeter(limits: .balanced, domain: .core)
+    var meter = try JSONWorkMeter(limits: .balanced, domain: .core)
     do {
         _ = try meter.adding(.nodes, UInt64.max, 1)
         Issue.record("Overflow must throw")
@@ -151,7 +151,7 @@ private final class OwnedCancellationProgress: Sendable {
             for (profile,column) in [(JSONLimits.conservative,"conservative"),(JSONLimits.balanced,"balanced"),(JSONLimits.offline,"offline")] {
                 let limit = try #require(fields[column]?.numberValue).integer(as: UInt64.self)
                 #expect(profile[metric] == limit && limit > 0 && limit < UInt64.max && (!metric.requiresIntCapacity || limit < UInt64(Int.max)))
-                let meter = try JSONWorkMeter(limits: profile,domain: .core)
+                var meter = try JSONWorkMeter(limits: profile,domain: .core)
                 #expect(try meter.adding(metric,limit-1,1) == limit)
                 do { _ = try meter.adding(metric,limit,1); Issue.record("Inclusive ceiling exceeded: \(name)") }
                 catch let failure as JSONFailure { #expect(failure.category == .resource && failure.resource?.metric == metric && failure.resource?.attemptedUsage == limit+1) }

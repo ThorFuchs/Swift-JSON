@@ -40,6 +40,23 @@ package struct JSONExactKeyIndex: Sendable {
         if compared > 0 { try meter.work(compared) }
         return nil
     }
+    /// For an encoding object, the linear entries already live in its member
+    /// array. Their positions are their indices; a promoted table owns entries
+    /// normally. Keep the same probes and work charges as the owned index.
+    package func findBorrowingLinear(_ key: JSONKey, keyAt: (Int) -> JSONKey, meter: inout JSONWorkMeter) throws -> Int? {
+        if !table.isEmpty { return try slot(key, in: table, meter: &meter).1 }
+        let mask = fingerprintMask, fingerprint = key.fingerprint & mask
+        var compared: UInt64 = 0
+        for position in 0..<count {
+            let previous = keyAt(position)
+            compared &+= 1
+            guard previous.fingerprint & mask == fingerprint else { continue }
+            try meter.work(compared); compared = 0
+            if try JSONComparison.textEquals(previous.string, key.string, meter: &meter) { return position }
+        }
+        if compared > 0 { try meter.work(compared) }
+        return nil
+    }
     package func find(_ key: JSONKey) -> Int? {
         if table.isEmpty { return linear.first { $0.key == key }?.position }
         var index = Int(key.fingerprint & fingerprintMask & UInt64(table.count - 1))
@@ -65,6 +82,20 @@ package struct JSONExactKeyIndex: Sendable {
     }
     /// Inserts a key that `find` just reported absent, without probing for it again.
     package mutating func insertAbsent(_ key: JSONKey, position: Int, meter: inout JSONWorkMeter) throws {
+        try insertAbsent(key, position: position, borrowingLinear: false, keyAt: { _ in
+            preconditionFailure("Owned linear index")
+        }, meter: &meter)
+    }
+    /// The caller inserts in member order and supplies the existing keys until
+    /// promotion. Linear capacity is still charged exactly as before, so this
+    /// removes an allocation without changing quota or failure behavior.
+    package mutating func insertAbsentBorrowingLinear(_ key: JSONKey, position: Int, keyAt: (Int) -> JSONKey,
+                                                      meter: inout JSONWorkMeter) throws {
+        precondition(position == count)
+        try insertAbsent(key, position: position, borrowingLinear: true, keyAt: keyAt, meter: &meter)
+    }
+    private mutating func insertAbsent(_ key: JSONKey, position: Int, borrowingLinear: Bool, keyAt: (Int) -> JSONKey,
+                                       meter: inout JSONWorkMeter) throws {
         try meter.require(.objectMembers, UInt64(count) + 1)
         let entry = Entry(key: key, position: position)
         if count < 31 {
@@ -78,11 +109,12 @@ package struct JSONExactKeyIndex: Sendable {
                 catch { try meter.release(nextBytes); throw error }
                 // The logical capacity doubles from 1; storage starts at 8 entries so
                 // small objects do not reallocate at 1, 2 and 4.
-                if linear.capacity < next { linear.reserveCapacity(max(next, 8)) }
+                if !borrowingLinear, linear.capacity < next { linear.reserveCapacity(max(next, 8)) }
                 try meter.release(retainedBytes)
                 capacity = next
             } else { try meter.work() }
-            linear.append(entry); count += 1
+            if !borrowingLinear { linear.append(entry) }
+            count += 1
             return
         }
         if table.isEmpty || count >= table.count / 2 {
@@ -95,7 +127,8 @@ package struct JSONExactKeyIndex: Sendable {
             do {
                 for _ in 0..<next { try meter.work(); replacement.append(nil) }
                 if table.isEmpty {
-                    for previous in linear {
+                    for position in 0..<count {
+                        let previous = borrowingLinear ? Entry(key: keyAt(position), position: position) : linear[position]
                         let index = try slot(previous.key, in: replacement, meter: &meter).0
                         try meter.work(); replacement[index] = previous
                     }

@@ -112,13 +112,12 @@ public struct JSONCodablePayload: Sendable, Codable {
     /// - Parameter encoder: The enclosing coder, whose callbacks are outside owned work caps.
     /// - Throws: Coder errors, resource/configuration failure or cancellation.
     public func encode(to encoder: any Encoder) throws {
-        let native = encoder as? JSONNativeEncoder
-        if let native {
-            try native.state.meter.restrict(to: .balanced)
-            let (text, reservation) = try encoded(meter: &native.state.meter)
-            do { try encodeFields(text, to: encoder); try native.state.check() }
-            catch { try native.state.meter.release(reservation); throw error }
-            try native.state.meter.release(reservation)
+        if let state = (encoder as? JSONNativeEncoder)?.state ?? (encoder as? JSONStreamEncoder)?.state {
+            try state.meter.restrict(to: .balanced)
+            let (text, reservation) = try encoded(meter: &state.meter)
+            do { try encodeFields(text, to: encoder); try state.check() }
+            catch { try state.meter.release(reservation); throw error }
+            try state.meter.release(reservation)
         } else {
             var local = try JSONWorkMeter(limits: .balanced, domain: .coding)
             let (text, reservation) = try encoded(meter: &local)

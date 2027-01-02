@@ -178,13 +178,13 @@ public struct JSONCompositionScope: ~Copyable {
         let original = scope.state.context.meter.continuation
         do {
             let result = try body(scope)
-            try original.check(scope.state.context.meter)
+            try original.check(&scope.state.context.meter)
             let statistics = try scope.withMeter { try $0.compositionStatistics() }
-            try original.check(scope.state.context.meter)
+            try original.check(&scope.state.context.meter)
             return .init(result: result, statistics: statistics)
         } catch {
             // A caller error cannot conceal an earlier native terminal failure or substitution.
-            try original.check(scope.state.context.meter)
+            try original.check(&scope.state.context.meter)
             throw error
         }
     }

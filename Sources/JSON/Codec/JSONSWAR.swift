@@ -59,6 +59,28 @@
         }
     }
 
+    /// A seeded 64-bit fingerprint of `bytes[start..<end]`, eight bytes per step.
+    /// It only selects candidates; callers compare the bytes of every hit.
+    @inline(__always)
+    package static func fingerprint(_ bytes: [UInt8], from start: Int, to end: Int, seed: UInt64) -> UInt64 {
+        precondition(start >= 0 && start <= end && end <= bytes.count)
+        return bytes.withUnsafeBytes { raw in
+            var hash = seed ^ UInt64(truncatingIfNeeded: end &- start), index = start
+            @inline(__always) func mix(_ word: UInt64) {
+                hash = (hash ^ word) &* 0x9E37_79B9_7F4A_7C15
+                hash ^= hash >> 32
+            }
+            while index &+ 8 <= end {
+                mix(unsafe raw.loadUnaligned(fromByteOffset: index, as: UInt64.self))
+                index &+= 8
+            }
+            var tail: UInt64 = 0
+            while index < end { tail = tail << 8 | UInt64(unsafe raw[index]); index &+= 1 }
+            mix(tail)
+            return hash
+        }
+    }
+
     /// The end of the leading whole blocks of eight spaces from `start`.
     @inline(__always)
     package static func spaceRun(_ bytes: [UInt8], from start: Int) -> Int {
