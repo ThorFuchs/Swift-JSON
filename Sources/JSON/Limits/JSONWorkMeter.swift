@@ -58,6 +58,8 @@ package struct JSONWorkMeter: ~Copyable {
     private let ceilings: JSONLedger
     private let health: JSONMeterHealth
     private let trackAcceptedCapacities: Bool
+    /// False only for the unmetered conveniences, which have no way to report a cancellation.
+    private let observesCancellation: Bool
     package private(set) var domain: JSONOperationDomain { didSet { facts = DomainFacts(domain) } }
     /// The domain, classified once: it is an open string-backed value, and comparing
     /// strings on every charge cost more than the charge itself.
@@ -87,7 +89,15 @@ package struct JSONWorkMeter: ~Copyable {
         // throwing checks, so failure never destroys a partially initialized meter.
         self.init(validatedLimits: limits, domain: domain, trackAcceptedCapacities: trackAcceptedCapacities)
     }
-    private init(validatedLimits limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool) {
+    /// The meter of a non-throwing convenience such as a literal or `intValue`: offline
+    /// limits, and no cancellation checks. The caller cannot throw, so a cancelled task
+    /// would otherwise turn a valid value into a trap or into nil.
+    package init(convenience domain: JSONOperationDomain) {
+        self.init(validatedLimits: .offline, domain: domain, trackAcceptedCapacities: false, observesCancellation: false)
+    }
+    private init(validatedLimits limits: JSONLimits, domain: JSONOperationDomain, trackAcceptedCapacities: Bool,
+                 observesCancellation: Bool = true) {
+        self.observesCancellation = observesCancellation
         health = JSONMeterHealth()
         self.limits = limits; self.domain = domain; facts = DomainFacts(domain)
         self.trackAcceptedCapacities = trackAcceptedCapacities || domain == .coding
@@ -109,7 +119,7 @@ package struct JSONWorkMeter: ~Copyable {
         if let failure = health.failure { throw failure }
         do {
             checkpointObserver?(used(.workUnits))
-            try JSONFailure.checkCancellation()
+            if observesCancellation { try JSONFailure.checkCancellation() }
         } catch { health.failure = error; throw error }
     }
     package func used(_ metric: JSONResourceMetric) -> UInt64 { counters[metric.index] }

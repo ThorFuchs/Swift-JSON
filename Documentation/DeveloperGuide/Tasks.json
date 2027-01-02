@@ -515,6 +515,25 @@
         "JSONCodeGen"
       ],
       "marker": "DX-A generate-swift-types PASS"
+    },
+    {
+      "id": "read-cbor",
+      "owner": "JSONCBOR",
+      "tier": "Everyday",
+      "title": "Read and write CBOR",
+      "description": "Encode a Codable model with integer keys, look into the item and keep a JSON number exact.",
+      "boundary": "One item in memory: CBOR sequences and streaming are not covered. Converting to JSON refuses bytes, most tags and non-text keys unless the options choose a substitute.",
+      "guide": "WorkingWithCBOR",
+      "target": "GuideReadCbor",
+      "imports": [
+        "JSON",
+        "JSONCBOR"
+      ],
+      "products": [
+        "JSON",
+        "JSONCBOR"
+      ],
+      "marker": "DX-A read-cbor PASS"
     }
   ]
 }

@@ -1,16 +1,27 @@
 {
   "schema_version": 1,
-  "kit_version": "0.5.0",
+  "kit_version": "0.6.0",
   "validated_library": {
-    "version": "1.12.1",
-    "commit": "1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de",
-    "tree": "963a2a1da796b5ef8f035f764de7b8aca94a4ce5",
+    "version": "2.2.0",
+    "commit": "1423940e2651737b601f52d991e07546a9546650",
+    "tree": "bbb0d81d5c13a79711faa6c9102b40e0de2e9e67",
     "repository": "https://github.com/ThorFuchs/Swift-JSON.git"
   },
+  "validated_macros": {
+    "version": "2.1.0",
+    "commit": "fd738c9aa6b4ed40d5d233acdb9502bb49088d36",
+    "tree": "7f1a85c754de750df2ad2ca3624e187d8d99b543",
+    "repository": "https://github.com/ThorFuchs/Swift-JSON-Macros.git",
+    "products": [
+      "JSONMacros",
+      "JSONPathMacros",
+      "JSONSchemaMacros"
+    ]
+  },
   "baseline": {
-    "swift_tools_compiler": "6.4+",
+    "swift_tools_compiler": "6.2+",
     "swift_language_mode": "6",
-    "apple_deployment": "macOS 15+; iOS/iPadOS 18+ (compile-time evidence below 27)",
+    "apple_deployment": "macOS 15+, iOS/iPadOS 18+, tvOS 18+, watchOS 11+, visionOS 2+ (compile-time evidence below 27)",
     "apple_development": "Xcode 27 / macOS 27 SDK",
     "linux": "separately qualified 64-bit Ubuntu 24.04/glibc",
     "wasi": "separately qualified full-language wasm32-unknown-wasip1 core scope"
@@ -21,14 +32,16 @@
     "JSONSchemaExamples",
     "JSONStreaming",
     "JSONPatch",
-    "JSONHTML",
+    "JSONRendering",
     "JSONBridges",
-    "JSONNavigation",
     "JSONInspection",
     "JSONTransform",
     "JSONValueDSL",
     "JSONSchemaDSL",
-    "JSONPath"
+    "JSONPath",
+    "JSONFoundationModels",
+    "JSONCommands",
+    "JSONCodeGen"
   ],
   "cli": "swift-json",
   "later_versions_validated_by_this_kit": false,
@@ -40,55 +53,55 @@
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONParser.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONParser.swift",
-          "sha256": "8c63a7a114a91fbaf2f1387202f1b653d1f1b700d8d3220302d03ff5547eb30a"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONParser.swift",
+          "sha256": "f75bfb39d043bf9f187a4d2c5b4cf86828952ad4645a791b71b47915d2d9a99e"
         },
         {
           "path": "Sources/JSON/Codec/JSONWriter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONWriter.swift",
-          "sha256": "c2c7468a2c5a637b2659611f4506333963d5a8f25d1bdb7a502cec595be9de60"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONWriter.swift",
+          "sha256": "b4b2be46c201f94ab4dbff1def5a40c9fccf4624488f71cf92b4ef982017040e"
         },
         {
           "path": "Sources/JSON/Documentation.docc/QuickEntryPoints.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Documentation.docc/QuickEntryPoints.md",
-          "sha256": "5f5f1520b50a711b25f823264065993bd8d8a38caf4811bb49481eab44659797"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/QuickEntryPoints.md",
+          "sha256": "a0512c12b9ba283a90bd2dccfcacf86a7429d1cd5e1ca1c49459f2ed2702d349"
         },
         {
           "path": "Sources/JSON/Value/JSON.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Value/JSON.swift",
-          "sha256": "25ffc8de088d856c4024000c0f15a26ab83166d0fbd2c76eae6ff3ae7cddf85d"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Value/JSON.swift",
+          "sha256": "582a623dd9db74d3995819f3604a11a888d1ab6bf38fe2a3dcf88626dac795af"
         },
         {
           "path": "Sources/JSON/Value/JSONObject.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Value/JSONObject.swift",
-          "sha256": "a418915f32a4c17cc1ebec6f21ae2e53c955e294e209cdfa130704dd4c14a9db"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Value/JSONObject.swift",
+          "sha256": "6a12cc1f6efe6d8ce5a193aee68b1752190123944d79b770882028860f7296ed"
         },
         {
           "path": "Sources/JSON/Reading/JSONReadCursor.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Reading/JSONReadCursor.swift",
-          "sha256": "ba7d5e87becf06c51012997e8830c2ebbf5d545f7bea61cd284b0bfa9c82b22f"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Reading/JSONReadCursor.swift",
+          "sha256": "eb9992c35b3ee26fcd81e5572419d7145534a43c4764ae15942d5524d662f236"
         }
       ]
     },
     {
-      "id": "native-bridge",
+      "id": "native-numbers",
       "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "marker": "// RECIPE native-bridge",
+      "marker": "// RECIPE native-numbers",
       "sources": [
         {
-          "path": "Sources/JSONBridges/DoubleConversions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONBridges/DoubleConversions.swift",
-          "sha256": "619da122f2b420873c1f5ead454bbc188bc16769c451ac4af6a014d48deb3ffd"
+          "path": "Sources/JSON/Number/JSONNumberConversions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumberConversions.swift",
+          "sha256": "38702d74cc930a976a1b5b40f5b3f39c509f5decc82a9fd9483365501445a242"
         },
         {
-          "path": "Sources/JSONBridges/IntegerConversions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONBridges/IntegerConversions.swift",
-          "sha256": "2023b74d6ba1482795f674bafe881989caaed48fcc6d5db54f8f0e34356dcf2a"
+          "path": "Sources/JSON/Number/JSONNumberProjections.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumberProjections.swift",
+          "sha256": "a063dc4e4619f22489bf4908d234ab88862bc31bd9b1f053e4202ce503d57840"
         },
         {
-          "path": "Sources/JSONBridges/Documentation.docc/NumericFidelity.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONBridges/Documentation.docc/NumericFidelity.md",
-          "sha256": "d86bf5742da61adeeb940f0f6bb5326cf8a50e4637d71d28f514a63aa64595dc"
+          "path": "Sources/JSON/Documentation.docc/NumericFidelity.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/NumericFidelity.md",
+          "sha256": "d8a4839bb332d56e0e52e1dca44f6c692de08b1bcd518d6be6d92e0c93104340"
         }
       ]
     },
@@ -99,27 +112,27 @@
       "sources": [
         {
           "path": "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
-          "sha256": "c5c9d5237c3c9c959db784bb690737eedefa177ae3002eb154f9c43635e2d077"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
+          "sha256": "b814e496d442adc7f8a440df136b501cea23a6162bc44686ac587ed2c9635fc2"
         },
         {
           "path": "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "sha256": "c9565c5372deb581cc5babb81f418389e4e7c57749e1be87bea0f84691ce0d5f"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+          "sha256": "1f9a8053e1d378c162dfc8be2654045d5e1381d9e64dcc4730d8f7b37b581150"
         },
         {
           "path": "Sources/JSONSchema/Output/JSONValidationResult.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Output/JSONValidationResult.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Output/JSONValidationResult.swift",
           "sha256": "f0660738bc64492243d9b59b92d8dc31a9305c618ee59db66db8da17ae055a3d"
         },
         {
           "path": "Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
-          "sha256": "6e85ae15308b9d547b6a876a7a931b17a3775083491453501ffd3c5a6bfe4ec1"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
+          "sha256": "b4fdcc459c6c656c111031cb156f5ab7cc90d0b8cd33d2955b5788bf43979cca"
         },
         {
           "path": "Sources/JSONSchema/Document/JSONSchemaRegistry.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Document/JSONSchemaRegistry.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Document/JSONSchemaRegistry.swift",
           "sha256": "2e2fff0b67e6762c48a64a58ebc880562afbc1c6147ef65521e3a5fea226e8cc"
         }
       ]
@@ -131,17 +144,17 @@
       "sources": [
         {
           "path": "Sources/JSONSchemaExamples/JSONSchemaExampleGenerator.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchemaExamples/JSONSchemaExampleGenerator.swift",
-          "sha256": "7de03913f53b1fd5604be4c6fa744aa4b8f6ae42a28d9dfd933413baf28e0317"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchemaExamples/JSONSchemaExampleGenerator.swift",
+          "sha256": "433e2581adcc648cec2e5a4d276e438d960aee1c3232faf26eb596054b7f6d86"
         },
         {
           "path": "Sources/JSONSchemaExamples/JSONSchemaExampleResult.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchemaExamples/JSONSchemaExampleResult.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchemaExamples/JSONSchemaExampleResult.swift",
           "sha256": "a252e9bde1b59269dfbafe27c4a512cc07fb980372cc9bf04a23eed537eb610e"
         },
         {
           "path": "Sources/JSONSchemaExamples/Documentation.docc/VerifiedCandidates.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchemaExamples/Documentation.docc/VerifiedCandidates.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchemaExamples/Documentation.docc/VerifiedCandidates.md",
           "sha256": "91084d313255da246a4caaa3004038c10a42319f5bdcd455be1652da03f83468"
         }
       ]
@@ -153,12 +166,12 @@
       "sources": [
         {
           "path": "Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
-          "sha256": "bc7cdffe1f41e570dfe80ea7e4c25f29671148988521df82fc5211a2d1b1648d"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
+          "sha256": "7075fce75bcc42e337b10dc32187fbcb1424fe4997248fa25d92ba982d696594"
         },
         {
           "path": "Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
           "sha256": "8dacc4ee52d968b378bd54bc7c959d222019cb1fcebbdecbb8f56b38723933de"
         }
       ]
@@ -169,19 +182,19 @@
       "marker": "// RECIPE navigation",
       "sources": [
         {
-          "path": "Sources/JSONNavigation/JSONTraversal.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONNavigation/JSONTraversal.swift",
-          "sha256": "1f2e013b488be2ccef7d12ae986e8dfc2b32e269fa063d079e90b2d6a5ff3a76"
+          "path": "Sources/JSONInspection/Navigation/JSONTraversal.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Navigation/JSONTraversal.swift",
+          "sha256": "70af7d1e646dd6b2d041d1e2f7a1b729f7b7e7f1059d7a43fdd663b4dabe5fce"
         },
         {
-          "path": "Sources/JSONNavigation/JSONTraversalTypes.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONNavigation/JSONTraversalTypes.swift",
+          "path": "Sources/JSONInspection/Navigation/JSONTraversalTypes.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Navigation/JSONTraversalTypes.swift",
           "sha256": "17f06715792e6b0c0caafd7ce884d697d3cb2dc9216e0f889aefe0ef3f0ee014"
         },
         {
-          "path": "Sources/JSONNavigation/Documentation.docc/Traversal.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONNavigation/Documentation.docc/Traversal.md",
-          "sha256": "266755bf0fa2a1a6336ccb52e435adc7b53911a44ef5255fa7629892bc9790ef"
+          "path": "Sources/JSONInspection/Documentation.docc/Traversal.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Documentation.docc/Traversal.md",
+          "sha256": "924c732ec74389813a15b066572fda39a90bc2556768009e5db42559b0b259aa"
         }
       ]
     },
@@ -192,18 +205,18 @@
       "sources": [
         {
           "path": "Sources/JSONPatch/JSONPatch.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPatch/JSONPatch.swift",
-          "sha256": "18213a4a2ae7c544bdf857973f11adc157c33ad0543db6d2db816ac4f4a3d38d"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONPatch.swift",
+          "sha256": "2b3dc15b706a69a8b74f838bf8d561271d6a76cdf82dbaf9651e027d44ca64d3"
         },
         {
           "path": "Sources/JSONPatch/JSONPatchResult.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPatch/JSONPatchResult.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONPatchResult.swift",
           "sha256": "3efdac61fa5f1e0954d092e9ea149199a29915944ad4b5f435569c530c3278e2"
         },
         {
           "path": "Sources/JSONPatch/JSONMergePatch.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPatch/JSONMergePatch.swift",
-          "sha256": "e6489707e583c0a98253b9463cf4c9949f03d8be1fd6e4b4922ae3cee3cacbdb"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONMergePatch.swift",
+          "sha256": "cef6b4b6236dacbfd80d6d59f6427916f90048134ea16452e6498d1d2141802a"
         }
       ]
     },
@@ -213,14 +226,14 @@
       "marker": "// RECIPE html",
       "sources": [
         {
-          "path": "Sources/JSONHTML/JSONHTMLRenderer.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/JSONHTMLRenderer.swift",
-          "sha256": "5ecce38aff754fe90afc2d90463bf60d98b4cf1c0990dc0c8794d06562e934d1"
+          "path": "Sources/JSONRendering/JSONHTMLRenderer.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/JSONHTMLRenderer.swift",
+          "sha256": "c350a7b93fa91ee577afe91ada848853a90c441fa619e57fa34d7754f127a4a4"
         },
         {
-          "path": "Sources/JSONHTML/Documentation.docc/FormattedRendering.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/Documentation.docc/FormattedRendering.md",
-          "sha256": "56cbae8a68471d8138b0de5061236a30abbdca768483cdcf5c2a7b5d382ee172"
+          "path": "Sources/JSONRendering/Documentation.docc/FormattedRendering.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/Documentation.docc/FormattedRendering.md",
+          "sha256": "2588ef48663360c17033bb9fcce836d13d2a34abbe8ebac6c6d19e86de450a1b"
         }
       ]
     },
@@ -231,17 +244,17 @@
       "sources": [
         {
           "path": "Sources/JSONStreaming/JSONLocatedTopLevelArraySequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/JSONLocatedTopLevelArraySequence.swift",
-          "sha256": "5885b8ece4c3daddd84919694ba68ba7c3d9597d5655525cd9ca7db7e763c5e8"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONLocatedTopLevelArraySequence.swift",
+          "sha256": "852817e6b280223fd8cc4acafe5cd66e26f6d021771807c5eacd3200a5f6c614"
         },
         {
           "path": "Sources/JSON/Document/JSONSourceMap.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Document/JSONSourceMap.swift",
-          "sha256": "7cd79a933b77edc92856f95c769611fded22ec2ae1ed83a14253acbd309da020"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Document/JSONSourceMap.swift",
+          "sha256": "54fd19d85e06e939bc8c18ecae0db87ee2c44baf722a5dbf0114ecf851688f64"
         },
         {
           "path": "Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/Documentation.docc/CompletionAndBackpressure.md",
           "sha256": "8dacc4ee52d968b378bd54bc7c959d222019cb1fcebbdecbb8f56b38723933de"
         }
       ]
@@ -253,22 +266,22 @@
       "sources": [
         {
           "path": "Sources/JSONInspection/JSONShapeInspector.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/JSONShapeInspector.swift",
-          "sha256": "809efa4e04aeba0b9537f1ba5fd371613aa3aaaa8c7270ce889db6225ea03f51"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/JSONShapeInspector.swift",
+          "sha256": "f7c1843bd3ba5bf999a2661faa384713147742983bae568a6361d341aa8b46f4"
         },
         {
           "path": "Sources/JSONInspection/JSONShapeEvidence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/JSONShapeEvidence.swift",
-          "sha256": "7399d5eaa2533c4eb12034299b7a88404ac628d35cf5b2df1e0e4392f42786ee"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/JSONShapeEvidence.swift",
+          "sha256": "565873cdc68a5745bda8cc2d080e967c25407dfbc263dd1456fc80ce79ea8004"
         },
         {
           "path": "Sources/JSONInspection/JSONStructuralSnapshot.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/JSONStructuralSnapshot.swift",
-          "sha256": "ebfed06967b6353a7dbc90363145d46e40e89fe4ed1b380e8d2ee3bb85c8b6e8"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/JSONStructuralSnapshot.swift",
+          "sha256": "2b9684021d6a2a387fd62fa472f18fd1da6818c03c2caaef519609b14daeb4eb"
         },
         {
           "path": "Sources/JSONInspection/Documentation.docc/StructuralSnapshots.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Documentation.docc/StructuralSnapshots.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Documentation.docc/StructuralSnapshots.md",
           "sha256": "6bc55b49b4bf5e88b89ebcff36595a01636e295f7240fa52b0d04c6eb961bb36"
         }
       ]
@@ -280,12 +293,12 @@
       "sources": [
         {
           "path": "Sources/JSONInspection/JSONInspectionBatch.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/JSONInspectionBatch.swift",
-          "sha256": "f20f281c2e0410f02a0400bcf3d4a16c134b8f960d6ca64084a01adcf67747b9"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/JSONInspectionBatch.swift",
+          "sha256": "a29702511d86be5ee5dbb89a4e10b4437ba049f0323e1570f7a62fadc77e5b68"
         },
         {
           "path": "Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
           "sha256": "ba36ac8c209c497281d41c3f1ba745a610b36dfb73a288fcbf7ed3a7c1fff2fc"
         }
       ]
@@ -297,22 +310,22 @@
       "sources": [
         {
           "path": "Sources/JSONInspection/Store/JSONConfiguredStore.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Store/JSONConfiguredStore.swift",
-          "sha256": "0d486eb62dc472ee69c4b3a1e99066900bb86030381de93edce7e1a46631fc5b"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Store/JSONConfiguredStore.swift",
+          "sha256": "3b44095619aecde37b0139c67e465e6309bf5c13470f0681e14c6a2e850d756d"
         },
         {
           "path": "Sources/JSONInspection/Store/JSONStoreProfile.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Store/JSONStoreProfile.swift",
-          "sha256": "c26fb1dd8fa86a4ae559636a627bc0d1cdb66abd5d81fe6e2c335d2aa14160d7"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Store/JSONStoreProfile.swift",
+          "sha256": "85050d9cd761ea0b437d22842081179b069081a24837eced4c3abf33c65b09e1"
         },
         {
           "path": "Sources/JSONInspection/Store/JSONStoreQueries.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Store/JSONStoreQueries.swift",
-          "sha256": "bc02e82cd58234467c2e579c744465a4dc8acb786f3490a97324ea2a696e2b85"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Store/JSONStoreQueries.swift",
+          "sha256": "c9a1f6d76f09c430d280b0ac5ab447bf92a00295311d7b79a60c1ce714263d42"
         },
         {
           "path": "Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONInspection/Documentation.docc/BoundedWorkflows.md",
           "sha256": "ba36ac8c209c497281d41c3f1ba745a610b36dfb73a288fcbf7ed3a7c1fff2fc"
         }
       ]
@@ -324,37 +337,37 @@
       "sources": [
         {
           "path": "Sources/JSONTransform/JSONTransformProgram.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformProgram.swift",
-          "sha256": "5c6f0e161c7fcdaed201b77db118b632bc356385f550d5d3d6ef0ce0d4019cc2"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformProgram.swift",
+          "sha256": "c927a9257b191760ca51252b621ff40c4c16aa1cae8cee603b7d45b6d91100bd"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformExecution.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformExecution.swift",
-          "sha256": "16b915655362f9c908a0c42382b29daafcdb8740264662f2ca06062b7820527d"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformExecution.swift",
+          "sha256": "97cd62e6b3b9332e451ebf013c98855ce4ae560d059ff8cbeabf14881af75545"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformLimits.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformLimits.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformLimits.swift",
           "sha256": "10285680a3c5601c4540b09c84442b505883a0a11e84240ff335c4b108bc867b"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformFailure.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformFailure.swift",
-          "sha256": "fad61783f725089d0d0ea97937f2d1a5c269939db5f914d7a9668db78450a161"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformFailure.swift",
+          "sha256": "ff18f32265e23e54c33a664c866281e50e5dad4f10ad4e2ad0e8c124fc9959af"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformProgramDefinition.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformProgramDefinition.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformProgramDefinition.swift",
           "sha256": "eb72554d90981388ef0cc342903503a85fc6c8e7b0e8c35fa3a1b3fe258edfc7"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformSelection.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformSelection.swift",
-          "sha256": "01e9d9fb2262df7494ae29bb47caaa7c7be0d97b02053488bc3286361c3662f8"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformSelection.swift",
+          "sha256": "d685713ad5b5741c5f1b867c185240bc30bddb5f85df8e86644f56bbc67b5d35"
         },
         {
           "path": "Sources/JSONTransform/Documentation.docc/IndexedSelection.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/Documentation.docc/IndexedSelection.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/Documentation.docc/IndexedSelection.md",
           "sha256": "99d2bb65d2b34d7f1f1bde6356c14ed5176d10b5161bc973e1dcbc021cbbc918"
         }
       ]
@@ -366,18 +379,18 @@
       "sources": [
         {
           "path": "Sources/JSONValueDSL/JSONValueDSL.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONValueDSL/JSONValueDSL.swift",
-          "sha256": "351c7e2e06ca85c0f5f18095d11cd578f3297bb2c0241973ad5f3b3b58a63d55"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONValueDSL/JSONValueDSL.swift",
+          "sha256": "f010924a12d2579cfaf863857fa993c306f506bacdf205739390aaba2aa50e82"
         },
         {
           "path": "Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
-          "sha256": "995c4ebf9b2dfa3c0a35fbf0648b9d362317f9bf153d22480bac81c22019db77"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchemaDSL/JSONSchemaDSL.swift",
+          "sha256": "c0db5bd572619d5c53a89699f5aa17f897920e489edc13dc55fd41389c404cc9"
         },
         {
           "path": "Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md",
-          "sha256": "6d3a3b0a4d4ce634878084b62c963af5cfa5cbdacaa13ef2d43f8c396c1ce163"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchemaDSL/Documentation.docc/AuthoredSchemas.md",
+          "sha256": "851fa7172e58b1e18d29d281d4d769bc12fb52d056a3386d74da7d29ebf9e052"
         }
       ]
     },
@@ -388,12 +401,12 @@
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONCanonicalWriter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONCanonicalWriter.swift",
-          "sha256": "72190fb6a3a386761b978fda8a68f72e8be012d50a53da5e1fc02591cebd3190"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONCanonicalWriter.swift",
+          "sha256": "0ca4c1796e9ce5d1bcaeaf88cd424c11ad276c4b2362df751bb978be7db5a5e6"
         },
         {
           "path": "Sources/JSON/Number/JSONNumberCanonical.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Number/JSONNumberCanonical.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumberCanonical.swift",
           "sha256": "b40d6af198ce99eb1697796425c297c8731c891d33a77424b1b99bf5c3051407"
         }
       ]
@@ -405,12 +418,12 @@
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONEnvelope.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONEnvelope.swift",
-          "sha256": "74f60987ba17f93c79893896bacbea8b5290cc9d147300813c37783d979778bd"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONEnvelope.swift",
+          "sha256": "514bc3b7497cfe0c99aff4396ecabf74fbcdc2258de3c59148429031814a0a31"
         },
         {
           "path": "Sources/JSON/Documentation.docc/VersionedEnvelopes.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Documentation.docc/VersionedEnvelopes.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/VersionedEnvelopes.md",
           "sha256": "6665937df0818de7cf65c6c9cf07271fd7f2c719650f9d43b36c86f7a7029154"
         }
       ]
@@ -422,13 +435,13 @@
       "sources": [
         {
           "path": "Sources/JSONPatch/JSONPatchDifference.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPatch/JSONPatchDifference.swift",
-          "sha256": "c726fc7fdb85169b4ede32d48756bd3ed69f47c0d0be4ff6248fe68dbe9c645b"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONPatchDifference.swift",
+          "sha256": "36055c10fb6e792515979e07377f8b6437da0686f12a2b5911e2e16d25b9c62b"
         },
         {
           "path": "Sources/JSON/Value/JSONStructuralDifference.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Value/JSONStructuralDifference.swift",
-          "sha256": "8cf482b38d6ea3075a002eb8aa465f5ef03c96b2dcaa89606585d640d7ecf1b7"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Value/JSONStructuralDifference.swift",
+          "sha256": "894f81ef0d7bb86a9cd293c45afdf1b209d364a94279dd73d03c87c52cc2f201"
         }
       ]
     },
@@ -438,19 +451,19 @@
       "marker": "// RECIPE visual-difference",
       "sources": [
         {
-          "path": "Sources/JSONHTML/JSONHTMLDifference.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/JSONHTMLDifference.swift",
-          "sha256": "1b9702fef0266c6e0ef26474f214fc47d43dba3f0be081fa06399d4a5bdd62cd"
+          "path": "Sources/JSONRendering/JSONHTMLDifference.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/JSONHTMLDifference.swift",
+          "sha256": "6eaef24d9e9f8b5b12de5e0550c6308cbcdcb99f426117d97128cdbfac973350"
         },
         {
-          "path": "Sources/JSONHTML/Documentation.docc/DifferenceRendering.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/Documentation.docc/DifferenceRendering.md",
-          "sha256": "88c90c744a4aa20d747b1aa73b530a3df1945a5153d679eb29dbc60948711deb"
+          "path": "Sources/JSONRendering/Documentation.docc/DifferenceRendering.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/Documentation.docc/DifferenceRendering.md",
+          "sha256": "76232aaf2337080bd57e8546ff21299ea17f5b49502f846442f077b5de120cbd"
         },
         {
           "path": "Sources/JSON/Value/JSONStructuralDifference.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Value/JSONStructuralDifference.swift",
-          "sha256": "8cf482b38d6ea3075a002eb8aa465f5ef03c96b2dcaa89606585d640d7ecf1b7"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Value/JSONStructuralDifference.swift",
+          "sha256": "894f81ef0d7bb86a9cd293c45afdf1b209d364a94279dd73d03c87c52cc2f201"
         }
       ]
     },
@@ -461,22 +474,22 @@
       "sources": [
         {
           "path": "Sources/JSONStreaming/TextSequence/JSONTextSequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/TextSequence/JSONTextSequence.swift",
-          "sha256": "c4fa843c9c953a0abfff05493569c7ca27ed6b96c4b686691ccbce344b1c0681"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/TextSequence/JSONTextSequence.swift",
+          "sha256": "19c29e85d1f8c7849ad8586fe917b5da7c23038a083705ae59498b12d6e05064"
         },
         {
           "path": "Sources/JSONStreaming/TextSequence/JSONTextSequenceOptions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/TextSequence/JSONTextSequenceOptions.swift",
-          "sha256": "b22225c86c54c6373f698935d20ffb471364939d1819eb09e3396425ddd59264"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/TextSequence/JSONTextSequenceOptions.swift",
+          "sha256": "8e7079e99bd79356e1ec5c122222126a0d80cf2b9a4c776674291777ff7fa39a"
         },
         {
           "path": "Sources/JSONStreaming/TextSequence/JSONTextSequenceWriter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/TextSequence/JSONTextSequenceWriter.swift",
-          "sha256": "0e93a4fc7b57b0a63a13e359b1814441678c650d210e51eec8663c64bc39b0d1"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/TextSequence/JSONTextSequenceWriter.swift",
+          "sha256": "602827deac12a51733359373062ca119e99ab2361141ffd1e66b5f9c8b5cc7b5"
         },
         {
           "path": "Sources/JSONStreaming/Documentation.docc/TextSequences.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/Documentation.docc/TextSequences.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/Documentation.docc/TextSequences.md",
           "sha256": "f281bef02bce8eddfe6054532cb151b09657d56c6c70375f947b8b739143a0cd"
         }
       ]
@@ -488,18 +501,18 @@
       "sources": [
         {
           "path": "Sources/JSONPath/PublicJSONPath.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPath/PublicJSONPath.swift",
-          "sha256": "e5a98fb28af9164b788d5473008b229336cc32156cfd6b555b187baac1d86b87"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPath/PublicJSONPath.swift",
+          "sha256": "d004393e753c113bbe21dfebb4fee2fd0177c20ec5d82f6b5577b7be13f342c7"
         },
         {
           "path": "Sources/JSONPath/JSONPathEvaluator.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPath/JSONPathEvaluator.swift",
-          "sha256": "69f82b628056e535a34c37ed30ea23455b0d989abe5d1103311a148f2d00bf22"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPath/JSONPathEvaluator.swift",
+          "sha256": "a63b4f53f483bd2c4d59bc08264076442b3245ef694ad58e39e5ac9671f01e56"
         },
         {
           "path": "Sources/JSONPath/Documentation.docc/BoundedQueries.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPath/Documentation.docc/BoundedQueries.md",
-          "sha256": "d671c9a5a57469c7394925b0df0850d2275daca2d7d19b622d3d4cb83e1f5184"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPath/Documentation.docc/BoundedQueries.md",
+          "sha256": "356df63709990bf8c0abccf9edc43098608139dc3fc2eda5aca2b4d15f9a17a7"
         }
       ]
     },
@@ -510,116 +523,104 @@
       "sources": [
         {
           "path": "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "sha256": "c9565c5372deb581cc5babb81f418389e4e7c57749e1be87bea0f84691ce0d5f"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
+          "sha256": "1f9a8053e1d378c162dfc8be2654045d5e1381d9e64dcc4730d8f7b37b581150"
         },
         {
           "path": "Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift",
-          "sha256": "85eb1392ef0300be7e636a50365d5da83ac5325463034741b9b9a9fce319f927"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Output/JSONValidationOutputAdapter.swift",
+          "sha256": "fd5d22dd53aff4131ec83eff6b81a7ab8b331ad7db230eee5f062c1e67bf96c0"
         },
         {
           "path": "Sources/JSONSchema/Documentation.docc/JSONSchema.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Documentation.docc/JSONSchema.md",
-          "sha256": "19a54c28b10819731882c0f8bb0b84f88881f9b999894f1455adaffb9e898b0e"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Documentation.docc/JSONSchema.md",
+          "sha256": "a0ea0883d12a91f198ae12a558eee1bcb8d9d4f63998753d5bb849a5c47fa2e4"
         }
       ]
     },
     {
-      "id": "plain-integers",
+      "id": "number-spelling",
       "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "marker": "// RECIPE plain-integers",
+      "marker": "// RECIPE number-spelling",
       "sources": [
         {
-          "path": "Sources/JSON/Codec/JSONWritingOptions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONWritingOptions.swift",
-          "sha256": "10fdb06cf91cf52555c1d78394d8c8633bf975a1e3de18582a382590c55c1610"
+          "path": "Sources/JSON/Number/JSONNumberSpelling.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumberSpelling.swift",
+          "sha256": "611a743ea8c8547e165a87506d219c3561956b6ccba82eb79731b1f72d88a0e9"
         },
         {
-          "path": "Sources/JSON/Codec/JSONWriter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONWriter.swift",
-          "sha256": "c2c7468a2c5a637b2659611f4506333963d5a8f25d1bdb7a502cec595be9de60"
+          "path": "Sources/JSON/Number/JSONNumber.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumber.swift",
+          "sha256": "81b71f18d3e5e5557498b02118dff6b9376da791a492c4baf0d21baa837f6883"
+        },
+        {
+          "path": "Sources/JSON/Codec/JSONWritingOptions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONWritingOptions.swift",
+          "sha256": "6448ff1ac0f1fb76a2a0a8f58b5e072941818bbb3eacd7d545710cdc3e9f1bd5"
         },
         {
           "path": "Sources/JSON/Documentation.docc/ExactValuesAndCoding.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Documentation.docc/ExactValuesAndCoding.md",
-          "sha256": "7fb7a24d01836a9749626a61f7a985cb087dce33fd348fa1fffa444928a1517b"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/ExactValuesAndCoding.md",
+          "sha256": "207857755a748bd52d168d76800d39b3fb83e57202e24b98050398ce41a3881e"
         }
       ]
     },
     {
-      "id": "codec-reports",
+      "id": "codec-statistics",
       "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "marker": "// RECIPE codec-reports",
+      "marker": "// RECIPE codec-statistics",
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONParser.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONParser.swift",
-          "sha256": "8c63a7a114a91fbaf2f1387202f1b653d1f1b700d8d3220302d03ff5547eb30a"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONParser.swift",
+          "sha256": "f75bfb39d043bf9f187a4d2c5b4cf86828952ad4645a791b71b47915d2d9a99e"
         },
         {
           "path": "Sources/JSON/Codec/JSONWriter.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONWriter.swift",
-          "sha256": "c2c7468a2c5a637b2659611f4506333963d5a8f25d1bdb7a502cec595be9de60"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONWriter.swift",
+          "sha256": "b4b2be46c201f94ab4dbff1def5a40c9fccf4624488f71cf92b4ef982017040e"
         },
         {
           "path": "Sources/JSON/Document/JSONDocument.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Document/JSONDocument.swift",
-          "sha256": "4b5244231ecccb907b2dacc2126149e0372423e1bc361b0d320930c3735771f8"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Document/JSONDocument.swift",
+          "sha256": "1294cc1dac18c1b4b3db625b4a862b1a9647c983fafa07d5142bd19b5be2b289"
+        },
+        {
+          "path": "Sources/JSON/Diagnostics/JSONOperationReport.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Diagnostics/JSONOperationReport.swift",
+          "sha256": "374834dafc94404fa2edd221c8d4ea7de71f45f5f8d10aeb418350ea0ec72e78"
         },
         {
           "path": "Examples/DXBConsumer/Sources/DXBCore/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXBConsumer/Sources/DXBCore/main.swift",
-          "sha256": "8e5de0601b58a9421f7cedda963057c176920a1d1c3f3df3ca551165492e1fd8"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXBConsumer/Sources/DXBCore/main.swift",
+          "sha256": "9932997f63702c82b131c92bd57277d0b2b72b3fa2d8393aacd6d64a49317ff9"
         }
       ]
     },
     {
-      "id": "schema-plan-reports",
+      "id": "plan-statistics",
       "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "marker": "// RECIPE schema-plan-reports",
+      "marker": "// RECIPE plan-statistics",
       "sources": [
         {
           "path": "Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
-          "sha256": "c5c9d5237c3c9c959db784bb690737eedefa177ae3002eb154f9c43635e2d077"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Compilation/JSONSchemaCompiler.swift",
+          "sha256": "b814e496d442adc7f8a440df136b501cea23a6162bc44686ac587ed2c9635fc2"
         },
         {
-          "path": "Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONSchema/Evaluation/JSONSchemaValidator.swift",
-          "sha256": "c9565c5372deb581cc5babb81f418389e4e7c57749e1be87bea0f84691ce0d5f"
+          "path": "Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Compilation/CompiledJSONSchema.swift",
+          "sha256": "8543eb23660d0c5d255dc3bba6cd18f8a15ab6edcc5eb2e3a7397d0a0280da69"
         },
-        {
-          "path": "Examples/DXBConsumer/Sources/DXBSchema/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXBConsumer/Sources/DXBSchema/main.swift",
-          "sha256": "5bba9ce0c91946f3644e6741e0712afe2eb23f283ddeddefa1d21035c36b0333"
-        }
-      ]
-    },
-    {
-      "id": "query-patch-reports",
-      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "marker": "// RECIPE query-patch-reports",
-      "sources": [
         {
           "path": "Sources/JSONPath/PublicJSONPath.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPath/PublicJSONPath.swift",
-          "sha256": "e5a98fb28af9164b788d5473008b229336cc32156cfd6b555b187baac1d86b87"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPath/PublicJSONPath.swift",
+          "sha256": "d004393e753c113bbe21dfebb4fee2fd0177c20ec5d82f6b5577b7be13f342c7"
         },
         {
           "path": "Sources/JSONPatch/JSONPatch.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONPatch/JSONPatch.swift",
-          "sha256": "18213a4a2ae7c544bdf857973f11adc157c33ad0543db6d2db816ac4f4a3d38d"
-        },
-        {
-          "path": "Examples/DXBConsumer/Sources/DXBPath/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXBConsumer/Sources/DXBPath/main.swift",
-          "sha256": "cf62853d8108fb8b1c948d16952380c3383807ee68d7e708a5c40b55922cb78c"
-        },
-        {
-          "path": "Examples/DXBConsumer/Sources/DXBPatch/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXBConsumer/Sources/DXBPatch/main.swift",
-          "sha256": "91bdd9900d5baf12629b390e17caaf8eac9f417d33b73e965bdb01292516224f"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONPatch.swift",
+          "sha256": "2b3dc15b706a69a8b74f838bf8d561271d6a76cdf82dbaf9651e027d44ca64d3"
         }
       ]
     },
@@ -630,33 +631,33 @@
       "sources": [
         {
           "path": "Sources/JSON/Pointer/JSONPointer.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Pointer/JSONPointer.swift",
-          "sha256": "58aeda1ac94fc936c1268cd7ea084166405f6bfd7f6e5ef90983a5d8da72b50c"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Pointer/JSONPointer.swift",
+          "sha256": "1dfde350ec4f5929e98cec8653bc0d433e798c27295217f11ffc9b7d35396a41"
         },
         {
           "path": "Sources/JSON/Reading/JSONReadCursor.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Reading/JSONReadCursor.swift",
-          "sha256": "ba7d5e87becf06c51012997e8830c2ebbf5d545f7bea61cd284b0bfa9c82b22f"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Reading/JSONReadCursor.swift",
+          "sha256": "eb9992c35b3ee26fcd81e5572419d7145534a43c4764ae15942d5524d662f236"
         },
         {
           "path": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
-          "sha256": "2f42717a554742c3d932d1cc9e6d0fad2939f69bf6bb48bd205662ac84240cf1"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+          "sha256": "7218cc19cd75b98465a2d9b44a0f859d15cd679f1cda5993f6ca11165f37a10b"
         },
         {
           "path": "Sources/JSON/Documentation.docc/LocationInterop.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Documentation.docc/LocationInterop.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/LocationInterop.md",
           "sha256": "4e06880f68a624afe6bed9c0f40023779ee2e42e2430bbd0c5ceef47e65dcab4"
         },
         {
           "path": "Examples/DXCConsumer/Sources/DXCCore/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXCConsumer/Sources/DXCCore/main.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXCConsumer/Sources/DXCCore/main.swift",
           "sha256": "f72bcaf7d9bdf54fb6ddc9a555b7c3a7d20d1e7c8594f11fa626e74aef8a3c57"
         },
         {
           "path": "Examples/DXCConsumer/Sources/DXCNavigation/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXCConsumer/Sources/DXCNavigation/main.swift",
-          "sha256": "03617fc8b9dfad5bee9e9552234721e8ee97b7e8e2248adbaebe425a1c2bbbb2"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXCConsumer/Sources/DXCNavigation/main.swift",
+          "sha256": "5c80124cfd16f28b1f886df548ead1733147193210f3b581fd0f8722095134dd"
         }
       ]
     },
@@ -667,37 +668,37 @@
       "sources": [
         {
           "path": "Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
-          "sha256": "bc7cdffe1f41e570dfe80ea7e4c25f29671148988521df82fc5211a2d1b1648d"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/NDJSON/NDJSONValueSequence.swift",
+          "sha256": "7075fce75bcc42e337b10dc32187fbcb1424fe4997248fa25d92ba982d696594"
         },
         {
           "path": "Sources/JSONStreaming/JSONTopLevelArraySequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/JSONTopLevelArraySequence.swift",
-          "sha256": "f3f8584076d88b38b64f2c7b1ad77371ce68a7e66c3dbf45199cf036241d783c"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONTopLevelArraySequence.swift",
+          "sha256": "11ec243508970116c8a9205fff0999b3fb75b04ea66cd6bf798bfb62fb70554b"
         },
         {
           "path": "Sources/JSONTransform/JSONTransformProgram.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/JSONTransformProgram.swift",
-          "sha256": "5c6f0e161c7fcdaed201b77db118b632bc356385f550d5d3d6ef0ce0d4019cc2"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/JSONTransformProgram.swift",
+          "sha256": "c927a9257b191760ca51252b621ff40c4c16aa1cae8cee603b7d45b6d91100bd"
         },
         {
           "path": "Sources/JSONStreaming/Documentation.docc/CompleteCollection.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/Documentation.docc/CompleteCollection.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/Documentation.docc/CompleteCollection.md",
           "sha256": "a2dbcaa5635b8e46249568b19099102934b105b751d0d3158b245ee2b3b06c5b"
         },
         {
           "path": "Sources/JSONTransform/Documentation.docc/CompleteCollection.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONTransform/Documentation.docc/CompleteCollection.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONTransform/Documentation.docc/CompleteCollection.md",
           "sha256": "504424939707d8546915ae5be25e1071e6cd861ae802e5708b6da817ad3cbf22"
         },
         {
           "path": "Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXC0305Consumer/Sources/DXCCompleteStreaming/main.swift",
           "sha256": "823ae288d8dce8cb35f5228fb89b697715dacc4c4c1c7537161c24b50ebe76b5"
         },
         {
           "path": "Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXC0305Consumer/Sources/DXCCompleteTransform/main.swift",
           "sha256": "5604c55ea5bbd78ebe6fb9db6e85a1c5207846c26eded5c6b9f017824265e036"
         }
       ]
@@ -708,19 +709,19 @@
       "marker": "// RECIPE rendering-presets",
       "sources": [
         {
-          "path": "Sources/JSONHTML/JSONHTMLRenderingOptions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/JSONHTMLRenderingOptions.swift",
+          "path": "Sources/JSONRendering/JSONHTMLRenderingOptions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/JSONHTMLRenderingOptions.swift",
           "sha256": "0ad350cf7394769887bcdc93d6ea915b8b8ff8ea919a1199b32a7607f267d982"
         },
         {
-          "path": "Sources/JSONHTML/JSONHTMLRenderer.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONHTML/JSONHTMLRenderer.swift",
-          "sha256": "5ecce38aff754fe90afc2d90463bf60d98b4cf1c0990dc0c8794d06562e934d1"
+          "path": "Sources/JSONRendering/JSONHTMLRenderer.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/JSONHTMLRenderer.swift",
+          "sha256": "c350a7b93fa91ee577afe91ada848853a90c441fa619e57fa34d7754f127a4a4"
         },
         {
           "path": "Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift",
-          "sha256": "8d2ec9d00df5afa5d35771034e82578d8d9a5af503e1c182a561d96f61d4d2a2"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Examples/DXC0305Consumer/Sources/DXCRenderingPresets/main.swift",
+          "sha256": "961d4838e00844b01489240db3a0406c894e577c82c326db4e23ad409dbe67e4"
         }
       ]
     },
@@ -731,18 +732,18 @@
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONLexer.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONLexer.swift",
-          "sha256": "6179bc5acf2f24d9a60970da5bd1276c13c7e41d07216dca42b3a26da9510978"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONLexer.swift",
+          "sha256": "16887e466f5af21f91a76b97d21f38e6f6d4ef25d00694ddd8744cdb5843c86a"
         },
         {
           "path": "Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
-          "sha256": "2f42717a554742c3d932d1cc9e6d0fad2939f69bf6bb48bd205662ac84240cf1"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Diagnostics/JSONStructuredDiagnostic.swift",
+          "sha256": "7218cc19cd75b98465a2d9b44a0f859d15cd679f1cda5993f6ca11165f37a10b"
         },
         {
           "path": "Tests/JSONTests/Patch121NumericTests.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Tests/JSONTests/Patch121NumericTests.swift",
-          "sha256": "4db2d6308db48ea76b05b250b9bf85d6b8fd5bc31b9949d74ffc6b7f1a7b0cf5"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Tests/JSONTests/Patch121NumericTests.swift",
+          "sha256": "572030a0567d7509a85e61c421340a46d5a3b6dcafbd41f6063dda499e81062e"
         }
       ]
     },
@@ -753,22 +754,22 @@
       "sources": [
         {
           "path": "Sources/JSON/Codec/JSONTokenMachine.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Codec/JSONTokenMachine.swift",
-          "sha256": "bec334b4ef3db781b56df984f8912296ae3589911646544ef268c1b7ffedb055"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONTokenMachine.swift",
+          "sha256": "0604c68d24350917c024f159f4e7f0b246c9632cc121eb7897f4b0854880fe8b"
         },
         {
           "path": "Sources/JSONStreaming/JSONEventSequence.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/JSONEventSequence.swift",
-          "sha256": "dd8f3a88519ba748abb4a24c9102ba3c2bef04017051ce97e43209d904c80f0b"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONEventSequence.swift",
+          "sha256": "ec02dc6b66779c45bfc27b153e9721b4f0cf4fd16699aa59c808f02ad373916c"
         },
         {
           "path": "Sources/JSONStreaming/JSONStreamingOptions.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSONStreaming/JSONStreamingOptions.swift",
-          "sha256": "60b83f93592d97f4d69622e605c294439d76d465d4d64373017d2cef761e8f32"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONStreamingOptions.swift",
+          "sha256": "8364e6e435ef9ef119aa1d6565394a1cae68729181f403dc7865fe831211719b"
         },
         {
           "path": "Tests/JSONStreamingTests/Patch121NumericTests.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Tests/JSONStreamingTests/Patch121NumericTests.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Tests/JSONStreamingTests/Patch121NumericTests.swift",
           "sha256": "695bde080a540f045979af8a99bb7da07bc05eaca1673ff6e51088c0afe7227f"
         }
       ]
@@ -780,23 +781,425 @@
       "sources": [
         {
           "path": "Documentation/Architecture/ResourceLimits.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Documentation/Architecture/ResourceLimits.md",
-          "sha256": "762dcaaf01160815956d7c2482be02ec54780314e2c6354de39900231c18d1a2"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Documentation/Architecture/ResourceLimits.md",
+          "sha256": "4e181fd6dc681cbfd3b990be7856eb1a0cee4a1401404c84c3ff47c513892b8f"
         },
         {
           "path": "Sources/JSON/Documentation.docc/JSON.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Sources/JSON/Documentation.docc/JSON.md",
-          "sha256": "ced581ad1ec85000d7b26a3655ad657ac70045b801fb8213caa2aa47aef370cf"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/JSON.md",
+          "sha256": "f2aeaf8ddad17e35197cbc29c998889c890c44d83f1b9460133e83b92343a574"
         },
         {
           "path": "Tools/NumericCalibration/README.md",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Tools/NumericCalibration/README.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Tools/NumericCalibration/README.md",
           "sha256": "753364f174a622ed078a86cc11ce1a12ea7bf689c0e924419c9471f78342c3cb"
         },
         {
           "path": "Tests/JSONTests/Patch121NumericTests.swift",
-          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de/Tests/JSONTests/Patch121NumericTests.swift",
-          "sha256": "4db2d6308db48ea76b05b250b9bf85d6b8fd5bc31b9949d74ffc6b7f1a7b0cf5"
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Tests/JSONTests/Patch121NumericTests.swift",
+          "sha256": "572030a0567d7509a85e61c421340a46d5a3b6dcafbd41f6063dda499e81062e"
+        }
+      ]
+    },
+    {
+      "id": "sha256",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE sha256",
+      "sources": [
+        {
+          "path": "Sources/JSON/Integrity/JSONSHA256.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Integrity/JSONSHA256.swift",
+          "sha256": "2815743de3d115d3689988e5c9d1083ca98a142651ac52f3e98196cf68ce50a1"
+        },
+        {
+          "path": "Sources/JSON/Codec/JSONCanonicalWriter.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONCanonicalWriter.swift",
+          "sha256": "0ca4c1796e9ce5d1bcaeaf88cd424c11ad276c4b2362df751bb978be7db5a5e6"
+        }
+      ]
+    },
+    {
+      "id": "preview-model",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE preview-model",
+      "sources": [
+        {
+          "path": "Sources/JSONRendering/JSONHTMLPreviewModel.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/JSONHTMLPreviewModel.swift",
+          "sha256": "f1487ed5aa27075da45c7cab1c1cc321faf12587cc7299d64c83c652809eb162"
+        },
+        {
+          "path": "Sources/JSONRendering/Documentation.docc/NativePreviews.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONRendering/Documentation.docc/NativePreviews.md",
+          "sha256": "5b53acdcde97a5ee897e454062853045346fe1f494bd7a1b5379bba918953057"
+        }
+      ]
+    },
+    {
+      "id": "jsonc-input",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE jsonc-input",
+      "sources": [
+        {
+          "path": "Sources/JSON/Codec/JSONSyntax.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONSyntax.swift",
+          "sha256": "fc2ea9e40cc4443ee988b81a25414a55e0f5a6dbebfe49b8942fc212abed7bc7"
+        },
+        {
+          "path": "Sources/JSON/Codec/JSONParsingOptions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONParsingOptions.swift",
+          "sha256": "5e1aecead7fa94209d34fcb3ad436099b4359c37e8c5ae52015b6d9b10b30925"
+        }
+      ]
+    },
+    {
+      "id": "value-access",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE value-access",
+      "sources": [
+        {
+          "path": "Sources/JSON/Value/JSONErgonomics.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Value/JSONErgonomics.swift",
+          "sha256": "3f8acf0180a649634003f6cc843c3379fa6258665ac14f79f2e9eebe5cc9d228"
+        },
+        {
+          "path": "Sources/JSON/Number/JSONNumber.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Number/JSONNumber.swift",
+          "sha256": "81b71f18d3e5e5557498b02118dff6b9376da791a492c4baf0d21baa837f6883"
+        }
+      ]
+    },
+    {
+      "id": "foundation-coding",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE foundation-coding",
+      "sources": [
+        {
+          "path": "Sources/JSON/Coding/JSONFoundationStyle.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Coding/JSONFoundationStyle.swift",
+          "sha256": "d20692a438eea78d827b3eaf817a443f452195b04931580bdabef997c553f0b9"
+        },
+        {
+          "path": "Sources/JSON/Coding/JSONCodingStrategies.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Coding/JSONCodingStrategies.swift",
+          "sha256": "9df3361cf78f6633486fbab6157f77be33a70f8b641d84b38b568e2bec0863cd"
+        },
+        {
+          "path": "Sources/JSON/Coding/JSONValueEncoder.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Coding/JSONValueEncoder.swift",
+          "sha256": "8802d7f3968167b5bd4049e6934f2fd372f04fe72dff01c18fd3e42d2f72b69c"
+        }
+      ]
+    },
+    {
+      "id": "direct-model",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE direct-model",
+      "sources": [
+        {
+          "path": "Sources/JSON/Direct/JSONDecodable.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Direct/JSONDecodable.swift",
+          "sha256": "f8c1e9b4199f6bbabd7b26bc5974bd38778f563d7ce8a7db7bdefad4ba3987b8"
+        },
+        {
+          "path": "Sources/JSON/Direct/JSONEmitter.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Direct/JSONEmitter.swift",
+          "sha256": "54a83e9ae67ecf229cf040ad25faf2a23902bfa3146fe9608d2931a17dc72aca"
+        },
+        {
+          "path": "Sources/JSON/Direct/JSONFieldTable.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Direct/JSONFieldTable.swift",
+          "sha256": "2b84012168c3cc9950823d5746443e43634656e2c30b69751f8c37713904f4e9"
+        },
+        {
+          "path": "Sources/JSON/Direct/JSONReader.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Direct/JSONReader.swift",
+          "sha256": "c98a0c1fe53d877e9d97d617b423e4c606554a1b9760b8e9cd9b2e584abbe860"
+        },
+        {
+          "path": "Sources/JSON/Documentation.docc/DirectModelCoding.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Documentation.docc/DirectModelCoding.md",
+          "sha256": "b33c6633b607b129e4245f4854d1a8dcb852d5390e5de238deb648554f5feb98"
+        }
+      ]
+    },
+    {
+      "id": "typed-cancellation",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE typed-cancellation",
+      "sources": [
+        {
+          "path": "Sources/JSON/Errors/JSONFailure.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Errors/JSONFailure.swift",
+          "sha256": "d230121912a7bf0ae923633ad2568d6e61999a70abd441ba8277e17d9ba4bb0b"
+        },
+        {
+          "path": "Documentation/Migration/2.0.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Documentation/Migration/2.0.md",
+          "sha256": "0cddcf58fe7ce907f41daa69db517a561f65a312820bfddcf87b0cd3599c8fc7"
+        }
+      ]
+    },
+    {
+      "id": "byte-streams",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE byte-streams",
+      "sources": [
+        {
+          "path": "Sources/JSONStreaming/JSONByteChunk.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONByteChunk.swift",
+          "sha256": "47b80979af48383413a466deed7bdc66b036734c1bbc5348e68abce13af6f601"
+        },
+        {
+          "path": "Sources/JSONStreaming/JSONDecodedSequence.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONDecodedSequence.swift",
+          "sha256": "b2ac0a7e06c60e16fef4fd1a8b02454156f9e6d5ba25693ab25f8c2d9c5b16da"
+        },
+        {
+          "path": "Sources/JSONStreaming/JSONChunkSequence.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONChunkSequence.swift",
+          "sha256": "ee706932975ab1eda2b8046c42b516e9e0322d78e073f915b5f9ba3c5c3bc313"
+        },
+        {
+          "path": "Sources/JSONStreaming/JSONAsyncWriter.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONStreaming/JSONAsyncWriter.swift",
+          "sha256": "1eda57427314fe3594e24f312cb5902122cdd80e70fef6d705281ab8d88898bc"
+        }
+      ]
+    },
+    {
+      "id": "foundation-graph",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE foundation-graph",
+      "sources": [
+        {
+          "path": "Sources/JSONBridges/FoundationObjects.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONBridges/FoundationObjects.swift",
+          "sha256": "a56c53105e553bae76a0f294a5e5b194ed85500e62875174d5bc4e7cb4c862c5"
+        }
+      ]
+    },
+    {
+      "id": "guided-generation",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE guided-generation",
+      "sources": [
+        {
+          "path": "Sources/JSONFoundationModels/JSONGenerationSchemaProfile.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONFoundationModels/JSONGenerationSchemaProfile.swift",
+          "sha256": "680c3d27c82138fc9af74016279dc67d25a65ada50bf130e8c4557289b2f540b"
+        },
+        {
+          "path": "Sources/JSONFoundationModels/JSONGenerationFailure.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONFoundationModels/JSONGenerationFailure.swift",
+          "sha256": "3a56a6354a5faed5e320c4b2cca15afebf8189a8a5ad37fdbd66a6ed7b4530e5"
+        },
+        {
+          "path": "Sources/JSONFoundationModels/Documentation.docc/GuidedGeneration.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONFoundationModels/Documentation.docc/GuidedGeneration.md",
+          "sha256": "71b057000731d8e1efe3e93215190329371a31920ec71df96a8d161620df192b"
+        }
+      ]
+    },
+    {
+      "id": "computed-changes",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE computed-changes",
+      "sources": [
+        {
+          "path": "Sources/JSONPatch/JSONArrayMatching.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONArrayMatching.swift",
+          "sha256": "4184f742603bae6fd376ce16b3e94da0f04705523eb44a8915f99cd55d9d4320"
+        },
+        {
+          "path": "Sources/JSONPatch/JSONPatchDifference.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONPatchDifference.swift",
+          "sha256": "36055c10fb6e792515979e07377f8b6437da0686f12a2b5911e2e16d25b9c62b"
+        },
+        {
+          "path": "Sources/JSONPatch/JSONMergePatchDifference.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/JSONMergePatchDifference.swift",
+          "sha256": "84cd1c5ad23fc80a1c8d3f418b4932ab1d21d99f161886cda8a4b6244789cae2"
+        },
+        {
+          "path": "Sources/JSONPatch/Documentation.docc/ApplyingPatches.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONPatch/Documentation.docc/ApplyingPatches.md",
+          "sha256": "90dd5f9d2dc57850259ee09cbd5650409983be0181a95bd45412ebd7b438650c"
+        }
+      ]
+    },
+    {
+      "id": "i-json",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE i-json",
+      "sources": [
+        {
+          "path": "Sources/JSON/Codec/JSONInteroperability.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONInteroperability.swift",
+          "sha256": "fd799746ae7deb95a87cdeaa3bdb2c20b9af11d89338826d1bbd19b8bba08284"
+        },
+        {
+          "path": "Sources/JSON/Codec/JSONParsingOptions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSON/Codec/JSONParsingOptions.swift",
+          "sha256": "5e1aecead7fa94209d34fcb3ad436099b4359c37e8c5ae52015b6d9b10b30925"
+        }
+      ]
+    },
+    {
+      "id": "command-library",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE command-library",
+      "sources": [
+        {
+          "path": "Sources/JSONCommands/JSONCommand.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONCommands/JSONCommand.swift",
+          "sha256": "3672d6c64b709939cddb2e196e425887647b5d510699bf7e3440eff2f0f4fff1"
+        },
+        {
+          "path": "Sources/JSONCommands/JSONCommandResult.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONCommands/JSONCommandResult.swift",
+          "sha256": "9c339937dc201aa2070ecc2a524e21cb4756d88dbb35e08e90fe30ca163e40c0"
+        },
+        {
+          "path": "Sources/JSONCommands/Documentation.docc/RunningCommands.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONCommands/Documentation.docc/RunningCommands.md",
+          "sha256": "afcef2aad02d0146f19095b269f73c4fb2217d5f9ed6643f548a9162d4a003da"
+        }
+      ]
+    },
+    {
+      "id": "schema-inference",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE schema-inference",
+      "sources": [
+        {
+          "path": "Sources/JSONSchema/Inference/JSONSchemaInference.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Inference/JSONSchemaInference.swift",
+          "sha256": "507561306f8cfdee02e4b133e857beb5d34dc78ff7ec8cb3e1fe12295ad3af8e"
+        },
+        {
+          "path": "Sources/JSONSchema/Documentation.docc/InferringSchemas.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Documentation.docc/InferringSchemas.md",
+          "sha256": "1929e38e7e7c0d5d968397d3d72f2c237ab37751d07d59eeca1418421f75092b"
+        }
+      ]
+    },
+    {
+      "id": "swift-types",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE swift-types",
+      "sources": [
+        {
+          "path": "Sources/JSONCodeGen/JSONSwiftGenerator.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONCodeGen/JSONSwiftGenerator.swift",
+          "sha256": "2c2c5d905da681255680a30b13d0d4df2a902f879f02a5c6dd6293556a50dc9a"
+        },
+        {
+          "path": "Sources/JSONCodeGen/Documentation.docc/GeneratingTypes.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONCodeGen/Documentation.docc/GeneratingTypes.md",
+          "sha256": "23ce68defbe9886247e11c416144f1493ca0805588f9741e744fafaa0b337d1c"
+        }
+      ]
+    },
+    {
+      "id": "provider-schema",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE provider-schema",
+      "sources": [
+        {
+          "path": "Sources/JSONSchema/Providers/JSONProviderSchema.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Providers/JSONProviderSchema.swift",
+          "sha256": "6208746c1225915845203647bd1dfa5a20497436c484450bc6ef1b9342948af9"
+        },
+        {
+          "path": "Sources/JSONSchema/Providers/JSONSchemaProviderProfile.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Providers/JSONSchemaProviderProfile.swift",
+          "sha256": "409be072ff32c64e526dd7fe5cce86afa12d416bdbea95d141d3a31d35d215e8"
+        },
+        {
+          "path": "Sources/JSONSchema/Documentation.docc/ProviderSchemas.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Documentation.docc/ProviderSchemas.md",
+          "sha256": "c7e7d4d778d311941c9ad5312d87746decee4f7ca2734170254f8d50f109b92d"
+        }
+      ]
+    },
+    {
+      "id": "earlier-drafts",
+      "executable": "assets/consumer/Sources/Consumer/Consumer.swift",
+      "marker": "// RECIPE earlier-drafts",
+      "sources": [
+        {
+          "path": "Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Sources/JSONSchema/Limits/JSONSchemaOptions.swift",
+          "sha256": "b4fdcc459c6c656c111031cb156f5ab7cc90d0b8cd33d2955b5788bf43979cca"
+        },
+        {
+          "path": "Documentation/Decisions/0024-earlier-draft-compatibility.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON/blob/1423940e2651737b601f52d991e07546a9546650/Documentation/Decisions/0024-earlier-draft-compatibility.md",
+          "sha256": "b72bd9d2d92200b71aa582da62fd51e8289b15a161687f2986f95ed863e13910"
+        }
+      ]
+    }
+  ],
+  "macro_recipes": [
+    {
+      "id": "macro-model",
+      "executable": "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift",
+      "marker": "// RECIPE macro-model",
+      "sources": [
+        {
+          "path": "Sources/JSONMacros/JSONMacros.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONMacros/JSONMacros.swift",
+          "sha256": "87282243c2bfd5de56eb10d447eac248a672d53ff05505859637db9e2149c311"
+        },
+        {
+          "path": "Sources/JSONMacros/Documentation.docc/MembersAndDefaults.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONMacros/Documentation.docc/MembersAndDefaults.md",
+          "sha256": "e60a5b3d3031027081d9b1e3effc47d84263c80fcce852ef9f6af92c6132898d"
+        },
+        {
+          "path": "Sources/JSONMacros/Documentation.docc/ComingFromCodable.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONMacros/Documentation.docc/ComingFromCodable.md",
+          "sha256": "45ec0ed083bca6cb826d84478d4b61d747701ca59eb661f34163d5eb42d6211f"
+        }
+      ]
+    },
+    {
+      "id": "macro-literals",
+      "executable": "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift",
+      "marker": "// RECIPE macro-literals",
+      "sources": [
+        {
+          "path": "Sources/JSONMacros/Documentation.docc/CheckedLiterals.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONMacros/Documentation.docc/CheckedLiterals.md",
+          "sha256": "6617ef72281b8fca3278072434dbc8ee968052ad57c8cbd51a7da1b9dd0bb62f"
+        },
+        {
+          "path": "Sources/JSONPathMacros/JSONPathMacros.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONPathMacros/JSONPathMacros.swift",
+          "sha256": "d76637d3e917eac0c6d5fa91d91edc2b08c4f7610233068e0826a56b0ecfcfe0"
+        }
+      ]
+    },
+    {
+      "id": "macro-schema",
+      "executable": "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift",
+      "marker": "// RECIPE macro-schema",
+      "sources": [
+        {
+          "path": "Sources/JSONSchemaMacros/JSONSchemaMacros.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONSchemaMacros/JSONSchemaMacros.swift",
+          "sha256": "6b2b89754400c19a6b7d9bcb3982fb9a4440e7d9ebf770fa104ae0d25af2c0bb"
+        },
+        {
+          "path": "Sources/JSONSchemaMacros/JSONSchemaConstraint.swift",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONSchemaMacros/JSONSchemaConstraint.swift",
+          "sha256": "f6926aef776ffa29a08bbc020eb6797f0df4ba9910d7518bb7e0eeddb1e36453"
+        },
+        {
+          "path": "Sources/JSONSchemaMacros/Documentation.docc/DescribingTypes.md",
+          "url": "https://github.com/ThorFuchs/Swift-JSON-Macros/blob/fd738c9aa6b4ed40d5d233acdb9502bb49088d36/Sources/JSONSchemaMacros/Documentation.docc/DescribingTypes.md",
+          "sha256": "0276457792ed314d1eced45058a6bd861960c9e3d81d7181a32d01d93a2bfa4f"
         }
       ]
     }
@@ -809,43 +1212,58 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "b70ce012ca8853af867f59a5356cbd9f289dfb214a244a7e67eada3244d3c612",
-      "bytes": 14110
+      "sha256": "10be85a0a7d96e024a7825f558436584f68bd6c6308f0effd1057868ab0242a8",
+      "bytes": 12352
     },
     {
       "path": "assets/consumer/Package.swift",
-      "sha256": "f91adb706d631d8f593f94fc3df4b23bf89ea8329f963cd2c0062b2749aa8c65",
-      "bytes": 1208
+      "sha256": "d6f74628692fa9f9dbed5944c6e3692739377a7dad77506be9d4bfe3c3aa8d68",
+      "bytes": 1343
     },
     {
       "path": "assets/consumer/Sources/Consumer/Consumer.swift",
-      "sha256": "3146daa58d165c93626ecde459dd2ebdeb02023df5e7d9eba9b2acc8a3428a5b",
-      "bytes": 42220
+      "sha256": "1253e3d859dacb0b5ea9a93f22deeae071120ed6e3130ddc34bb015280ffaf93",
+      "bytes": 58057
+    },
+    {
+      "path": "assets/macros-consumer/Package.swift",
+      "sha256": "23954fca40d20693408064cc987d2fc49ef246d4a288c2c7c4900c18714497ae",
+      "bytes": 882
+    },
+    {
+      "path": "assets/macros-consumer/Sources/MacrosConsumer/MacrosConsumer.swift",
+      "sha256": "305fadb75142e9ef254457330acb895834cb02a441a5189513059b07512d7aef",
+      "bytes": 3142
     },
     {
       "path": "references/installation.md",
-      "sha256": "e0c8c210f47c20e146ea635604eb953a64336a73ea1cd58de39983992edb786c",
+      "sha256": "de47b4bbef7309c4e9c8714b7127f9c582acc1a58d9097948cefcc15be34c32d",
       "bytes": 2682
     },
     {
+      "path": "references/migration.md",
+      "sha256": "60cbd869f0c4c9d6440786058b70ae98deef26f9640978228ed746d4b93249bd",
+      "bytes": 3827
+    },
+    {
       "path": "references/recipes.md",
-      "sha256": "e7bb5ebd568fc813859e6173d031d65b4b7d1b60edc450936c3babd5c08e746e",
-      "bytes": 6297
+      "sha256": "3c0ca53cfb8e2f2dd19cc694f4d00f6f6dc4ad7b747425478cea9e62d0684083",
+      "bytes": 9725
     },
     {
       "path": "references/semantics.md",
-      "sha256": "284318db45c2aed46e26ca4a2ab6e8d8bbf80608cb873a9f1658d006fbb1371c",
-      "bytes": 6151
+      "sha256": "a8f16e9f8974512034550aec96fee7ca6d159ec443ab07a6938e06f85669dc89",
+      "bytes": 7471
     },
     {
       "path": "references/troubleshooting.md",
-      "sha256": "56047d1b37004a48032b99cfc212a706e88f94e1a9bdae650382896bd97bbe73",
-      "bytes": 2236
+      "sha256": "f697be01e916eea58e5a8db83a48066c9da1fad2365f4a7402acfa47d398e694",
+      "bytes": 2991
     },
     {
       "path": "references/versions.md",
-      "sha256": "7497b8a9847825658e23279d565016e817c9451d7fbf7fdabc5f45fb1827b637",
-      "bytes": 4213
+      "sha256": "d0285b8a0f51d74667a66fbebaaa6770b80fafddea0a333ae1347f985bc4cd14",
+      "bytes": 5398
     }
   ],
   "authoring_sources": [

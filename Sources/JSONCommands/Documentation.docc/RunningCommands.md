@@ -78,6 +78,18 @@ options.rootName = "Store"
 let source = try await JSONCommand.types(options: options).run(on: store).get().outputText
 ```
 
+### Convert to and from CBOR
+
+``JSONCommand/cborEncode(deterministic:numbers:)`` writes bytes, so read
+``JSONCommandResult/output`` instead of the text.
+``JSONCommand/cborDecode(deterministic:substitutes:layout:)`` gives JSON again, and
+``JSONCommand/cborNotation()`` shows any item, also one that JSON cannot hold:
+
+```swift
+let encoded = try await JSONCommand.cborEncode().run(on: store).get().output
+let notation = try await JSONCommand.cborNotation().run(on: encoded).get().outputText
+```
+
 ### Build a menu from the commands
 
 ``JSONCommand/capabilities()`` describes every command with its options, accepted

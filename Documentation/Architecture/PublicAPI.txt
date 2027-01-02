@@ -1023,6 +1023,268 @@ JSON	typealias	JSONObject.Element	typealias Element = JSONMember
 JSON	typealias	JSONObject.Index	typealias Index = Int
 JSONBridges	init	JSON.init(foundationObject:limits:)	init(foundationObject: Any, limits: JSONLimits = .balanced) throws
 JSONBridges	method	JSON.foundationObject(limits:)	func foundationObject(limits: JSONLimits = .balanced) throws -> Any
+JSONCBOR	conformsTo	CBOR	Swift.Copyable
+JSONCBOR	conformsTo	CBOR	Swift.CustomStringConvertible
+JSONCBOR	conformsTo	CBOR	Swift.Decodable
+JSONCBOR	conformsTo	CBOR	Swift.Encodable
+JSONCBOR	conformsTo	CBOR	Swift.Equatable
+JSONCBOR	conformsTo	CBOR	Swift.Escapable
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByArrayLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByBooleanLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByDictionaryLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByExtendedGraphemeClusterLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByFloatLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByIntegerLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByNilLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByStringLiteral
+JSONCBOR	conformsTo	CBOR	Swift.ExpressibleByUnicodeScalarLiteral
+JSONCBOR	conformsTo	CBOR	Swift.Hashable
+JSONCBOR	conformsTo	CBOR	Swift.Sendable
+JSONCBOR	conformsTo	CBOR	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBOR.DateStrategy	Swift.Sendable
+JSONCBOR	conformsTo	CBOR.DateStrategy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBOR.Decoder	Swift.Sendable
+JSONCBOR	conformsTo	CBOR.Decoder	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBOR.Encoder	Swift.Sendable
+JSONCBOR	conformsTo	CBOR.Encoder	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORFromJSONOptions	Swift.Sendable
+JSONCBOR	conformsTo	CBORFromJSONOptions	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORFromJSONOptions.NumberPolicy	Swift.Equatable
+JSONCBOR	conformsTo	CBORFromJSONOptions.NumberPolicy	Swift.Hashable
+JSONCBOR	conformsTo	CBORFromJSONOptions.NumberPolicy	Swift.Sendable
+JSONCBOR	conformsTo	CBORFromJSONOptions.NumberPolicy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORInteger	Swift.Comparable
+JSONCBOR	conformsTo	CBORInteger	Swift.CustomStringConvertible
+JSONCBOR	conformsTo	CBORInteger	Swift.Equatable
+JSONCBOR	conformsTo	CBORInteger	Swift.ExpressibleByIntegerLiteral
+JSONCBOR	conformsTo	CBORInteger	Swift.Hashable
+JSONCBOR	conformsTo	CBORInteger	Swift.Sendable
+JSONCBOR	conformsTo	CBORInteger	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORMap	Swift.Copyable
+JSONCBOR	conformsTo	CBORMap	Swift.CustomStringConvertible
+JSONCBOR	conformsTo	CBORMap	Swift.Equatable
+JSONCBOR	conformsTo	CBORMap	Swift.Escapable
+JSONCBOR	conformsTo	CBORMap	Swift.ExpressibleByDictionaryLiteral
+JSONCBOR	conformsTo	CBORMap	Swift.Hashable
+JSONCBOR	conformsTo	CBORMap	Swift.Sendable
+JSONCBOR	conformsTo	CBORMap	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORMap	Swift.Sequence
+JSONCBOR	conformsTo	CBORMap.Entry	Swift.Equatable
+JSONCBOR	conformsTo	CBORMap.Entry	Swift.Hashable
+JSONCBOR	conformsTo	CBORMap.Entry	Swift.Sendable
+JSONCBOR	conformsTo	CBORMap.Entry	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORParser	Swift.Sendable
+JSONCBOR	conformsTo	CBORParser	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORParsingOptions	Swift.Sendable
+JSONCBOR	conformsTo	CBORParsingOptions	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.Copyable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.CustomStringConvertible
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.Equatable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.Escapable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.Hashable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.RawRepresentable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.Sendable
+JSONCBOR	conformsTo	CBORSimpleValue	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORTag	Swift.CustomStringConvertible
+JSONCBOR	conformsTo	CBORTag	Swift.Equatable
+JSONCBOR	conformsTo	CBORTag	Swift.ExpressibleByIntegerLiteral
+JSONCBOR	conformsTo	CBORTag	Swift.Hashable
+JSONCBOR	conformsTo	CBORTag	Swift.RawRepresentable
+JSONCBOR	conformsTo	CBORTag	Swift.Sendable
+JSONCBOR	conformsTo	CBORTag	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORToJSONOptions	Swift.Sendable
+JSONCBOR	conformsTo	CBORToJSONOptions	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORToJSONOptions.BytesPolicy	Swift.Equatable
+JSONCBOR	conformsTo	CBORToJSONOptions.BytesPolicy	Swift.Hashable
+JSONCBOR	conformsTo	CBORToJSONOptions.BytesPolicy	Swift.Sendable
+JSONCBOR	conformsTo	CBORToJSONOptions.BytesPolicy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORToJSONOptions.KeyPolicy	Swift.Equatable
+JSONCBOR	conformsTo	CBORToJSONOptions.KeyPolicy	Swift.Hashable
+JSONCBOR	conformsTo	CBORToJSONOptions.KeyPolicy	Swift.Sendable
+JSONCBOR	conformsTo	CBORToJSONOptions.KeyPolicy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORToJSONOptions.MissingValuePolicy	Swift.Equatable
+JSONCBOR	conformsTo	CBORToJSONOptions.MissingValuePolicy	Swift.Hashable
+JSONCBOR	conformsTo	CBORToJSONOptions.MissingValuePolicy	Swift.Sendable
+JSONCBOR	conformsTo	CBORToJSONOptions.MissingValuePolicy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORToJSONOptions.TagPolicy	Swift.Equatable
+JSONCBOR	conformsTo	CBORToJSONOptions.TagPolicy	Swift.Hashable
+JSONCBOR	conformsTo	CBORToJSONOptions.TagPolicy	Swift.Sendable
+JSONCBOR	conformsTo	CBORToJSONOptions.TagPolicy	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORWriter	Swift.Sendable
+JSONCBOR	conformsTo	CBORWriter	Swift.SendableMetatype
+JSONCBOR	conformsTo	CBORWritingOptions	Swift.Sendable
+JSONCBOR	conformsTo	CBORWritingOptions	Swift.SendableMetatype
+JSONCBOR	enum	CBOR	enum CBOR
+JSONCBOR	enum	CBOR.DateStrategy	enum DateStrategy
+JSONCBOR	enum	CBORFromJSONOptions.NumberPolicy	enum NumberPolicy
+JSONCBOR	enum	CBORToJSONOptions.BytesPolicy	enum BytesPolicy
+JSONCBOR	enum	CBORToJSONOptions.KeyPolicy	enum KeyPolicy
+JSONCBOR	enum	CBORToJSONOptions.MissingValuePolicy	enum MissingValuePolicy
+JSONCBOR	enum	CBORToJSONOptions.TagPolicy	enum TagPolicy
+JSONCBOR	enum.case	CBOR.DateStrategy.custom(encode:decode:)	case custom(encode: @Sendable (Date) throws -> CBOR, decode: @Sendable (CBOR) throws -> Date)
+JSONCBOR	enum.case	CBOR.DateStrategy.epochTime	case epochTime
+JSONCBOR	enum.case	CBOR.DateStrategy.iso8601	case iso8601
+JSONCBOR	enum.case	CBOR.DateStrategy.secondsSince1970	case secondsSince1970
+JSONCBOR	enum.case	CBOR.array(_:)	case array([CBOR])
+JSONCBOR	enum.case	CBOR.bytes(_:)	case bytes([UInt8])
+JSONCBOR	enum.case	CBOR.float(_:)	case float(Double)
+JSONCBOR	enum.case	CBOR.integer(_:)	case integer(CBORInteger)
+JSONCBOR	enum.case	CBOR.map(_:)	case map(CBORMap)
+JSONCBOR	enum.case	CBOR.simple(_:)	case simple(CBORSimpleValue)
+JSONCBOR	enum.case	CBOR.tagged(_:_:)	indirect case tagged(CBORTag, CBOR)
+JSONCBOR	enum.case	CBOR.text(_:)	case text(String)
+JSONCBOR	enum.case	CBORFromJSONOptions.NumberPolicy.exact	case exact
+JSONCBOR	enum.case	CBORFromJSONOptions.NumberPolicy.refusing	case refusing
+JSONCBOR	enum.case	CBORFromJSONOptions.NumberPolicy.rounded	case rounded
+JSONCBOR	enum.case	CBORToJSONOptions.BytesPolicy.refuse	case refuse
+JSONCBOR	enum.case	CBORToJSONOptions.BytesPolicy.text	case text
+JSONCBOR	enum.case	CBORToJSONOptions.KeyPolicy.integersAsText	case integersAsText
+JSONCBOR	enum.case	CBORToJSONOptions.KeyPolicy.textOnly	case textOnly
+JSONCBOR	enum.case	CBORToJSONOptions.MissingValuePolicy.null	case null
+JSONCBOR	enum.case	CBORToJSONOptions.MissingValuePolicy.refuse	case refuse
+JSONCBOR	enum.case	CBORToJSONOptions.TagPolicy.dropTag	case dropTag
+JSONCBOR	enum.case	CBORToJSONOptions.TagPolicy.refuse	case refuse
+JSONCBOR	func.op	CBOR.==(_:_:)	static func == (lhs: CBOR, rhs: CBOR) -> Bool
+JSONCBOR	func.op	CBORInteger.<(_:_:)	static func < (lhs: `Self`, rhs: `Self`) -> Bool
+JSONCBOR	func.op	CBORMap.==(_:_:)	static func == (lhs: CBORMap, rhs: CBORMap) -> Bool
+JSONCBOR	init	CBOR.Decoder.init(limits:requiresDeterministicEncoding:)	init(limits: JSONLimits = .balanced, requiresDeterministicEncoding: Bool = false)
+JSONCBOR	init	CBOR.Encoder.init(limits:isDeterministic:)	init(limits: JSONLimits = .balanced, isDeterministic: Bool = false)
+JSONCBOR	init	CBOR.init(_:options:)	init(_ json: JSON, options: CBORFromJSONOptions = .init()) throws(JSONFailure)
+JSONCBOR	init	CBOR.init(arrayLiteral:)	init(arrayLiteral elements: CBOR...)
+JSONCBOR	init	CBOR.init(booleanLiteral:)	init(booleanLiteral value: Bool)
+JSONCBOR	init	CBOR.init(dictionaryLiteral:)	init(dictionaryLiteral elements: (CBOR, CBOR)...)
+JSONCBOR	init	CBOR.init(floatLiteral:)	init(floatLiteral value: Double)
+JSONCBOR	init	CBOR.init(from:)	init(from decoder: any Swift.Decoder) throws
+JSONCBOR	init	CBOR.init(integerLiteral:)	init(integerLiteral value: Int64)
+JSONCBOR	init	CBOR.init(nilLiteral:)	init(nilLiteral: ())
+JSONCBOR	init	CBOR.init(stringLiteral:)	init(stringLiteral value: String)
+JSONCBOR	init	CBORFromJSONOptions.init(limits:numbers:)	init(limits: JSONLimits = .balanced, numbers: NumberPolicy = .exact)
+JSONCBOR	init	CBORInteger.init(_:)	init(_ value: Int)
+JSONCBOR	init	CBORInteger.init(_:)	init(_ value: Int64)
+JSONCBOR	init	CBORInteger.init(_:)	init(_ value: UInt64)
+JSONCBOR	init	CBORInteger.init(exactly:)	init?<T>(exactly value: T) where T : BinaryInteger
+JSONCBOR	init	CBORInteger.init(integerLiteral:)	init(integerLiteral value: Int64)
+JSONCBOR	init	CBORMap.Entry.init(key:value:)	init(key: CBOR, value: CBOR)
+JSONCBOR	init	CBORMap.init()	init()
+JSONCBOR	init	CBORMap.init(_:)	init(_ entries: some Sequence<Entry>) throws(JSONFailure)
+JSONCBOR	init	CBORMap.init(dictionaryLiteral:)	init(dictionaryLiteral elements: (CBOR, CBOR)...)
+JSONCBOR	init	CBORParser.init(options:)	init(options: CBORParsingOptions = .init())
+JSONCBOR	init	CBORParsingOptions.init(limits:requiresDeterministicEncoding:)	init(limits: JSONLimits = .balanced, requiresDeterministicEncoding: Bool = false)
+JSONCBOR	init	CBORSimpleValue.init(rawValue:)	init?(rawValue: UInt8)
+JSONCBOR	init	CBORTag.init(integerLiteral:)	init(integerLiteral value: UInt64)
+JSONCBOR	init	CBORTag.init(rawValue:)	init(rawValue: UInt64)
+JSONCBOR	init	CBORToJSONOptions.init(limits:bytes:keys:tags:missingValues:)	init(limits: JSONLimits = .balanced, bytes: BytesPolicy = .refuse, keys: KeyPolicy = .textOnly, tags: TagPolicy = .refuse, missingValues: MissingValuePolicy = .refuse)
+JSONCBOR	init	CBORWriter.init(options:)	init(options: CBORWritingOptions = .init())
+JSONCBOR	init	CBORWritingOptions.init(limits:isDeterministic:)	init(limits: JSONLimits = .balanced, isDeterministic: Bool = false)
+JSONCBOR	init	FixedWidthInteger.init(exactly:)	init?(exactly integer: CBORInteger)
+JSONCBOR	init	JSON.init(_:options:)	init(_ cbor: CBOR, options: CBORToJSONOptions = .strict) throws
+JSONCBOR	method	CBOR.Decoder.decode(_:from:)	func decode<T>(_ type: T.Type, from bytes: some Collection<UInt8>) throws -> T where T : Decodable
+JSONCBOR	method	CBOR.Decoder.decode(_:from:)	func decode<T>(_ type: T.Type, from value: CBOR) throws -> T where T : Decodable
+JSONCBOR	method	CBOR.Encoder.encode(_:)	func encode<T>(_ value: T) throws -> Data where T : Encodable
+JSONCBOR	method	CBOR.Encoder.encodeValue(_:)	func encodeValue<T>(_ value: T) throws -> CBOR where T : Encodable
+JSONCBOR	method	CBOR.encode(to:)	func encode(to encoder: any Swift.Encoder) throws
+JSONCBOR	method	CBOR.encoded(options:)	func encoded(options: CBORWritingOptions = .init()) throws(JSONFailure) -> Data
+JSONCBOR	method	CBOR.exactNumber(limits:)	func exactNumber(limits: JSONLimits = .balanced) throws(JSONFailure) -> JSONNumber
+JSONCBOR	method	CBOR.hash(into:)	func hash(into hasher: inout Hasher)
+JSONCBOR	method	CBORMap.hash(into:)	func hash(into hasher: inout Hasher)
+JSONCBOR	method	CBORMap.makeIterator()	func makeIterator() -> IndexingIterator<[Entry]>
+JSONCBOR	method	CBORMap.removeValue(forKey:)	@discardableResult mutating func removeValue(forKey key: CBOR) -> CBOR?
+JSONCBOR	method	CBORMap.updateValue(_:forKey:)	mutating func updateValue(_ value: CBOR, forKey key: CBOR)
+JSONCBOR	method	CBORParser.parse(_:)	func parse(_ bytes: some Collection<UInt8>) throws(JSONFailure) -> CBOR
+JSONCBOR	method	CBORParser.parsePrefix(_:)	func parsePrefix(_ bytes: some Collection<UInt8>) throws(JSONFailure) -> (value: CBOR, byteCount: Int)
+JSONCBOR	method	CBORWriter.write(_:)	func write(_ value: CBOR) throws(JSONFailure) -> Data
+JSONCBOR	property	CBOR.Decoder.dateDecodingStrategy	var dateDecodingStrategy: DateStrategy
+JSONCBOR	property	CBOR.Decoder.keyDecodingStrategy	var keyDecodingStrategy: JSONCodingOptions.KeyStrategy
+JSONCBOR	property	CBOR.Decoder.limits	var limits: JSONLimits
+JSONCBOR	property	CBOR.Decoder.requiresDeterministicEncoding	var requiresDeterministicEncoding: Bool
+JSONCBOR	property	CBOR.Decoder.userInfo	var userInfo: [CodingUserInfoKey : any Sendable]
+JSONCBOR	property	CBOR.Encoder.dateEncodingStrategy	var dateEncodingStrategy: DateStrategy
+JSONCBOR	property	CBOR.Encoder.isDeterministic	var isDeterministic: Bool
+JSONCBOR	property	CBOR.Encoder.keyEncodingStrategy	var keyEncodingStrategy: JSONCodingOptions.KeyStrategy
+JSONCBOR	property	CBOR.Encoder.limits	var limits: JSONLimits
+JSONCBOR	property	CBOR.Encoder.userInfo	var userInfo: [CodingUserInfoKey : any Sendable]
+JSONCBOR	property	CBOR.arrayValue	var arrayValue: [CBOR]? { get }
+JSONCBOR	property	CBOR.booleanValue	var booleanValue: Bool? { get }
+JSONCBOR	property	CBOR.bytesValue	var bytesValue: [UInt8]? { get }
+JSONCBOR	property	CBOR.description	var description: String { get }
+JSONCBOR	property	CBOR.floatValue	var floatValue: Double? { get }
+JSONCBOR	property	CBOR.integerValue	var integerValue: CBORInteger? { get }
+JSONCBOR	property	CBOR.isNull	var isNull: Bool { get }
+JSONCBOR	property	CBOR.mapValue	var mapValue: CBORMap? { get }
+JSONCBOR	property	CBOR.number	var number: JSONNumber? { get }
+JSONCBOR	property	CBOR.textValue	var textValue: String? { get }
+JSONCBOR	property	CBOR.untagged	var untagged: CBOR { get }
+JSONCBOR	property	CBORFromJSONOptions.limits	var limits: JSONLimits
+JSONCBOR	property	CBORFromJSONOptions.numbers	var numbers: NumberPolicy
+JSONCBOR	property	CBORInteger.description	var description: String { get }
+JSONCBOR	property	CBORInteger.isNegative	let isNegative: Bool
+JSONCBOR	property	CBORInteger.value	var value: Int128 { get }
+JSONCBOR	property	CBORMap.Entry.key	let key: CBOR
+JSONCBOR	property	CBORMap.Entry.value	let value: CBOR
+JSONCBOR	property	CBORMap.count	var count: Int { get }
+JSONCBOR	property	CBORMap.description	var description: String { get }
+JSONCBOR	property	CBORMap.entries	var entries: [Entry] { get }
+JSONCBOR	property	CBORMap.isEmpty	var isEmpty: Bool { get }
+JSONCBOR	property	CBORParser.options	let options: CBORParsingOptions
+JSONCBOR	property	CBORParsingOptions.limits	var limits: JSONLimits
+JSONCBOR	property	CBORParsingOptions.requiresDeterministicEncoding	var requiresDeterministicEncoding: Bool
+JSONCBOR	property	CBORSimpleValue.description	var description: String { get }
+JSONCBOR	property	CBORSimpleValue.rawValue	let rawValue: UInt8
+JSONCBOR	property	CBORTag.description	var description: String { get }
+JSONCBOR	property	CBORTag.rawValue	let rawValue: UInt64
+JSONCBOR	property	CBORToJSONOptions.bytes	var bytes: BytesPolicy
+JSONCBOR	property	CBORToJSONOptions.keys	var keys: KeyPolicy
+JSONCBOR	property	CBORToJSONOptions.limits	var limits: JSONLimits
+JSONCBOR	property	CBORToJSONOptions.missingValues	var missingValues: MissingValuePolicy
+JSONCBOR	property	CBORToJSONOptions.tags	var tags: TagPolicy
+JSONCBOR	property	CBORWriter.options	let options: CBORWritingOptions
+JSONCBOR	property	CBORWritingOptions.isDeterministic	var isDeterministic: Bool
+JSONCBOR	property	CBORWritingOptions.limits	var limits: JSONLimits
+JSONCBOR	struct	CBOR.Decoder	struct Decoder
+JSONCBOR	struct	CBOR.Encoder	struct Encoder
+JSONCBOR	struct	CBORFromJSONOptions	struct CBORFromJSONOptions
+JSONCBOR	struct	CBORInteger	struct CBORInteger
+JSONCBOR	struct	CBORMap	struct CBORMap
+JSONCBOR	struct	CBORMap.Entry	struct Entry
+JSONCBOR	struct	CBORParser	struct CBORParser
+JSONCBOR	struct	CBORParsingOptions	struct CBORParsingOptions
+JSONCBOR	struct	CBORSimpleValue	struct CBORSimpleValue
+JSONCBOR	struct	CBORTag	struct CBORTag
+JSONCBOR	struct	CBORToJSONOptions	struct CBORToJSONOptions
+JSONCBOR	struct	CBORWriter	struct CBORWriter
+JSONCBOR	struct	CBORWritingOptions	struct CBORWritingOptions
+JSONCBOR	subscript	CBOR.subscript(_:)	subscript(key: CBOR) -> CBOR? { get }
+JSONCBOR	subscript	CBORMap.subscript(_:)	subscript(key: CBOR) -> CBOR? { get }
+JSONCBOR	type.method	CBOR.boolean(_:)	static func boolean(_ value: Bool) -> CBOR
+JSONCBOR	type.method	CBOR.decimalFraction(_:limits:)	static func decimalFraction(_ number: JSONNumber, limits: JSONLimits = .balanced) throws(JSONFailure) -> CBOR
+JSONCBOR	type.method	CBOR.parse(_:options:)	static func parse(_ bytes: some Collection<UInt8>, options: CBORParsingOptions = .init()) throws(JSONFailure) -> CBOR
+JSONCBOR	type.property	CBOR.null	static var null: CBOR { get }
+JSONCBOR	type.property	CBOR.undefined	static var undefined: CBOR { get }
+JSONCBOR	type.property	CBORSimpleValue.false	static let `false`: CBORSimpleValue
+JSONCBOR	type.property	CBORSimpleValue.null	static let null: CBORSimpleValue
+JSONCBOR	type.property	CBORSimpleValue.true	static let `true`: CBORSimpleValue
+JSONCBOR	type.property	CBORSimpleValue.undefined	static let undefined: CBORSimpleValue
+JSONCBOR	type.property	CBORTag.bigfloat	static let bigfloat: CBORTag
+JSONCBOR	type.property	CBORTag.dateTimeText	static let dateTimeText: CBORTag
+JSONCBOR	type.property	CBORTag.decimalFraction	static let decimalFraction: CBORTag
+JSONCBOR	type.property	CBORTag.encodedCBOR	static let encodedCBOR: CBORTag
+JSONCBOR	type.property	CBORTag.epochTime	static let epochTime: CBORTag
+JSONCBOR	type.property	CBORTag.expectedBase16	static let expectedBase16: CBORTag
+JSONCBOR	type.property	CBORTag.expectedBase64	static let expectedBase64: CBORTag
+JSONCBOR	type.property	CBORTag.expectedBase64URL	static let expectedBase64URL: CBORTag
+JSONCBOR	type.property	CBORTag.negativeBignum	static let negativeBignum: CBORTag
+JSONCBOR	type.property	CBORTag.positiveBignum	static let positiveBignum: CBORTag
+JSONCBOR	type.property	CBORTag.selfDescribedCBOR	static let selfDescribedCBOR: CBORTag
+JSONCBOR	type.property	CBORTag.uri	static let uri: CBORTag
+JSONCBOR	type.property	CBORToJSONOptions.strict	static let strict: CBORToJSONOptions
+JSONCBOR	type.property	CBORToJSONOptions.substituting	static let substituting: CBORToJSONOptions
+JSONCBOR	type.property	JSONFailure.Code.nondeterministicCBOR	static let nondeterministicCBOR: JSONFailure.Code
+JSONCBOR	type.property	JSONFailure.Code.unrepresentableBytes	static let unrepresentableBytes: JSONFailure.Code
+JSONCBOR	type.property	JSONFailure.Code.unrepresentableFloat	static let unrepresentableFloat: JSONFailure.Code
+JSONCBOR	type.property	JSONFailure.Code.unrepresentableKey	static let unrepresentableKey: JSONFailure.Code
+JSONCBOR	type.property	JSONFailure.Code.unrepresentableSimpleValue	static let unrepresentableSimpleValue: JSONFailure.Code
+JSONCBOR	type.property	JSONFailure.Code.unrepresentableTag	static let unrepresentableTag: JSONFailure.Code
+JSONCBOR	type.property	JSONOperationDomain.cbor	static let cbor: JSONOperationDomain
 JSONCodeGen	conformsTo	JSONSwiftGenerator	Swift.Sendable
 JSONCodeGen	conformsTo	JSONSwiftGenerator	Swift.SendableMetatype
 JSONCodeGen	conformsTo	JSONSwiftOptions	Swift.Sendable
@@ -1060,6 +1322,11 @@ JSONCommands	conformsTo	JSONCommand	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand	Swift.Sendable
 JSONCommands	conformsTo	JSONCommand	Swift.SendableMetatype
+JSONCommands	conformsTo	JSONCommand.CBORNumbers	Swift.Equatable
+JSONCommands	conformsTo	JSONCommand.CBORNumbers	Swift.Hashable
+JSONCommands	conformsTo	JSONCommand.CBORNumbers	Swift.RawRepresentable
+JSONCommands	conformsTo	JSONCommand.CBORNumbers	Swift.Sendable
+JSONCommands	conformsTo	JSONCommand.CBORNumbers	Swift.SendableMetatype
 JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Equatable
 JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Hashable
 JSONCommands	conformsTo	JSONCommand.DiffFormat	Swift.Sendable
@@ -1140,6 +1407,7 @@ JSONCommands	conformsTo	JSONCommandResult	Swift.Equatable
 JSONCommands	conformsTo	JSONCommandResult	Swift.Hashable
 JSONCommands	conformsTo	JSONCommandResult	Swift.Sendable
 JSONCommands	conformsTo	JSONCommandResult	Swift.SendableMetatype
+JSONCommands	enum	JSONCommand.CBORNumbers	enum CBORNumbers
 JSONCommands	enum	JSONCommand.DiffFormat	enum DiffFormat
 JSONCommands	enum	JSONCommand.Framing	enum Framing
 JSONCommands	enum	JSONCommand.Layout	enum Layout
@@ -1151,6 +1419,9 @@ JSONCommands	enum	JSONCommand.Theme	enum Theme
 JSONCommands	enum	JSONCommand.TypesOptions.Numbers	enum Numbers
 JSONCommands	enum	JSONCommandFailure.Category	enum Category
 JSONCommands	enum	JSONCommandLimits	enum JSONCommandLimits
+JSONCommands	enum.case	JSONCommand.CBORNumbers.exact	case exact
+JSONCommands	enum.case	JSONCommand.CBORNumbers.refusing	case refusing
+JSONCommands	enum.case	JSONCommand.CBORNumbers.rounded	case rounded
 JSONCommands	enum.case	JSONCommand.DiffFormat.mergePatch	case mergePatch
 JSONCommands	enum.case	JSONCommand.DiffFormat.patch(matchKey:)	case patch(matchKey: String? = nil)
 JSONCommands	enum.case	JSONCommand.Framing.document	case document
@@ -1247,6 +1518,9 @@ JSONCommands	struct	JSONCommandFailure	struct JSONCommandFailure
 JSONCommands	struct	JSONCommandMatch	struct JSONCommandMatch
 JSONCommands	struct	JSONCommandResult	struct JSONCommandResult
 JSONCommands	type.method	JSONCommand.capabilities()	static func capabilities() -> JSONCommand
+JSONCommands	type.method	JSONCommand.cborDecode(deterministic:substitutes:layout:)	static func cborDecode(deterministic: Bool = false, substitutes: Bool = false, layout: Layout = .standard) -> JSONCommand
+JSONCommands	type.method	JSONCommand.cborEncode(deterministic:numbers:)	static func cborEncode(deterministic: Bool = false, numbers: CBORNumbers = .exact) -> JSONCommand
+JSONCommands	type.method	JSONCommand.cborNotation()	static func cborNotation() -> JSONCommand
 JSONCommands	type.method	JSONCommand.diff(to:as:check:)	static func diff(to after: [UInt8], as format: DiffFormat = .patch(), check: Bool = false) -> JSONCommand
 JSONCommands	type.method	JSONCommand.format(_:sortKeys:numberStyle:)	static func format(_ layout: Layout = .standard, sortKeys: Bool = false, numberStyle: NumberStyle = .preserved) -> JSONCommand
 JSONCommands	type.method	JSONCommand.inferSchema(options:)	static func inferSchema(options: InferenceOptions = .init()) -> JSONCommand

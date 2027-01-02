@@ -38,6 +38,7 @@ Choose the smallest operation that supplies the evidence your application needs.
 | Everyday | [Author a typed JSON value](../../Sources/JSONValueDSL/Documentation.docc/DeveloperTasks.md) | JSON, JSONValueDSL |
 | Everyday | [Run a swift-json command in your app](../../Sources/JSONCommands/Documentation.docc/DeveloperTasks.md) | JSON, JSONCommands |
 | Everyday | [Generate Swift types from data](../../Sources/JSONCodeGen/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema, JSONCodeGen |
+| Everyday | [Read and write CBOR](../../Sources/JSONCBOR/Documentation.docc/DeveloperTasks.md) | JSON, JSONCBOR |
 | Control | [Traverse one typed subtree](../../Sources/JSONInspection/Documentation.docc/DeveloperTasks.md) | JSON, JSONInspection |
 | Control | [Transform values into ordered output](../../Sources/JSONTransform/Documentation.docc/DeveloperTasks.md) | JSON, JSONTransform |
 | Control | [Compare Basic and Detailed diagnostics](../../Sources/JSONSchema/Documentation.docc/DeveloperTasks.md) | JSON, JSONSchema |
@@ -419,6 +420,36 @@ print("DX-A generate-swift-types PASS")
 **Boundary.** The types express structure only: rules such as minimum or pattern need the schema. What Swift types cannot express becomes a JSON value with a comment.
 
 [Product guide: JSONCodeGen](../../Sources/JSONCodeGen/Documentation.docc/GeneratingTypes.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideGenerateSwiftTypes/main.swift)
+
+### Read and write CBOR
+
+Products: `JSON`, `JSONCBOR`. Imports: `JSON`, `JSONCBOR`.
+
+Encode a Codable model with integer keys, look into the item and keep a JSON number exact.
+
+```swift
+// SPDX-License-Identifier: Apache-2.0
+import JSON
+import JSONCBOR
+
+struct WitnessFailure: Error {}
+func expect(_ condition: Bool) throws { guard condition else { throw WitnessFailure() } }
+struct PublicKey: Codable {
+    var type: Int, algorithm: Int
+    enum CodingKeys: Int, CodingKey { case type = 1, algorithm = 3 }
+}
+let bytes = try CBOR.Encoder().encode(PublicKey(type: 2, algorithm: -7))
+try expect(Array(bytes) == [0xA2, 0x01, 0x02, 0x03, 0x26])
+let item = try CBOR.parse(bytes)
+try expect(item[3] == -7 && item.description == "{1: 2, 3: -7}")
+let price = try CBOR(JSON.parse(#"{"price":1234567890123456.78905}"#))
+try expect(price["price"]?.number == JSONNumber(parsing: "1234567890123456.78905"))
+print("DX-A read-cbor PASS")
+```
+
+**Boundary.** One item in memory: CBOR sequences and streaming are not covered. Converting to JSON refuses bytes, most tags and non-text keys unless the options choose a substitute.
+
+[Product guide: JSONCBOR](../../Sources/JSONCBOR/Documentation.docc/WorkingWithCBOR.md) · [Executable source](../../Examples/DeveloperGuide/Sources/GuideReadCbor/main.swift)
 
 ## Control
 

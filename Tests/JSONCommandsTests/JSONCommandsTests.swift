@@ -298,7 +298,7 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     let report = try JSONParser().parse(try await JSONCommand.capabilities().run(on: []).get().outputText)
     let names = Set(try #require(try report.requiredMember("commands").arrayValue).compactMap { try $0.requiredMember("name").stringValue })
     let commands: [JSONCommand] = [.format(), .pointer(""), .jsonPath("$"), .query("."), .patch([]), .diff(to: []), .inspectShape(), .validate(schema: []),
-                                   .schemaCheck(), .inferSchema(), .schemaExample(), .types(), .typesFromSchema(), .stream(.cat), .render(), .capabilities()]
+                                   .schemaCheck(), .inferSchema(), .schemaExample(), .types(), .typesFromSchema(), .cborEncode(), .cborDecode(), .cborNotation(), .stream(.cat), .render(), .capabilities()]
     #expect(commands.allSatisfy { names.contains($0.name!) })
 }
 
@@ -438,4 +438,37 @@ private let store = #"{"store":{"book":[{"author":"Rees","price":8.95},{"author"
     #expect(broken.exitStatus == 5 && broken.output.isEmpty)
     let invalid = await JSONCommand.typesFromSchema().run(on: #"{"type":"text"}"#)
     #expect(invalid.exitStatus == 5 && invalid.failure?.code == "schemaCompilation.schemaSyntax" && invalid.output.isEmpty)
+}
+
+@Test func cborCommandsConvertBothWays() async throws {
+    let document = #"{"b":[1,-2.5,0.1,null,true],"a":1234567890123456.78905}"#
+    let encoded = try await JSONCommand.cborEncode().run(on: document).get().output
+    #expect(encoded.prefix(4) == [0xA2, 0x61, 0x62, 0x85])
+    #expect(try await JSONCommand.cborDecode(layout: .compact).run(on: encoded).get().outputText == document + "\n")
+    let sorted = try await JSONCommand.cborEncode(deterministic: true).run(on: document).get().output
+    #expect(try await JSONCommand.cborNotation().run(on: sorted).get().outputText == #"{"a": 4([-5, 2(h'06b14e9f812f366c39')]), "b": [1, -2.5, 0.1, null, true]}"# + "\n")
+    #expect(try await JSONCommand.cborDecode(deterministic: true).run(on: sorted).get().output == JSONCommand.cborDecode().run(on: sorted).get().output)
+    let refusals: [(JSONCommand, [UInt8], String)] = [
+        (.cborDecode(deterministic: true), encoded, "nondeterministicCBOR"), (.cborEncode(numbers: .refusing), Array(document.utf8), "numberBeyondBinary64"),
+        (.cborDecode(), [0x41, 0xFF], "unrepresentableBytes"), (.cborDecode(), [0x82, 0x01], "unexpectedEOF"), (.cborDecode(), [0x01, 0x01], "trailingData")]
+    for (command, input, code) in refusals {
+        let result = await command.run(on: input)
+        #expect(result.exitStatus == 5 && result.failure?.code == code && result.output.isEmpty, "\(code): \(result.diagnosticsText)")
+    }
+    #expect(try await JSONCommand.cborEncode(numbers: .rounded).run(on: "0.12345678901234567890").get().output == [0xFB, 0x3F, 0xBF, 0x9A, 0xDD, 0x37, 0x46, 0xF6, 0x5F])
+    let passkey: [UInt8] = [0xA2, 0x01, 0x02, 0x21, 0x41, 0xFF]
+    #expect(try await JSONCommand.cborDecode(substitutes: true, layout: .compact).run(on: passkey).get().outputText == #"{"1":2,"-2":"_w"}"# + "\n")
+    #expect(try await JSONCommand.cborEncode().allowingComments().run(on: "[1, /* two */ 2,]").get().output == [0x82, 1, 2])
+    #expect(JSONCommand.cborEncode(deterministic: true, numbers: .rounded).shellCommand(file: "a.json") == "swift-json cbor encode --deterministic --numbers rounded a.json")
+}
+
+@Test func cborRefusesWrongOptions() async throws {
+    let usage: [([String], String)] = [
+        (["cbor"], "cborArity"), (["cbor", "read"], "cborArity"), (["cbor", "encode", "a", "b"], "cborArity"), (["cbor", "encode", "--substitute"], "invalidCBOROption"),
+        (["cbor", "encode", "--compact"], "invalidCBOROption"), (["cbor", "decode", "--jsonc"], "invalidCBOROption"), (["cbor", "decode", "--numbers", "exact"], "invalidCBOROption"),
+        (["cbor", "decode", "--notation", "--compact"], "invalidCBOROption"), (["cbor", "decode", "--notation", "--substitute"], "invalidCBOROption"), (["cbor", "encode", "--numbers", "float"], "invalidNumberPolicy")]
+    for (arguments, code) in usage {
+        let failed = await JSONCommand(arguments: arguments).run(on: "{}")
+        #expect(failed.exitStatus == 2 && failed.failure?.code == code && failed.output.isEmpty, "\(arguments)")
+    }
 }

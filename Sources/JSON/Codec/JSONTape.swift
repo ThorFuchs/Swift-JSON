@@ -426,7 +426,7 @@ package struct JSONTapeKey {
 /// FNV-1a hashing and byte comparison of keys over a string's contiguous UTF-8
 /// storage, which every native Swift string has; others take the `utf8` view loop,
 /// which costs about ten times as much per byte.
-@safe enum JSONKeyBytes {
+@safe package enum JSONKeyBytes {
     /// FNV-1a over `count` bytes at `start`.
     @inline(__always) static func hash(_ bytes: [UInt8], _ start: Int, _ count: Int) -> UInt64 {
         var hash: UInt64 = 14695981039346656037
@@ -448,7 +448,7 @@ package struct JSONTapeKey {
         return hash
     }
     /// Whether two strings have exactly the same UTF-8 bytes (not canonical equivalence).
-    static func equal(_ lhs: String, _ rhs: String) -> Bool {
+    package static func equal(_ lhs: String, _ rhs: String) -> Bool {
         let l = lhs.utf8, r = rhs.utf8
         guard l.count == r.count else { return false }
         if let equal = l.withContiguousStorageIfAvailable({ a in

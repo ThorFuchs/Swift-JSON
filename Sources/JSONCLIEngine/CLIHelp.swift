@@ -163,6 +163,22 @@ package enum CLIHelp {
             swift-json stream array FILE | swift-json types --root-name Element
 
             """
+        case "cbor": body = """
+            Usage: swift-json cbor encode [INPUT] [--deterministic] [--numbers POLICY]
+                   swift-json cbor decode [INPUT] [--deterministic] [OPTIONS]
+            encode writes one JSON document as CBOR bytes, without a line end.
+            --numbers says what happens to numbers that neither a CBOR integer nor a
+            floating-point value holds: exact (default) uses tags 2 to 4, refusing
+            fails, rounded takes the nearest floating-point value.
+            --deterministic writes the shortest form with sorted keys (section 4.2.1);
+            decode then refuses any other form.
+            decode writes one CBOR item as JSON. Bytes, most tags, keys that are not
+            text, undefined, NaN and infinities have no JSON form and fail.
+            --substitute writes them as base64url text, content, digits and null.
+            --notation writes diagnostic notation instead, which shows every item.
+            --compact | --indent 0...8 | --tab  (default two spaces), --sort-keys
+
+            """
         case "render": body = """
             Usage: swift-json render [INPUT] [OPTIONS]
             --format html|markdown|text (default html)

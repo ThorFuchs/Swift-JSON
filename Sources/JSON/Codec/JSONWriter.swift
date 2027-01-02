@@ -59,7 +59,7 @@ public struct JSONWriter: Sendable {
         let result = try writeString(value, meter: &meter)
         return .init(result: result, statistics: meter.statistics())
     }
-    private func writeString(_ value: JSON, meter: inout JSONWorkMeter) throws -> String {
+    package func writeString(_ value: JSON, meter: inout JSONWorkMeter) throws -> String {
         let bytes = try write(value, meter: &meter)
         try meter.work(UInt64(bytes.count)); try meter.retain(UInt64(bytes.count))
         return String(decoding: bytes, as: UTF8.self)
