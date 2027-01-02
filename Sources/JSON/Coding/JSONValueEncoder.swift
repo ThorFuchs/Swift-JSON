@@ -112,6 +112,8 @@ package enum JSONEncodingSlot {
     case value(JSON)
     case scalars(JSONEncodingScalarArray)
     case box(JSONEncodingBox)
+    /// Finished bytes of a streamed document, with the placeholders of trees inside them.
+    case written([UInt8])
 }
 /// Physical storage for a native object's ordered members. Small objects use
 /// four inline slots; only excess members need an array. This does not change
@@ -245,6 +247,7 @@ package final class JSONEncodingBox {
             switch step {
             case .slot(.value(let value)): results.append(value)
             case .slot(.scalars(let values)): results.append(try values.materialize(meter: &state.meter))
+            case .slot(.written): throw JSONFailure(.configuration, code: .invalidOperation)
             case .slot(.box(let node)):
                 switch node.storage {
                 case .unset: throw EncodingError.invalidValue("unset", .init(codingPath: [], debugDescription: "No value was encoded"))
@@ -302,23 +305,6 @@ package final class JSONNativeEncoder: Encoder {
     /// The root of a tree that a streaming encoder places at `path` and `depth`.
     package init(detached box: JSONEncodingBox, state: JSONCodingState, path: [any CodingKey], depth: Int) {
         unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = .prefix(path); self.depth = depth
-    }
-    /// A root child in a streaming document has exactly one path component.
-    /// Its box remains in the document even when the encoder itself is reused.
-    private init(detached box: JSONEncodingBox, state: JSONCodingState, key: JSONEncodingPathKey, depth: Int) {
-        unsafe storedBox = box; self.state = state; parent = nil; unsafe storedPathKey = key; self.depth = depth
-    }
-    package static func detachedRootChild(box: JSONEncodingBox, state: JSONCodingState, key: JSONEncodingPathKey, depth: Int, reuse: Bool = false) -> JSONNativeEncoder {
-        if reuse, let spare = state.takeSpareEncoder(depth: depth), spare.parent == nil {
-            unsafe spare.storedBox = box; unsafe spare.storedPathKey = key
-            return spare
-        }
-        return .init(detached: box, state: state, key: key, depth: depth)
-    }
-    package static func recycleDetachedRootChild(_ child: inout JSONNativeEncoder) {
-        // This is deliberately checked after the callback. A retained container
-        // or descendant also retains its encoder and prevents reuse.
-        if isKnownUniquelyReferenced(&child) { child.state.keepSpareEncoder(child, depth: child.depth) }
     }
     private init(box: JSONEncodingBox, state: JSONCodingState, parent: JSONNativeEncoder, key: JSONEncodingPathKey) {
         unsafe storedBox = box; self.state = state; self.parent = parent; unsafe storedPathKey = key; depth = parent.depth + 1

@@ -27,9 +27,9 @@ struct JSONDetachedEncoding {
 /// The document one `JSONWriter.encode` call writes: Codable containers append their
 /// members and elements to its buffer in call order, without a value tree.
 ///
-/// Primitive values write directly. Arbitrary child callbacks own mutable native
-/// boxes installed before invocation; escaped encoders and reentrant parent writes
-/// can therefore finish without replaying caller code.
+/// Nested values stream too. Only when a caller keeps a child's encoder or container, or
+/// writes to an outer container while an inner value encodes, do the bytes written so far
+/// move into a mutable tree (`JSONStreamEncoder.convert`), without replaying caller code.
 /// Like `JSONCodingState`, it is confined to one invocation and every access is a short
 /// synchronous borrow, so its stored properties skip dynamic exclusivity tracking.
 final class JSONStreamWriter {
@@ -61,6 +61,13 @@ final class JSONStreamWriter {
     /// The decoded names of `members`, kept only for sorted output.
     var names: [String] = []
     private var detached: [JSONDetachedEncoding] = []
+    /// Finished encoders kept for reuse, one per depth. They point to this writer, so
+    /// `encode` drops them at the end.
+    @exclusivity(unchecked) private var storedSpares: [JSONStreamEncoder?] = []
+    private var spares: [JSONStreamEncoder?] {
+        _read { yield unsafe storedSpares }
+        _modify { yield unsafe &storedSpares }
+    }
     private init(options: JSONWritingOptions, state: JSONCodingState, seed: UInt64?) {
         self.state = state
         sortsKeys = options.keyOrder == .scalar
@@ -69,16 +76,19 @@ final class JSONStreamWriter {
         let limits = state.meter.limits
         admitsMachineNumbers = limits[.numberDigits] >= 20 && limits[.absoluteExponent] >= 400
         unsafe storedOutput = JSONBufferWriter(options: options, countsOutput: false, boundedScratch: true)
-        // Buffer growth and member allocations are admitted as they happen.
+        // Small documents then grow neither buffer. Later growth is admitted as it happens.
+        if limits[.retainedBytes] >= 1 << 16 {
+            let size = 480
+            if (try? output.reserveScratch(size, meter: &state.meter)) != nil { output.bytes.reserveCapacity(size) }
+            members.reserveCapacity(16)
+        }
     }
 
     static func encode<T: Encodable>(_ value: T, options: JSONWritingOptions, state: JSONCodingState, seed: UInt64? = nil) throws -> [UInt8] {
         if let indentation = options.indentation, !(0...8).contains(indentation) { throw JSONFailure(.configuration, code: .invalidLimits) }
         try state.check()
         let stream = JSONStreamWriter(options: options, state: state, seed: seed)
-        defer {
-            state.releaseSpareEncoders()
-        }
+        defer { stream.spares = []; state.endSpareEncoders() }
         let root = JSONStreamEncoder(stream: stream)
         try root.encode(value)
         try state.check()
@@ -92,6 +102,16 @@ final class JSONStreamWriter {
         var output = JSONBufferWriter(options: output.options, countsOutput: false, boundedScratch: true)
         swap(&output, &self.output)
         return try output.finish(detached: detached, meter: &state.meter)
+    }
+
+    func takeSpare(depth: Int) -> JSONStreamEncoder? {
+        guard depth < spares.count, let spare = spares[depth] else { return nil }
+        spares[depth] = nil
+        return spare
+    }
+    func keepSpare(_ encoder: JSONStreamEncoder) {
+        while spares.count <= encoder.depth { spares.append(nil) }
+        spares[encoder.depth] = encoder
     }
 
     // MARK: Values
@@ -175,30 +195,45 @@ struct JSONStreamSlot {
     var start = 0
 }
 
-/// Root encoder for the streaming invocation. Mutable, arbitrary child callbacks
-/// use native boxes. Their calls can return or mutate this root later within the
-/// same invocation, including through a retained keyed or unkeyed container.
+/// The encoder `JSONWriter.encode` hands to `encode(to:)`. It writes in call order while it
+/// is the innermost open encoder. Any other use within the invocation (through a container
+/// kept after its value ended, or of an outer container while an inner value encodes)
+/// continues in `late`, a tree with the same members in the same place.
 package final class JSONStreamEncoder: Encoder {
     enum Phase { case unset, value, object, array }
     let stream: JSONStreamWriter
     package let state: JSONCodingState
-    let depth = 0
+    let depth: Int
     // Changed only by the synchronous calls of one invocation, as in `JSONNativeEncoder`.
+    @exclusivity(unchecked) private var storedParent: JSONStreamEncoder?
+    @exclusivity(unchecked) private var storedPathKey: JSONEncodingPathKey = .root
+    @exclusivity(unchecked) private var storedChild: JSONStreamEncoder?
+    @exclusivity(unchecked) private var storedSlot = JSONStreamSlot()
+    @exclusivity(unchecked) private var storedStart = 0
     @exclusivity(unchecked) private var storedPhase = Phase.unset
     @exclusivity(unchecked) private var storedCount = 0
     @exclusivity(unchecked) private var storedBase = 0
     @exclusivity(unchecked) private var storedOpen = true
     @exclusivity(unchecked) private var storedLate: JSONNativeEncoder?
     @exclusivity(unchecked) private var storedTable: [Int32] = []
-    /// The tree that takes a value after `encode(to:)` returned without one.
+    private var parent: JSONStreamEncoder? { get { unsafe storedParent } set { unsafe storedParent = newValue } }
+    private var pathKey: JSONEncodingPathKey { get { unsafe storedPathKey } set { unsafe storedPathKey = newValue } }
+    /// The child whose `encode(to:)` is running, and the place of its value. Nothing else
+    /// in the library refers to it, so another reference after the call is the caller's.
+    private var child: JSONStreamEncoder? { get { unsafe storedChild } set { unsafe storedChild = newValue } }
+    private var slot: JSONStreamSlot { get { unsafe storedSlot } set { unsafe storedSlot = newValue } }
+    /// Offset of this encoder's value.
+    private var start: Int { get { unsafe storedStart } set { unsafe storedStart = newValue } }
+    /// The tree that continues this encoder's value once it can no longer stream.
     private var late: JSONNativeEncoder? { get { unsafe storedLate } set { unsafe storedLate = newValue } }
     private var phase: Phase { get { unsafe storedPhase } set { unsafe storedPhase = newValue } }
     /// Members or elements so far.
+    var elementCount: Int { late?.box.unkeyedCount ?? count }
     private(set) var count: Int { get { unsafe storedCount } set { unsafe storedCount = newValue } }
     /// The first of this object's members in `stream.members`.
     private var base: Int { get { unsafe storedBase } set { unsafe storedBase = newValue } }
-    /// False after this root encoder's value ended.
-    private var open: Bool { get { unsafe storedOpen } set { unsafe storedOpen = newValue } }
+    /// False while a child encodes, after this value ended, and once `late` continues it.
+    private(set) var open: Bool { get { unsafe storedOpen } set { unsafe storedOpen = newValue } }
     /// Open-addressing slots with member positions, for objects of more than `linearMembers`.
     private var table: [Int32] {
         _read { yield unsafe storedTable }
@@ -206,26 +241,122 @@ package final class JSONStreamEncoder: Encoder {
     }
     private static let linearMembers = 16
 
-    init(stream: JSONStreamWriter) { self.stream = stream; state = stream.state }
+    init(stream: JSONStreamWriter) { self.stream = stream; state = stream.state; depth = 0 }
+    private init(childOf parent: JSONStreamEncoder) { stream = parent.stream; state = parent.state; depth = parent.depth + 1 }
 
     package var userInfo: [CodingUserInfoKey: Any] { state.bridgedUserInfo }
     package var codingPath: [any CodingKey] { path(appending: nil) }
     func path(appending child: JSONEncodingPathKey?) -> [any CodingKey] {
         var keys: [any CodingKey] = []
         if let child { JSONNativeEncoder.append(child, to: &keys) }
+        var node: JSONStreamEncoder? = self
+        while let current = node { JSONNativeEncoder.append(current.pathKey, to: &keys); node = current.parent }
         return keys.reversed()
     }
     @inline(__always) private func admitUse() throws {
         try state.checkFailure()
         if !open { try misuse() }
     }
-    /// An encoder used while a child encodes, or after its value ended, has no place
-    /// left in the document. The failure ends the operation even if the caller catches it.
+    /// An encoder used after the document ended has no place left. The failure ends the
+    /// operation even if the caller catches it.
     @inline(never) private func misuse() throws {
         let failure = EncodingError.invalidValue("encoder", .init(codingPath: codingPath,
             debugDescription: "Encoder used outside its encode(to:) call"))
         state.latch { throw failure }
         throw failure
+    }
+
+    // MARK: Trees
+
+    /// The tree that continues this encoder while it is not open.
+    @inline(never) func native() throws -> JSONNativeEncoder {
+        try state.checkFailure()
+        if late == nil {
+            if child == nil { try misuse() }
+            try convert()
+        }
+        return late!
+    }
+    /// `native()` for calls that cannot throw: the failure ends the operation later.
+    func latchedNative() -> JSONNativeEncoder {
+        var tree: JSONNativeEncoder?
+        state.latch { tree = try native() }
+        return tree ?? JSONNativeEncoder(detached: JSONEncodingBox(), state: state, path: codingPath, depth: depth)
+    }
+    /// Moves this value from the streamed bytes into a tree at the same place. Finished
+    /// members keep their bytes, which already have their final spelling and indentation.
+    /// A running child moves first, so its value is a placeholder among those bytes.
+    private func convert() throws {
+        if let child, child.late == nil, child.phase != .value { try child.convert() }
+        let box = JSONEncodingBox(), size = stream.output.bytes.count - start
+        try state.meter.work(UInt64(size)); try state.meter.retain(UInt64(size))
+        switch phase {
+        case .unset, .value: break
+        case .object: try moveMembers(to: box)
+        case .array: try moveElements(to: box)
+        }
+        if phase != .unset { try state.meter.release(JSONLogicalWeights.frame) }
+        stream.output.bytes.removeLast(size); stream.output.didRemove()
+        try stream.detach(box, depth: depth)
+        late = JSONNativeEncoder(detached: box, state: state, path: codingPath, depth: depth)
+        open = false
+    }
+    private func moveMembers(to box: JSONEncodingBox) throws {
+        box.storage = .keyed
+        let separator = count > 1 ? try separatorSize() : 0
+        // A running child's value may stand behind the members, to replace an earlier one.
+        let replaced = child == nil ? -1 : slot.replaced
+        let end = replaced >= 0 ? slot.start : stream.output.bytes.count
+        for position in 0..<count {
+            let member = stream.members[base + position]
+            let valueEnd = position + 1 < count ? stream.members[base + position + 1].start - separator : end
+            let value = position == replaced ? stream.output.bytes[slot.start...] : stream.output.bytes[member.value..<valueEnd]
+            let name = try stream.sortsKeys ? stream.names[base + position] : name(quoted: stream.output.bytes[member.start..<member.value - stream.keySeparatorSize])
+            try box.setKeyedMember(JSONKey(name, meter: &state.meter), slot: .written(Array(value)), meter: &state.meter)
+        }
+        try releaseMembers()
+    }
+    private func name(quoted bytes: ArraySlice<UInt8>) throws -> String {
+        if !bytes.contains(92) { return String(decoding: bytes.dropFirst().dropLast(), as: UTF8.self) }
+        guard case .string(let name) = try JSONParser(options: .init(limits: state.meter.limits)).parse(bytes) else {
+            throw JSONFailure(.configuration, code: .invalidOperation)
+        }
+        return name
+    }
+    private func moveElements(to box: JSONEncodingBox) throws {
+        box.storage = .unkeyed([])
+        guard count > 0 else { return }
+        let bytes = stream.output.bytes, gap = try separatorSize() - 1
+        var from = start + 1 + gap, index = from, level = 0
+        while index < bytes.count {
+            switch bytes[index] {
+            case 0: index += JSONDetachedEncoding.placeholderSize; continue
+            case 34:
+                index += 1
+                while bytes[index] != 34 { index += bytes[index] == 92 ? 2 : 1 }
+            case 91, 123: level += 1
+            case 93, 125: level -= 1
+            case 44 where level == 0:
+                box.append(.written(Array(bytes[from..<index])))
+                from = index + 1 + gap; index = from; continue
+            default: break
+            }
+            index += 1
+        }
+        box.append(.written(Array(bytes[from...])))
+        try state.meter.retain(UInt64(count) * JSONLogicalWeights.arraySlot)
+    }
+    /// Drops the finished object's members from the writer.
+    private func releaseMembers() throws {
+        if count > 0 {
+            stream.members.removeLast(count)
+            if stream.sortsKeys { stream.names.removeLast(count) }
+            try state.meter.release(UInt64(count) * JSONLogicalWeights.member)
+        }
+        if !table.isEmpty {
+            try state.meter.release(UInt64(table.count) * 4)
+            table.removeAll(keepingCapacity: false)
+        }
     }
 
     // MARK: Containers
@@ -244,30 +375,29 @@ package final class JSONStreamEncoder: Encoder {
         }
     }
     package func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedEncodingContainer<Key> {
-        if let late { return late.container(keyedBy: type) }
+        if !open { return latchedNative().container(keyedBy: type) }
         begin(.object)
         return KeyedEncodingContainer(JSONStreamKeyedContainer<Key>(encoder: self))
     }
     package func unkeyedContainer() -> any UnkeyedEncodingContainer {
-        if let late { return late.unkeyedContainer() }
+        if !open { return latchedNative().unkeyedContainer() }
         begin(.array)
         return JSONStreamUnkeyedContainer(encoder: self)
     }
     package func singleValueContainer() -> any SingleValueEncodingContainer {
-        if let late { return late.singleValueContainer() }
+        if !open { return latchedNative().singleValueContainer() }
         return JSONStreamSingleContainer(encoder: self)
     }
 
     /// Ends this encoder's value. A value that never came fails when the document is
-    /// finished, unless a later member with the same key replaces it.
-    func close() throws {
+    /// finished, unless a later member with the same key replaces it. A value that the
+    /// caller may still add to (`kept`) becomes a tree; a scalar takes no additions.
+    func close(kept: Bool = false) throws {
+        if late != nil || phase == .value { return }
+        if kept || phase == .unset { try convert(); return }
         defer { open = false }
         switch phase {
-        case .value: return
-        case .unset:
-            let box = JSONEncodingBox()
-            late = JSONNativeEncoder(detached: box, state: state, path: codingPath, depth: depth)
-            try stream.detach(box, depth: depth); return
+        case .value, .unset: return
         case .array:
             if count > 0 { try stream.output.newline(depth, meter: &stream.state.meter) }
             try stream.output.reserveScratch(1, meter: &state.meter)
@@ -275,17 +405,11 @@ package final class JSONStreamEncoder: Encoder {
         case .object:
             if count > 0 {
                 if stream.sortsKeys, count > 1 { try sortMembers() }
-                stream.members.removeLast(count)
-                if stream.sortsKeys { stream.names.removeLast(count) }
-                try state.meter.release(UInt64(count) * JSONLogicalWeights.member)
+                try releaseMembers()
                 try stream.output.newline(depth, meter: &stream.state.meter)
             }
             try stream.output.reserveScratch(1, meter: &state.meter)
             stream.output.bytes.append(125)
-        }
-        if !table.isEmpty {
-            try state.meter.release(UInt64(table.count) * 4)
-            table.removeAll(keepingCapacity: false)
         }
         try state.meter.release(JSONLogicalWeights.frame)
         try stream.output.flushIfNeeded(meter: &state.meter)
@@ -510,28 +634,28 @@ package final class JSONStreamEncoder: Encoder {
         phase = .value
     }
     package func set(_ value: JSON) throws {
-        if let late { try late.set(value); return }
+        if !open { try native().set(value); return }
         try state.check(); try JSONNativeEncoder.admitElements(of: value, below: depth, state: state)
         try beginValue(value)
         try stream.json(value, depth: depth)
     }
     func set(_ value: String) throws {
-        if late != nil { try set(.string(value)); return }
+        if !open { try native().set(.string(value)); return }
         try beginValue(.string(value)); try stream.string(value)
     }
     func set<T: FixedWidthInteger>(integer value: T) throws {
-        if late != nil { try set(.number(JSONNumber(integer: value))); return }
+        if !open { try native().set(.number(JSONNumber(integer: value))); return }
         try beginValue(.number(JSONNumber(integer: value))); try stream.integer(value)
     }
     func set(_ value: Double) throws {
-        guard late == nil, stream.writesDirectly(value) else { try setExact(value); return }
+        guard open, stream.writesDirectly(value) else { try setExact(value); return }
         try beginValue(try JSONNativeEncoder.floating(value, state: state, path: { self.codingPath })); try stream.floating(value)
     }
     func setExact<T: BinaryFloatingPoint>(_ value: T) throws {
         try set(JSONNativeEncoder.floating(value, state: state, path: { self.codingPath }))
     }
     func encode<T: Encodable>(_ value: T) throws {
-        if let late { try late.encode(value); return }
+        if !open { try native().encode(value); return }
         let type = ObjectIdentifier(T.self)
         if type == ObjectIdentifier(String.self) { try set(JSONSameType.cast(value, to: String.self)); return }
         if type == ObjectIdentifier(Int.self) { try set(integer: JSONSameType.cast(value, to: Int.self)); return }
@@ -584,23 +708,38 @@ package final class JSONStreamEncoder: Encoder {
             }
         }
         if try JSONStreamArrays.accepts(value, type, in: self) {
+            // The tree converts floating-point elements, one level deeper, before it opens their place.
+            if type == ObjectIdentifier([Double].self), !JSONSameType.cast(value, to: [Double].self).isEmpty {
+                try state.meter.require(.maxDepth, UInt64(depth) + 2)
+            }
             let slot = try begin(); try JSONStreamArrays.write(value, type, depth: depth + 1, in: self); try end(slot); return
         }
         if let scalar = try JSONNativeEncoder.scalar(value, depth: depth + 1, state: state, path: { path(appending: key()) }) {
             try encodeChild(json: scalar, begin: begin); return
         }
-        // An arbitrary callback can retain this child or use another open
-        // container. Install its mutable box before calling it, just as the tree
-        // encoder does. Reuse the encoder only if it did not escape.
-        try state.check()
-        let childKey = key()
-        let slot = try begin()
-        let box = JSONEncodingBox()
-        try stream.detach(box, depth: depth + 1)
-        try end(slot)
-        var child = JSONNativeEncoder.detachedRootChild(box: box, state: state, key: childKey, depth: depth + 1, reuse: true)
-        defer { JSONNativeEncoder.recycleDetachedRootChild(&child) }
-        try JSONNativeEncoder.encodeCaller(value, to: child)
+        try beginChild(key(), in: begin())
+        // The child's value ends even when the caller's code throws: a caller that
+        // catches the error keeps what was written, as in `JSONNativeEncoder`.
+        do { try child!.encodeCaller(value) } catch { try endChild(); throw error }
+        try endChild()
+    }
+    private func beginChild(_ key: JSONEncodingPathKey, in slot: JSONStreamSlot) {
+        let next = stream.takeSpare(depth: depth + 1) ?? JSONStreamEncoder(childOf: self)
+        next.parent = self; next.pathKey = key; next.phase = .unset; next.open = true
+        next.start = stream.output.bytes.count
+        self.slot = slot; child = next; open = false
+    }
+    private func endChild() throws {
+        let kept = unsafe !isKnownUniquelyReferenced(&storedChild)
+        guard let child else { return }
+        self.child = nil
+        // Otherwise this encoder became a tree, which already holds the child's.
+        if late == nil {
+            try child.close(kept: kept)
+            open = true
+            try end(slot)
+        }
+        if !kept { child.parent = nil; child.late = nil; stream.keepSpare(child) }
     }
     @inline(__always)
     func encodeChild(floating value: Double, key: () -> JSONEncodingPathKey, begin: () throws -> JSONStreamSlot) throws {
@@ -623,7 +762,7 @@ package final class JSONStreamEncoder: Encoder {
             try stream.detach(box, depth: depth + 1)
             try end(slot)
         }
-        return JSONNativeEncoder.detachedRootChild(box: box, state: state, key: key, depth: depth + 1)
+        return JSONNativeEncoder(detached: box, state: state, path: path(appending: key), depth: depth + 1)
     }
 }
 
@@ -721,20 +860,29 @@ struct JSONStreamKeyedContainer<Key: CodingKey>: KeyedEncodingContainerProtocol 
     @inline(__always) private func begin(_ key: Key) throws -> JSONStreamSlot {
         try encoder.beginMember(encoder.state.plainKeys ? key.stringValue : encoder.state.jsonName(key))
     }
-    @inline(__always) private func integer<T: FixedWidthInteger>(_ value: T, _ key: Key) throws {
+    private func native() throws -> JSONKeyedEncodingContainer<Key> { .init(encoder: try encoder.native()) }
+    @inline(__always) private func integer<T: FixedWidthInteger & Encodable>(_ value: T, _ key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         let slot = try begin(key); try encoder.stream.integer(value); try encoder.end(slot)
     }
-    mutating func encodeNil(forKey key: Key) throws { let slot = try begin(key); try encoder.stream.null(); try encoder.end(slot) }
+    mutating func encodeNil(forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encodeNil(forKey: key); return }
+        let slot = try begin(key); try encoder.stream.null(); try encoder.end(slot)
+    }
     mutating func encode(_ value: Bool, forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         let slot = try begin(key); try encoder.stream.boolean(value); try encoder.end(slot)
     }
     mutating func encode(_ value: String, forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         let slot = try begin(key); try encoder.stream.string(value); try encoder.end(slot)
     }
     mutating func encode(_ value: Double, forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         try encoder.encodeChild(floating: value, key: { .key(key) }, begin: { try begin(key) })
     }
     mutating func encode(_ value: Float, forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         try encoder.encodeChild(json: JSONNativeEncoder.floating(value, state: encoder.state, path: { encoder.path(appending: .key(key)) }),
                                 begin: { try begin(key) })
     }
@@ -749,36 +897,56 @@ struct JSONStreamKeyedContainer<Key: CodingKey>: KeyedEncodingContainerProtocol 
     mutating func encode(_ value: UInt32, forKey key: Key) throws { try integer(value, key) }
     mutating func encode(_ value: UInt64, forKey key: Key) throws { try integer(value, key) }
     mutating func encode<T: Encodable>(_ value: T, forKey key: Key) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value, forKey: key); return }
         try encoder.encodeChild(value, key: { .key(key) }, begin: { try begin(key) })
     }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) -> KeyedEncodingContainer<NestedKey> {
-        encoder.detachedChild(.key(key), begin: { try begin(key) }).container(keyedBy: type)
+        if !encoder.open { var tree = JSONKeyedEncodingContainer<Key>(encoder: encoder.latchedNative()); return tree.nestedContainer(keyedBy: type, forKey: key) }
+        return encoder.detachedChild(.key(key), begin: { try begin(key) }).container(keyedBy: type)
     }
     mutating func nestedUnkeyedContainer(forKey key: Key) -> any UnkeyedEncodingContainer {
-        encoder.detachedChild(.key(key), begin: { try begin(key) }).unkeyedContainer()
+        if !encoder.open { var tree = JSONKeyedEncodingContainer<Key>(encoder: encoder.latchedNative()); return tree.nestedUnkeyedContainer(forKey: key) }
+        return encoder.detachedChild(.key(key), begin: { try begin(key) }).unkeyedContainer()
     }
     mutating func superEncoder() -> any Encoder {
+        if !encoder.open { var tree = JSONKeyedEncodingContainer<Key>(encoder: encoder.latchedNative()); return tree.superEncoder() }
         let key = JSONCodingKey("super")
         return encoder.detachedChild(.key(key), begin: { try encoder.beginMember(encoder.state.jsonName(key)) })
     }
-    mutating func superEncoder(forKey key: Key) -> any Encoder { encoder.detachedChild(.key(key), begin: { try begin(key) }) }
+    mutating func superEncoder(forKey key: Key) -> any Encoder {
+        if !encoder.open { var tree = JSONKeyedEncodingContainer<Key>(encoder: encoder.latchedNative()); return tree.superEncoder(forKey: key) }
+        return encoder.detachedChild(.key(key), begin: { try begin(key) })
+    }
 }
 
 struct JSONStreamUnkeyedContainer: UnkeyedEncodingContainer {
     let encoder: JSONStreamEncoder
     var codingPath: [any CodingKey] { encoder.codingPath }
-    var count: Int { encoder.count }
-    @inline(__always) private func integer<T: FixedWidthInteger>(_ value: T) throws {
+    var count: Int { encoder.elementCount }
+    private func native() throws -> any UnkeyedEncodingContainer { try encoder.native().unkeyedContainer() }
+    @inline(__always) private func integer<T: FixedWidthInteger & Encodable>(_ value: T) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
         let slot = try encoder.beginElement(); try encoder.stream.integer(value); try encoder.end(slot)
     }
-    mutating func encodeNil() throws { _ = try encoder.beginElement(); try encoder.stream.null() }
-    mutating func encode(_ value: Bool) throws { _ = try encoder.beginElement(); try encoder.stream.boolean(value) }
-    mutating func encode(_ value: String) throws { _ = try encoder.beginElement(); try encoder.stream.string(value) }
+    mutating func encodeNil() throws {
+        if !encoder.open { var tree = try native(); try tree.encodeNil(); return }
+        _ = try encoder.beginElement(); try encoder.stream.null()
+    }
+    mutating func encode(_ value: Bool) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
+        _ = try encoder.beginElement(); try encoder.stream.boolean(value)
+    }
+    mutating func encode(_ value: String) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
+        _ = try encoder.beginElement(); try encoder.stream.string(value)
+    }
     mutating func encode(_ value: Double) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
         let index = count
         try encoder.encodeChild(floating: value, key: { .index(index) }, begin: { try encoder.beginElement() })
     }
     mutating func encode(_ value: Float) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
         let index = count
         try encoder.encodeChild(json: JSONNativeEncoder.floating(value, state: encoder.state, path: { encoder.path(appending: .index(index)) }),
                                 begin: { try encoder.beginElement() })
@@ -794,15 +962,23 @@ struct JSONStreamUnkeyedContainer: UnkeyedEncodingContainer {
     mutating func encode(_ value: UInt32) throws { try integer(value) }
     mutating func encode(_ value: UInt64) throws { try integer(value) }
     mutating func encode<T: Encodable>(_ value: T) throws {
+        if !encoder.open { var tree = try native(); try tree.encode(value); return }
         let index = count
         try encoder.encodeChild(value, key: { .index(index) }, begin: { try encoder.beginElement() })
     }
     private func detached() -> JSONNativeEncoder { encoder.detachedChild(.index(count), begin: { try encoder.beginElement() }) }
     mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type) -> KeyedEncodingContainer<NestedKey> {
-        detached().container(keyedBy: type)
+        if !encoder.open { var tree = encoder.latchedNative().unkeyedContainer(); return tree.nestedContainer(keyedBy: type) }
+        return detached().container(keyedBy: type)
     }
-    mutating func nestedUnkeyedContainer() -> any UnkeyedEncodingContainer { detached().unkeyedContainer() }
-    mutating func superEncoder() -> any Encoder { detached() }
+    mutating func nestedUnkeyedContainer() -> any UnkeyedEncodingContainer {
+        if !encoder.open { var tree = encoder.latchedNative().unkeyedContainer(); return tree.nestedUnkeyedContainer() }
+        return detached().unkeyedContainer()
+    }
+    mutating func superEncoder() -> any Encoder {
+        if !encoder.open { var tree = encoder.latchedNative().unkeyedContainer(); return tree.superEncoder() }
+        return detached()
+    }
 }
 
 struct JSONStreamSingleContainer: SingleValueEncodingContainer {
