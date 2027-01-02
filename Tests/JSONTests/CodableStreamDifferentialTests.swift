@@ -370,14 +370,14 @@ private let codings: [JSONCodingOptions] = [
         }
     }
 
-    /// Compare the new physical layout against the previous array-only ledger.
-    /// Include the inline/spill and exact-index promotion boundaries, distinct
+    /// Compare native members against an independent array ledger.
+    /// Include small-object capacity and exact-index promotion boundaries, distinct
     /// Unicode scalar keys and existing-key replacements in both directions.
     @Test(arguments: [0, 1, 4, 5, 8, 9, 31, 32, 64])
-    func inlineNativeMembersPreserveArrayLedger(size: Int) throws {
+    func nativeMembersPreserveArrayLedger(size: Int) throws {
         let names = Array((["é", "e\u{301}"] + (0..<size).map { "field\($0)" }).prefix(size))
         let sequence = names + Array(names.reversed())
-        func run(inline: Bool, limits: JSONLimits) throws -> ([JSONKey], [String], JSONOperationStatistics) {
+        func run(native: Bool, limits: JSONLimits) throws -> ([JSONKey], [String], JSONOperationStatistics) {
             var meter = try JSONWorkMeter(limits: limits, domain: .coding)
             let box = JSONEncodingBox()
             box.storage = .keyed
@@ -386,7 +386,7 @@ private let codings: [JSONCodingOptions] = [
             var logicalCapacity = 0
             for (position, name) in sequence.enumerated() {
                 let key = JSONKey(name), slot = JSONEncodingSlot.value(.string(String(position)))
-                if inline {
+                if native {
                     try box.setKeyedMember(key, slot: slot, meter: &meter)
                 } else {
                     if let previous = try index.findBorrowingLinear(key, keyAt: { flat[$0].0 }, meter: &meter) {
@@ -408,8 +408,7 @@ private let codings: [JSONCodingOptions] = [
                     flat.append((key, slot))
                 }
             }
-            if inline && size <= 4 { #expect(box.members.capacity == 4) }
-            let members = inline ? Array(box.members) : flat
+            let members = native ? Array(box.members) : flat
             let values = try members.map { member -> String in
                 guard case .value(.string(let value)) = member.1 else {
                     throw JSONFailure(.configuration, code: .invalidOperation)
@@ -418,8 +417,8 @@ private let codings: [JSONCodingOptions] = [
             }
             return (members.map { $0.0 }, values, meter.statistics())
         }
-        let (oldKeys, oldValues, oldStats) = try run(inline: false, limits: .offline)
-        let (newKeys, newValues, newStats) = try run(inline: true, limits: .offline)
+        let (oldKeys, oldValues, oldStats) = try run(native: false, limits: .offline)
+        let (newKeys, newValues, newStats) = try run(native: true, limits: .offline)
         #expect(newKeys == names.map { JSONKey($0) })
         #expect(newKeys == oldKeys)
         #expect(newValues == oldValues)
@@ -430,12 +429,12 @@ private let codings: [JSONCodingOptions] = [
                                   (.retainedBytes, oldStats.peakLogicalRetainedBytes)] where ceiling > 0 {
             var limits = JSONLimits.offline
             limits[metric] = ceiling
-            #expect(try run(inline: true, limits: limits).1 == oldValues)
+            #expect(try run(native: true, limits: limits).1 == oldValues)
             limits[metric] -= 1
-            let before = outcome { _ = try run(inline: false, limits: limits); return [] }
-            let after = outcome { _ = try run(inline: true, limits: limits); return [] }
+            let before = outcome { _ = try run(native: false, limits: limits); return [] }
+            let after = outcome { _ = try run(native: true, limits: limits); return [] }
             #expect(before == after)
-            if case .success = after { Issue.record("inline members accepted one below their \(metric) boundary") }
+            if case .success = after { Issue.record("native members accepted one below their \(metric) boundary") }
         }
         let entries: [(String, Script)] = sequence.enumerated().map { ($0.element, .int($0.offset)) }
         let script = Script.array([.object(entries, reacquire: true)], reacquire: true)

@@ -86,7 +86,7 @@ jobs:
       - name: Paired Codable physical-memory and wall-clock profile
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 262 && steps.base.outputs.compare == '1'
         env:
-          PROFILE_CONTROL: e95b64adfd7114868214b587f0b5c95613111a2e
+          PROFILE_CONTROL: 935fa910f4d0701476b0ee17609846f440cecea1
         run: |
           git worktree add --detach /tmp/profile-control "$PROFILE_CONTROL"
           # Both comparison worktrees use exactly the same diagnostic harness.

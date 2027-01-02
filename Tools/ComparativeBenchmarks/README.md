@@ -78,10 +78,10 @@ on a regression beyond 2% at p90; an improvement passes and is reported. Malloc 
 runners. Wall-clock time is measured on `main` and on manual runs; it is
 informative only. Each run writes the comparison tables to the job summary.
 
-During PR #262's inline-member qualification only, an additional diagnostic step
+During PR #262's storage qualification only, an additional diagnostic step
 runs after the unchanged allocation gate, including on an allocation failure.
 It uses one runner and the same harness (with the other benchmark sources and
-manifest checked for equality) on the PR base, pinned pre-inline control and
+manifest checked for equality) on the PR base, pinned previous inline candidate and
 candidate. The original allocation baselines are not overwritten.
 `profile_codable.py` reports p50/p90 and sample counts in raw bytes/ns, including
 the candidate's Foundation comparison. Missing profile metrics are reported

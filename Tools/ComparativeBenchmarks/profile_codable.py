@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Paired, informative Codable profile: PR base, pre-inline control, candidate.
+"""Paired, informative Codable profile: PR base, pinned storage control, candidate.
 
 Run from the existing comparative benchmark package. Do not feed these
 profiles into the allocation-count gate: timing and sampled RSS are noisy.
@@ -46,7 +46,7 @@ def main(root):
         data = {label: measurements(root / f"{mode}-{label}" / "results.json") for label in LABELS}
         for metric in metrics:
             print(f"### {metric}")
-            print("| Fixture | PR base | Pre-inline control | Candidate | Candidate/control p50 | Foundation (candidate host) |")
+            print("| Fixture | PR base | Pinned storage control | Candidate | Candidate/control p50 | Foundation (candidate host) |")
             print("|---|---:|---:|---:|---:|---:|")
             for fixture in FIXTURES:
                 name = f"encode.{fixture}.swiftjson"
