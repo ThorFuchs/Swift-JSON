@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.3.0 — CBOR and strict schemas (2027-01-02)
+
+Minor release: additions only, the 2.0 API is unchanged. Release notes: [2.3.0](Documentation/ReleaseNotes/2.3.0.md).
+
 - Dictionary literals and JSON Pointer literals no longer trap in a cancelled task. `intValue`, `doubleValue`, `json[pointer:]` and `description` return the same values there as anywhere else; before, they returned nil or a placeholder. Throwing operations still report cancellation.
 - New `JSONStrictSchema`: rewrites a schema for services that demand every property, such as OpenAI's strict output and strict tools. An optional property becomes required and accepts `null`, `restore(_:)` turns the answer back into a value of the original schema, also inside `anyOf`, and `changes` lists every difference. An object without properties, such as a tool without parameters, gets an empty `required`. A schema where this could alter a rule is refused with its location. `JSONProviderSchema` still never rewrites anything itself ([ADR 0027](Documentation/Decisions/0027-strict-schemas.md)).
 - `JSON.generatedContent()` accepts a number on its own, such as `5`. Before, it threw `incompleteContent`, because Foundation Models treats a number at the end of its text as unfinished.
@@ -11,6 +15,7 @@
 - The nine Draft 2020-12 meta-schemas are compiled into `JSONSchema` instead of shipped as a resource bundle. A cold compile runs about 20% fewer instructions (`{}`: 34.4 to 27.6 million on Linux x86_64), programs and the `swift-json` archive no longer need the `Swift-JSON_JSONSchema` bundle next to the binary, and WASI needs no preopen for them. The vendored files and their SHA-256 pins stay; a test checks the compiled copy against both. No public API change ([ADR 0025](Documentation/Decisions/0025-embedded-meta-schemas.md)).
 - Finding the fragment of a schema URI scans bytes instead of characters. A cold compile of `{}` runs about 10% fewer instructions, the OpenAPI schema about 5% fewer. Results are unchanged.
 - Developer Kit 0.6.0: the agent skill, its recipes and its validation now target Swift-JSON 2.2.0 and Swift-JSON-Macros 2.1.0 instead of 1.12.1. It adds a migration reference for 1.x consumers and recipes for the features of 1.13 to 2.2. The kit is released separately from the library (#157).
+- The traversal guide of `JSONInspection` says plainly that it makes no speed claim (#261).
 
 ## 2.2.0 — Schemas and Swift types from data (2026-12-27)
 

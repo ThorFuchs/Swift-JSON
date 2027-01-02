@@ -1,8 +1,8 @@
 # Release roadmap
 
-Updated 27 December 2026. The latest published release is
-[2.2.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.2.0)
-([release notes](ReleaseNotes/2.2.0.md)); 1.x continues on `release/1.x` (1.14.0).
+Updated 2 January 2027. The latest published release is
+[2.3.0](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.3.0)
+([release notes](ReleaseNotes/2.3.0.md)); 1.x continues on `release/1.x` (1.14.0).
 `main` is the 2.x line. Planning lives in GitHub milestones and issues; this page
 gives the order and the reasons. The earlier roadmap (1.7 through the 1.12
 programme and its gates) is kept at
@@ -91,7 +91,8 @@ and Swift-JSON-Macros 2.1.0; see [the kit page](AgentDeveloperKit.md).
 
 ## 2.3.0 — First binary format
 
-[Milestone 2.3.0](https://github.com/ThorFuchs/Swift-JSON/milestone/4).
+[Milestone 2.3.0](https://github.com/ThorFuchs/Swift-JSON/milestone/4), done on `main`
+([release notes](ReleaseNotes/2.3.0.md)):
 
 - `JSONCBOR` (#169): CBOR (RFC 8949) on the same limits and errors, with exact
   bignums and decimal fractions, deterministic encoding, a defined CBOR/JSON mapping,
@@ -100,6 +101,9 @@ and Swift-JSON-Macros 2.1.0; see [the kit page](AgentDeveloperKit.md).
   (maintainer decision, 16 December 2026); MessagePack can follow on demand.
 - Official meta-schemas as a caller's resource, meta-schemas compiled into the library
   ([ADR 0025](Decisions/0025-embedded-meta-schemas.md)) and faster cold compiles.
+- `JSONStrictSchema`, the rewrite for services that demand every property
+  ([ADR 0027](Decisions/0027-strict-schemas.md)), and tests of `JSONFoundationModels` with
+  Apple's own types.
 
 ## Later
 
