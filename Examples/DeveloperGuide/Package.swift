@@ -32,7 +32,8 @@ let package = Package(
         .executable(name: "GuideBoundedErrors", targets: ["GuideBoundedErrors"]),
         .executable(name: "GuideGenerationSchema", targets: ["GuideGenerationSchema"]),
         .executable(name: "GuideRunCommands", targets: ["GuideRunCommands"]),
-        .executable(name: "GuideGenerateSwiftTypes", targets: ["GuideGenerateSwiftTypes"])
+        .executable(name: "GuideGenerateSwiftTypes", targets: ["GuideGenerateSwiftTypes"]),
+        .executable(name: "GuideReadCbor", targets: ["GuideReadCbor"])
     ],
     dependencies: [.package(name: "Swift-JSON", path: "../..")],
     targets: [
@@ -62,7 +63,8 @@ let package = Package(
         .executableTarget(name: "GuideBoundedErrors", dependencies: [.product(name: "JSON", package: "Swift-JSON")]),
         .executableTarget(name: "GuideGenerationSchema", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONFoundationModels", package: "Swift-JSON")]),
         .executableTarget(name: "GuideRunCommands", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONCommands", package: "Swift-JSON")]),
-        .executableTarget(name: "GuideGenerateSwiftTypes", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONCodeGen", package: "Swift-JSON")])
+        .executableTarget(name: "GuideGenerateSwiftTypes", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONSchema", package: "Swift-JSON"), .product(name: "JSONCodeGen", package: "Swift-JSON")]),
+        .executableTarget(name: "GuideReadCbor", dependencies: [.product(name: "JSON", package: "Swift-JSON"), .product(name: "JSONCBOR", package: "Swift-JSON")])
     ],
     swiftLanguageModes: [.v6]
 )
