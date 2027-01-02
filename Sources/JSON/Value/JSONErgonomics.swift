@@ -3,7 +3,8 @@
 // Everyday value syntax: dictionary literals, subscripts, descriptions,
 // number ordering and plain Int/Double reads. These are trusted, unmetered
 // conveniences for authored code; bounded operations remain the boundary for
-// untrusted input.
+// untrusted input. They cannot throw, so they ignore task cancellation: a cancelled
+// task gets the same values as any other.
 
 extension JSONObject: ExpressibleByDictionaryLiteral {
     /// Builds an ordered object from a trusted dictionary literal.
@@ -41,7 +42,7 @@ extension JSON: ExpressibleByDictionaryLiteral {
 extension JSONObject {
     package init(literalMembers elements: [(String, JSON)]) {
         do {
-            var meter = try JSONWorkMeter(limits: .offline, domain: .core)
+            var meter = JSONWorkMeter(convenience: .core)
             self = try Self.indexed(
                 admitted: elements.map { JSONMember(JSONKey($0.0), value: $0.1) }, meter: &meter)
         } catch let failure as JSONFailure where failure.code == .duplicateKey {
@@ -84,14 +85,15 @@ extension JSON {
     /// - Parameters:
     ///   - pointer: The pointer to resolve; `""` selects this value.
     public subscript(pointer pointer: JSONPointer) -> JSON? {
-        guard var meter = try? JSONWorkMeter(limits: .offline, domain: .core) else { return nil }
+        var meter = JSONWorkMeter(convenience: .core)
         return (try? pointer.resolveIfPresent(in: self, meter: &meter)) ?? nil
     }
 
     /// The number as an `Int` when it is an integer that fits exactly; otherwise nil.
     public var intValue: Int? {
         guard let number = numberValue else { return nil }
-        return try? number.integer(as: Int.self, limits: .offline)
+        var meter = JSONWorkMeter(convenience: .core)
+        return try? number.integer(as: Int.self, meter: &meter)
     }
 
     /// The number as the nearest finite `Double`; nil for non-numbers and overflow.
@@ -100,7 +102,8 @@ extension JSON {
     /// `JSONNumber.doubleValue(policy: .exact)` when rounding must be rejected.
     public var doubleValue: Double? {
         guard let number = numberValue else { return nil }
-        return try? number.doubleValue(policy: .rounded, limits: .offline)
+        var meter = JSONWorkMeter(convenience: .core)
+        return try? number.doubleValue(policy: .rounded, meter: &meter)
     }
 }
 
@@ -108,7 +111,8 @@ extension JSON: CustomStringConvertible {
     /// Compact JSON text with insertion order and the exact numeric spelling.
     public var description: String {
         do {
-            return try JSONWriter(options: .init(limits: .offline, numberStyle: .preserved)).writeString(self)
+            var meter = JSONWorkMeter(convenience: .writing)
+            return try JSONWriter(options: .init(limits: .offline, numberStyle: .preserved)).writeString(self, meter: &meter)
         } catch {
             return "<JSON not writable: \(error)>"
         }
@@ -123,7 +127,8 @@ extension JSONObject: CustomStringConvertible {
 extension JSONNumber: CustomStringConvertible {
     /// The exact number, in its original spelling when it has one.
     public var description: String {
-        (try? numericText(style: .preserved, limits: .offline)) ?? "<JSONNumber>"
+        var meter = JSONWorkMeter(convenience: .core)
+        return (try? numericText(style: .preserved, meter: &meter)) ?? "<JSONNumber>"
     }
 }
 
@@ -141,7 +146,8 @@ extension JSONPointer: ExpressibleByStringLiteral {
     /// - Parameters:
     ///   - value: RFC 6901 pointer text.
     public init(stringLiteral value: String) {
-        do { self = try JSONPointer(parsing: value, limits: .offline) }
+        var meter = JSONWorkMeter(convenience: .pointer)
+        do { self = try JSONPointer.parse(value, meter: &meter) }
         catch { preconditionFailure("Invalid JSON Pointer literal \"\(value)\": \(error)") }
     }
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dictionary literals and JSON Pointer literals no longer trap in a cancelled task. `intValue`, `doubleValue`, `json[pointer:]` and `description` return the same values there as anywhere else; before, they returned nil or a placeholder. Throwing operations still report cancellation.
 - New `JSONStrictSchema`: rewrites a schema for services that demand every property, such as OpenAI's strict output and strict tools. An optional property becomes required and accepts `null`, `restore(_:)` turns the answer back into a value of the original schema, also inside `anyOf`, and `changes` lists every difference. An object without properties, such as a tool without parameters, gets an empty `required`. A schema where this could alter a rule is refused with its location. `JSONProviderSchema` still never rewrites anything itself ([ADR 0027](Documentation/Decisions/0027-strict-schemas.md)).
 - `JSON.generatedContent()` accepts a number on its own, such as `5`. Before, it threw `incompleteContent`, because Foundation Models treats a number at the end of its text as unfinished.
 - `JSONFoundationModels` now has tests with Apple's own types: `Generable` values, `GeneratedContent` and `GenerationSchema`. They need macOS 26 or later and no model.
