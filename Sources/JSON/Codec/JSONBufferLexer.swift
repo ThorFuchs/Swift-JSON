@@ -140,43 +140,51 @@ package struct JSONBufferLexer {
 
     typealias TextCharges = JSONBufferTextCharges
 
-    /// The string token at `index` when it has no escapes and fits every ceiling: its
-    /// UTF-8 is checked once, while the String is made. Otherwise nil with nothing
-    /// consumed or charged; `string(key:meter:)` then decides, with exact failures.
-    /// Charges the opening quote and what `string(key:meter:)` charges.
+    /// The string token at `index` when it has no escapes and fits the bulk path.
+    /// On a miss nothing is consumed or charged; the ordinary lexer decides.
+    /// Keep speculative scanning/copying inside one cancellation quantum, and
+    /// retain the ordinary lexer's charge order, even at tight cumulative limits.
     @inline(__always)
     mutating func plainString(meter: inout JSONWorkMeter) throws -> String? {
         guard interoperability.allowsNoncharacters else { return nil }
-        let room = TextCharges(key: false, meter: meter).bulkRoom
+        let room = min(TextCharges(key: false, meter: meter).bulkRoom,
+                       Int(clamping: JSONBufferHeadroom.of(meter, .retainedBytes) / 2),
+                       Int(meter.ceiling(.cancellationQuantum)))
         let start = index &+ 1, count = bytes.count
         guard start <= count else { return nil }
         let (end, ascii) = JSONSWAR.plainText(bytes, from: start, end: start &+ min(room, count &- start))
         guard end < count, bytes[end] == 34, let made = JSONSWAR.string(bytes, start..<end, ascii: ascii) else { return nil }
-        let length = UInt64(end &- start)
-        try meter.work(1 &+ length)
-        try chargeText(length, .stringBytes, meter: &meter)
+        try meter.work()
         index = end &+ 1
+        try chargePlainText(UInt64(end &- start), .stringBytes, meter: &meter)
         return made
     }
-    /// Consumes the key token at `index` when it is `quoted` (a JSON string token without
-    /// escapes). Charges the opening quote, what `string(key:meter:)` charges and the
-    /// key's bytes for its lookup. False with nothing consumed for any other key.
+    /// Consumes the exact quoted expected key, with the same opening, lexer and
+    /// lookup charges as the ordinary key-token path.
     @inline(__always)
     mutating func expectedKey(_ quoted: [UInt8], meter: inout JSONWorkMeter) throws -> Bool {
+        guard quoted.count >= 2, interoperability.allowsNoncharacters else { return false }
         let length = quoted.count &- 2
-        guard interoperability.allowsNoncharacters, JSONSWAR.holds(bytes, at: index, quoted),
-              length <= TextCharges(key: true, meter: meter).bulkRoom else { return false }
-        try meter.work(1 &+ 2 &* UInt64(length))
-        try chargeText(UInt64(length), .keyBytes, meter: &meter)
+        let room = min(TextCharges(key: true, meter: meter).bulkRoom,
+                       Int(clamping: JSONBufferHeadroom.of(meter, .retainedBytes) / 2),
+                       Int(meter.ceiling(.cancellationQuantum)))
+        guard length <= room, JSONSWAR.holds(bytes, at: index, quoted) else { return false }
+        try meter.work()
         index &+= quoted.count
+        try chargePlainText(UInt64(length), .keyBytes, meter: &meter)
+        try meter.work(UInt64(length))
         return true
     }
-    /// The text ceilings and retained bytes of a decoded text, with its transient copy.
+    /// Match TextCharges.commit and the lexer's transient String-copy charge.
+    /// In particular, do not combine work before committing the text counters:
+    /// the first structured failure and attemptedUsage are observable.
     @inline(__always)
-    private func chargeText(_ length: UInt64, _ metric: JSONResourceMetric, meter: inout JSONWorkMeter) throws {
-        guard length > 0 else { return }
-        try meter.require(metric, length); try meter.charge(.aggregateTextBytes, length)
-        try meter.retain(2 &* length); try meter.release(length)
+    private func chargePlainText(_ length: UInt64, _ metric: JSONResourceMetric, meter: inout JSONWorkMeter) throws {
+        if length > 0 {
+            try meter.require(metric, length); try meter.charge(.aggregateTextBytes, length)
+            try meter.retain(length)
+        }
+        try meter.work(length); try meter.retain(length); try meter.release(length)
     }
 
     mutating func string(key: Bool, meter: inout JSONWorkMeter) throws -> JSONBufferText {
