@@ -6,7 +6,7 @@ extension CBOR {
     /// Converts a JSON value; every JSON value has a CBOR form.
     ///
     /// ```swift
-    /// let item = try CBOR(["price": 0.1, "count": 3])
+    /// let item = try CBOR(JSON.parse(#"{"price": 0.1, "count": 3}"#))
     /// ```
     ///
     /// Converting the result back with `JSON(_:options:)` gives an equal value under the
